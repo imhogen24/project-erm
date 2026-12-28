@@ -618,7 +618,7 @@ describe("the attached files", () => {
         missing: "This file could not be attached.",
       }),
     ])
-    expect(found[0]!.bytes).toBeUndefined()
+    expect(found[0]!.read).toBeUndefined()
     expect(asks).toEqual([])
   })
 

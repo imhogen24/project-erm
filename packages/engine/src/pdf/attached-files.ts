@@ -1,274 +1,306 @@
-import {
-  PDFArray,
-  PDFDict,
-  PDFDocument,
-  PDFName,
-  PDFStream,
-  degrees,
-  type PDFPage,
-  type PDFRef,
-} from "pdf-lib"
+import { spawn } from "node:child_process"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { z } from "zod"
 
-import {
-  loadLimited,
-  newBudget,
-  newTotals,
-  unpackLimit,
-  type Totals,
-} from "./limited-pdf"
+// The PDF files that people attach, read in a process of its own that is stopped from
+// here (attached-files-helper.mjs). A small file can keep the PDF library busy for
+// minutes or make it fill the memory, in more ways than can be counted. So this process
+// never opens one: it hands the bytes over, waits, and gets a finished PDF or nothing.
+//
+// It is a process and not a thread. A thread that asks for one very large piece of
+// memory ends the whole app with it, whatever its own limit is.
 
-// A PDF file to join after a document: its pages alone, redrawn without the links,
-// scripts and forms it came with.
-export type OpenedFile = {
-  pages: PageSize[]
-  drawn: PDFDocument
-}
+const MEGABYTE = 1024 * 1024
+
+const SECOND = 1000
 
 export type PageSize = { width: number; height: number }
 
-// The most that what is written on all pages may be before it is redrawn, in bytes,
-// counted for every page that shows it. The library unpacks it for each page, so this
-// is the work a file may ask for: some seconds. A drawing pack of the largest size an
-// app attaches stays under it.
-const MOST_WRITTEN = 250 * 1024 * 1024
+// The pages of a file alone, redrawn, as a PDF of their own.
+export type OpenedFile = { pages: PageSize[]; pdf: Buffer }
 
-// And on one page, as all of a page is in memory at once.
-const MOST_ON_A_PAGE = 50 * 1024 * 1024
-
-// The most pieces that what is written on one page, and on all pages, may be named in.
-// A page has a few. One that is empty counts for nothing above, and can be named a
-// million times.
-const MOST_PIECES_ON_A_PAGE = 1000
-
-const MOST_PIECES = 20_000
-
-// The most that what is written on the pages may take once they are redrawn, in bytes:
-// twice the largest file an app attaches. Each page is then written out for itself, so a
-// small file whose pages all share what is on them would grow with each.
-const MOST_DRAWN = 50 * 1024 * 1024
-
-// All a page needs to be drawn. What else it names, such as its links and what runs when
-// it is opened, stays behind.
-const DRAWS = new Set([
-  "Type",
-  "Parent",
-  "Resources",
-  "Contents",
-  "MediaBox",
-  "CropBox",
-  "Rotate",
-])
-
-type Box = { left: number; bottom: number; right: number; top: number }
-
-// The part of a page that a reader shows.
-function shownBox(page: PDFPage): Box {
-  const media = page.getMediaBox()
-  const crop = page.getCropBox()
-
-  const box = {
-    left: Math.max(media.x, crop.x),
-    bottom: Math.max(media.y, crop.y),
-    right: Math.min(media.x + media.width, crop.x + crop.width),
-    top: Math.min(media.y + media.height, crop.y + crop.height),
-  }
-
-  if (!(box.right - box.left >= 1 && box.top - box.bottom >= 1)) {
-    throw new Error("A page has no size")
-  }
-
-  return box
+// What the helper may use for one task.
+type Limits = {
+  // In milliseconds.
+  time: number
+  // All of its memory, also what is not in its heap.
+  memory: number
+  // The PDF it gives back.
+  size: number
 }
 
-// Where a page is put, for each way it can be turned, so it stands as a reader shows it.
-const placed = (turn: number, { width, height }: PageSize) => {
-  switch (turn) {
-    case 90:
-      return { size: [height, width], x: 0, y: width, rotate: degrees(-90) }
-    case 180:
-      return {
-        size: [width, height],
-        x: width,
-        y: height,
-        rotate: degrees(180),
+const ONE_FILE: Limits = {
+  time: 8 * SECOND,
+  memory: 600 * MEGABYTE,
+  size: 50 * MEGABYTE,
+}
+
+// It opens all of them at once, each redrawn and within its limits by then.
+const JOINING: Limits = {
+  time: 40 * SECOND,
+  memory: 750 * MEGABYTE,
+  size: 300 * MEGABYTE,
+}
+
+// The heap of the helper, in megabytes. What is unpacked is not in it.
+const HEAP = 384
+
+// How long the files of one download may take to read, and how large they may be once
+// they are redrawn.
+const ALL_FILES = { time: 60 * SECOND, size: 150 * MEGABYTE, pages: 2000 }
+
+// How many downloads have a helper at the same time, and how long another one waits.
+const MOST_AT_ONCE = 2
+
+const LONGEST_WAIT = 60 * SECOND
+
+// How often the memory of the helper is looked at.
+const LOOK = 50
+
+const pageSizes = z
+  .array(z.object({ width: z.number(), height: z.number() }))
+  .max(ALL_FILES.pages)
+
+const script = fileURLToPath(
+  new URL("./attached-files-helper.mjs", import.meta.url)
+)
+
+// How much memory a process has, in bytes. Only Linux says so in a file. Elsewhere,
+// such as on a developer's Mac, the limits on its time and its heap are the ones left.
+function memoryOf(pid: number | undefined): number {
+  try {
+    const status = readFileSync(`/proc/${pid}/status`, "utf8")
+
+    return Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? 0) * 1024
+  } catch {
+    return 0
+  }
+}
+
+// Does one task with these groups of bytes in a process of its own, and gives what it
+// answers. It throws when that process fails, or is stopped at one of its limits.
+function helped(
+  task: "read" | "join",
+  groups: readonly (readonly Buffer[])[],
+  limits: Limits
+): Promise<OpenedFile> {
+  return new Promise((resolve, reject) => {
+    const helper = spawn(
+      process.execPath,
+      [`--max-old-space-size=${HEAP}`, "--no-warnings", script, task],
+      // Nothing of the app's own: it holds passwords, and may set another heap.
+      { env: { NODE_ENV: "production" } }
+    )
+
+    const answer: Buffer[] = []
+    let size = 0
+    let said = ""
+    let stopped: string | undefined
+
+    const stop = (why: string) => {
+      stopped ??= why
+      helper.kill("SIGKILL")
+    }
+
+    const late = setTimeout(() => stop("It took too long"), limits.time)
+
+    const watch = setInterval(() => {
+      if (memoryOf(helper.pid) > limits.memory) {
+        stop("It took too much memory")
       }
-    case 270:
-      return { size: [height, width], x: height, y: 0, rotate: degrees(90) }
-    default:
-      return { size: [width, height], x: 0, y: 0, rotate: degrees(0) }
+    }, LOOK)
+
+    helper.stdout.on("data", (chunk: Buffer) => {
+      answer.push(chunk)
+      size += chunk.length
+
+      if (size > limits.size) {
+        stop("It became too large")
+      }
+    })
+
+    helper.stderr.on("data", (chunk: Buffer) => {
+      said = `${said}${chunk.toString("utf8")}`.slice(0, 2000)
+
+      // It would now write all of its memory to the disk first.
+      if (said.includes("FATAL ERROR")) {
+        stop("Its heap was full")
+      }
+    })
+
+    // It ended before it took everything, which `close` tells.
+    helper.stdin.on("error", () => undefined)
+
+    const done = () => {
+      clearTimeout(late)
+      clearInterval(watch)
+    }
+
+    helper.on("error", (error) => {
+      done()
+      reject(error)
+    })
+
+    // Once it is gone, and its memory with it.
+    helper.on("close", (code) => {
+      done()
+
+      if (stopped !== undefined || code !== 0) {
+        reject(new Error(stopped ?? said))
+
+        return
+      }
+
+      try {
+        const all = Buffer.concat(answer)
+        const end = all.indexOf("\n")
+
+        resolve({
+          pages: pageSizes.parse(JSON.parse(all.toString("utf8", 0, end))),
+          pdf: all.subarray(end + 1),
+        })
+      } catch (error) {
+        reject(error)
+      }
+    })
+
+    const lengths = groups.map((group) => group.map((part) => part.length))
+
+    helper.stdin.write(`${JSON.stringify(lengths)}\n`)
+
+    for (const part of groups.flat()) {
+      helper.stdin.write(part)
+    }
+
+    helper.stdin.end()
+  })
+}
+
+// Too many downloads read files at this moment, and this one waited long enough.
+export class TooManyDownloadsError extends Error {
+  constructor() {
+    super("Too many downloads read files at the same time")
+
+    this.name = "TooManyDownloadsError"
   }
 }
 
-// Reads a PDF file, or gives nothing for one that is damaged, locked, no PDF at all, or
-// more than its own limits or what is left for the download allow. All files of one
-// download are given the same `totals`.
-export async function openFile(
-  bytes: Buffer,
-  totals: Totals = newTotals()
-): Promise<OpenedFile | undefined> {
-  const budget = newBudget(totals, {
-    written: MOST_WRITTEN,
-    pieces: MOST_PIECES,
-    drawn: MOST_DRAWN,
-  })
+let atWork = 0
+
+const waiting: (() => void)[] = []
+
+// Does this when it is its turn: the first that came is the first that goes on.
+export async function inTurn<Result>(
+  work: () => Promise<Result>,
+  longestWait = LONGEST_WAIT
+): Promise<Result> {
+  if (atWork >= MOST_AT_ONCE) {
+    await new Promise<void>((resolve, reject) => {
+      const goOn = () => {
+        clearTimeout(enough)
+        resolve()
+      }
+
+      const enough = setTimeout(() => {
+        waiting.splice(waiting.indexOf(goOn), 1)
+        reject(new TooManyDownloadsError())
+      }, longestWait)
+
+      waiting.push(goOn)
+    })
+  } else {
+    atWork += 1
+  }
 
   try {
-    const source = await loadLimited(bytes, budget)
-    const from = source.getPages()
+    return await work()
+  } finally {
+    const next = waiting.shift()
 
-    const drawn = await PDFDocument.create({ updateMetadata: false })
-
-    const plans = from.map((page) => {
-      const box = shownBox(page)
-
-      const place = placed(((page.getRotation().angle % 360) + 360) % 360, {
-        width: box.right - box.left,
-        height: box.top - box.bottom,
-      })
-
-      for (const key of page.node.keys()) {
-        if (!DRAWS.has(key.decodeText())) {
-          page.node.delete(key)
-        }
-      }
-
-      return { page, box, place }
-    })
-
-    // An empty page has nothing to draw.
-    const written = plans.filter(({ page }) =>
-      page.node.get(PDFName.of("Contents"))
-    )
-
-    const count = unpackLimit(budget.written)
-
-    for (const { page } of written) {
-      const contents = page.node.Contents()
-      const named = contents instanceof PDFArray ? contents.size() : 1
-
-      // Before any of them is looked at, or unpacked by the library, which has no limit.
-      if (named > MOST_PIECES_ON_A_PAGE) {
-        throw new Error("A page is in too many pieces")
-      }
-
-      budget.pieces.take(named)
-
-      const streams =
-        contents instanceof PDFArray
-          ? Array.from({ length: named }, (_, index) => contents.lookup(index))
-          : [contents]
-
-      const onPage = streams.reduce((total, each) => total + count(each), 0)
-
-      if (onPage > MOST_ON_A_PAGE) {
-        throw new Error("A page says too much")
-      }
+    // The next one has this turn, or it is free.
+    if (next) {
+      next()
+    } else {
+      atWork -= 1
     }
-
-    // In one go, so the pictures and fonts that pages share are there once.
-    const embedded = await drawn.embedPages(
-      written.map(({ page }) => page),
-      written.map(({ box }) => box)
-    )
-
-    // What the pages draw with, such as their pictures and fonts, by its place in the
-    // new file. The library writes it into every page, also when all share one.
-    const shared = new Map<PDFDict, PDFRef>()
-    const resources = PDFName.of("Resources")
-
-    // Reads each page now, so a damaged one is found here, and stops at one too many.
-    for (const each of embedded) {
-      await each.embed()
-
-      const form = drawn.context.lookup(each.ref, PDFStream)
-      const uses = form.dict.get(resources)
-
-      if (uses instanceof PDFDict) {
-        const place = shared.get(uses) ?? drawn.context.register(uses)
-
-        shared.set(uses, place)
-        form.dict.set(resources, place)
-      }
-
-      budget.drawn.take(form.getContentsSize())
-
-      // Lets the server answer somebody else between two pages.
-      await new Promise((resolve) => {
-        setImmediate(resolve)
-      })
-    }
-
-    const drawnOf = new Map(
-      written.map((plan, index) => [plan, embedded[index]!])
-    )
-
-    const pages = plans.map((plan): PageSize => {
-      const {
-        size: [width = 0, height = 0],
-        ...at
-      } = plan.place
-
-      const added = drawn.addPage([width, height])
-      const drawing = drawnOf.get(plan)
-
-      if (drawing) {
-        added.drawPage(drawing, at)
-      }
-
-      return { width, height }
-    })
-
-    return { pages, drawn }
-  } catch (error) {
-    console.error("A file could not be attached", error)
-
-    budget.refused()
-
-    return undefined
   }
 }
 
-// The document with the files after it. `sheets` has a page for each of theirs, in their
-// order: the page before each file, and for each page of a file what goes over it.
-export async function joined(
-  document: Buffer,
-  sheets: Buffer,
-  files: readonly (OpenedFile | undefined)[]
-): Promise<Buffer> {
-  const whole = await PDFDocument.load(document, { updateMetadata: false })
-  const over = await PDFDocument.load(sheets, { updateMetadata: false })
-  const own: number[] = []
-  const covers: number[] = []
+const within = async <Result>(time: number, work: Promise<Result>) => {
+  let late: ReturnType<typeof setTimeout> | undefined
 
-  for (const file of files) {
-    own.push(own.length + covers.length)
-
-    const next = own.length + covers.length
-
-    covers.push(...(file?.pages ?? []).map((_page, at) => next + at))
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        late = setTimeout(
+          () => reject(new Error("The storage took too long")),
+          time
+        )
+      }),
+    ])
+  } finally {
+    clearTimeout(late)
   }
+}
 
-  // Each kind in one go, so its pages share their fonts.
-  const before = await whole.copyPages(over, own)
+// Reads the files of one download, one after the other, each by itself. It gives nothing
+// for one that is damaged, locked, no PDF at all or stopped at a limit, and goes on.
+export async function openFiles(
+  files: readonly ((() => Promise<Buffer>) | undefined)[]
+): Promise<(OpenedFile | undefined)[]> {
+  const end = performance.now() + ALL_FILES.time
+  const left = { size: ALL_FILES.size, pages: ALL_FILES.pages }
+  const opened: (OpenedFile | undefined)[] = []
 
-  const drawnOver = await whole.embedPages(
-    covers.map((index) => over.getPage(index))
-  )
+  for (const read of files) {
+    try {
+      const timeLeft = () => {
+        const time = end - performance.now()
 
-  let covered = 0
+        if (time <= 0) {
+          throw new Error("The files of this download took too long")
+        }
 
-  for (const [index, file] of files.entries()) {
-    whole.addPage(before[index])
+        return time
+      }
 
-    const pages = file
-      ? await whole.copyPages(file.drawn, file.drawn.getPageIndices())
-      : []
+      const bytes = read && (await within(timeLeft(), read()))
 
-    for (const page of pages) {
-      whole.addPage(page).drawPage(drawnOver[covered]!)
-      covered += 1
+      const file =
+        bytes &&
+        (await helped("read", [[bytes]], {
+          ...ONE_FILE,
+          time: Math.min(ONE_FILE.time, timeLeft()),
+          size: Math.min(ONE_FILE.size, left.size),
+        }))
+
+      if (file && file.pages.length > left.pages) {
+        throw new Error("The files of this download have too many pages")
+      }
+
+      left.size -= file?.pdf.length ?? 0
+      left.pages -= file?.pages.length ?? 0
+      opened.push(file)
+    } catch (error) {
+      console.error("A file could not be attached", error)
+      opened.push(undefined)
     }
   }
 
-  return Buffer.from(await whole.save())
+  return opened
+}
+
+// The document with the files after it. The PDFs of `sheets` together have a page for each
+// of theirs, in their order: the page before each file, and for each page of a file what
+// goes over it.
+export async function joined(
+  document: Buffer,
+  sheets: readonly Buffer[],
+  files: readonly (OpenedFile | undefined)[]
+): Promise<Buffer> {
+  const attached = files.map((file) => file?.pdf ?? Buffer.alloc(0))
+
+  return (await helped("join", [[document], sheets, attached], JOINING)).pdf
 }

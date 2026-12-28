@@ -7,21 +7,12 @@ import { readPdf, type PageOfPdf } from "../testing/read-pdf"
 import {
   A3_LANDSCAPE,
   A4,
-  doublingPdf,
-  emptyPiecesPdf,
   lockedPdf,
-  manyNumbersPdf,
-  manyObjectsPdf,
-  objectStreamPdf,
   repeatingPdf,
-  sameObjectsPdf,
-  samePlacePdf,
   samplePdf,
   samplePng,
   sharedResourcesPdf,
   sharingPdf,
-  tablePdf,
-  textAfterPdf,
 } from "../testing/sample-files"
 
 import {
@@ -410,7 +401,7 @@ describe("the foot", () => {
       [
         {
           name: "a.pdf",
-          bytes: await samplePdf([{ text: "Stands" }]),
+          read: () => samplePdf([{ text: "Stands" }]),
           missing: "",
         },
       ]
@@ -438,7 +429,7 @@ describe("the files after a document", () => {
   const attached = (name: string, bytes?: Buffer): FileAfter => ({
     name,
     line: "From P6 CAD",
-    bytes,
+    read: bytes && (() => Promise.resolve(bytes)),
     missing,
   })
 
@@ -538,125 +529,9 @@ describe("the files after a document", () => {
 
     expect(pages).toHaveLength(2)
     expect(pages[1]!.text).toContain(missing)
+    expect(pages[1]!.text).toContain("Page 2 of 2")
+    expect(pages.every(isMarked)).toBe(true)
   })
-
-  // Each is a few kilobytes, and asks for a gigabyte or for hours without a limit.
-  it("names one that is small and unpacks to far more, at once", async () => {
-    vi.spyOn(console, "error").mockReturnValue()
-
-    const megabyte = 1024 * 1024
-    const slow = ["dictionaries.pdf", "same-objects.pdf", "numbers.pdf"]
-
-    const files = {
-      "one-page.pdf": await repeatingPdf({
-        pages: 1,
-        times: 1000,
-        size: megabyte,
-      }),
-      "all-pages.pdf": await repeatingPdf({
-        pages: 1000,
-        times: 1,
-        size: megabyte,
-      }),
-      "tall-page.pdf": await repeatingPdf({
-        pages: 1,
-        times: 1,
-        size: 60 * megabyte,
-      }),
-      "objects.pdf": await objectStreamPdf(200 * megabyte),
-      "branches.pdf": await doublingPdf(40),
-      // The library makes an object in memory for every few bytes of these.
-      "dictionaries.pdf": await manyObjectsPdf(1_500_000),
-      "same-objects.pdf": await sameObjectsPdf(1500),
-      "numbers.pdf": await manyNumbersPdf(1_500_000),
-      // And an entry for each one that these promise, in a file of some hundred bytes.
-      "table-size.pdf": await tablePdf("/Size 200000000 /W [1 2 1]"),
-      "table-index.pdf": await tablePdf(
-        "/Size 9 /Index [0 200000000] /W [1 2 1]"
-      ),
-      "table-width.pdf": await tablePdf("/Size 9 /W [1 2000000000 1]"),
-      "empty-pieces.pdf": emptyPiecesPdf(1000, 500_000),
-    }
-
-    for (const [name, bytes] of Object.entries(files)) {
-      // All but the one whose numbers are not packed.
-      expect(bytes.length, name).toBeLessThan(4 * megabyte)
-
-      const start = performance.now()
-      const pages = await pagesOf(one(text("Hi")), [attached(name, bytes)])
-
-      // Counting a million objects takes the library some seconds on a slow machine.
-      expect(performance.now() - start, name).toBeLessThan(
-        slow.includes(name) ? 20_000 : 5000
-      )
-      expect(pages, name).toHaveLength(2)
-      expect(pages[1]!.text, name).toContain(missing)
-    }
-  })
-
-  // Each makes the library read the same bytes again and again: for minutes without a
-  // limit, and with nobody else answered meanwhile.
-  it("names one that is small and takes far too long to read, at once", async () => {
-    vi.spyOn(console, "error").mockReturnValue()
-
-    const files = {
-      // What is no object is read again from each of its bytes.
-      "digits.pdf": await textAfterPdf(`a${"1".repeat(100_000)}`),
-      "blanks.pdf": await textAfterPdf(`a1${" ".repeat(100_000)}z`),
-      // A stream without an end is looked for to the end of the file.
-      "streams.pdf": await textAfterPdf(
-        "7 0 obj<<>>stream\nendobj\n".repeat(8000)
-      ),
-      // A thousand objects, each read through forty megabytes of blanks.
-      "same-place.pdf": await samePlacePdf(1000, 40 * 1024 * 1024),
-    }
-
-    for (const [name, bytes] of Object.entries(files)) {
-      expect(bytes.length, name).toBeLessThan(250 * 1024)
-
-      const start = performance.now()
-      const pages = await pagesOf(one(text("Hi")), [attached(name, bytes)])
-
-      expect(performance.now() - start, name).toBeLessThan(5000)
-      expect(pages, name).toHaveLength(2)
-      expect(pages[1]!.text, name).toContain(missing)
-    }
-  })
-
-  // Each alone is under the limits of a file. Together they would hold eighteen million
-  // objects in memory.
-  it("stops attaching once the files of one download hold too much together", async () => {
-    vi.spyOn(console, "error").mockReturnValue()
-
-    const large = await manyNumbersPdf(900_000)
-    const good = await samplePdf([{ text: "Stands" }])
-
-    const files = [
-      ...Array.from({ length: 20 }, (_, at) =>
-        attached(`large-${at + 1}.pdf`, large)
-      ),
-      attached("good.pdf", good),
-    ]
-
-    const pages = await pagesOf(one(text("Hi")), files)
-
-    // Two fit, and each has the page before it and its own.
-    expect(pages).toHaveLength(1 + 2 * 2 + 18 + 2)
-    expect(pages[1]!.text).toContain("large-1.pdf")
-    expect(pages[1]!.text).not.toContain(missing)
-    expect(pages[3]!.text).toContain("large-2.pdf")
-    expect(pages[3]!.text).not.toContain(missing)
-
-    for (let at = 3; at <= 20; at += 1) {
-      expect(pages[at + 2]!.text).toContain(`large-${at}.pdf`)
-      expect(pages[at + 2]!.text).toContain(missing)
-    }
-
-    // What a refused file held is free again for one that fits.
-    expect(pages[23]!.text).toContain("good.pdf")
-    expect(pages[23]!.text).not.toContain(missing)
-    expect(pages[24]!.text).toContain("Stands")
-  }, 120_000)
 
   it("attaches twenty files in order in one download", async () => {
     const good = await samplePdf([{ text: "Stands" }])

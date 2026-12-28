@@ -12,12 +12,12 @@ import {
 import type { ReactElement, ReactNode } from "react"
 
 import {
+  inTurn,
   joined,
-  openFile,
+  openFiles,
   type OpenedFile,
   type PageSize,
 } from "./attached-files"
-import { newTotals } from "./limited-pdf"
 import { muted, paperOf, spaced, type Look, type Paper } from "./paper"
 import type { Section } from "./record-document"
 import {
@@ -83,8 +83,8 @@ export type FileAfter = {
   name: string
   // Where it is from, under its name.
   line?: string
-  // Left out when there is nothing to attach.
-  bytes?: Buffer
+  // Reads it, once it is this download's turn. Left out when there is nothing to attach.
+  read?: () => Promise<Buffer>
   // Said in its place when it is not there or cannot be read.
   missing: string
 }
@@ -742,7 +742,12 @@ const isSame = (
 async function drawDocument(
   { title, subject, titleSheet, contents, parts, foot }: DocumentContent,
   papers: Papers,
-  after: number
+  // How many pages are joined after it, and the files that only have a page here, which
+  // says that they are not attached.
+  {
+    after = 0,
+    missing = [],
+  }: { after?: number; missing?: readonly FileAfter[] }
 ) {
   const { portrait } = papers
 
@@ -796,6 +801,11 @@ async function drawDocument(
             foot={foot}
             after={after}
           />
+        ))}
+        {missing.map((file, index) => (
+          <Sheet key={index} paper={portrait} foot={foot} after={after}>
+            <FileName paper={portrait} file={file} isMissing />
+          </Sheet>
         ))}
       </Document>
     ))
@@ -883,7 +893,36 @@ const coverText = {
   paddingHorizontal: COVER_PADDING,
 }
 
-// The page before each file, and what goes over each page of it.
+// What stands on the page before a file.
+function FileName({
+  paper,
+  file: { name, line, missing },
+  isMissing,
+}: {
+  paper: Shared
+  file: FileAfter
+  isMissing: boolean
+}) {
+  return (
+    <>
+      <Text style={[paper.styles.headCell, styles.title]}>
+        {paper.fit(name, paper.width, TITLE, true)}
+      </Text>
+      {line !== undefined && (
+        <Text style={paper.styles.subtitle}>
+          {paper.fit(line, paper.width, 11)}
+        </Text>
+      )}
+      {isMissing && <Text style={paper.styles.note}>{missing}</Text>}
+    </>
+  )
+}
+
+// How many of them are drawn in one go. Nobody else is answered meanwhile.
+const SHEETS_AT_ONCE = 50
+
+// The page before each file, and what goes over each page of it, as PDFs that each hold
+// some of them.
 async function drawSheets(
   paper: Shared,
   files: readonly { file: FileAfter; opened?: OpenedFile }[],
@@ -902,15 +941,7 @@ async function drawSheets(
 
     return [
       <Page key={index} size="A4" style={paper.styles.page}>
-        <Text style={[paper.styles.headCell, styles.title]}>
-          {paper.fit(file.name, paper.width, TITLE, true)}
-        </Text>
-        {file.line !== undefined && (
-          <Text style={paper.styles.subtitle}>
-            {paper.fit(file.line, paper.width, 11)}
-          </Text>
-        )}
-        {!opened && <Text style={paper.styles.note}>{file.missing}</Text>}
+        <FileName paper={paper} file={file} isMissing={!opened} />
         <Foot paper={paper} text={foot} number={() => own} />
         {paper.look.watermark && (
           <Watermark paper={paper} text={paper.look.watermark} />
@@ -928,9 +959,20 @@ async function drawSheets(
     ]
   })
 
-  return (
-    await drawn((onRender) => <Document onRender={onRender}>{pages}</Document>)
-  ).pdf
+  const pdfs: Buffer[] = []
+
+  for (let first = 0; first < pages.length; first += SHEETS_AT_ONCE) {
+    const some = pages.slice(first, first + SHEETS_AT_ONCE)
+
+    pdfs.push(await renderToBuffer(<Document>{some}</Document>))
+
+    // Lets the server answer somebody else.
+    await new Promise((resolve) => {
+      setImmediate(resolve)
+    })
+  }
+
+  return pdfs
 }
 
 // The document as a PDF, with the files after it. Every page has the watermark of the
@@ -938,7 +980,8 @@ async function drawSheets(
 export async function renderDocument(
   content: DocumentContent,
   look: Look = {},
-  files: readonly FileAfter[] = []
+  files: readonly FileAfter[] = [],
+  join: typeof joined = joined
 ): Promise<Buffer> {
   const drawing = { ...look, repeatsHeads: true }
 
@@ -959,38 +1002,41 @@ export async function renderDocument(
     landscape: await paperFor(true),
   }
 
-  const opened: { file: FileAfter; opened?: OpenedFile }[] = []
+  // The document alone, with a page that names each file.
+  const alone = async () =>
+    (await drawDocument(content, papers, { missing: files })).pdf
 
-  // One for all files, so they stay under the limits together too.
-  const totals = newTotals()
+  if (!files.some(({ read }) => read)) {
+    return alone()
+  }
 
-  for (const file of files) {
-    opened.push({
-      file,
-      opened: file.bytes && (await openFile(file.bytes, totals)),
+  return inTurn(async () => {
+    const found = await openFiles(files.map(({ read }) => read))
+    const opened = files.map((file, index) => ({ file, opened: found[index] }))
+
+    if (!found.some((file) => file)) {
+      return alone()
+    }
+
+    const after = found.reduce(
+      (total, file) => total + 1 + (file?.pages.length ?? 0),
+      0
+    )
+
+    const { pdf, count } = await drawDocument(content, papers, { after })
+
+    const sheets = await drawSheets(papers.portrait, opened, {
+      foot: content.foot,
+      before: count,
+      total: count + after,
     })
-  }
 
-  const after = opened.reduce(
-    (total, each) => total + 1 + (each.opened?.pages.length ?? 0),
-    0
-  )
+    try {
+      return await join(pdf, sheets, found)
+    } catch (error) {
+      console.error("The files could not be joined after the document", error)
 
-  const { pdf, count } = await drawDocument(content, papers, after)
-
-  if (opened.length === 0) {
-    return pdf
-  }
-
-  const sheets = await drawSheets(papers.portrait, opened, {
-    foot: content.foot,
-    before: count,
-    total: count + after,
+      return alone()
+    }
   })
-
-  return joined(
-    pdf,
-    sheets,
-    opened.map((each) => each.opened)
-  )
 }

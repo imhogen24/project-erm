@@ -1,6 +1,7 @@
 import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import type { NextRequest } from "next/server"
 
+import { orTryAgain } from "@/lib/busy-download"
 import { myContext } from "@/lib/projects"
 import { orPageNotFound } from "@/lib/record-download"
 // The tools, whose approved answers the chapters print.
@@ -19,17 +20,19 @@ export async function GET(
   const ctx = await myContext()
   const chapters = request.nextUrl.searchParams.getAll("chapter")
 
-  return orPageNotFound(async () =>
-    pdfResponse(
-      await thesisPdf({
-        ctx,
-        input: {
-          projectId,
-          // Asked for twice, it is no chapter.
-          ...(chapters.length > 0 && { chapter: chapters.join() }),
-        },
-      }),
-      "attachment"
+  return orPageNotFound(() =>
+    orTryAgain(async () =>
+      pdfResponse(
+        await thesisPdf({
+          ctx,
+          input: {
+            projectId,
+            // Asked for twice, it is no chapter.
+            ...(chapters.length > 0 && { chapter: chapters.join() }),
+          },
+        }),
+        "attachment"
+      )
     )
   )
 }

@@ -12,7 +12,12 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/minutes/[minutesId]/pdf": ["./fonts/*"],
     "/api/records/[recordId]/pdf": ["./fonts/*"],
-    "/api/projects/[projectId]/thesis/pdf": ["./fonts/*"],
+    // And the library that opens attached files in a process of its own. With a star, as
+    // Turbopack reads [projectId] as one of these letters and then adds nothing.
+    "/api/projects/*/thesis/pdf": [
+      "./fonts/*",
+      "../../node_modules/pdf-lib/dist/pdf-lib.min.js",
+    ],
   },
 }
 

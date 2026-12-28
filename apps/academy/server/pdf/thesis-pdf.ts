@@ -157,19 +157,22 @@ async function fileAfter(
     return named
   }
 
-  try {
-    const { bytes } = await uploadedFileContent(
-      database,
-      projectId,
-      file.fileId,
-      storage
-    )
+  return {
+    ...named,
+    async read() {
+      const { bytes } = await uploadedFileContent(
+        database,
+        projectId,
+        file.fileId,
+        storage
+      )
 
-    return bytes.length > LARGEST_FILE ? named : { ...named, bytes }
-  } catch (error) {
-    console.error("A file could not be read for the thesis", error)
+      if (bytes.length > LARGEST_FILE) {
+        throw new Error("It is larger than it said")
+      }
 
-    return named
+      return bytes
+    },
   }
 }
 

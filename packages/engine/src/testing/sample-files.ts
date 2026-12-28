@@ -118,20 +118,26 @@ export async function sharingPdf(
   return Buffer.from(await pdf.save())
 }
 
-// A PDF whose pages all name one stream so many times: so many bytes of drawing
-// commands that do nothing, which pack to almost nothing.
+// A PDF whose pages all name one packed stream so many times: `stream`, or so many bytes
+// of drawing commands that do nothing, which pack to almost nothing.
 export async function repeatingPdf({
   pages,
   times,
-  size,
+  size = 0,
+  stream: packed = deflateSync(Buffer.from("q Q\n".repeat(size / 4))),
 }: {
   pages: number
   times: number
-  size: number
+  size?: number
+  stream?: Buffer
 }): Promise<Buffer> {
   const pdf = await PDFDocument.create()
   const { context } = pdf
-  const stream = context.register(context.flateStream("q Q\n".repeat(size / 4)))
+
+  const stream = context.register(
+    context.stream(packed, { Filter: "FlateDecode" })
+  )
+
   const contents = context.obj(Array.from({ length: times }, () => stream))
 
   for (let count = 0; count < pages; count += 1) {
@@ -141,63 +147,9 @@ export async function repeatingPdf({
   return Buffer.from(await pdf.save())
 }
 
-// A PDF with one page, and before its first object one more, as somebody writes it
-// into the file by hand.
-async function withObject(object: string, stream: Buffer): Promise<Buffer> {
-  const pdf = await samplePdf([{ text: "Stands" }])
-  const first = pdf.indexOf("\n1 0 obj") + 1
-
-  return Buffer.concat([
-    pdf.subarray(0, first),
-    Buffer.from(`901 0 obj\n${object}\nstream\n`),
-    stream,
-    Buffer.from("\nendstream\nendobj\n"),
-    pdf.subarray(first),
-  ])
-}
-
-// With a stream of objects that holds this text, packed, as so many objects. `first` is
-// where the objects start in it.
-function withObjects(text: string, count = 1, first = 6) {
-  const packed = deflateSync(Buffer.from(text))
-
-  return withObject(
-    `<< /Type /ObjStm /N ${count} /First ${first} /Filter /FlateDecode /Length ${packed.length} >>`,
-    packed
-  )
-}
-
-// With a stream of objects that unpacks to so many bytes.
-export const objectStreamPdf = (size: number) =>
-  withObjects(`900 0 ${" ".repeat(size)}null`)
-
-// With a stream of objects that holds one list of so many empty dictionaries.
-export const manyObjectsPdf = (dictionaries: number) =>
-  withObjects(`900 0 [${"<<>>".repeat(dictionaries)}]`)
-
-// With a stream of objects that names one list of a thousand numbers as so many objects.
-export function sameObjectsPdf(times: number) {
-  const places = Array.from({ length: times }, (_, at) => `${900 + at} 0`).join(
-    " "
-  )
-
-  return withObjects(
-    `${places} [${"0 ".repeat(1000)}]`,
-    times,
-    places.length + 1
-  )
-}
-
-// With a stream of objects that names one place as so many objects, before so many
-// blanks: each object is read from that place, through all the blanks.
-export function samePlacePdf(times: number, blanks: number) {
-  const places = "900 0 ".repeat(times)
-
-  return withObjects(`${places}${" ".repeat(blanks)}null`, times, places.length)
-}
-
-// A PDF with one page, and after its first object this text, which is no object.
-export async function textAfterPdf(text: string): Promise<Buffer> {
+// A PDF with one page, and this after its first object, as somebody writes it into the
+// file by hand.
+export async function textAfterPdf(text: string | Buffer): Promise<Buffer> {
   const pdf = await samplePdf([{ text: "Stands" }])
   const end = "endobj\n"
   const after = pdf.indexOf(end) + end.length
@@ -209,17 +161,64 @@ export async function textAfterPdf(text: string): Promise<Buffer> {
   ])
 }
 
-// With one object that is a list of so many numbers, not packed.
-export const manyNumbersPdf = (numbers: number) =>
-  withObject(
-    `[${"0 ".repeat(numbers)}]\nendobj\n902 0 obj\n<< /Length 1 >>`,
-    Buffer.from(" ")
+// An object that is a stream, with what it says of itself. A length can be a wrong one.
+const streamObject = (
+  number: number,
+  says: string,
+  stream: Buffer,
+  length = String(stream.length)
+) =>
+  Buffer.concat([
+    Buffer.from(`${number} 0 obj\n<< ${says} /Length ${length} >>\nstream\n`),
+    stream,
+    Buffer.from("\nendstream\nendobj\n"),
+  ])
+
+// With a stream of objects that holds this one object, packed.
+export const packedObjectPdf = (object: string) =>
+  textAfterPdf(
+    streamObject(
+      901,
+      "/Type /ObjStm /N 1 /First 6 /Filter /FlateDecode",
+      deflateSync(Buffer.from(`900 0 ${object}`))
+    )
   )
 
-// With a table of its objects that says this of itself, such as "/Size 9 /W [1 2 1]",
-// and holds four bytes.
-export const tablePdf = (says: string) =>
-  withObject(`<< /Type /XRef ${says} /Length 4 >>`, Buffer.alloc(4))
+// With a table of its objects that promises so many, and holds four bytes.
+export const tablePdf = (size: number) =>
+  textAfterPdf(
+    streamObject(901, `/Type /XRef /Size ${size} /W [1 2 1]`, Buffer.alloc(4))
+  )
+
+// A packed stream of so many blocks of five bytes that unpacks to nothing.
+export function emptyBlocks(blocks: number): Buffer {
+  const block = Buffer.from([0, 0, 0, 0xff, 0xff])
+
+  return Buffer.concat([
+    Buffer.from([0x78, 0x01]),
+    Buffer.alloc(blocks * block.length, block),
+    Buffer.from([1, 0, 0, 0xff, 0xff, 0, 0, 0, 1]),
+  ])
+}
+
+// With a stream whose length is under nothing, so a reader goes back to before the large
+// stream that says this of itself, and reads that again without end.
+export function loopPdf(says: string, large: Buffer): Promise<Buffer> {
+  const before = streamObject(902, "", Buffer.from("x"))
+  const loop = streamObject(903, says, large)
+  const start = Buffer.from("904 0 obj\n<< /Length -0000000000 >>\nstream\n")
+  const back = before.length - before.indexOf("\nendstream")
+
+  const length = String(back + loop.length + start.length).padStart(10, "0")
+
+  return textAfterPdf(
+    Buffer.concat([
+      before,
+      loop,
+      streamObject(904, "", Buffer.from("x"), `-${length}`),
+    ])
+  )
+}
 
 // A PDF whose pages all draw with the same pictures and fonts: a dictionary of so many
 // bytes, about.
@@ -250,27 +249,6 @@ export async function sharedResourcesPdf(
   }
 
   return Buffer.from(await pdf.save())
-}
-
-// A PDF, written by hand, whose pages all say what one list names: an empty stream, so
-// many times.
-export function emptyPiecesPdf(pages: number, times: number): Buffer {
-  const page = (at: number) =>
-    `${10 + at} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>\nendobj\n`
-
-  const kids = Array.from({ length: pages }, (_, at) => `${10 + at} 0 R`)
-
-  return Buffer.from(
-    [
-      "%PDF-1.7\n",
-      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-      `2 0 obj\n<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>\nendobj\n`,
-      `4 0 obj\n[${"5 0 R ".repeat(times)}]\nendobj\n`,
-      "5 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n",
-      ...Array.from({ length: pages }, (_, at) => page(at)),
-      "trailer\n<< /Root 1 0 R >>\n%%EOF\n",
-    ].join("")
-  )
 }
 
 // A PDF whose pages are named again at each of so many levels: two to the power of

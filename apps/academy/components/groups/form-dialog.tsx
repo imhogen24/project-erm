@@ -168,6 +168,7 @@ export function DialogForm({
   button,
   busyButton,
   variant,
+  isOff = false,
   keep,
   onSubmit,
   children,
@@ -176,6 +177,8 @@ export function DialogForm({
   button: string
   busyButton: string
   variant?: ComponentProps<typeof Button>["variant"]
+  // While there is nothing to send, which the form shows.
+  isOff?: boolean
   // The way out of a question, such as "Keep it", beside the button.
   keep?: { label: string; onKeep: () => void }
   onSubmit: () => void
@@ -202,7 +205,12 @@ export function DialogForm({
             {keep.label}
           </Button>
         )}
-        <Button type="submit" form={id} variant={variant} disabled={busy}>
+        <Button
+          type="submit"
+          form={id}
+          variant={variant}
+          disabled={busy || isOff}
+        >
           {busy ? busyButton : button}
         </Button>
       </DialogFooter>

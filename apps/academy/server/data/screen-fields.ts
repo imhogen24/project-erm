@@ -331,7 +331,7 @@ function described(each: Field | Column): DataField[] {
   }
 }
 
-export const fieldsOf = (tool: ToolDefinition): DataField[] =>
+export const fieldsOf = (tool: Pick<ToolDefinition, "fields">): DataField[] =>
   tool.fields.flatMap(described)
 
 // An answer as it is stored, with only what `fields` names, or undefined when nobody

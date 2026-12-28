@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "../db/schema"
-import { ownIdPicksOf, withPickedIds } from "../fields/own-rows"
+import { rowPicksOf, withPickedIds } from "../fields/own-rows"
 import { isUsed } from "../fields/used-cells"
 import {
   idOfNumber,
@@ -147,7 +147,7 @@ export function withIdsGivenBy(
 
   // A pick of a new row takes the ID that row got. One of a new row that was removed
   // before it was saved names nothing, so it is empty.
-  const picks = ownIdPicksOf(fields)
+  const picks = rowPicksOf(fields)
 
   for (const table of new Set(picks.map((pick) => pick.table))) {
     if (next[table] !== undefined) {

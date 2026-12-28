@@ -10,10 +10,13 @@ import {
   projectPhases,
   workspaces,
 } from "@/db/schema"
+import { dayOf } from "@/lib/project-calendar"
+import { DESIGN_BRIEF } from "@/lib/tool-id"
 import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 import { startPayment } from "@/server/closing-fee/start-payment"
 import { createClosingChargesRun } from "@/server/inngest/closing-charges-run"
 import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import { createReviewWorld } from "@/server/phases/testing"
 import { createPortfolioWorld } from "@/server/portfolio/testing"
 import { sharePortfolio } from "@/server/portfolio/share-portfolio"
 import { inviteStudent } from "@/server/projects/invite"
@@ -28,10 +31,13 @@ import { createPlanWorld, DAY, SPLIT, WHOLE } from "./testing"
 
 const world = createPlanWorld()
 
+const review = createReviewWorld()
+
 const { database, ctx } = world
 
 afterAll(async () => {
   await database.pool.end()
+  await review.database.pool.end()
 })
 
 const at = (day: string, hour = 10) =>
@@ -186,16 +192,18 @@ describe("plan end notices in the hourly job", () => {
 })
 
 describe("what changes when a plan ends with 3 projects and 6 students", () => {
-  it("keeps existing projects and students open while refusing a 4th project and 7th student", async () => {
+  it("keeps existing projects and students while refusing a 4th project and 7th student", async () => {
     const team = await world.begin()
-    const s5 = await world.addPerson("Kofi Five", "five@plan.example", "student")
-    const s6 = await world.addPerson("Ama Six", "six@plan.example", "student")
 
-    const s7 = await world.addPerson(
-      "Esi Seven",
-      "seven@plan.example",
+    const s5 = await world.addPerson(
+      "Kofi Five",
+      "five@plan.example",
       "student"
     )
+
+    const s6 = await world.addPerson("Ama Six", "six@plan.example", "student")
+
+    await world.addPerson("Esi Seven", "seven@plan.example", "student")
 
     await world.put(team.id, { plan: "capstone_pro", planEndsOn: "2027-04-25" })
     await addWorkspaceMember({
@@ -209,8 +217,8 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
 
     // Start 3 active projects while on Capstone Pro.
     const p1 = await world.startProject(team.abla, team.id)
-    const p2 = await world.startProject(team.abla, team.id)
-    const p3 = await world.startProject(team.abla, team.id)
+    await world.startProject(team.abla, team.id)
+    await world.startProject(team.abla, team.id)
 
     // Put 6 students on p1.
     for (const [person, role] of [
@@ -247,9 +255,9 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
     ).toThrow(/does not include/)
 
     // Refuses a 4th project and inviting a 7th student.
-    await expect(
-      world.startProject(team.abla, team.id)
-    ).rejects.toThrow(/Academy Free allows 1 active project/)
+    await expect(world.startProject(team.abla, team.id)).rejects.toThrow(
+      /Academy Free allows 1 active project/
+    )
 
     await expect(
       inviteStudent({
@@ -262,9 +270,54 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
         },
       })
     ).rejects.toThrow(/Academy Free allows 4 students in a team/)
+  })
 
-    // Existing projects stay open and usable (all 3 remain active).
-    expect([p1, p2, p3, s7]).toHaveLength(4)
+  it("lets a team of six go on with its 3 open projects: save, submit and be approved", async () => {
+    const team = await review.setUp()
+    const { kwaku, workspace } = team
+
+    await review.setWorkspace(workspace, { plan: "capstone_pro" })
+
+    const others = [
+      await review.start(kwaku, workspace),
+      await review.start(kwaku, workspace),
+    ]
+
+    const sixth = await review.addPerson(
+      "Ama Six",
+      "six@plan.example",
+      "student"
+    )
+
+    for (const person of [team.yaw, team.kofi, sixth]) {
+      await review.join(team.id, kwaku, person, ["TE"])
+    }
+
+    for (const id of others) {
+      await review.makeReady(id, kwaku, team.lecturer)
+    }
+
+    await review.setWorkspace(workspace, {
+      planEndsOn: dayOf(new Date(Date.now() - 24 * 60 * 60 * 1000)),
+    })
+
+    // Nothing new can be started, so the plan has ended.
+    await expect(review.start(kwaku, workspace)).rejects.toThrow(
+      /Academy Free allows 1 active project/
+    )
+
+    // Fills in every screen, signs and submits.
+    await review.submitted(team)
+    await review.approve(team, team.lecturer)
+    expect((await review.view(team, kwaku)).state).toBe("approved")
+
+    for (const id of others) {
+      const saved = await review.save({ id }, kwaku, DESIGN_BRIEF, {
+        primaryObjective: "Peel 150 kg/hr",
+      })
+
+      expect(saved.payload.primaryObjective).toBe("Peel 150 kg/hr")
+    }
   })
 })
 

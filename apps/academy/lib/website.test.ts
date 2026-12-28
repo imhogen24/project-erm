@@ -83,7 +83,6 @@ describe("the plans on the website", () => {
       rows.filter(({ isComing }) => isComing).map(({ name }) => name)
     ).toEqual([
       "Every phase, with your supervisor's approval",
-      "Import data",
       "Meeting calendar",
       "Email builder",
       "AI helpers",

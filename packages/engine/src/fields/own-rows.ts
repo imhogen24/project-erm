@@ -11,7 +11,7 @@ import type {
 import { rowNumber } from "./fixed-rows"
 import { isWaiting } from "./kept-ids"
 import { listItems, unmetListCell } from "./list-cell"
-import { describedOption, idOfOption, picksOf } from "./multi-pick"
+import { describedOption, idOfOption, joinPicks, picksOf } from "./multi-pick"
 import { goneRowPicks } from "./row-options"
 import { isUsed } from "./used-cells"
 
@@ -115,11 +115,69 @@ export const ownIdPicksOf = (fields: readonly Field[]): OwnIdPick[] =>
         })
   )
 
+// The same with every pick the server moves to a new row's ID: also several picks in
+// one cell (`multiple`), and a pick of another row of the same table
+// (`optionsFromKeptRows`). The form offers a new row only to a single pick, but an
+// import can name one in any of them.
+export type RowPick = OwnIdPick & { isMultiple?: boolean }
+
+export const rowPicksOf = (fields: readonly Field[]): RowPick[] => [
+  ...ownIdPicksOf(fields),
+  ...fields.flatMap((field) =>
+    field.type !== "table"
+      ? []
+      : field.columns.flatMap((column): RowPick[] => {
+          if (column.type !== "select" || column.storesId) {
+            return []
+          }
+
+          const of = column.optionsFromKeptRows
+            ? [field.key]
+            : column.multiple
+              ? sourcesOf(column)
+                  .filter(isOwn)
+                  .map((source) => source.field)
+              : []
+
+          return of.length > 0
+            ? [
+                {
+                  table: field.key,
+                  column: column.key,
+                  of,
+                  isMultiple: column.multiple === true,
+                },
+              ]
+            : []
+        })
+  ),
+]
+
+// What a cell holds once each pick in it is as `idOf` gives it, "" for one that names
+// nothing any more. Undefined when `idOf` answers nothing for any of them.
+export function movedPicks(
+  held: string,
+  isMultiple: boolean | undefined,
+  idOf: (pick: string) => string | undefined
+): string | undefined {
+  if (!isMultiple) {
+    return held === "" ? undefined : idOf(held)
+  }
+
+  const picks = picksOf(held).map((pick) => ({ pick, id: idOf(pick) }))
+
+  return picks.every(({ id }) => id === undefined)
+    ? undefined
+    : joinPicks(
+        picks.map(({ pick, id }) => id ?? pick).filter((pick) => pick !== "")
+      )
+}
+
 // The rows of a table with each such pick as `idOf` gives it. A pick of a row that was
 // added and not saved yet holds the row's stand-in, so it stays with that row whatever
 // ID the save gives it. A pick `idOf` answers nothing for stays as it is.
 export function withPickedIds<Cell>(
-  picks: readonly OwnIdPick[],
+  picks: readonly RowPick[],
   table: string,
   rows: readonly Readonly<Record<string, Cell>>[],
   idOf: (held: string) => string | undefined
@@ -129,9 +187,8 @@ export function withPickedIds<Cell>(
   return rows.map((row) => ({
     ...row,
     ...Object.fromEntries(
-      columns.flatMap(({ column }) => {
-        const held = text.parse(row[column])
-        const id = held === "" ? undefined : idOf(held)
+      columns.flatMap(({ column, isMultiple }) => {
+        const id = movedPicks(text.parse(row[column]), isMultiple, idOf)
 
         return id === undefined ? [] : [[column, id]]
       })
@@ -188,7 +245,9 @@ export function repeatedValues<Value>(
   return table.columns
     .filter((column) => column.unique)
     .flatMap((column) => {
-      const cells = held.map((row) => text.parse(row[column.key]).trim().toLowerCase())
+      const cells = held.map((row) =>
+        text.parse(row[column.key]).trim().toLowerCase()
+      )
 
       return cells.flatMap((cell, index) => {
         const others = cells.flatMap((other, at) =>

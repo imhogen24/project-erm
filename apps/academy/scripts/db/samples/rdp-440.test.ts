@@ -74,6 +74,7 @@ describe("the sample that decides where its line stands", () => {
       expect.arrayContaining([
         expect.objectContaining({ toolId: "03F-P6.1", wrong: 0 }),
         expect.objectContaining({ toolId: "03F-P6.2", wrong: 0 }),
+        expect.objectContaining({ toolId: "03F-P6.3", wrong: 0 }),
       ])
     )
     expect(
@@ -84,6 +85,8 @@ describe("the sample that decides where its line stands", () => {
         ["CHK-02", "0 with cross-traffic, 7 pairs", undefined],
         ["CHK-03", "5 of 5, lowest Layout B", undefined],
         ["CHK-04", "Layout B: U-Cell Zoned, 4.685", undefined],
+        ["CHK-05", "4 of 4, largest error 2.39%", undefined],
+        ["CHK-06", "3 of 4 meet 1,000 kg/hr, best 1,210", undefined],
       ])
     )
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual(
@@ -91,6 +94,7 @@ describe("the sample that decides where its line stands", () => {
         ["REL-01", true],
         ["REL-02", true],
         ["REL-03", true],
+        ["REL-04", true],
       ])
     )
     expect(
@@ -127,9 +131,18 @@ describe("the sample that decides where its line stands", () => {
          JOIN projects ON projects.id = project_id
          WHERE request_id = $1 ORDER BY workbook, item`
       ),
+      await rowsFor(
+        `SELECT project_limits.* FROM project_limits
+         JOIN projects ON projects.id = project_id
+         WHERE request_id = $1 ORDER BY "limit"`
+      ),
     ]
 
     const first = await state()
+
+    expect(first.at(-1)).toMatchObject([
+      { limit: "target_throughput", value: 1000 },
+    ])
 
     await seed(testDatabaseUrl(), all)
     expect(await state()).toEqual(first)

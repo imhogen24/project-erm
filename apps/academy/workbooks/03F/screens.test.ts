@@ -2,18 +2,22 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { gateOf } from "@/lib/gates"
 import { limitFieldsOf, limitsOfRoute } from "@/lib/project-limits"
-import { LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
+import { DES_SIMULATION, LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
 
-const CHECKS = ["CHK-01", "CHK-02", "CHK-03", "CHK-04"]
+const CHECKS = ["CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06"]
 
 describe("the gate of 03F", () => {
   it("has its checks, none of which may still fail, and its release rows", () => {
-    const { checks, releases } = gateOf("03F")
+    const { checks, releases, signsFor } = gateOf("03F")
 
-    expect(checks.map(({ id }) => id)).toEqual(expect.arrayContaining(CHECKS))
+    expect(checks.map(({ id }) => id)).toEqual(CHECKS)
     expect(checks.some(({ mayStillFail }) => mayStillFail)).toBe(false)
-    expect(releases).toEqual(
-      expect.arrayContaining([
+    expect(signsFor).toEqual({
+      CA: "Space, hygiene, material flow and the layout drawing",
+      AN: "DES calibration and scenarios",
+      PL: "Phase completeness and readiness for P7",
+    })
+    expect(releases).toEqual([
         {
           id: "REL-01",
           deliverable: "P6.1 Space Allocation & Muther SLP Pack",
@@ -29,8 +33,12 @@ describe("the gate of 03F", () => {
           deliverable: "Scaled Facility Layout CAD Drawing",
           owner: "CA",
         },
+        {
+          id: "REL-04",
+          deliverable: "P6.3 Calibrated DES Model & Scenario Report",
+          owner: "AN",
+        },
       ])
-    )
   })
 })
 
@@ -69,13 +77,11 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it.each([
-    ["production", []],
-    ["test", [SPACE_SLP, LAYOUT_TRADE_OFF]],
-  ])("(%s) the screens are %j", async (environment, screens) => {
-    vi.stubEnv("NODE_ENV", environment)
+  it("has the three screens, six checks and four release rows", async () => {
+    vi.stubEnv("NODE_ENV", "production")
     vi.resetModules()
 
+    const screens = [SPACE_SLP, LAYOUT_TRADE_OFF, DES_SIMULATION]
     const { allTools } = await import("@/workbooks")
     const { workbookTools } = await import("@/server/workbook-tools")
     const gates = await import("@/lib/gates")
@@ -83,9 +89,8 @@ describe("in production", () => {
     expect(
       allTools.map(({ id }) => id).filter((id) => id.startsWith("03F-"))
     ).toEqual(screens)
-    expect(workbookTools["03F"] ?? []).toEqual(screens)
-    expect(gates.gateOf("03F").checks).toHaveLength(
-      screens.length === 0 ? 0 : CHECKS.length
-    )
+    expect(workbookTools["03F"]).toEqual(screens)
+    expect(gates.gateOf("03F").checks.map(({ id }) => id)).toEqual(CHECKS)
+    expect(gates.gateOf("03F").releases).toHaveLength(4)
   })
 })

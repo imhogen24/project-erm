@@ -240,7 +240,7 @@ describe("the phase Layout and simulation", () => {
 })
 
 describe("on a new process line", () => {
-  it("opens the same two screens after P5, with the same checks", async () => {
+  it("opens the same screens after P5, with the same checks", async () => {
     const line = await world.approvedLine()
 
     await changeRoles({

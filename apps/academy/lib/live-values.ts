@@ -49,6 +49,11 @@ import {
   definitiveSpecProblems,
   definitiveSpecValues,
 } from "@/lib/definitive-spec"
+import {
+  simulationProblems,
+  simulationValues,
+  type ApprovedFigures,
+} from "@/lib/des-simulation"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import {
   energyBalanceProblems,
@@ -150,6 +155,7 @@ import {
   CONTROL_LIMITS,
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
+  DES_SIMULATION,
   DESIGN_BASIS,
   ENERGY_BALANCE,
   ENV_REG_REQS,
@@ -221,6 +227,9 @@ export type Around = GateWork & {
   // What the machines of a new line must be sized for, "-" while the line is not
   // approved. Only for a screen with `peakLine`.
   peak?: string
+  // The numbers of the approved earlier phases that a simulation is compared on. Only for
+  // a screen with `approvedFigures`, and never in an earlier version of it.
+  approved?: ApprovedFigures
 } & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
@@ -242,6 +251,8 @@ type Work = {
   winnerLine?: string
   // The same for its line with the peak case of the approved line.
   peakLine?: string
+  // Whether it shows the approved figures of the earlier phases, as those are now.
+  approvedFigures?: true
 }
 
 const works = new Map<string, Work>([
@@ -480,6 +491,14 @@ const works = new Map<string, Work>([
     LAYOUT_TRADE_OFF,
     { totals: layoutValues, problems: layoutProblems, reads: [SPACE_SLP] },
   ],
+  [
+    DES_SIMULATION,
+    {
+      totals: simulationValues,
+      problems: simulationProblems,
+      approvedFigures: true,
+    },
+  ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
     {
@@ -608,6 +627,9 @@ export const screensRead = (toolId: string): readonly string[] =>
 export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
 
 export const peakLineOf = (toolId: string) => works.get(toolId)?.peakLine
+
+export const showsApprovedFigures = (toolId: string) =>
+  works.get(toolId)?.approvedFigures === true
 
 export const liveValues = (
   toolId: string,

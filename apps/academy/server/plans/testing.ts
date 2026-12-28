@@ -101,11 +101,26 @@ export function createPlanWorld() {
       .select()
       .from(closingPayments)
       .where(eq(closingPayments.workspaceId, workspaceId))
-      .orderBy(asc(closingPayments.startedAt))
+      .orderBy(asc(closingPayments.startedAt), asc(closingPayments.id))
 
-  // The last one that was started.
-  const purchaseOf = async (workspaceId: string) =>
-    (await purchasesOf(workspaceId)).at(-1)!
+  // Prefers the open purchase (neither settled nor ended), otherwise the one settled
+  // last, otherwise the last one started.
+  const purchaseOf = async (workspaceId: string) => {
+    const rows = await purchasesOf(workspaceId)
+
+    return (
+      rows.find(({ settledAt, endedAt }) => !settledAt && !endedAt) ??
+      rows
+        .filter(({ settledAt }) => settledAt !== null)
+        .toSorted(
+          (one, other) =>
+            one.settledAt!.getTime() - other.settledAt!.getTime() ||
+            one.id.localeCompare(other.id)
+        )
+        .at(-1) ??
+      rows.at(-1)!
+    )
+  }
 
   const change = async (
     team: { id: string; abla: string },

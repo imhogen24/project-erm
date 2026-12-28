@@ -56,38 +56,61 @@ export const paymentFilters = [
 
 export type PaymentFilter = (typeof paymentFilters)[number]["value"]
 
-export type PaymentsQuery = { search: string; state: PaymentFilter }
+export const paymentForFilters = [
+  { value: "all", label: "All" },
+  { value: "projects", label: "Projects" },
+  { value: "plans", label: "Plans" },
+] as const
+
+export type PaymentForFilter = (typeof paymentForFilters)[number]["value"]
+
+export type PaymentsQuery = {
+  search: string
+  state: PaymentFilter
+  forWhat: PaymentForFilter
+}
 
 type Asked = string | string[] | undefined
 
 const first = (value: Asked) => (Array.isArray(value) ? value[0] : value) ?? ""
 
-// The search and the filter as the address has them. An unknown state is All.
+// The search and the filters as the address has them. Unknown choices are All.
 export const paymentsQuery = ({
   q,
   state,
+  for: forParam,
 }: {
   q?: Asked
   state?: Asked
+  for?: Asked
 }): PaymentsQuery => ({
   search: first(q).trim(),
   state:
     paymentFilters.find(({ value }) => value === first(state))?.value ?? "all",
+  forWhat:
+    paymentForFilters.find(({ value }) => value === first(forParam))?.value ??
+    "all",
 })
 
-// "?q=ama&state=to_refund", or nothing for the whole list.
-export function paymentsAddress({ search, state }: PaymentsQuery): string {
+// "?q=ama&state=to_refund&for=plans", or nothing for the whole list.
+export function paymentsAddress({
+  search,
+  state,
+  forWhat = "all",
+}: Omit<PaymentsQuery, "forWhat"> & { forWhat?: PaymentForFilter }): string {
   const query = new URLSearchParams({
     ...(search.trim() !== "" && { q: search.trim() }),
     ...(state !== "all" && { state }),
+    ...(forWhat !== "all" && { for: forWhat }),
   }).toString()
 
   return query === "" ? PAYMENTS_PATH : `${PAYMENTS_PATH}?${query}`
 }
 
 export type PaymentRow = {
-  projectId: string
-  requestId: string
+  projectId?: string
+  requestId?: string
+  workspaceId?: string
   title: string
   bought: string
   paidWith: string
@@ -139,6 +162,21 @@ export type ShownPayment = {
   linkedDesign?: { requestId: string; title: string } | null
 }
 
+export type ShownPlanPayment = {
+  id: string
+  bought: string
+  price: string
+  received: string
+  refunded: string
+  onItsWay?: string
+  planGiven: string
+  planBefore: string
+  projectsFinished: number | null
+  settledAt: Date | null
+  takenBackAt: Date | null
+  endedAt: Date | null
+}
+
 export type WholeRefund =
   // What goes back, to whom, and the design that owes its own fee again.
   | {
@@ -149,10 +187,18 @@ export type WholeRefund =
       design?: string
     }
   | { kind: "voucher"; paymentId: string }
+  | {
+      kind: "plan"
+      paymentId: string
+      amount: string
+      payers: string[]
+      // "Academy Free today" or "Capstone Pro until 25 Apr 2027".
+      planAfter: string
+    }
 
 export type HistoryLine = { id: string; at: Date; who: string; what: string }
 
-export type OpenedPayment = {
+export type OpenedProjectPayment = {
   projectId: string
   requestId: string
   title: string
@@ -168,3 +214,20 @@ export type OpenedPayment = {
   // Someone on the project decides nothing about its money.
   isOwn: boolean
 }
+
+export type OpenedWorkspacePayment = {
+  workspaceId: string
+  title: string
+  state: FinanceState
+  toRefund?: string
+  owner?: { name: string; email: string }
+  // Every purchase of the workspace, newest first.
+  payments: ShownPlanPayment[]
+  charges: ShownCharge[]
+  history: HistoryLine[]
+  whole?: WholeRefund
+  // Someone who is a member of the workspace decides nothing about its money.
+  isOwn: boolean
+}
+
+export type OpenedPayment = OpenedProjectPayment | OpenedWorkspacePayment

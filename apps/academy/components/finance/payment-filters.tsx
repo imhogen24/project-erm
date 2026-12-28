@@ -14,6 +14,7 @@ import {
 } from "@imhogen/ui/components/ui/select"
 import {
   paymentFilters,
+  paymentForFilters,
   paymentsAddress,
   type PaymentsQuery,
 } from "@/lib/finance-payments"
@@ -71,7 +72,7 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         <Input
           type="search"
           aria-label="Search payments"
-          placeholder="Search by project, payer or reference"
+          placeholder="Search by project, workspace, payer or reference"
           value={typed}
           onChange={(event) => {
             const search = event.target.value
@@ -87,10 +88,34 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         />
       </div>
       <Select
+        value={query.forWhat}
+        onValueChange={(value) =>
+          go({
+            search: typed,
+            state: query.state,
+            forWhat:
+              paymentForFilters.find((filter) => filter.value === value)
+                ?.value ?? query.forWhat,
+          })
+        }
+      >
+        <SelectTrigger aria-label="For" className="h-9 w-32 text-sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {paymentForFilters.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select
         value={query.state}
         onValueChange={(value) =>
           go({
             search: typed,
+            forWhat: query.forWhat,
             state:
               paymentFilters.find((filter) => filter.value === value)?.value ??
               query.state,

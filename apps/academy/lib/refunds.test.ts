@@ -191,19 +191,23 @@ it("asks for a reason, and for how, the reference and a day that has come", () =
   ).toBeUndefined()
 })
 
-it("keeps the search and the filter in the address", () => {
-  expect(paymentsQuery({ q: " afia ", state: "to_refund" })).toEqual({
+it("keeps the search and the filters in the address", () => {
+  expect(
+    paymentsQuery({ q: " afia ", state: "to_refund", for: "plans" })
+  ).toEqual({
     search: "afia",
     state: "to_refund",
+    forWhat: "plans",
   })
-  expect(paymentsQuery({ q: ["a", "b"], state: "wrong" })).toEqual({
+  expect(paymentsQuery({ q: ["a", "b"], state: "wrong", for: "bad" })).toEqual({
     search: "a",
     state: "all",
+    forWhat: "all",
   })
-  expect(paymentsAddress({ search: "", state: "all" })).toBe(
+  expect(paymentsAddress({ search: "", state: "all", forWhat: "all" })).toBe(
     "/finance/payments"
   )
-  expect(paymentsAddress({ search: "ama b", state: "paid" })).toBe(
-    "/finance/payments?q=ama+b&state=paid"
-  )
+  expect(
+    paymentsAddress({ search: "ama b", state: "paid", forWhat: "plans" })
+  ).toBe("/finance/payments?q=ama+b&state=paid&for=plans")
 })

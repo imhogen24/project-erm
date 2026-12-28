@@ -17,7 +17,7 @@ import { Line } from "@/components/table-line"
 import { plans } from "@/db/plans"
 import { closingFeeMessages } from "@/lib/closing-payment"
 import { checkPlanChargeAction, payPurchaseAction } from "@/lib/plan-actions"
-import { paidPlanFrom, planPath } from "@/lib/plan-page"
+import { paidPlanFrom, PLAN_BOX_ID, planPath } from "@/lib/plan-page"
 import { myContext, orNotFound } from "@/lib/projects"
 import { workspacePath } from "@/lib/workspace-path"
 import { enterWorkspace } from "@/lib/workspaces"
@@ -50,6 +50,8 @@ export default async function Page({
   const change =
     purchase?.mayChange &&
     plan.offers.find(({ offer }) => offer.plan === purchase.plan)
+
+  const addWeeks = plan.offers.find(({ how }) => how === "add_weeks")
 
   const path = planPath(workspaceId)
 
@@ -106,7 +108,30 @@ export default async function Page({
               check={checkPlanChargeAction.bind(null, workspaceId, reference)}
             />
           )}
-          <TableBox title="Plan">
+          {plan.endNote && (
+            <div
+              role="status"
+              className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
+            >
+              <p className="font-medium">{plan.endNote.text}</p>
+              {plan.endNote.kind === "ending" && addWeeks && (
+                <BuyPlan
+                  workspaceId={workspaceId}
+                  purchaseId={purchase?.id}
+                  offer={addWeeks.offer}
+                  students={plan.students}
+                  chosen={
+                    purchase?.plan === addWeeks.offer.plan
+                      ? purchase.mayChange
+                      : undefined
+                  }
+                  label="Add weeks"
+                  isMain
+                />
+              )}
+            </div>
+          )}
+          <TableBox title="Plan" titleId={PLAN_BOX_ID}>
             <FieldGrid>
               <FieldItem label="Plan">
                 <Line>{plans[plan.inForce].name}</Line>
@@ -124,7 +149,9 @@ export default async function Page({
               </FieldItem>
             </FieldGrid>
           </TableBox>
-          {purchase && <PurchaseBox purchase={purchase} />}
+          {purchase && (
+            <PurchaseBox workspaceId={workspaceId} purchase={purchase} />
+          )}
           {purchase?.shares && <SharesBox shares={purchase.shares} />}
           <PlansBox
             workspaceId={workspaceId}

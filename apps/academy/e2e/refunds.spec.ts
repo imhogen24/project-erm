@@ -216,7 +216,7 @@ test("finance refunds what was too much: it fails, is tried again, fails and is 
     `/finance/payments?q=${reference}&state=to_refund`
   )
 
-  const row = page.getByRole("table", { name: "Closing fees" })
+  const row = page.getByRole("table", { name: "Payments" })
 
   await expect(row).toContainText("GHS 250")
   await row.getByRole("link").click()

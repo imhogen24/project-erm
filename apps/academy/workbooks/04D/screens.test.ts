@@ -8,7 +8,7 @@ import {
 import { validateRecord } from "@imhogen/engine/records/validate"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { gateOf } from "@/lib/gates"
@@ -429,10 +429,10 @@ describe("the checks of RG-4", () => {
     }
 
     expect(
-      gateOf("04D").checks.map((check) => [
-        check.needed(startingLimits),
-        check.needed(limits),
-      ])
+      // Those on the ranking are in mcda.test.ts.
+      gateOf("04D")
+        .checks.slice(0, 2)
+        .map((check) => [check.needed(startingLimits), check.needed(limits)])
     ).toEqual([
       [
         "At least 4 boundaries, 6 criteria, weights 100%",
@@ -521,6 +521,16 @@ describe("the checks of RG-4", () => {
         deliverable: "P4.2 Normalized Tech & Market Registry",
         owner: "DE",
       },
+      {
+        id: "REL-03",
+        deliverable: "P4.3 Normalized MCDA Matrix & Trade-Offs",
+        owner: "AN",
+      },
+      {
+        id: "REL-04",
+        deliverable: "P4.4 Sensitivity Scenarios & Radar Canvas",
+        owner: "AN",
+      },
     ])
     expect(signsFor).toEqual({
       DE: "Boundaries, criteria and tech registry",
@@ -592,35 +602,4 @@ describe("the two limits", () => {
       "Only 5 of 6 options are included."
     )
   })
-})
-
-describe("until P4.3 and P4.4 are built", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs()
-    vi.resetModules()
-  })
-
-  it.each([
-    ["production", [], []],
-    ["development", ["04D-P4.1", "04D-P4.2"], ["CHK-01", "CHK-02"]],
-  ] as const)(
-    "%s has the screens %j and the checks %j",
-    async (environment, screens, checks) => {
-      vi.resetModules()
-      vi.stubEnv("NODE_ENV", environment)
-
-      const { gateOf: gateIn } = await import("@/lib/gates")
-      const { registeredTools } = await import("@/lib/tools")
-      const { workbookTools } = await import("@/server/workbook-tools")
-
-      expect(
-        registeredTools.flatMap(({ id, workbook }) =>
-          workbook === "04D" ? [id] : []
-        )
-      ).toEqual(screens)
-      expect(workbookTools["04D"] ?? []).toEqual(screens)
-      expect(gateIn("04D").checks.map(({ id }) => id)).toEqual(checks)
-      expect(gateIn("04D").releases).toHaveLength(checks.length)
-    }
-  )
 })

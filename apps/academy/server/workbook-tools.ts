@@ -19,6 +19,7 @@ import {
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
   EVIDENCE_AND_PRIOR_ART,
+  SENSITIVITY_AND_GAPS,
   SITE_UTILITY_BALANCE,
   UTILITY_INFRA_CIVIL,
   FIELD_LOG,
@@ -35,6 +36,7 @@ import {
   MEB_SUMMARY,
   MESH_PARITY,
   MORPH_MATRIX,
+  NORMALIZED_MCDA,
   ORGANS,
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
@@ -118,6 +120,12 @@ const built: ToolIds = {
     EVIDENCE_AND_PRIOR_ART,
     SYNTHESIS_AND_GAPS,
   ],
+  "04D": [
+    CRITERIA_AND_WEIGHTS,
+    TECH_REGISTRY,
+    NORMALIZED_MCDA,
+    SENSITIVITY_AND_GAPS,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -134,7 +142,6 @@ const unfinished: ToolIds = {
   "02F": ["S6"],
   "02G": chapterIds("02G"),
   "03H": chapterIds("03H"),
-  "04D": [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

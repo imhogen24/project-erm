@@ -59,6 +59,7 @@ const limits: LimitsNow = {
   min_evidence_rows: 6,
   min_benchmark_options: 4,
   min_benchmark_criteria: 6,
+  sensitivity_shift: 10,
 }
 
 // As it is saved, with the IDs the app gives.

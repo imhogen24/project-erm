@@ -396,6 +396,48 @@ describe("an item grid", () => {
   })
 })
 
+describe("an item grid with a column the app works out", () => {
+  it("has it under worked_out alone, as text", () => {
+    const tool = toolWith({
+      key: "scores",
+      label: "Scores",
+      type: "itemGrid",
+      required: false,
+      itemsFrom: {
+        tool: "T2",
+        field: "options",
+        column: "id",
+        describedBy: "n",
+      },
+      itemName: "option",
+      rowName: { one: "criterion", many: "criteria" },
+      rows: { added: { least: 1 } },
+      before: [
+        { key: "weight", label: "Weight", type: "worked", required: false },
+      ],
+      after: [],
+      cells: [{ key: "score", label: "Score", type: "worked" }],
+      foot: [],
+    })
+
+    const worked = {
+      own: { a: { weight: "25.0%" } },
+      cells: { A1: { a: { score: "4.51" } } },
+      foot: {},
+    }
+
+    expect(fieldsOf(tool).at(-1)?.columns).toContainEqual(
+      expect.objectContaining({
+        key: "own",
+        columns: [{ key: "weight", label: "Weight", type: "text" }],
+      })
+    )
+    expect(workedOutOf(tool, {}, { scoresWorked: worked })).toEqual({
+      scores: worked,
+    })
+  })
+})
+
 describe("cells worked out in some fixed rows (systemWhen)", () => {
   it("exports DFM-01 actual and DFM-04 target and actual in worked_out, and leaves DFM-02 and DFM-03 typed cells out", () => {
     const tool = getTool(CAD_CLASH_DFMA)!

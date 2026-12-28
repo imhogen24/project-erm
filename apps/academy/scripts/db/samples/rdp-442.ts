@@ -320,7 +320,7 @@ export const experimentSample: Sample = {
       loginAs: abenaTetteh.email,
       path: `/projects/<the id of ${requestId}>/phases/04F`,
       expect:
-        'P6 Experiments, Open, RG-6. four screens, CHK-01 to CHK-07 Passed: "4 hypotheses, 10 runs, 22 replicates", "Approved", "5 of 5", "3.24%", "10 of 10 valid", "4 of 4 supported" and "3 of 3". REL-01 to REL-04 on Yes. Sign three times, as DE, AN and TE, and Submit for review works. With the final moisture of RUN-08 on 12.3 on P6.3 the box Result says "Tests disprove the idea" and "Refuted: EXP-01", CHK-06 still passes with "Refuted: EXP-01. Idea disproved.", and the phase can be submitted. As supervisor.cl3@university.example it then has Send back, Open thesis only and Approve. After Open thesis only with a reason P7 says Skipped and P8 is open; Approve instead opens P7. Either way Linked projects is Blocked. Reset the database afterwards.',
+        'P6 Experiments, Open, RG-6. Four screens. CHK-01 to CHK-07 Passed: "4 hypotheses, 10 runs, 22 replicates", "Approved", "5 of 5", "3.24%", "10 of 10 valid", "4 of 4 supported" and "3 of 3". REL-01 to REL-04 on Yes. Sign three times, as DE, AN and TE, and Submit for review works. With the final moisture of RUN-08 on 12.3 on P6.3 the box Result says "Tests disprove the idea" and "Refuted: EXP-01", CHK-06 still passes with "Refuted: EXP-01. Idea disproved.", and the phase can be submitted. As supervisor.cl3@university.example it then has Send back, Open thesis only and Approve. After Open thesis only with a reason P7 says Skipped and P8 is open; Approve instead opens P7. Either way Linked projects is Blocked. Reset the database afterwards.',
     },
     {
       screen: "The experiments, as the supervisor (RDP-443)",

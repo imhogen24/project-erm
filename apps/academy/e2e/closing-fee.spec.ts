@@ -16,6 +16,8 @@ const CHECKING =
 
 const PAY = "Pay all that is left, GHS 200"
 
+const ONE_PAYS = "One person pays it all"
+
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
 
@@ -73,13 +75,11 @@ test("the leader starts the payment, another student fails, waits and pays, and 
   await button(page, "Start payment").focus()
   await page.keyboard.press("Enter")
 
-  const question = page.getByRole("alertdialog")
+  const question = page.getByRole("dialog")
 
-  await expect(question).toContainText("Start the payment of GHS 200?")
-  await expect(question).toContainText(
-    "Any student on the team can then pay it."
-  )
-  await question.getByRole("button", { name: "Start payment" }).focus()
+  await question.getByRole("radio", { name: ONE_PAYS }).focus()
+  await page.keyboard.press("Space")
+  await question.getByRole("button", { name: "Continue" }).focus()
   await page.keyboard.press("Enter")
   await expect(question).toBeHidden()
   await expect(button(page, PAY)).toBeFocused()
@@ -151,10 +151,8 @@ test("a payment that is on its way arrives on the open page, and a stale button 
   await signIn(page, leader.email)
   await page.goto(fee)
   await button(page, "Start payment").click()
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Start payment" })
-    .click()
+  await page.getByRole("radio", { name: ONE_PAYS }).click()
+  await button(page, "Continue").click()
   await expect(button(page, PAY)).toBeVisible()
 
   const other = await (await browser.newContext()).newPage()
@@ -185,6 +183,27 @@ test("a payment that is on its way arrives on the open page, and a stale button 
   await expect(button(page, PAY)).toHaveCount(0)
   await expect(page.getByText("The closing fee is paid already.")).toBeVisible()
   await other.context().close()
+})
+
+test("a student alone on the team is only asked whether to start", async ({
+  page,
+}) => {
+  const { project, leader } = await makeThesis()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/closing-fee`)
+  await button(page, "Start payment").click()
+
+  const question = page.getByRole("alertdialog")
+
+  await expect(question).toContainText("Start the payment of GHS 200?")
+  await expect(question).toContainText(
+    "Any student on the team can then pay it."
+  )
+  await question.getByRole("button", { name: "Start payment" }).click()
+  await expect(question).toBeHidden()
+  await expect(button(page, PAY)).toBeFocused()
+  await expect(button(page, "Change")).toHaveCount(0)
 })
 
 test("a phone shows it without scrolling sideways, and before the last phase there is no page", async ({

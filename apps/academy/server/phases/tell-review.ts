@@ -41,6 +41,7 @@ export async function clearWaiting(
     | "chapter_handed_over"
     | "feedback_answered"
     | "test_plan_waiting"
+    | "closing_fee_asked"
   )[],
   { projectId, workbook }: Waited
 ): Promise<void> {

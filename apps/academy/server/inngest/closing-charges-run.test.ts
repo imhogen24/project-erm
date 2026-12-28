@@ -47,7 +47,12 @@ describe("closing-charges-run", () => {
     const { result, error } = await execute(() => database)
 
     expect(error).toBeUndefined()
-    expect(result).toEqual({ paid: 0, expired: 0, failed: [] })
+    expect(result).toEqual({
+      paid: 0,
+      expired: 0,
+      reminded: 0,
+      failed: [],
+    })
   })
 
   it("fails with an error that quotes nobody", async () => {

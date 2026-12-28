@@ -81,7 +81,14 @@ async function shownOf(
   }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
   const tool = withCopiedLists(listed, getTool(listed.id)!, saved)
-  const values = withFollowedRows(tool, saved, around.records)
+
+  const values = withFollowedRows(
+    tool,
+    saved,
+    around.records,
+    around.approvedWork?.records
+  )
+
   const { worked, live } = workedValues(tool, values, around)
 
   return {

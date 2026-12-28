@@ -42,6 +42,7 @@ describe("comments on the rows of every screen", () => {
       "02F-P6.1": ["kits", "steps"],
       "02F-P6.2": ["deviations", "checks"],
       "02F-P6.3": ["tests", "changeOrders"],
+      "02G-P7.1": ["specifications", "audits"],
       "03A-P1.1": ["boundaries", "stakeholders", "sipoc"],
       "03A-P1.2": ["observations", "issues"],
       "03A-P1.3": ["steps"],

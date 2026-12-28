@@ -757,7 +757,10 @@ describe("the menu", () => {
       ],
       [
         "Thesis and closing",
-        chaptersOf("02G").map(({ name }) => [name, false]),
+        [
+          ["Parity & TDP Index", false],
+          ...chaptersOf("02G").map(({ name }) => [name, false]),
+        ],
       ],
     ])
   })

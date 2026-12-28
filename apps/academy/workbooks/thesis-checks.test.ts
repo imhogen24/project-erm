@@ -77,9 +77,11 @@ describe("the checks of a thesis", () => {
 })
 
 describe("the gate of a last phase", () => {
-  it.each(LAST)("of %s has both, about the page Thesis", (workbook) => {
+  it.each(LAST)("of %s ends in both, about the page Thesis", (workbook) => {
     expect(
-      gateOf(workbook).checks.map(({ id, screen }) => [id, screen])
+      gateOf(workbook)
+        .checks.slice(-2)
+        .map(({ id, screen }) => [id, screen])
     ).toEqual([
       ["T-1", THESIS_PAGE],
       ["T-2", THESIS_PAGE],

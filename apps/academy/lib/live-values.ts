@@ -6,6 +6,11 @@ import { buildSafetyProblems, buildSafetyValues } from "@/lib/build-safety"
 import { testAndOrderProblems, testAndOrderValues } from "@/lib/change-orders"
 import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
 import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
+import {
+  parityApprovedScreens,
+  parityProblems,
+  parityValues,
+} from "@/lib/parity-index"
 import { protoKitProblems, protoKitValues } from "@/lib/proto-kit"
 import {
   choiceProblems,
@@ -215,6 +220,7 @@ import {
   SYSTEM_REQS,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
+  PARITY_INDEX,
   TECH_REGISTRY,
   TIME_STUDY,
   TRADE_STUDY_AND_SUPPLY,
@@ -255,6 +261,9 @@ type Work = {
   // itself gets its answers as they were saved, with what it copies from an earlier
   // phase and never shows.
   reads?: readonly string[]
+  // Earlier screens this screen reads from their approved version in force, never from
+  // a draft. Only for screens of a last phase.
+  readsApproved?: readonly string[]
   // The key of its line with the winning concept. It is read from the approved second
   // phase as that is now, so an earlier version of the screen leaves the line out.
   winnerLine?: string
@@ -374,6 +383,14 @@ const works = new Map<string, Work>([
       problems: testAndOrderProblems,
       // Itself, for the specifications it holds and never shows.
       reads: [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
+    },
+  ],
+  [
+    PARITY_INDEX,
+    {
+      totals: parityValues,
+      problems: parityProblems,
+      readsApproved: parityApprovedScreens,
     },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
@@ -658,6 +675,9 @@ export const hasLiveValues = (toolId: string) => works.has(toolId)
 
 export const screensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.reads ?? []
+
+export const approvedScreensRead = (toolId: string): readonly string[] =>
+  works.get(toolId)?.readsApproved ?? []
 
 export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
 

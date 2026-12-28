@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { withFollowedRows } from "@/lib/followed-rows"
 import { tableOf } from "@/lib/gate"
 import { limitedRowProblems } from "@/lib/limited-rows"
-import { liveValues, problemsIn, screensRead } from "@/lib/live-values"
+import {
+  approvedScreensRead,
+  liveValues,
+  problemsIn,
+  screensRead,
+} from "@/lib/live-values"
 import { startingLimits, type LimitsNow } from "@/lib/project-limits"
 import { CAPACITY_BASIS, TIME_STUDY } from "@/lib/tool-id"
 import "@/lib/tools"
@@ -14,12 +19,7 @@ import { sampleBasis, sampleStudy } from "@/scripts/db/sample-capacity"
 import { withCell } from "@/server/phases/testing"
 import { allTools } from "@/workbooks"
 
-import {
-  downtimeIncluded,
-  gate,
-  limitationsLogged,
-  oeeWorkedOut,
-} from "./gate"
+import { downtimeIncluded, gate, limitationsLogged, oeeWorkedOut } from "./gate"
 import { timeStudy } from "./time-study"
 
 const basis = withGivenIds(CAPACITY_BASIS, undefined, sampleBasis)
@@ -414,7 +414,7 @@ describe("the rows of P2.2", () => {
     expect(sources).toContainEqual([TIME_STUDY, CAPACITY_BASIS])
 
     for (const [id, tool] of sources) {
-      expect(screensRead(id)).toContain(tool)
+      expect([...screensRead(id), ...approvedScreensRead(id)]).toContain(tool)
     }
   })
 })

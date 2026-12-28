@@ -104,6 +104,10 @@ const COMPARE = ["04D-P4.1", "04D-P4.2", "04D-P4.3", "04D-P4.4"].map((id) => [
   id,
 ])
 
+const FEASIBILITY = ["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"].map(
+  (id) => ["04E", id]
+)
+
 const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
 
 const BUILT = [
@@ -121,6 +125,7 @@ const BUILT = [
   ...INVESTIGATE,
   ...LITERATURE,
   ...COMPARE,
+  ...FEASIBILITY,
 ]
 
 const thesisOf = (workbook: Workbook) =>
@@ -152,6 +157,7 @@ describe("the registered screens", () => {
       "04B",
       "04C",
       "04D",
+      "04E",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -211,10 +217,6 @@ describe("the registered screens", () => {
         ["02F", "S6"],
         ...thesisOf("02G"),
         ...thesisOf("03H"),
-        ["04E", "04E-P5.1"],
-        ["04E", "04E-P5.2"],
-        ["04E", "04E-P5.3"],
-        ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),
       ])

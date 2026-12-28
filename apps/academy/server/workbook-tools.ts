@@ -54,6 +54,7 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SEARCH_STRATEGY,
   SOURCE_LOG,
   SOURCE_SCREENING,
@@ -140,6 +141,12 @@ const built: ToolIds = {
     NORMALIZED_MCDA,
     SENSITIVITY_AND_GAPS,
   ],
+  "04E": [
+    REQS_AND_CONSTRAINTS,
+    SUBSYSTEMS_AND_TRL,
+    TRADE_STUDY_AND_SUPPLY,
+    RISK_AND_GO_NO_GO,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -148,19 +155,13 @@ const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S4 to S6, small samples that show the tool page works. Finishing a
+// some, and S5 and S6, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02F": [PROTO_KIT, BUILD_SAFETY, "S6"],
   "02G": chapterIds("02G"),
   "03H": chapterIds("03H"),
-  "04E": [
-    REQS_AND_CONSTRAINTS,
-    SUBSYSTEMS_AND_TRL,
-    TRADE_STUDY_AND_SUPPLY,
-    "S4",
-  ],
   "04F": ["S5"],
   "04H": chapterIds("04H"),
 }

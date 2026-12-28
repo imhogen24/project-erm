@@ -82,7 +82,7 @@ describe("comments on the rows of every screen", () => {
       "04E-P5.1": ["requirements", "approaches"],
       "04E-P5.2": ["subsystems", "gaps"],
       "04E-P5.3": ["costs", "readiness"],
-      S4: [],
+      "04E-P5.4": ["risks"],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),

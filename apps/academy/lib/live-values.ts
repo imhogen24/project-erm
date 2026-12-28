@@ -2,6 +2,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { assyTreeProblems, assyTreeValues } from "@/lib/assembly-tree"
+import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
 import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import {
   choiceProblems,
@@ -109,6 +110,7 @@ import { wrongOptions } from "@/workbooks/04D/tables"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
+  EDDMS_QA,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
@@ -275,7 +277,15 @@ const works = new Map<string, Work>([
     FEA_RESULTS,
     { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
   ],
-  [MASTER_BOM, { totals: masterBomValues, problems: masterBomProblems }],
+  [
+    MASTER_BOM,
+    {
+      totals: masterBomValues,
+      problems: masterBomProblems,
+      // Itself, for the hotspots it holds and never shows.
+      reads: [MASTER_BOM],
+    },
+  ],
   [
     ASSY_TREE,
     {
@@ -284,6 +294,7 @@ const works = new Map<string, Work>([
       reads: [MASTER_BOM],
     },
   ],
+  [EDDMS_QA, { totals: drawingQaValues, problems: drawingQaProblems }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [

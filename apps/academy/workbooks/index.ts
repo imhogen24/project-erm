@@ -24,6 +24,7 @@ import { feaResults } from "./02D/fea-results"
 import { meshParity } from "./02D/mesh-parity"
 import { vvCharter } from "./02D/vv-charter"
 import { assyTree } from "./02E/assy-tree"
+import { eddmsQa } from "./02E/eddms-qa"
 import { masterBom } from "./02E/master-bom"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
@@ -86,6 +87,9 @@ const built: ToolDefinition[] = [
   vvCharter,
   meshParity,
   feaResults,
+  masterBom,
+  assyTree,
+  eddmsQa,
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -122,8 +126,6 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  masterBom,
-  assyTree,
   prototypeTests,
   ...thesisOf("02G"),
   ...thesisOf("03H"),

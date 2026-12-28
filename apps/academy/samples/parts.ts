@@ -1,6 +1,7 @@
 import type { JsonObject } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
-import { ASSY_TREE, MASTER_BOM } from "@/lib/tool-id"
+import { ASSY_TREE, EDDMS_QA, MASTER_BOM } from "@/lib/tool-id"
+import { sampleDrawingQaReady } from "@/samples/drawings"
 import { YES } from "@/workbooks/02E/lists"
 
 // The 18 parts of P6.1 Master BOM, the 15 nodes of P6.2 Assy Tree (L0-L4), and
@@ -449,17 +450,20 @@ export function partWithDocument(
   return { ...payload, parts: [row, ...others] }
 }
 
-// Complete set of answers for phase 02E, used by testing.ts and e2e helpers so
-// later screens of 02E are added in one place.
+// Complete set of answers for phase 02E, used by testing.ts and e2e helpers, with
+// every drawing ready and every redline closed.
 export function samplePartsPhase({
   bom = sampleMasterBom,
   tree = { ...sampleAssyTree, explodedView: samplePartsDrawing },
+  qa = { ...sampleDrawingQaReady, generalAssembly: samplePartsDrawing },
 }: {
   bom?: JsonObject
   tree?: JsonObject
+  qa?: JsonObject
 } = {}): readonly (readonly [string, JsonObject])[] {
   return [
     [MASTER_BOM, bom],
     [ASSY_TREE, tree],
+    [EDDMS_QA, qa],
   ]
 }

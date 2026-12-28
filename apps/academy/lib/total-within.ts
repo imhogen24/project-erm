@@ -23,11 +23,12 @@ export const neededWithin = (key: LimitKey, limits: LimitsNow): string => {
 }
 
 // How much room is left under a project limit: "0.6 kg left", "0.4 kg over", "0 left",
-// or "Not set" while the limit is not set.
+// or "Not set" while the limit is not set. `shown` formats the amount, when given.
 export function leftText(
   key: LimitKey,
   total: number,
-  most: number | null
+  most: number | null,
+  shown?: (value: number) => string
 ): string {
   if (most === null) {
     return NOT_SET
@@ -37,10 +38,10 @@ export function leftText(
   const left = rounded(most - total)
 
   if (left < 0) {
-    return `${withUnit(limit, -left)} over`
+    return `${formattedWithUnit(limit, -left, shown)} over`
   }
 
-  return left === 0 ? "0 left" : `${withUnit(limit, left)} left`
+  return left === 0 ? "0 left" : `${formattedWithUnit(limit, left, shown)} left`
 }
 
 type WithinOptions = {
@@ -127,6 +128,7 @@ export function totalWithin({
   called,
   notSet,
   over,
+  shown,
 }: WithinOptions & {
   id: string
   check: string
@@ -153,7 +155,13 @@ export function totalWithin({
         }
       }
 
-      return withinLimit(value, most, { limit: key, called, notSet, over })
+      return withinLimit(value, most, {
+        limit: key,
+        called,
+        notSet,
+        over,
+        shown,
+      })
     },
   }
 }

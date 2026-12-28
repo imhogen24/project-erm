@@ -12,10 +12,12 @@ import type { Around } from "@/lib/live-values"
 import {
   limitOf,
   NOT_SET,
+  numberText,
   rounded,
   withUnit,
   type LimitsNow,
 } from "@/lib/project-limits"
+import { MASTER_BOM } from "@/lib/tool-id"
 import { leftText } from "@/lib/total-within"
 import { BUY, MAKE, YES } from "@/workbooks/02E/lists"
 import { changesTable, partsTable } from "@/workbooks/02E/tables"
@@ -54,8 +56,13 @@ const money = new Intl.NumberFormat("en-US", {
 
 const ghsLineText = (value: number) => `GHS ${money.format(value)}`
 
-const massDisplay = (value: number) =>
-  withUnit(massLimit, Number(value.toFixed(3)))
+// A mass with three decimals at most, or up to six for one so small that three would
+// say 0, such as 0.0004.
+export function massText(value: number): string {
+  const short = Number(value.toFixed(3))
+
+  return numberText(short === 0 ? value : short)
+}
 
 // Keys repeated across rows of a table (case-insensitive, trimmed).
 function duplicateKeys(rows: readonly JsonObject[], key: string): Set<string> {
@@ -234,7 +241,12 @@ export function partsTotalsOf(
     madeCost,
     boughtCost,
     totalCost,
-    massLeft: leftText("max_dry_mass", totalMass, limits.max_dry_mass),
+    massLeft: leftText(
+      "max_dry_mass",
+      totalMass,
+      limits.max_dry_mass,
+      massText
+    ),
     budgetLeft: leftText("budget_cap", totalCost, limits.budget_cap),
   }
 }
@@ -355,9 +367,16 @@ export function simulationChangesOf(
 }
 
 export function masterBomValues(
-  payload: JsonObject,
-  { limits }: Pick<Around, "limits">
+  typed: JsonObject,
+  { limits, records }: Pick<Around, "limits" | "records">
 ): JsonObject {
+  // Somebody who only reads gets no answers before the first save, and then the
+  // hotspots are only in what the screen copies from the fourth phase.
+  const payload: JsonObject =
+    typed.hotspots === undefined
+      ? { ...typed, hotspots: records[MASTER_BOM]?.hotspots ?? [] }
+      : typed
+
   const parts = partsOf(payload)
   const totals = partsTotalsOf(payload, limits)
   const changes = simulationChangesOf(payload)
@@ -374,7 +393,7 @@ export function masterBomValues(
     madeCount: String(totals.made),
     boughtCount: String(totals.bought),
     piecesCount: String(totals.pieces),
-    totalMass: massDisplay(totals.totalMass),
+    totalMass: `${massText(totals.totalMass)} kg`,
     maxDryMass: maxMass === null ? NOT_SET : withUnit(massLimit, maxMass),
     massLeft: totals.massLeft,
     madeCost: withUnit(budgetLimit, totals.madeCost),

@@ -3,6 +3,7 @@ import { env } from "@/env"
 import { chaptersOf } from "@/lib/thesis"
 import {
   ASSY_TREE,
+  EDDMS_QA,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
@@ -92,6 +93,7 @@ const built: ToolIds = {
     CAD_CLASH_DFMA,
   ],
   "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
+  "02E": [MASTER_BOM, ASSY_TREE, EDDMS_QA],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -132,7 +134,6 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02E": [MASTER_BOM, ASSY_TREE],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
   "03H": chapterIds("03H"),

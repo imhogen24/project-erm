@@ -5,6 +5,7 @@ import {
   type SeedProject,
 } from "../seed-data"
 import { daysSince } from "../seed-product-phases"
+import { portfolioPreviews } from "../sample-portfolio"
 import type { Sample } from "./sample"
 
 export const FINISHED_PROJECT = "IGA-2026-410"
@@ -109,5 +110,6 @@ export const finalApprovalSample: Sample = {
       expect:
         'In Your projects, Cassava Grater with Safety Guard shows Finished (after the active project). On Overview, the Finished chip stands beside "Final approval 21 Dec 2026, Dr. K. Mensah-Bonsu", and Close project is gone. Team, Calendar, Limits and Project form show no button that changes anything, and a screen such as P1.1 Design Brief has no box to write a comment while its screens, PDFs, data download and thesis still open. Once Cassava Grater with Foot Pedal also has its final approval, Start new project in Your projects is open again. Check light, dark, the keyboard alone and 375px.',
     },
+    ...portfolioPreviews,
   ],
 }

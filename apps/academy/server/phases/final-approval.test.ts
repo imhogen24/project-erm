@@ -1,5 +1,5 @@
 import { addComment } from "@imhogen/engine/comments/comments"
-import { and, desc, eq, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, isNull } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -42,7 +42,10 @@ import {
   acceptInvitation,
   declineInvitation,
 } from "@/server/projects/answer-invitation"
-import { proposeCalendar, saveCalendar } from "@/server/projects/change-calendar"
+import {
+  proposeCalendar,
+  saveCalendar,
+} from "@/server/projects/change-calendar"
 import { changeForm } from "@/server/projects/change-form"
 import {
   changeRoles,
@@ -152,7 +155,13 @@ async function prepareLastPhaseInReview({
     })
     .returning()
 
-  await submitThesis(database, { projectId, track, workbook: last, by, at: NOW })
+  await submitThesis(database, {
+    projectId,
+    track,
+    workbook: last,
+    by,
+    at: NOW,
+  })
 
   return { workbook: last, submissionId: submission!.id }
 }
@@ -189,12 +198,7 @@ describe("which approvals finish a project", () => {
         reason: auditLog.reason,
       })
       .from(auditLog)
-      .where(
-        and(
-          eq(auditLog.projectId, team.id),
-          eq(auditLog.field, "status")
-        )
-      )
+      .where(and(eq(auditLog.projectId, team.id), eq(auditLog.field, "status")))
       .orderBy(desc(auditLog.createdAt))
       .limit(1)
 
@@ -409,54 +413,57 @@ describe("which approvals finish a project", () => {
       { output: "research", researchFirst: "" },
       ["04F", "04G"] as const,
     ],
-  ] as const)("%s finishes the project", async (_label, track, form, skipped) => {
-    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
+  ] as const)(
+    "%s finishes the project",
+    async (_label, track, form, skipped) => {
+      await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
-    const projectId = await world.start(team.kwaku, team.workspace, {
-      title: `Route ${track}`,
-      ...form,
-    })
-
-    await world.join(projectId, team.kwaku, team.esi, ["DE"])
-    await world.join(projectId, team.kwaku, team.abena, ["AN"])
-    await world.makeReady(projectId, team.kwaku, team.lecturer)
-
-    if (skipped.length > 0) {
-      await putPhase(projectId, "04E", "approved")
-      await database.insert(phaseSubmissions).values({
-        projectId,
-        workbook: "04E",
-        submittedBy: team.kwaku,
-        submittedAt: NOW,
-        decision: "approved",
-        decidedBy: team.lecturer,
-        decidedAt: NOW,
-        result: "not_feasible",
-        resultFound: {
-          found: "Not Currently Feasible",
-          screen: { toolId: "04E-P5.4", name: "Feasibility" },
-        },
-        isThesisOnly: true,
-        thesisOnlyReason: "Not feasible, proceed directly to thesis.",
-        checkResults: [],
-        limitValues: {},
+      const projectId = await world.start(team.kwaku, team.workspace, {
+        title: `Route ${track}`,
+        ...form,
       })
+
+      await world.join(projectId, team.kwaku, team.esi, ["DE"])
+      await world.join(projectId, team.kwaku, team.abena, ["AN"])
+      await world.makeReady(projectId, team.kwaku, team.lecturer)
+
+      if (skipped.length > 0) {
+        await putPhase(projectId, "04E", "approved")
+        await database.insert(phaseSubmissions).values({
+          projectId,
+          workbook: "04E",
+          submittedBy: team.kwaku,
+          submittedAt: NOW,
+          decision: "approved",
+          decidedBy: team.lecturer,
+          decidedAt: NOW,
+          result: "not_feasible",
+          resultFound: {
+            found: "Not Currently Feasible",
+            screen: { toolId: "04E-P5.4", name: "Feasibility" },
+          },
+          isThesisOnly: true,
+          thesisOnlyReason: "Not feasible, proceed directly to thesis.",
+          checkResults: [],
+          limitValues: {},
+        })
+      }
+
+      const { workbook, submissionId } = await prepareLastPhaseInReview({
+        projectId,
+        track,
+        skipped,
+      })
+
+      await approvePhase({
+        ctx: ctx(team.lecturer),
+        input: { projectId, workbook, submissionId },
+        now: at(10),
+      })
+
+      expect(await statusOf(projectId)).toBe("completed")
     }
-
-    const { workbook, submissionId } = await prepareLastPhaseInReview({
-      projectId,
-      track,
-      skipped,
-    })
-
-    await approvePhase({
-      ctx: ctx(team.lecturer),
-      input: { projectId, workbook, submissionId },
-      now: at(10),
-    })
-
-    expect(await statusOf(projectId)).toBe("completed")
-  })
+  )
 
   it("an earlier phase approved again after a change does not finish the project", async () => {
     await world.ask(team, team.kwaku, { workbook: "02A", now: at(2) })
@@ -686,7 +693,7 @@ describe("the closing fee check", () => {
 })
 
 describe("notifications, waiting cleanup, concurrency, permissions and rollback", () => {
-  it("tells students, leader by email, observers and mentors, and not the supervisor", async () => {
+  it("tells students, leader by email, observers and mentors, and the supervisor only of the portfolio", async () => {
     const observer = await world.addPerson("Ama Obs", "obs@x.example")
     const mentor = await world.addPerson("Kofi Men", "mentor@x.example")
 
@@ -712,12 +719,20 @@ describe("notifications, waiting cleanup, concurrency, permissions and rollback"
       })
       .from(notifications)
       .where(eq(notifications.projectId, team.id))
+      .orderBy(asc(notifications.kind))
 
     const forPerson = (id: string) =>
       bells.filter(({ personId }) => personId === id)
 
+    const portfolioLine = (personId: string) => ({
+      personId,
+      kind: "portfolio_ready",
+      title: "Choose whether your name is on the portfolio page of Peeler",
+    })
+
     for (const student of [team.kwaku, team.esi, team.abena]) {
       expect(forPerson(student)).toEqual([
+        portfolioLine(student),
         {
           personId: student,
           kind: "phase_approved",
@@ -736,7 +751,7 @@ describe("notifications, waiting cleanup, concurrency, permissions and rollback"
       ])
     }
 
-    expect(forPerson(team.lecturer)).toEqual([])
+    expect(forPerson(team.lecturer)).toEqual([portfolioLine(team.lecturer)])
 
     const sent = world.transport().sent
 
@@ -1090,6 +1105,104 @@ describe("notifications, waiting cleanup, concurrency, permissions and rollback"
 })
 
 describe("refused actions after final approval vs closed early", () => {
+  it("refuses a save that comes during the approval in words, and never by a deadlock", async () => {
+    const { workbook, submissionId } = await prepareLastPhaseInReview()
+
+    const waiting = async (count: number) =>
+      vi.waitFor(
+        async () => {
+          const { rows } = await database.pool.query<{ waiting: number }>(
+            `SELECT count(*)::int AS waiting FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'`
+          )
+
+          expect(rows[0]!.waiting).toBe(count)
+        },
+        { timeout: 10_000, interval: 20 }
+      )
+
+    // Holds the phase, so that the approval is under way when the save comes.
+    const [approved, saved] = await database.transaction(
+      async (transaction) => {
+        await transaction
+          .select()
+          .from(projectPhases)
+          .where(
+            and(
+              eq(projectPhases.projectId, team.id),
+              eq(projectPhases.workbook, workbook)
+            )
+          )
+          .for("update")
+
+        const approval = refused(
+          approvePhase({
+            ctx: ctx(team.lecturer),
+            input: { projectId: team.id, workbook, submissionId },
+          })
+        )
+
+        await waiting(1)
+
+        const save = refused(
+          saveScreen({
+            ctx: ctx(team.kwaku),
+            input: { projectId: team.id, toolId: "02G-CH-01", values: {} },
+          })
+        )
+
+        await waiting(2)
+
+        // Not awaited here: both go on once this transaction ends.
+        return [() => approval, () => save] as const
+      }
+    )
+
+    expect(await approved()).toBe("it was not refused")
+    expect(await saved()).toBe(FINAL_MSG)
+    expect(await statusOf()).toBe("completed")
+  })
+
+  it("tells the invited person of the final approval on a page from before it, and nobody else", async () => {
+    const invitee = await world.addPerson("Akua Late", "late@x.example")
+    const stranger = await world.addPerson("Yaw Else", "else@x.example")
+
+    await inviteObserver({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        name: "Akua Late",
+        email: "late@x.example",
+        kind: "observer",
+      },
+      now: at(1),
+    })
+
+    const { id: invitationId } = await world.invitationOf(
+      team.id,
+      "late@x.example"
+    )
+
+    const { workbook, submissionId } = await prepareLastPhaseInReview()
+
+    await approvePhase({
+      ctx: ctx(team.lecturer),
+      input: { projectId: team.id, workbook, submissionId },
+    })
+
+    const input = { invitationId }
+
+    expect(await refused(acceptInvitation({ ctx: ctx(invitee), input }))).toBe(
+      FINAL_MSG
+    )
+    expect(await refused(declineInvitation({ ctx: ctx(invitee), input }))).toBe(
+      FINAL_MSG
+    )
+    expect(await refused(acceptInvitation({ ctx: ctx(stranger), input }))).toBe(
+      "This invitation is no longer open."
+    )
+  })
+
   async function assertAllRefused(
     mode: "completed" | "closed",
     expectedMessage: string
@@ -1270,7 +1383,11 @@ describe("refused actions after final approval vs closed early", () => {
       await refused(
         changeRoles({
           ctx: ctx(team.kwaku),
-          input: { projectId: team.id, personId: team.esi, roles: ["DE", "CA"] },
+          input: {
+            projectId: team.id,
+            personId: team.esi,
+            roles: ["DE", "CA"],
+          },
         })
       )
     ).toBe(expectedMessage)

@@ -58,6 +58,8 @@ describe("what a signed-out person can open in Academy", () => {
       "/demo",
       "/demo/phases/02A",
       "/demo/tools/02A-P1.6",
+      "/p/sampgrater22",
+      "/p/sampgrater22/pictures/some-id",
     ]) {
       expect(await sentTo(path)).toBeNull()
     }
@@ -93,6 +95,10 @@ describe("what a signed-out person can open in Academy", () => {
       "/invite/token",
       "/demonstration",
       "/projects/demo",
+      "/projects/some-id/portfolio",
+      "/portfolio",
+      "/p",
+      "/pictures/some-id",
     ]) {
       expect(await sentTo(path)).toBe("/sign-in")
     }
@@ -130,6 +136,13 @@ async function signedIn() {
 }
 
 describe("someone signed in who has not set up their account", () => {
+  it("still opens a portfolio page, which is for anyone with its link", async () => {
+    const { cookie } = await signedIn()
+
+    expect(await sentTo("/p/sampgrater22", cookie)).toBeNull()
+    expect(await sentTo("/projects/some-id/portfolio", cookie)).toBe("/welcome")
+  })
+
   it("is sent to the form from every page, but not from signing out or a confirm link", async () => {
     const { cookie } = await signedIn()
 

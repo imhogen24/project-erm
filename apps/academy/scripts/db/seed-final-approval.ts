@@ -1,3 +1,4 @@
+import type { Transaction } from "@imhogen/engine/audit"
 import { createFakeTransport } from "@imhogen/engine/email"
 import type { ActionContext } from "@imhogen/engine/context"
 import { rolesOn } from "@imhogen/engine/permissions"
@@ -36,6 +37,7 @@ import {
   waitingProject,
 } from "./samples/rdp-410"
 import { mensahBonsu, seededGroups } from "./seed-data"
+import { seedPortfolio } from "./seed-portfolio"
 import {
   at9,
   daysSince,
@@ -47,11 +49,7 @@ import { addCalendar, agreeFirstCalendar } from "./seed-projects"
 import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
-import {
-  sampleProject,
-  workingDaysBefore,
-  type IdOf,
-} from "./seed-supervisors"
+import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 const CHAPTER_IDS = [
   "CH-01",
@@ -291,7 +289,11 @@ async function advanceProject(
 
       const before = await box()
 
-      if (before?.status === "drafting" && !before.review && before.isComplete) {
+      if (
+        before?.status === "drafting" &&
+        !before.review &&
+        before.isComplete
+      ) {
         await handOverChapter({
           ctx: leader,
           input: { projectId, toolId },
@@ -356,22 +358,132 @@ async function advanceProject(
   }
 }
 
-// Creates the second project in Grater Portfolio Team 2026 once the first has
-// its final approval (so the Academy Free slot is free). Idempotent by ID.
-async function ensureWaitingProject(
+// The second project in Grater Portfolio Team 2026 with its team, its form and its
+// invitations, saved together or not at all, so a run that fails leaves no half of it.
+// Only once the first has its final approval, as Academy Free has room for one.
+async function addWaitingProject(
   database: Database,
-  idOf: IdOf,
-  leader: ActionContext
+  {
+    leader,
+    memberId,
+    supervisorId,
+  }: Record<"memberId" | "supervisorId", string> & {
+    leader: ActionContext
+  }
 ): Promise<string | undefined> {
-  const [existing] = await database
-    .select({ id: projects.id, name: projects.name })
-    .from(projects)
-    .where(eq(projects.requestId, FOOT_PEDAL_PROJECT))
+  const workspace = await graterWorkspace(database, leader)
+  const groupId = await mechanicalGroup(database)
 
-  if (existing) {
-    return existing.name === waitingProject.name ? existing.id : undefined
+  if (
+    !workspace ||
+    !groupId ||
+    (await whyNoNewProject(database, workspace)) !== undefined
+  ) {
+    return undefined
   }
 
+  return database.transaction(async (transaction) => {
+    const [added] = await transaction
+      .insert(projects)
+      .values({
+        requestId: FOOT_PEDAL_PROJECT,
+        name: waitingProject.name,
+        serviceTrack: "AC-PD",
+      })
+      .onConflictDoNothing({ target: projects.requestId })
+      .returning({ id: projects.id })
+
+    if (!added) {
+      return undefined
+    }
+
+    const projectId = added.id
+
+    await transaction.insert(personProjectRoles).values([
+      { projectId, personId: leader.actor, role: "PL" },
+      { projectId, personId: leader.actor, role: "DE" },
+      { projectId, personId: leader.actor, role: "AN" },
+      { projectId, personId: memberId, role: "CA" },
+      { projectId, personId: memberId, role: "TE" },
+      { projectId, personId: supervisorId, role: "SUP" },
+    ])
+    await addWaitingForm(transaction, {
+      projectId,
+      workspaceId: workspace.id,
+      groupId,
+      leaderId: leader.actor,
+      memberId,
+      supervisorId,
+    })
+
+    return projectId
+  })
+}
+
+const askedAt = () => workingDaysBefore(waitingProject.askedDaysAgo, new Date())
+
+// Its form and its two answered invitations.
+async function addWaitingForm(
+  transaction: Transaction,
+  {
+    projectId,
+    workspaceId,
+    groupId,
+    leaderId,
+    memberId,
+    supervisorId,
+  }: Record<
+    | "projectId"
+    | "workspaceId"
+    | "groupId"
+    | "leaderId"
+    | "memberId"
+    | "supervisorId",
+    string
+  >
+) {
+  const asked = askedAt()
+
+  const invited = {
+    projectId,
+    invitedBy: leaderId,
+    lastSentBy: leaderId,
+    status: "accepted" as const,
+  }
+
+  await transaction.insert(projectDetails).values({
+    ...waitingProject.details,
+    projectId,
+    workspaceId,
+    researchFirst: false,
+    teamKind: "university_course",
+    groupId,
+  })
+  await transaction.insert(projectInvitations).values([
+    {
+      ...invited,
+      name: portfolioMember.name,
+      email: portfolioMember.email,
+      kind: "student",
+      roles: ["CA", "TE"],
+      answeredBy: memberId,
+      answeredAt: sql`now()`,
+    },
+    {
+      ...invited,
+      name: waitingProject.supervisor.name,
+      email: waitingProject.supervisor.email,
+      kind: "supervisor",
+      title: waitingProject.supervisor.title,
+      invitedAt: asked,
+      lastSentAt: asked,
+      answeredBy: supervisorId,
+      answeredAt: asked,
+    },
+  ])
+}
+
+async function graterWorkspace(database: Database, leader: ActionContext) {
   const [workspace] = await database
     .select()
     .from(workspaces)
@@ -383,10 +495,12 @@ async function ensureWaitingProject(
     )
     .limit(1)
 
-  if (!workspace || (await whyNoNewProject(database, workspace)) !== undefined) {
-    return undefined
-  }
+  return workspace
+}
 
+async function mechanicalGroup(
+  database: Database
+): Promise<string | undefined> {
   const { university, department } = seededGroups.knustMechanical.group
 
   const [group] = await database
@@ -399,114 +513,88 @@ async function ensureWaitingProject(
       )
     )
 
-  if (!group) {
+  return group?.id
+}
+
+// The waiting project with everything it needs before its phases. Each part is added on
+// any run that finds it missing, so a run that failed half way is finished by the next.
+export async function ensureWaitingProject(
+  database: Database,
+  idOf: IdOf,
+  leader: ActionContext
+): Promise<string | undefined> {
+  const [existing] = await database
+    .select({ id: projects.id, name: projects.name })
+    .from(projects)
+    .where(eq(projects.requestId, FOOT_PEDAL_PROJECT))
+
+  // Somebody's own project with this ID.
+  if (existing && existing.name !== waitingProject.name) {
     return undefined
   }
 
   const memberId = await idOf(portfolioMember.email)
   const supervisorId = await idOf(mensahBonsu.email)
 
-  const [made] = await database.transaction(async (transaction) => {
-    const [added] = await transaction
-      .insert(projects)
-      .values({
-        requestId: FOOT_PEDAL_PROJECT,
-        name: waitingProject.name,
-        serviceTrack: "AC-PD",
-      })
-      .onConflictDoNothing({ target: projects.requestId })
-      .returning({ id: projects.id })
+  const projectId =
+    existing?.id ??
+    (await addWaitingProject(database, { leader, memberId, supervisorId }))
 
-    if (!added) {
-      return []
-    }
-
-    await transaction.insert(personProjectRoles).values([
-      { projectId: added.id, personId: leader.actor, role: "PL" },
-      { projectId: added.id, personId: leader.actor, role: "DE" },
-      { projectId: added.id, personId: leader.actor, role: "AN" },
-      { projectId: added.id, personId: memberId, role: "CA" },
-      { projectId: added.id, personId: memberId, role: "TE" },
-      { projectId: added.id, personId: supervisorId, role: "SUP" },
-    ])
-
-    return [added]
-  })
-
-  if (!made) {
+  if (!projectId) {
     return undefined
   }
 
-  const projectId = made.id
+  const [details] = await database
+    .select({ groupId: projectDetails.groupId })
+    .from(projectDetails)
+    .where(eq(projectDetails.projectId, projectId))
 
-  await askForSupervisor({
-    ctx: leader,
-    input: {
-      name: waitingProject.supervisor.name,
-      email: waitingProject.supervisor.email,
-      phone: waitingProject.supervisor.phone,
-      projectId,
-      teamKind: "university_course",
-      groupId: group.id,
-    },
-    now: workingDaysBefore(waitingProject.askedDaysAgo, new Date()),
-  })
+  const groupId = details ? details.groupId : await mechanicalGroup(database)
 
-  const [request] = await database
-    .select()
-    .from(supervisorRequests)
-    .where(
-      and(
-        eq(supervisorRequests.projectId, projectId),
-        eq(supervisorRequests.supervisorEmail, mensahBonsu.email)
-      )
-    )
+  if (!groupId) {
+    return undefined
+  }
 
-  await database.transaction(async (transaction) => {
-    await transaction.insert(projectDetails).values({
-      ...waitingProject.details,
-      projectId,
-      workspaceId: workspace.id,
-      researchFirst: false,
-      teamKind: "university_course",
-      groupId: group.id,
-    })
+  // Left without its form by a run of before these were saved together.
+  if (!details) {
+    const workspace = await graterWorkspace(database, leader)
 
-    const invited = {
-      projectId,
-      invitedBy: leader.actor,
-      lastSentBy: leader.actor,
+    if (!workspace) {
+      return undefined
     }
 
-    await transaction.insert(projectInvitations).values([
-      {
-        ...invited,
-        name: portfolioMember.name,
-        email: portfolioMember.email,
-        kind: "student",
-        roles: ["CA", "TE"],
-        status: "accepted",
-        answeredBy: memberId,
-        answeredAt: sql`now()`,
+    await database.transaction((transaction) =>
+      addWaitingForm(transaction, {
+        projectId,
+        workspaceId: workspace.id,
+        groupId,
+        leaderId: leader.actor,
+        memberId,
+        supervisorId,
+      })
+    )
+  }
+
+  const [request] = await database
+    .select({ id: supervisorRequests.id })
+    .from(supervisorRequests)
+    .where(eq(supervisorRequests.projectId, projectId))
+    .limit(1)
+
+  if (!request) {
+    await askForSupervisor({
+      ctx: leader,
+      input: {
+        name: waitingProject.supervisor.name,
+        email: waitingProject.supervisor.email,
+        phone: waitingProject.supervisor.phone,
+        projectId,
+        teamKind: "university_course",
+        groupId,
       },
-      ...(request
-        ? [
-            {
-              ...invited,
-              name: waitingProject.supervisor.name,
-              email: waitingProject.supervisor.email,
-              kind: "supervisor" as const,
-              title: waitingProject.supervisor.title,
-              invitedAt: request.askedAt,
-              lastSentAt: request.askedAt,
-              status: "accepted" as const,
-              answeredBy: supervisorId,
-              answeredAt: request.askedAt,
-            },
-          ]
-        : []),
-    ])
-  })
+      now: askedAt(),
+    })
+  }
 
   await addCalendar(database, projectId, waitingProject, { idOf })
   await agreeFirstCalendar(database, projectId, waitingProject, { idOf })
@@ -555,6 +643,8 @@ export async function seedFinalApproval(
   if (afterFirst?.status !== "completed") {
     return
   }
+
+  await seedPortfolio(database, { projectId: first.id, leader, lecturer })
 
   const secondId = await ensureWaitingProject(database, idOf, leader)
 

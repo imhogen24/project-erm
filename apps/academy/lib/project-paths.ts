@@ -37,6 +37,20 @@ export const linkedPath = (projectId: string) =>
 export const startLinkedPath = (projectId: string, resultId: string) =>
   `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
 
+// What a finished project may show to anyone, and who agreed to be named.
+export const portfolioPath = (projectId: string) =>
+  `${projectPath(projectId)}/portfolio`
+
+// Everything under this address opens without signing in (server/auth/protect.ts).
+export const PUBLIC_PORTFOLIOS = "/p/"
+
+// The portfolio page itself, and one of its pictures.
+export const publicPortfolioPath = (code: string) =>
+  `${PUBLIC_PORTFOLIOS}${code}`
+
+export const publicPicturePath = (code: string, pictureId: string) =>
+  `${publicPortfolioPath(code)}/pictures/${pictureId}`
+
 // The list of the chapters of its thesis.
 export const thesisPath = (projectId: string) =>
   `${projectPath(projectId)}/thesis`

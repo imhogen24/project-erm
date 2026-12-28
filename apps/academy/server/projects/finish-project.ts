@@ -5,6 +5,7 @@ import { and, desc, eq } from "drizzle-orm"
 import { people, phaseSubmissions } from "@/db/schema"
 import { projectPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
+import { createPortfolio } from "@/server/portfolio/create-portfolio"
 
 import { endWaitingOnProject } from "./end-waiting"
 import { observersAndMentorsOn } from "./project-people"
@@ -12,8 +13,8 @@ import { tellPeople } from "./tell-people"
 import type { InProject, Project } from "./with-project"
 
 // Finishes a project on the final approval of its last phase, inside the
-// caller's transaction. Ends what still waits, tells observers and mentors, and
-// sets the project status to `completed` as the last step so every earlier write
+// caller's transaction. Ends what still waits, tells observers and mentors, makes
+// its portfolio (createPortfolio), and sets the project status to `completed` as the last step so every earlier write
 // sees the project active. The caller has already verified the supervisor and
 // approved the last phase.
 export async function finishProject(
@@ -36,6 +37,8 @@ export async function finishProject(
       path: projectPath(project.id),
     }
   )
+
+  await createPortfolio({ transaction, actor, project })
 
   // Last: every write to a record or project refuses a project that is not active.
   await unsafeSetProjectStatusIn(

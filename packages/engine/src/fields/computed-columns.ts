@@ -291,6 +291,10 @@ const standIn =
 
 export const isStandIn = (text: string) => standIn.test(text.trim())
 
+// The words themselves, as they were typed, or nothing where there are none.
+export const standInOf = (text: string): string | undefined =>
+  standIn.exec(text.trim())?.[0]
+
 // Whether every one of the named columns of a row is filled in, such as
 // Academy's Mapped? on a life phase: `says` once they are, `otherwise` while
 // any is empty or only spaces, or, with `noStandIns`, says something like TBD.

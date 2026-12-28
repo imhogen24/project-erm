@@ -14,6 +14,8 @@ export function rolesOfInvitation({
       return roles
     case "supervisor":
       return ["SUP"]
+    case "co_supervisor":
+      return ["CoSupervisor"]
     case "observer":
       return ["Observer"]
     case "mentor":

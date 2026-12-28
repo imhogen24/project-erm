@@ -36,6 +36,7 @@ export type CalendarStatus = (typeof calendarStatuses)[number]
 export const invitationKinds = [
   "student",
   "supervisor",
+  "co_supervisor",
   "observer",
   "mentor",
 ] as const

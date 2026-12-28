@@ -39,6 +39,7 @@ describe("Academy's lists", () => {
       "CA",
       "TE",
       "SUP",
+      "CoSupervisor",
       "Observer",
       "Mentor",
       "IMHOGEN",

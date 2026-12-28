@@ -1,5 +1,5 @@
 {
-  "id": "55a7e367-743b-4076-8c54-9276bb8a9bf6",
+  "id": "b1120bca-81ce-48e8-99cd-1867566fa8be",
   "prevId": "00e5db5d-2c09-4878-93e9-5f3cfaf3aaec",
   "version": "7",
   "dialect": "postgresql",
@@ -4704,7 +4704,7 @@
         },
         "project_invitations_title": {
           "name": "project_invitations_title",
-          "value": "CASE WHEN \"project_invitations\".\"kind\" = 'supervisor'\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
+          "value": "CASE WHEN \"project_invitations\".\"kind\"::text IN ('supervisor', 'co_supervisor')\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
         },
         "project_invitations_answered": {
           "name": "project_invitations_answered",
@@ -9457,7 +9457,6 @@
         "phase_approved_again",
         "phase_put_back",
         "results_ready",
-        "machine_finished",
         "phase_marked",
         "phase_mark_answered",
         "phase_mark_asked_again",
@@ -9505,6 +9504,7 @@
         "CA",
         "TE",
         "SUP",
+        "CoSupervisor",
         "Observer",
         "Mentor",
         "IMHOGEN",
@@ -9734,6 +9734,7 @@
       "values": [
         "student",
         "supervisor",
+        "co_supervisor",
         "observer",
         "mentor"
       ]

@@ -49,10 +49,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
-import {
-  useFileAddress,
-  useOwnParts,
-} from "@imhogen/ui/components/record-app"
+import { useFileAddress, useOwnParts } from "@imhogen/ui/components/record-app"
 import { useRef, useState } from "react"
 import {
   readOnlyLayout,
@@ -103,6 +100,7 @@ import {
   placeholdersIn,
   type Fills,
 } from "@imhogen/engine/tools/placeholders"
+import { holdsAnswer } from "@imhogen/engine/fields/locked-columns"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { startedValue } from "@imhogen/ui/lib/starts-from"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
@@ -141,6 +139,13 @@ type Props = {
   pending?: boolean
   // Put before every HTML id (ToolForm).
   idPrefix?: string
+  // The columns nobody may change now (`lockedWhile`), such as Academy's test results
+  // while the machine is on hold. Their cells read as what they hold, and a row with an
+  // answer in one stays.
+  locked?: readonly Column[]
+  // Nobody has typed anything yet that the table could be about, so a summary the app
+  // works out (`readOnly` with fixed rows) has no red row on it yet.
+  quiet?: boolean
 }
 
 const readOnlyTypes = ["instruction", "staticList", "signature"]
@@ -211,6 +216,8 @@ export function TableEditor({
   lastNumber = 0,
   pending = false,
   idPrefix = "",
+  locked: lockedColumns = [],
+  quiet = false,
 }: Props) {
   const own = useOwnParts()
   const fileAddress = useFileAddress()
@@ -301,6 +308,7 @@ export function TableEditor({
     !shownOnly &&
     !disabled &&
     rowIndex >= lockedCount &&
+    !holdsAnswer(lockedColumns, typed[rowIndex] ?? {}) &&
     (own.mayRemoveRow?.(field.key, typed[rowIndex] ?? {}) ?? true)
 
   // Some row can be removed: wide, the Remove buttons get a narrow column of
@@ -594,7 +602,12 @@ export function TableEditor({
 
   // A row is a warning while a select of it holds one of its `warnsOn`
   // answers, such as D8.3's gear answered No.
+  // A summary nobody has typed anything for yet says Failed without the red.
   function warns(row: RawRow) {
+    if (quiet && shownOnly && field.fixedRows) {
+      return false
+    }
+
     return columns.some(
       (column) =>
         column.type === "select" &&
@@ -985,9 +998,14 @@ export function TableEditor({
 
                 const kept = isKeptCell(rowIndex, column.key)
 
+                const lockedNow =
+                  !shownOnly &&
+                  lockedColumns.some(({ key }) => key === column.key)
+
                 if (
                   setBySigning ||
                   kept ||
+                  lockedNow ||
                   (isSourcedRow(rowIndex) && column.systemFilled)
                 ) {
                   return (
@@ -1024,7 +1042,8 @@ export function TableEditor({
                               text={String(row[column.key] ?? "")}
                             />
                           ) : (
-                            String(row[column.key] ?? "")
+                            String(row[column.key] ?? "") ||
+                            (lockedNow ? "-" : "")
                           )}
                         </span>
                         {commentButton(rowIndex, column)}
@@ -1035,6 +1054,14 @@ export function TableEditor({
                           />
                         )}
                       </span>
+                      {lockedNow && message && (
+                        <p
+                          id={`${id}-error`}
+                          className="text-sm text-destructive"
+                        >
+                          {message}
+                        </p>
+                      )}
                     </div>
                   )
                 }

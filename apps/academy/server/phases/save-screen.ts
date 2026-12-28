@@ -6,6 +6,7 @@ import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { isChapter } from "@/lib/thesis"
 import { chapterEdited } from "@/server/thesis/chapter-edited"
 
+import { beforeSave, refuseLocked } from "./column-locks"
 import { writeRefusal } from "./write-refusal"
 
 type Input = Omit<Parameters<typeof saveDraft>[0]["input"], "cycle">
@@ -30,10 +31,14 @@ export async function saveScreen({
       throw new RecordNotEditableError(refused)
     }
 
+    const before = await beforeSave(transaction, input)
+
     const saved = await saveDraft({
       ctx: { database: transaction, actor },
       input: { ...input, cycle: 1 },
     })
+
+    await refuseLocked(transaction, input, before, saved.payload)
 
     if (isChapter(input.toolId)) {
       await chapterEdited(transaction, input)

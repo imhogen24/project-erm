@@ -29,6 +29,7 @@ import { sampleChoiceSettled } from "@/samples/concept-choice"
 import {
   sampleBuildSafetyPassed,
   sampleProtoKitPassed,
+  sampleTestsOfSheet,
 } from "@/samples/prototype"
 import {
   conceptSigners,
@@ -152,8 +153,8 @@ const tests: Handed = {
     ...prototypeRecords(thesisLead, {
       kit: sampleProtoKitPassed,
       safety: sampleBuildSafetyPassed,
+      tests: sampleTestsOfSheet,
     }),
-    { by: thesisLead, ...seededPrototype.screen },
   ],
   submitted: "2026-12-15",
   decided: "2026-12-16",

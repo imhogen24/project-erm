@@ -18,6 +18,7 @@ import {
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
   TRANSFORMATION,
+  TEST_VS_SPEC,
 } from "@/lib/tool-id"
 import { sampleAssyTreeSaved, sampleMasterBomSaved } from "@/samples/parts"
 import { allGates } from "@/workbooks/gates"
@@ -480,62 +481,6 @@ describe("the results of the sample screens", () => {
   })
 })
 
-describe("the checks and the failed tests of the sample prototype", () => {
-  const work = (tests: JsonObject[]) => ({
-    records: { S6: { tests } },
-    limits,
-  })
-
-  const ofTests = gateOf("02F").checks.filter(({ screen }) => screen === "S6")
-
-  const all = (result: string) =>
-    Array.from({ length: 6 }, (): JsonObject => ({ result }))
-
-  const found = (given: ReturnType<typeof work>) =>
-    ofTests.map(({ run }) => run(given))
-
-  it("count what passed, naming the rest", () => {
-    expect(found(work(all("Pass")))).toEqual([{ found: "6 of 6" }])
-    expect(found(work(all("Not run")))).toEqual([
-      {
-        found: "0 of 6",
-        problem:
-          "Not passed: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
-      },
-    ])
-    // Never one of the kit, the build or the safety.
-    expect(
-      gateOf("02F").checks.flatMap(({ id, mayStillFail }) =>
-        mayStillFail ? [id] : []
-      )
-    ).toEqual(["C-2"])
-  })
-
-  it("list those that failed or were not run, and none that is not answered", () => {
-    const tests: JsonObject[] = [
-      { measured: "88%", result: "Fail" },
-      { result: "Not run", measured: "" },
-      { result: "Fail" },
-      { result: "Not run" },
-      {},
-      { result: "Pass" },
-    ]
-
-    expect(
-      gateOf("02F").failedTests!(work(tests)).map(({ id, kind, found }) => [
-        id,
-        kind,
-        found,
-      ])
-    ).toEqual([
-      ["TST-01", "Performance", "88%"],
-      ["TST-02", "Performance", undefined],
-      ["TST-03", "Performance", "Failed"],
-      ["TST-04", "Safety", undefined],
-    ])
-  })
-})
-
 describe("every gate", () => {
   it("names only screens, limits and fields that exist", () => {
     expect(gateProblems(allGates, listTools())).toEqual([])
@@ -623,7 +568,7 @@ describe("every gate", () => {
     const check: GateCheck = {
       id: "X-1",
       check: "Every test passed",
-      screen: "S6",
+      screen: TEST_VS_SPEC,
       limits: [],
       mayStillFail: true,
       needed: () => "",

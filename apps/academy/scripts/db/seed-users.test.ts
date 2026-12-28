@@ -1483,7 +1483,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(76)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(78)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1599,12 +1599,14 @@ describe("seed", () => {
       ["G-6.4", undefined],
       ["G-6.5", undefined],
       ["G-6.6", undefined],
-      ["C-2", "Not passed: TST-06."],
+      ["G-6.7", undefined],
+      ["G-6.8", "Not passed: TST-06."],
     ])
     expect(view.failedTests).toMatchObject([
       {
         id: "TST-06",
-        found: "Minor drip @ lip",
+        needed: "At most 0 drops/min",
+        found: "4 drops/min",
         why: "The chute lip has no seal.",
         next: "Add a food-grade gasket and repeat the 20-hour wash.",
       },

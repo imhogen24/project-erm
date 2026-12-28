@@ -11,6 +11,7 @@ import { uploadThrough } from "@imhogen/ui/lib/upload"
 import { hasLiveValues, liveValues, type Around } from "@/lib/live-values"
 import { isUploadRefusal } from "@/lib/screen-refusals"
 import { typedProblems } from "@/lib/typed-problems"
+import { isUntouched } from "@/lib/untouched"
 import { uploadFiles } from "@/lib/uploadthing"
 
 const send = uploadThrough(uploadFiles)
@@ -20,6 +21,8 @@ const recordAppOf = (around: Around): RecordApp => ({
   liveValues: (toolId, values) => liveValues(toolId, values, around),
   problems: (toolId, values, tool) =>
     typedProblems(toolId, values, tool, around),
+  isUntouched: (toolId, values, { fields }) =>
+    isUntouched(toolId, values, fields, around),
   // A picked ID does not open the screen it came from, and the screens of a phase are
   // drafts together.
   picksWithoutPdf: true,

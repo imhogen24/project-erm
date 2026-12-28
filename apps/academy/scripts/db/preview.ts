@@ -853,21 +853,21 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-016, from its tile>/phases/02F",
     expect:
-      'P6 Prototype and tests, Open, target date 14 Dec 2026. G-6.1 to G-6.6 passed, and C-2 failed with "Not passed: TST-06." Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, <= 0.20 mm / 0 leak, Minor drip @ lip, both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P6 Prototype and tests, Open, target date 14 Dec 2026. G-6.1 to G-6.7 passed, and G-6.8 failed with "Not passed: TST-06." Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, "At most 0 drops/min", "4 drops/min", both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
-    screen: "Tests, the sample screen (RDP-386)",
+    screen: "Test vs Spec & ECO, with one failed test (RDP-438)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-016>/tools/S6",
+    path: "/projects/<the id of IGA-2026-016>/tools/02F-P6.3",
     expect:
-      'One table with fixed rows: six tests with Measured Result and Pass, Fail or Not run. First sign the phase. On P6.2, FIT-02 on Fail: G-6.6 fails, both submit buttons are off and the signatures say "Changed since signed". TST-04 on Fail: its row under Failed tests says "Must pass" in red twice and has no Explain. TST-01 on Not run: its row says "Not run" and "Missing" twice, and Explain with nothing typed says "Say why it failed, or why it was not run." and "Say what should be done next." Reset the database afterwards.',
+      'Power-on says "Cleared for powered test". 6 tests (TST-01 to TST-06): five Pass and TST-06 on Fail, its row in red. Passed "5 of 6", Pass rate "83.3%", Failed 1, Not run 0, and the drawing Test rig and trial photos. First sign the phase. 168 for TST-02 is Pass and 149.9 is Fail at once, and nobody can pick Pass. TST-04 on 3.4: its row under Failed tests on the phase page says "Must pass" in red twice and has no Explain. TST-04 on Performance says "A test of a safety specification is a safety test." TST-01 on Not run: its row there says "Not run" and "Missing" twice, and Explain with nothing typed says "Say why it failed, or why it was not run." and "Say what should be done next." On P6.2, FIT-02 on Fail: G-6.6 fails, both submit buttons are off, the signatures say "Changed since signed", and here the results cannot be typed in. Reset the database afterwards.',
   },
   {
     screen: "Open only the thesis after failed tests (RDP-386)",
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set TST-06 to Pass, both release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
+      'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set Measured Result of TST-06 to 0, both release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
   },
   {
     screen: "Export PDF of an approved screen (RDP-387)",

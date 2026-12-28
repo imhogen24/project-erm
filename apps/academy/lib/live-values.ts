@@ -6,6 +6,7 @@ import { buildSafetyProblems, buildSafetyValues } from "@/lib/build-safety"
 import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
 import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import { protoKitProblems, protoKitValues } from "@/lib/proto-kit"
+import { testProblems, testValues } from "@/lib/prototype-tests"
 import {
   choiceProblems,
   choiceValues,
@@ -28,7 +29,10 @@ import {
   studyTotals,
 } from "@/lib/capacity-screens"
 import { constraintTotals } from "@/lib/constraint-summary"
-import { controlLimitsProblems, controlLimitsValues } from "@/lib/control-limits"
+import {
+  controlLimitsProblems,
+  controlLimitsValues,
+} from "@/lib/control-limits"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
 import {
   constraintProblems,
@@ -184,6 +188,7 @@ import {
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
+  TEST_VS_SPEC,
   TECH_REGISTRY,
   TIME_STUDY,
   TRADE_STUDY_AND_SUPPLY,
@@ -329,6 +334,15 @@ const works = new Map<string, Work>([
       totals: buildSafetyValues,
       problems: buildSafetyProblems,
       reads: [PROTO_KIT],
+    },
+  ],
+  [
+    TEST_VS_SPEC,
+    {
+      totals: testValues,
+      problems: testProblems,
+      // Itself, for the specifications it holds and never shows.
+      reads: [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
     },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],

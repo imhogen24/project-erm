@@ -7,7 +7,7 @@ import {
   testDatabaseUrl,
 } from "@/db/testing"
 import "@/lib/tools"
-import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
+import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 import { readShownScreen } from "@/server/phases/shown-screen"
 
@@ -106,18 +106,19 @@ describe("the sample in its sixth phase", () => {
     )
 
     expect(view.state).toBe("open")
-    expect(
-      view.screens
-        .filter(({ toolId }) => toolId.startsWith("02F-"))
-        .map(({ toolId, wrong }) => [toolId, wrong])
-    ).toEqual([
+    expect(view.screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [PROTO_KIT, 0],
       [BUILD_SAFETY, 0],
+      // The six observations and the photos, as nothing was tested yet.
+      [TEST_VS_SPEC, 7],
     ])
     expect(
-      view.checks
-        .filter(({ id }) => id.startsWith("G-6."))
-        .map(({ id, found, note, problem }) => [id, found, note, problem])
+      view.checks.map(({ id, found, note, problem }) => [
+        id,
+        found,
+        note,
+        problem,
+      ])
     ).toEqual([
       ["G-6.1", "GHS 4,280", "220 below the cap", undefined],
       ["G-6.2", "6 of 6", undefined, undefined],
@@ -125,6 +126,18 @@ describe("the sample in its sixth phase", () => {
       ["G-6.4", "41 h", "9 below the maximum", undefined],
       ["G-6.5", "4 of 5", undefined, "Not closed: DEV-02."],
       ["G-6.6", "5 of 5", undefined, undefined],
+      [
+        "G-6.7",
+        "0 of 6",
+        undefined,
+        "Not reported: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
+      ],
+      [
+        "G-6.8",
+        "0 of 6",
+        undefined,
+        "Not passed: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
+      ],
     ])
 
     const { worked } = (await readShownScreen({
@@ -133,6 +146,17 @@ describe("the sample in its sixth phase", () => {
     }))!
 
     expect(worked).toMatchObject({ powerOn: "Hold power-on" })
+
+    const tests = await readShownScreen({
+      ctx,
+      input: { projectId: input.projectId, toolId: TEST_VS_SPEC },
+    })
+
+    expect(tests!.worked).toMatchObject({
+      powerOn: "Hold power-on. Not complete: TRV-06. Not closed: DEV-02.",
+      passed: "0 of 6",
+      passRate: "0.0%",
+    })
   })
 
   it("has the two specifications a prototype is tested against, and so has IGA-2026-016", async () => {
@@ -162,7 +186,7 @@ describe("the sample in its sixth phase", () => {
       { phase: "02C", count: 5 },
       { phase: "02D", count: 3 },
       { phase: "02E", count: 3 },
-      { phase: "02F", count: 2 },
+      { phase: "02F", count: 3 },
     ])
   })
 

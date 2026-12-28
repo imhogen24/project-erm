@@ -62,6 +62,7 @@ import {
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
+  TEST_VS_SPEC,
   TECH_REGISTRY,
   TIME_STUDY,
   TRADE_STUDY_AND_SUPPLY,
@@ -145,11 +146,11 @@ const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S4 to S6, small samples that show the tool page works. Finishing a
+// some, and S4 and S5, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02F": [PROTO_KIT, BUILD_SAFETY, "S6"],
+  "02F": [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
   "02G": chapterIds("02G"),
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID],
   "03H": chapterIds("03H"),

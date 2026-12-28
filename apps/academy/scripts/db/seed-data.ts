@@ -64,7 +64,6 @@ import {
   sampleSpec,
   sampleSystemReqs,
 } from "@/samples/spec"
-import { sampleTests } from "./sample-tests"
 
 export type SeedPerson = {
   name: string
@@ -1351,19 +1350,15 @@ export const seededChange: SeedChange = {
   },
 }
 
-// A prototype whose washdown test failed, at the target date of its phase: the sheet's
-// results, with the team's texts. What the team filled in before it is in
-// peeler-answers.ts.
+// A prototype whose washdown test failed, at the target date of its phase, with the
+// team's texts. What the team filled in is in peeler-answers.ts and
+// samples/prototype.ts.
 export const seededPrototype = {
   requestId: "IGA-2026-016",
   student: kwesi,
   supervisor: mensahBonsu,
   phase: "02F",
   approvedDaysAgo: 5,
-  screen: {
-    toolId: "S6",
-    values: sampleTests(),
-  },
   explained: {
     testId: "TST-06",
     why: "The chute lip has no seal.",
@@ -1388,7 +1383,6 @@ type SeedPrototype = {
   phase: "02F"
   // The last phase before it was approved this many working days ago.
   approvedDaysAgo: number
-  screen: { toolId: string; values: JsonObject }
   explained: { testId: string; why: string; next: string }
 }
 

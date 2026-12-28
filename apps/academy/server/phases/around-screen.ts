@@ -10,6 +10,7 @@ import { toolRecords } from "@/db/schema"
 import { NOTHING, titleOf } from "@/lib/concept-choice"
 import { peakText } from "@/lib/equipment"
 import {
+  approvedScreensRead,
   peakLineOf,
   screensRead,
   showsApprovedFigures,
@@ -20,6 +21,7 @@ import type { LimitsNow } from "@/lib/project-limits"
 import { DOE_PLAN } from "@/lib/tool-id"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
 import { hasTestPlan, testPlanFor } from "@/server/test-plan/plan-state"
+import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 
 import { approvedFigures } from "./approved-figures"
 import { approvedLine } from "./approved-line"
@@ -70,6 +72,8 @@ export async function aroundScreen(
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 
+  const approvedReads = approvedScreensRead(toolId)
+
   return {
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
     ...(peakLineOf(toolId) && {
@@ -77,6 +81,13 @@ export async function aroundScreen(
     }),
     ...(showsApprovedFigures(toolId) && {
       approved: await approvedFigures(database, projectId),
+    }),
+    ...(approvedReads.length > 0 && {
+      approvedWork: await approvedWorkForLastPhase(
+        database,
+        { id: projectId },
+        approvedReads
+      ),
     }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(answers),

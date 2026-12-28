@@ -3,7 +3,7 @@ import { rolesOn } from "@imhogen/engine/permissions"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseReleases, phaseSubmissions } from "@/db/schema"
+import { phaseReleases, phaseSubmissions, projects } from "@/db/schema"
 import type { ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { SigningRole } from "@/lib/phase-signers"
@@ -44,14 +44,21 @@ export async function handInPhases(
   idOf: IdOf,
   {
     requestId,
+    name,
     serviceTrack,
     leader,
+    team: members = [],
     supervisor,
     phases,
   }: {
     requestId: string
+    // For a project created in `more` (not in `withSamples().projects`), its expected
+    // name so seeding never touches a user's own project with the same ID.
+    name?: string
     serviceTrack: ServiceTrack
     leader: SeedPerson
+    // Additional team members whose roles sign phases alongside `leader`.
+    team?: readonly SeedPerson[]
     supervisor: SeedPerson
     phases: readonly HandedPhase[]
   }
@@ -62,7 +69,15 @@ export async function handInPhases(
     }
   | undefined
 > {
-  const project = await sampleProject(database, requestId)
+  const project =
+    name === undefined
+      ? await sampleProject(database, requestId)
+      : (
+          await database
+            .select()
+            .from(projects)
+            .where(eq(projects.requestId, requestId))
+        ).find((found) => found.name === name)
 
   if (project?.status !== "active" || project.serviceTrack !== serviceTrack) {
     return undefined
@@ -80,10 +95,22 @@ export async function handInPhases(
 
   const team = await as(leader)
   const lecturer = await as(supervisor)
-  const held = await rolesOn(database, team.actor, projectId)
+
+  const students = await Promise.all(
+    [leader, ...members].map(async (person) => {
+      const ctx = await as(person)
+
+      return { ctx, roles: await rolesOn(database, ctx.actor, projectId) }
+    })
+  )
+
+  const signerFor = (role: SigningRole) =>
+    students.find(({ roles }) => roles.includes(role))?.ctx
 
   if (
-    !phases.every(({ roles }) => roles.every((role) => held.includes(role))) ||
+    !phases.every(({ roles }) =>
+      roles.every((role) => signerFor(role) !== undefined)
+    ) ||
     !(await isConfirmedSupervisor(database, {
       projectId,
       personId: lecturer.actor,
@@ -161,7 +188,7 @@ export async function handInPhases(
 
         if (signOffs.some(({ key, date }) => key === role && !date)) {
           await signPhase({
-            ctx: team,
+            ctx: signerFor(role)!,
             input: { ...at, role, version, comment: "" },
             now,
           })

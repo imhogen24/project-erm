@@ -69,7 +69,7 @@ export const thesisSample: Sample = {
       loginAs: thesisLead.email,
       path: "/projects/<the id of IGA-2026-399, from its tile>/thesis",
       expect:
-        'Under Checks and sign-off in the last phase, Thesis, then the folder Chapters. The page lists CH-01 to CH-10: CH-03 is Ready and Approved, "2 Concept Synthesis & Selection" is Ready and Waiting for the supervisor with 10 pages, CH-02 is Drafting, others are Not started. Totals say 10, Ready 2 / 10, Approved 1 / 10 and 20 pages. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+        'Under Checks and sign-off in the last phase, Thesis, Parity & TDP Index, then the folder Chapters. The page lists CH-01 to CH-10: CH-03 is Ready and Approved, "2 Concept Synthesis & Selection" is Ready and Waiting for the supervisor with 10 pages, CH-02 is Drafting, others are Not started. Totals say 10, Ready 2 / 10, Approved 1 / 10 and 20 pages. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
     },
     {
       screen: "A chapter of the thesis (RDP-399)",
@@ -90,7 +90,7 @@ export const thesisSample: Sample = {
       loginAs: mensahBonsu.email,
       path: "/projects/<the id of IGA-2026-399>/thesis",
       expect:
-        'Defence feedback has FB-03 Answered with Close and Ask again, FB-04 Open with Close, then FB-01 and FB-02 Closed. Feedback totals say 2 and 2 / 4. Log feedback on the empty form says "Write what was said.", "Pick at least one chapter." and "Pick at least one owner."; a new point is FB-05. As thesis.lead@university.example FB-04 has Answer. On the page of P7, T-1 says "1 / 10 approved" and T-2 "2 open", both Failed, and Submit for review is off. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Defence feedback has FB-03 Answered with Close and Ask again, FB-04 Open with Close, then FB-01 and FB-02 Closed. Feedback totals say 2 and 2 / 4. Log feedback on the empty form says "Write what was said.", "Pick at least one chapter." and "Pick at least one owner."; a new point is FB-05. As thesis.lead@university.example FB-04 has Answer. On the page of P7, Parity & TDP Index is Not started before the 10 chapters, G-7.1 passes ("6 of 6"), G-7.2 ("8 of 23"), G-7.3 ("0 of 5"), T-1 ("1 / 10 approved") and T-2 ("2 open") all fail, and Submit for review is off. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "A thesis that waits, in Phases to review (RDP-401)",

@@ -50,6 +50,7 @@ import {
   MORPH_MATRIX,
   NORMALIZED_MCDA,
   ORGANS,
+  PARITY_INDEX,
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
@@ -166,7 +167,7 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02G": chapterIds("02G"),
+  "02G": [PARITY_INDEX, ...chapterIds("02G")],
   "03H": chapterIds("03H"),
   "04F": [DOE_PLAN, "S5"],
   "04H": chapterIds("04H"),

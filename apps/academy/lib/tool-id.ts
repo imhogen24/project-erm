@@ -78,6 +78,9 @@ export const BUILD_SAFETY = toolIdOf("02F", "P6.2")
 
 export const TEST_VS_SPEC = toolIdOf("02F", "P6.3")
 
+// The screens of 02G.
+export const PARITY_INDEX = toolIdOf("02G", "P7.1")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 

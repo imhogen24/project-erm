@@ -38,8 +38,10 @@ const ALL = Array.from(
   (_, index) => `CH-${String(index + 1).padStart(2, "0")}`
 )
 
-// Every chapter complete.
+// The index and every chapter complete.
 async function writeAll() {
+  await world.settleIndex()
+
   for (const id of ALL) {
     await write(id, "It works.", {
       ...(id === "CH-03" && { approved: SPEC }),
@@ -58,13 +60,11 @@ async function passAll() {
 
 const last = (actor = team.kwaku) => world.view(team, actor, "02G")
 
+// Those of the thesis. Those of P7.1 stand before them.
 const checks = async () =>
-  (await last()).checks.map(({ id, found, needed, problem }) => [
-    id,
-    found,
-    needed,
-    problem,
-  ])
+  (await last()).checks.flatMap(({ id, found, needed, problem }) =>
+    id.startsWith("T-") ? [[id, found, needed, problem]] : []
+  )
 
 const signed = async () =>
   (await last()).signOffs.flatMap(({ key, date }) => (date ? key : []))

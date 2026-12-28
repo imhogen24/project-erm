@@ -3,8 +3,10 @@ import { z } from "zod"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 import type { FailedTest, PhaseResult } from "@/db/project-lists"
+import type { Workbook } from "@/db/workbook-list"
 import { testPhases } from "@/lib/failed-tests"
 import type { SigningRole } from "@/lib/phase-signers"
+import type { ShownPhaseState } from "@/lib/phase-state"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
 import { comesBefore, isLastWorkbook } from "@/lib/project-routes"
 import type { TestPlanState } from "@/lib/test-plan"
@@ -20,6 +22,28 @@ export type ThesisSummary = {
 // links to the page Thesis.
 export const THESIS_PAGE = "thesis"
 
+// One earlier phase as a last phase sees it: its version in force, its state and
+// limits, and whether a mark on it is still open. Plain data, so it crosses to the
+// client with `Around`.
+export type ApprovedPhaseWork = {
+  workbook: Workbook
+  name: string
+  gate: string
+  version?: number
+  state?: ShownPhaseState
+  isThesisOnly: boolean
+  hasOpenMark: boolean
+  // The limits kept with the approval of its version in force, if any.
+  limits?: LimitsNow
+}
+
+// The approved work of every earlier phase of the route, for screens and checks of a
+// last phase. Never holds drafts.
+export type LastPhaseApproved = {
+  phases: readonly ApprovedPhaseWork[]
+  records: Readonly<Record<string, JsonObject | undefined>>
+}
+
 // What a check reads: the phase's records by their screen's ID, with nothing for
 // one that is not started, and the project's limits.
 export type GateWork = {
@@ -27,6 +51,8 @@ export type GateWork = {
   limits: LimitsNow
   // Only in a last phase.
   thesis?: ThesisSummary
+  // Only in a last phase, and screens of a last phase that read approved work.
+  approvedWork?: LastPhaseApproved
   // Where the test plan stands with the supervisor. Only in 04F.
   testPlan?: TestPlanState
 }

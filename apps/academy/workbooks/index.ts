@@ -29,6 +29,7 @@ import { masterBom } from "./02E/master-bom"
 import { buildSafety } from "./02F/build-safety"
 import { protoKit } from "./02F/proto-kit"
 import { testVsSpec } from "./02F/test-vs-spec"
+import { parityIndex } from "./02G/parity-index"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
@@ -159,6 +160,7 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
+  parityIndex,
   ...thesisOf("02G"),
   ...thesisOf("03H"),
   doePlan,

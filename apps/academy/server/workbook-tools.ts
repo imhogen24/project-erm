@@ -57,10 +57,12 @@ import {
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
+  POC_EVAL,
   PRE_TEST,
   PRE_TRIAL,
   PROOF_AND_BOUNDARY,
   RIG_AND_BOM,
+  TRIAL_LOG,
   PROTO_KIT,
   RAW_TEST_DATA,
   PROBLEM_FILTER,
@@ -176,13 +178,13 @@ const built: ToolIds = {
     RISK_AND_GO_NO_GO,
   ],
   "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, ANALYSIS_AND_NCR],
+  "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL, TRIAL_LOG, POC_EVAL],
 }
 
 // In development and tests only: the screens of a workbook that still misses
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
   "04H": chapterIds("04H"),
 }
 

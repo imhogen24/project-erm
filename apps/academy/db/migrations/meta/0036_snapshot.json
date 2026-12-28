@@ -1,5 +1,5 @@
 {
-  "id": "0129b9e7-3d4b-49c2-aa13-266a8a89f086",
+  "id": "d4e21d18-8098-49e3-89f0-4e333264725d",
   "prevId": "b414d673-d28a-4321-ba82-ce5e52eb26ec",
   "version": "7",
   "dialect": "postgresql",
@@ -2382,190 +2382,6 @@
         "workspaces_review_minutes_changed": {
           "name": "workspaces_review_minutes_changed",
           "value": "(\"workspaces\".\"review_minutes_changed_at\" IS NULL) = (\"workspaces\".\"review_minutes_changed_by\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.workspace_standards": {
-      "name": "workspace_standards",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "standard_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "used_for": {
-          "name": "used_for",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "workspace_standards_workspace_id_idx": {
-          "name": "workspace_standards_workspace_id_idx",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_standards\".\"removed_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "workspace_standards_workspace_id_workspaces_id_fk": {
-          "name": "workspace_standards_workspace_id_workspaces_id_fk",
-          "tableFrom": "workspace_standards",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "workspace_standards_added_by_people_id_fk": {
-          "name": "workspace_standards_added_by_people_id_fk",
-          "tableFrom": "workspace_standards",
-          "tableTo": "people",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "workspace_standards_changed_by_people_id_fk": {
-          "name": "workspace_standards_changed_by_people_id_fk",
-          "tableFrom": "workspace_standards",
-          "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "workspace_standards_removed_by_people_id_fk": {
-          "name": "workspace_standards_removed_by_people_id_fk",
-          "tableFrom": "workspace_standards",
-          "tableTo": "people",
-          "columnsFrom": [
-            "removed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "workspace_standards_code_length": {
-          "name": "workspace_standards_code_length",
-          "value": "char_length(\"workspace_standards\".\"code\") BETWEEN 1 AND 40"
-        },
-        "workspace_standards_name_length": {
-          "name": "workspace_standards_name_length",
-          "value": "char_length(\"workspace_standards\".\"name\") BETWEEN 1 AND 120"
-        },
-        "workspace_standards_used_for_length": {
-          "name": "workspace_standards_used_for_length",
-          "value": "char_length(\"workspace_standards\".\"used_for\") BETWEEN 1 AND 200"
-        },
-        "workspace_standards_text_length": {
-          "name": "workspace_standards_text_length",
-          "value": "char_length(\"workspace_standards\".\"text\") BETWEEN 1 AND 5000"
-        },
-        "workspace_standards_removed": {
-          "name": "workspace_standards_removed",
-          "value": "(\"workspace_standards\".\"removed_by\" IS NULL) = (\"workspace_standards\".\"removed_at\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -7806,9 +7622,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "project_limits_above_zero": {
-          "name": "project_limits_above_zero",
-          "value": "\"project_limits\".\"value\" > 0"
+        "project_limits_zero_or_more": {
+          "name": "project_limits_zero_or_more",
+          "value": "\"project_limits\".\"value\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -9780,9 +9596,6 @@
         "own_limits_changed",
         "member_removed",
         "review_minutes_changed",
-        "standard_added",
-        "standard_changed",
-        "standard_removed",
         "purchase_started",
         "purchase_changed",
         "purchase_cancelled",
@@ -9804,14 +9617,6 @@
       "values": [
         "owner",
         "member"
-      ]
-    },
-    "public.standard_kind": {
-      "name": "standard_kind",
-      "schema": "public",
-      "values": [
-        "standard",
-        "method"
       ]
     },
     "public.department": {

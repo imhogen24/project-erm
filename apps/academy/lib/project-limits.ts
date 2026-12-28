@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours" | "years"
+  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours" | "h" | "years"
   rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -74,6 +74,20 @@ const limits = {
     rule: "at_most",
     startsOn: 5,
     range: { from: 0.1, to: 20 },
+    tracks: ["AC-PD"],
+  },
+  prototype_budget_cap: {
+    name: "Prototype budget cap",
+    unit: "GHS",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PD"],
+  },
+  max_build_hours: {
+    name: "Maximum build hours",
+    unit: "h",
+    rule: "at_most",
+    startsOn: 50,
     tracks: ["AC-PD"],
   },
   target_pce: {

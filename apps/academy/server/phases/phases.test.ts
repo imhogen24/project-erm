@@ -747,7 +747,14 @@ describe("the menu", () => {
           ["EDDMS 7-Gate & QA", false],
         ],
       ],
-      ["Prototype and tests", [["Safety checks and tests", false]]],
+      [
+        "Prototype and tests",
+        [
+          ["Proto Plan & Kit", false],
+          ["Build & Safety", false],
+          ["Tests", false],
+        ],
+      ],
       [
         "Thesis and closing",
         chaptersOf("02G").map(({ name }) => [name, false]),

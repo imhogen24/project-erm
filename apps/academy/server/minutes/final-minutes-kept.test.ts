@@ -112,6 +112,30 @@ describe("final minutes", () => {
   })
 })
 
+describe("a sign-off of final minutes", () => {
+  it("is never taken off, though another can be added and it can change", async () => {
+    await world.finalize(team, team.kwaku, id)
+
+    const set = (signOffs: string) =>
+      run(`UPDATE meeting_minutes SET sign_offs = '${signOffs}' WHERE id = :id`)
+
+    const TAKEN_OFF = "a sign-off of final minutes cannot be taken off"
+
+    await set('{"DEF-01":{"value":"Approved"}}')
+
+    for (const without of [
+      "{}",
+      "null",
+      '{"DEF-01":null}',
+      '{"DEF-02":{"value":"Approved"}}',
+    ]) {
+      await expect(set(without), without).rejects.toThrow(TAKEN_OFF)
+    }
+
+    await set('{"DEF-01":{"value":"Pending"},"DEF-02":{"value":"Approved"}}')
+  })
+})
+
 describe("a draft", () => {
   it("changes and goes, with its rows", async () => {
     await run("UPDATE meeting_minutes SET title = 'Other' WHERE id = :id")

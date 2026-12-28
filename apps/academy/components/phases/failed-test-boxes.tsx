@@ -37,7 +37,10 @@ function TextCell({
       {isSafety ? (
         <Line className="text-destructive">{MUST_PASS}</Line>
       ) : text ? (
-        <Line typed>{text}</Line>
+        // Its words may break anywhere, so it needs a least width of its own.
+        <Line typed className="@xl:min-w-36">
+          {text}
+        </Line>
       ) : (
         <Line className="text-destructive">Missing</Line>
       )}
@@ -144,7 +147,14 @@ export function LimitationsTable({
     <DataTable
       label="Limitations and future work"
       columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
-      widths={widthsOf(["text", "text", "short", "short", "long", "long"])}
+      widths={widthsOf([
+        "text",
+        "text",
+        "standard",
+        "standard",
+        "long",
+        "long",
+      ])}
     >
       {limitations.flatMap(({ phase, tests }) =>
         tests.map((test) => (
@@ -161,7 +171,9 @@ export function LimitationsTable({
               <Line className="tabular-nums">{test.needed}</Line>
             </DataCell>
             <DataCell label="Found">
-              <Line typed>{test.found ?? NOT_RUN}</Line>
+              <Line typed className="@xl:min-w-20">
+                {test.found ?? NOT_RUN}
+              </Line>
             </DataCell>
             <TextCell label="Why" text={test.why} />
             <TextCell label={NEXT} text={test.next} />

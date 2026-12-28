@@ -126,4 +126,30 @@ describe("the sample in its fifth phase", () => {
     await seed(testDatabaseUrl(), all)
     expect(await state()).toEqual(first)
   })
+
+  it("goes on with the release list where a seed stopped, and keeps a No set by hand", async () => {
+    const ticks = () =>
+      one<{ item: string; is_checked: boolean }>(
+        `SELECT item, is_checked FROM phase_releases
+         JOIN projects ON projects.id = project_id
+         WHERE request_id = $1 AND workbook = '02E' ORDER BY item`
+      )
+
+    const ofProject =
+      "workbook = '02E' AND project_id = (SELECT id FROM projects WHERE request_id = $1)"
+
+    await one(
+      `DELETE FROM phase_releases WHERE ${ofProject} AND item <> 'REL-02'`
+    )
+    await one(
+      `UPDATE phase_releases SET is_checked = false WHERE ${ofProject} AND item = 'REL-02'`
+    )
+    await seed(testDatabaseUrl(), all)
+
+    expect(await ticks()).toEqual([
+      { item: "REL-02", is_checked: false },
+      { item: "REL-04", is_checked: true },
+      { item: "REL-05", is_checked: true },
+    ])
+  })
 })

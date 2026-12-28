@@ -1263,8 +1263,11 @@ describe("seed", () => {
       },
       ...[
         "Biogas Dryer for Cassava Peels is ready to start",
+        "Budget cap is now GHS 4,200",
         "Cassava Peeler with Sealed Chute is ready to start",
+        "Maximum dry mass is now 65 kg",
         "P5 is approved for the thesis only. P8 is open",
+        "Prototype budget cap is now GHS 4,500",
         "Solar Cabinet Dryer for Cassava Chips is ready to start",
       ].map((title) => ({ name: "Kwesi Appiah", title, read_at: null })),
       ...[
@@ -1410,7 +1413,7 @@ describe("seed", () => {
            (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'F') AS fixed,
            (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'S') AS strong,
            (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'W') AS wish
-         FROM tool_records r WHERE r.tool_id = '${toolId}'`
+         FROM tool_records r WHERE r.tool_id = '${toolId}' ORDER BY 1`
       )
 
     expect(await counts("02A-P1.3", "requirements")).toEqual([
@@ -1424,6 +1427,8 @@ describe("seed", () => {
     ])
     expect(await counts("02A-P1.6", "specifications")).toEqual([
       { rows: 21, fixed: 11, strong: 9, wish: 1 },
+      // IGA-2026-016, whose prototype is tested against two more.
+      { rows: 23, fixed: 12, strong: 10, wish: 1 },
     ])
     // Each number and its comparison on its own, as the issue lists them.
     expect(
@@ -1465,6 +1470,7 @@ describe("seed", () => {
       { state: "submitted", status: "Verified", drawn: true },
       { state: "locked", status: "Verified", drawn: true },
       { state: "locked", status: "Verified", drawn: true },
+      { state: "locked", status: "Verified", drawn: true },
     ])
     // The two files of each drawing are kept with the app, and open.
 
@@ -1477,7 +1483,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(50)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(76)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1587,7 +1593,12 @@ describe("seed", () => {
 
     expect(view.targetDate).toBe("2026-12-14")
     expect(view.checks.map(({ id, problem }) => [id, problem])).toEqual([
-      ["C-1", undefined],
+      ["G-6.1", undefined],
+      ["G-6.2", undefined],
+      ["G-6.3", undefined],
+      ["G-6.4", undefined],
+      ["G-6.5", undefined],
+      ["G-6.6", undefined],
       ["C-2", "Not passed: TST-06."],
     ])
     expect(view.failedTests).toMatchObject([

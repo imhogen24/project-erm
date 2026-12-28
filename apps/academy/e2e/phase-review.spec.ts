@@ -287,7 +287,8 @@ test("a changed limit stops an approval", async ({ page }) => {
   await old.goto(phaseOf(project, "02E"))
   await button(old, "Approve").click()
   await setCap("4000")
-  await expect(row(page, "Limits of this project", "Budget cap")).toContainText(
+  // With its capital, as "Prototype budget cap" is another limit.
+  await expect(row(page, "Limits of this project", /Budget cap/)).toContainText(
     "4,000"
   )
   await page.goto(phaseOf(project, "02E"))

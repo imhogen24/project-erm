@@ -378,7 +378,7 @@ describe("the note on a screen", () => {
         changes: [{ label: "Primary Objective", values: { was } }],
       },
     ])
-    expect(await notes("S2")).toEqual([])
+    expect(await notes("02E-P6.1")).toEqual([])
     await world.answerMark(team, team.kwaku)
     expect(await notes(TRANSFORMATION)).toHaveLength(1)
     await world.agreeMark(team, team.lecturer)

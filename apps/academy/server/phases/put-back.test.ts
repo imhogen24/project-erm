@@ -31,11 +31,13 @@ import {
   ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
+  MASTER_BOM,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
+import { partWithDocument } from "@/samples/parts"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
 
@@ -45,11 +47,11 @@ import { countReviews, listReviews } from "./read-reviews"
 import { readKeptScreen, readVersion } from "./read-version"
 import {
   createReviewWorld,
+  MASTER_BOM_SAMPLE,
   partsWithQuantity,
   planUntil,
   refused,
   BRIEF,
-  S2,
   type Team,
 } from "./testing"
 
@@ -818,16 +820,16 @@ async function partsReopened(values: JsonObject) {
   await world.approve(team, team.lecturer, { workbook: "02E", now: at(4) })
   await world.ask(team, team.kwaku, {
     workbook: "02E",
-    screens: ["S2"],
+    screens: [MASTER_BOM],
     now: at(5),
   })
   await world.reopen(team, team.lecturer, at(6))
 }
 
 it("a limit the approved work no longer fits does not stop a put-back", async () => {
-  await partsReopened(S2)
-  await world.save(team, team.kwaku, "S2", {
-    ...S2,
+  await partsReopened(MASTER_BOM_SAMPLE)
+  await world.save(team, team.kwaku, MASTER_BOM, {
+    ...MASTER_BOM_SAMPLE,
     ...partsWithQuantity("Pillow Block", 3),
   })
   await world.setLimit(team, "budget_cap", "4050")
@@ -837,7 +839,7 @@ it("a limit the approved work no longer fits does not stop a put-back", async ()
 
   expect(state).toBe("approved")
   // As it was approved.
-  expect(checks[0]).toMatchObject({
+  expect(checks.find(({ id }) => id === "G-5.2")).toMatchObject({
     found: "GHS 4,125",
     note: "75 below the cap",
   })
@@ -1098,10 +1100,8 @@ it("the audit log holds the put-back with its reason, and what the team typed", 
 describe("a file only an earlier version holds", () => {
   const LINK = "https://files.example/visit.pdf"
 
-  const evidence = (file: string): JsonObject => ({
-    ...S2,
-    evidence: [{ description: "Field visit", file }],
-  })
+  const withQuote = (file: string): JsonObject =>
+    partWithDocument(MASTER_BOM_SAMPLE, file)
 
   const storage: Storages = {
     uploadthing: {
@@ -1112,13 +1112,20 @@ describe("a file only an earlier version holds", () => {
     },
   }
 
-  // The approved phase holds the file, and the change after it took the file away.
-  // Only the sample screen of the parts list takes files.
+  // The approved phase holds the file on Quote or Data Sheet, and the change after it
+  // took the file away.
   async function removed(file: string) {
-    await partsReopened(evidence(file))
-    await world.save(team, team.kwaku, "S2", { ...S2, evidence: [] })
+    await partsReopened(withQuote(file))
+    await world.save(
+      team,
+      team.kwaku,
+      MASTER_BOM,
+      partWithDocument(MASTER_BOM_SAMPLE, "")
+    )
 
-    return (await world.records(team)).find(({ toolId }) => toolId === "S2")!.id
+    return (await world.records(team)).find(
+      ({ toolId }) => toolId === MASTER_BOM
+    )!.id
   }
 
   it("still opens for whoever may read the record, and is not found for anyone else", async () => {

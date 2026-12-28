@@ -1,3 +1,5 @@
+import { tableOf } from "@/lib/gate"
+
 import {
   fillSignIn,
   joinProject,
@@ -26,6 +28,8 @@ const SPEC = "02A-P1.6"
 const PLAN = "02A-P2.1"
 
 const CYCLES = "02A-P2.2"
+
+const MASTER_BOM = "02E-P6.1"
 
 const PHONE = { width: 375, height: 812 }
 
@@ -133,7 +137,7 @@ test("a row's total follows its quantity at once, with the keyboard alone", asyn
   const { project, leader } = await makePartsPhase()
 
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S2"))
+  await page.goto(toolOf(project, MASTER_BOM))
 
   const cell = (name: string) => page.getByLabel(new RegExp(`^${name}`)).first()
 
@@ -141,18 +145,22 @@ test("a row's total follows its quantity at once, with the keyboard alone", asyn
   await page.keyboard.type("85")
   await cell("Qty").focus()
   await page.keyboard.type("4")
-  await expect(cell("Total Cost")).toHaveValue("340.00")
+  await expect(cell("Total Cost")).toHaveValue("GHS 340.00")
   await page.keyboard.press("Backspace")
   await page.keyboard.type("5")
-  await expect(cell("Total Cost")).toHaveValue("425.00")
+  await expect(cell("Total Cost")).toHaveValue("GHS 425.00")
   // Enter in a field submits nothing.
   await page.keyboard.press("Enter")
   await expect(saved(page)).toBeVisible()
 
-  const parts = (await recordOf(project.id, "S2"))?.payload.parts
+  const [first] = tableOf(
+    (await recordOf(project.id, MASTER_BOM))?.payload,
+    "parts"
+  )
 
   // The total is worked out, never stored.
-  expect(parts).toEqual([{ quantity: 5, unitCost: 85 }])
+  expect(first).toMatchObject({ quantity: 5, unitCost: 85 })
+  expect(first).not.toHaveProperty("totalCost")
 })
 
 test("a photo is uploaded and opened, and is not found by someone else", async ({
@@ -164,14 +172,8 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
 
   await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S2"))
+  await page.goto(toolOf(project, MASTER_BOM))
 
-  await page.getByRole("button", { name: "Add row" }).last().click()
-
-  await page
-    .getByLabel(/^Description/)
-    .first()
-    .fill("Field visit photo")
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "field-visit.png",
     mimeType: "image/png",
@@ -199,7 +201,7 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
 
     await signIn(other, email, opens)
     expect((await other.request.get(address!)).status()).toBe(404)
-    await other.goto(toolOf(project, "S2"))
+    await other.goto(toolOf(project, MASTER_BOM))
     await expect(heading(other, "Page not found")).toBeVisible()
     await context.close()
   }
@@ -267,9 +269,7 @@ test("an upload with no storage set up says so", async ({ page }) => {
     })
   )
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S2"))
-
-  await page.getByRole("button", { name: "Add row" }).last().click()
+  await page.goto(toolOf(project, MASTER_BOM))
 
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "field-visit.png",

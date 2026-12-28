@@ -14,6 +14,7 @@ import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
 import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
+import { hasMeetingsLink } from "@/lib/meetings-page"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
@@ -60,6 +61,7 @@ export async function AppFrame({
     phases,
     origin,
     closingFee,
+    hasMeetings,
     hasEmails,
   ] = await Promise.all([
     requireSession(),
@@ -73,6 +75,7 @@ export async function AppFrame({
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
     project && closingFeeLink(project),
+    project && hasMeetingsLink(project),
     project && emailsLink(project),
   ])
 
@@ -98,6 +101,7 @@ export async function AppFrame({
       pages: projectLinks(project.project.id, {
         hasLinked:
           origin !== undefined || hasLinkedPage(project.project.serviceTrack),
+        hasMeetings,
         hasClosingFee: closingFee?.isThere,
         hasEmails,
         isFinished: project.project.status === "completed",

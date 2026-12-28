@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto"
 
+import { addressOf, calendarFile } from "@imhogen/engine/calendar"
+
 import type { Database } from "@/db"
-import { calendarFile } from "@/lib/calendar-agenda"
 import { requireEnv } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 
@@ -26,11 +27,6 @@ export function inviteSequence(
   return saved.inviteDigest === digest && saved.inviteSequence !== undefined
     ? saved.inviteSequence
     : (saved.inviteSequence ?? -1) + 1
-}
-
-// "IMHOGEN <noreply@imhogen.com>" is sent as "noreply@imhogen.com".
-export function addressOf(from: string): string {
-  return /<([^>]+)>/.exec(from)?.[1] ?? from.trim()
 }
 
 export type InviteEmail = {
@@ -77,8 +73,10 @@ export async function emailInvite(
     description: input.description,
     location: input.location,
     link: input.link,
-    organizer: addressOf(requireEnv("EMAIL_FROM")),
+    app: "ERM",
+    organizer: { name: "IMHOGEN", email: addressOf(requireEnv("EMAIL_FROM")) },
     attendees: input.attendees,
+    asksReply: true,
     now: input.now,
   })
 

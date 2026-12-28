@@ -1,5 +1,5 @@
 {
-  "id": "def10595-9ca7-4477-b87b-46765eb34125",
+  "id": "0f785002-5ea9-4d2d-b615-570389d10e08",
   "prevId": "d4e21d18-8098-49e3-89f0-4e333264725d",
   "version": "7",
   "dialect": "postgresql",
@@ -6212,6 +6212,351 @@
       },
       "isRLSEnabled": false
     },
+    "public.meeting_people": {
+      "name": "meeting_people",
+      "schema": "",
+      "columns": {
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_sequence": {
+          "name": "last_sequence",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "meeting_people_meeting_id_meetings_id_fk": {
+          "name": "meeting_people_meeting_id_meetings_id_fk",
+          "tableFrom": "meeting_people",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "meeting_people_person_id_people_id_fk": {
+          "name": "meeting_people_person_id_people_id_fk",
+          "tableFrom": "meeting_people",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "meeting_people_meeting_id_person_id_pk": {
+          "name": "meeting_people_meeting_id_person_id_pk",
+          "columns": [
+            "meeting_id",
+            "person_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meetings": {
+      "name": "meetings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dialog_id": {
+          "name": "dialog_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "meeting_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'planned'"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "sequence": {
+          "name": "sequence",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "workbook": {
+          "name": "workbook",
+          "type": "workbook",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "form": {
+          "name": "form",
+          "type": "minutes_form",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time_zone": {
+          "name": "time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "where": {
+          "name": "where",
+          "type": "meeting_where",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agenda": {
+          "name": "agenda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "planned_by": {
+          "name": "planned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planned_at": {
+          "name": "planned_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_by": {
+          "name": "confirmed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "facilitator_id": {
+          "name": "facilitator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note_taker_id": {
+          "name": "note_taker_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "meetings_project_idx": {
+          "name": "meetings_project_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meetings_project_id_projects_id_fk": {
+          "name": "meetings_project_id_projects_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "meetings_planned_by_people_id_fk": {
+          "name": "meetings_planned_by_people_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "people",
+          "columnsFrom": [
+            "planned_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "meetings_confirmed_by_people_id_fk": {
+          "name": "meetings_confirmed_by_people_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "people",
+          "columnsFrom": [
+            "confirmed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "meetings_facilitator_id_people_id_fk": {
+          "name": "meetings_facilitator_id_people_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "people",
+          "columnsFrom": [
+            "facilitator_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "meetings_note_taker_id_people_id_fk": {
+          "name": "meetings_note_taker_id_people_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "people",
+          "columnsFrom": [
+            "note_taker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "meetings_dialog_id_unique": {
+          "name": "meetings_dialog_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "dialog_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "meetings_not_system": {
+          "name": "meetings_not_system",
+          "value": "\"meetings\".\"planned_by\" <> '00000000-0000-4000-8000-000000000001'"
+        },
+        "meetings_title": {
+          "name": "meetings_title",
+          "value": "char_length(\"meetings\".\"title\") BETWEEN 1 AND 200"
+        },
+        "meetings_agenda": {
+          "name": "meetings_agenda",
+          "value": "char_length(\"meetings\".\"agenda\") <= 2000"
+        },
+        "meetings_form": {
+          "name": "meetings_form",
+          "value": "\"meetings\".\"form\" <> 'MIN_BLANK_PAD'"
+        },
+        "meetings_times": {
+          "name": "meetings_times",
+          "value": "\"meetings\".\"starts_at\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'\n        AND \"meetings\".\"ends_at\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'\n        AND \"meetings\".\"ends_at\" > \"meetings\".\"starts_at\""
+        },
+        "meetings_where": {
+          "name": "meetings_where",
+          "value": "(\"meetings\".\"where\" = 'online') = (\"meetings\".\"link\" IS NOT NULL)\n        AND (\"meetings\".\"where\" = 'in_person') = (\"meetings\".\"place\" IS NOT NULL)\n        AND (\"meetings\".\"link\" IS NULL OR (\"meetings\".\"link\" ~* '^https://' AND char_length(\"meetings\".\"link\") <= 2000))\n        AND (\"meetings\".\"place\" IS NULL OR char_length(\"meetings\".\"place\") BETWEEN 1 AND 200)"
+        },
+        "meetings_confirmed": {
+          "name": "meetings_confirmed",
+          "value": "(\"meetings\".\"state\" = 'planned') = (\"meetings\".\"confirmed_at\" IS NULL)\n        AND num_nonnulls(\"meetings\".\"confirmed_by\", \"meetings\".\"confirmed_at\", \"meetings\".\"facilitator_id\", \"meetings\".\"note_taker_id\") IN (0, 4)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.meeting_minutes": {
       "name": "meeting_minutes",
       "schema": "",
@@ -6233,6 +6578,12 @@
           "name": "workbook",
           "type": "workbook",
           "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -6442,6 +6793,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "meeting_minutes_meeting_id_meetings_id_fk": {
+          "name": "meeting_minutes_meeting_id_meetings_id_fk",
+          "tableFrom": "meeting_minutes",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "meeting_minutes_facilitator_id_people_id_fk": {
           "name": "meeting_minutes_facilitator_id_people_id_fk",
           "tableFrom": "meeting_minutes",
@@ -6509,7 +6873,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "meeting_minutes_meeting_id_unique": {
+          "name": "meeting_minutes_meeting_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "meeting_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "meeting_minutes_not_system": {
@@ -6912,306 +7284,6 @@
         "meeting_minutes_items_resolved_by": {
           "name": "meeting_minutes_items_resolved_by",
           "value": "\"meeting_minutes_items\".\"resolved_by\" IS NULL OR \"meeting_minutes_items\".\"resolved_at\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.project_emails": {
-      "name": "project_emails",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "template": {
-          "name": "template",
-          "type": "project_email_template",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "project_email_state",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'draft'"
-        },
-        "recipient_name": {
-          "name": "recipient_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "organisation": {
-          "name": "organisation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "recipient_email": {
-          "name": "recipient_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "copies_to": {
-          "name": "copies_to",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "dialog_id": {
-          "name": "dialog_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "saved_at": {
-          "name": "saved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_subject": {
-          "name": "sent_subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_message": {
-          "name": "sent_message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_line": {
-          "name": "sender_line",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_line": {
-          "name": "reply_line",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_copies": {
-          "name": "sent_copies",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_to": {
-          "name": "reply_to",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_id": {
-          "name": "sender_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_name": {
-          "name": "sender_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_tried_at": {
-          "name": "first_tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_tried_at": {
-          "name": "last_tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "project_emails_project_idx": {
-          "name": "project_emails_project_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "project_emails_sender_idx": {
-          "name": "project_emails_sender_idx",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "first_tried_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_emails_project_id_projects_id_fk": {
-          "name": "project_emails_project_id_projects_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_created_by_people_id_fk": {
-          "name": "project_emails_created_by_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_changed_by_people_id_fk": {
-          "name": "project_emails_changed_by_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_sender_id_people_id_fk": {
-          "name": "project_emails_sender_id_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "project_emails_dialog_id_unique": {
-          "name": "project_emails_dialog_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "dialog_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "project_emails_not_system": {
-          "name": "project_emails_not_system",
-          "value": "\"project_emails\".\"created_by\" <> '00000000-0000-4000-8000-000000000001'"
-        },
-        "project_emails_lengths": {
-          "name": "project_emails_lengths",
-          "value": "char_length(\"project_emails\".\"recipient_name\") <= 120\n        AND char_length(\"project_emails\".\"organisation\") <= 160\n        AND char_length(\"project_emails\".\"subject\") <= 200\n        AND char_length(\"project_emails\".\"message\") <= 10000"
-        },
-        "project_emails_stored": {
-          "name": "project_emails_stored",
-          "value": "num_nulls(\"project_emails\".\"sent_subject\", \"project_emails\".\"sent_message\", \"project_emails\".\"sender_line\",\n        \"project_emails\".\"reply_line\", \"project_emails\".\"sent_copies\", \"project_emails\".\"reply_to\", \"project_emails\".\"sender_id\",\n        \"project_emails\".\"sender_name\", \"project_emails\".\"first_tried_at\", \"project_emails\".\"last_tried_at\")\n        = CASE WHEN \"project_emails\".\"state\" = 'draft' THEN 10 ELSE 0 END"
-        },
-        "project_emails_sent": {
-          "name": "project_emails_sent",
-          "value": "(\"project_emails\".\"state\" = 'sent') = (\"project_emails\".\"sent_at\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
@@ -9794,6 +9866,7 @@
         "calendar_proposed",
         "calendar_sent_back",
         "calendar_agreed",
+        "meeting",
         "project_ready",
         "roles_changed",
         "supervision_ended",
@@ -9854,7 +9927,6 @@
         "minutes_final",
         "minutes_approved",
         "minutes_corrected",
-        "email_sent",
         "commented",
         "comment_replied",
         "mentioned"
@@ -10235,6 +10307,34 @@
         "04H"
       ]
     },
+    "public.minutes_form": {
+      "name": "minutes_form",
+      "schema": "public",
+      "values": [
+        "MIN_DISCOVERY",
+        "MIN_KICKOFF",
+        "MIN_TEAM_SYNC",
+        "MIN_TECH_REVIEW",
+        "MIN_SUPERVISOR_DEFENSE",
+        "MIN_BLANK_PAD"
+      ]
+    },
+    "public.meeting_state": {
+      "name": "meeting_state",
+      "schema": "public",
+      "values": [
+        "planned",
+        "confirmed"
+      ]
+    },
+    "public.meeting_where": {
+      "name": "meeting_where",
+      "schema": "public",
+      "values": [
+        "online",
+        "in_person"
+      ]
+    },
     "public.minutes_attendance": {
       "name": "minutes_attendance",
       "schema": "public",
@@ -10262,18 +10362,6 @@
         "Resolved"
       ]
     },
-    "public.minutes_form": {
-      "name": "minutes_form",
-      "schema": "public",
-      "values": [
-        "MIN_DISCOVERY",
-        "MIN_KICKOFF",
-        "MIN_TEAM_SYNC",
-        "MIN_TECH_REVIEW",
-        "MIN_SUPERVISOR_DEFENSE",
-        "MIN_BLANK_PAD"
-      ]
-    },
     "public.minutes_item_kind": {
       "name": "minutes_item_kind",
       "schema": "public",
@@ -10290,29 +10378,6 @@
         "draft",
         "finalized",
         "approved"
-      ]
-    },
-    "public.project_email_state": {
-      "name": "project_email_state",
-      "schema": "public",
-      "values": [
-        "draft",
-        "sending",
-        "not_sent",
-        "sent"
-      ]
-    },
-    "public.project_email_template": {
-      "name": "project_email_template",
-      "schema": "public",
-      "values": [
-        "visit",
-        "information",
-        "quotation",
-        "workshop",
-        "results",
-        "thanks",
-        "blank"
       ]
     },
     "public.phase_result": {

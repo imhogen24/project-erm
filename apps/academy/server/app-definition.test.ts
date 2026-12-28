@@ -63,6 +63,7 @@ describe("Academy's lists", () => {
       "calendar_proposed",
       "calendar_sent_back",
       "calendar_agreed",
+      "meeting",
       "project_ready",
       "roles_changed",
       "supervision_ended",

@@ -3,7 +3,6 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import {
-  calendarFile,
   defaultAgenda,
   missingToBeReady,
   preMeetingChecks,
@@ -135,65 +134,6 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await database.pool.end()
-})
-
-describe("the calendar file", () => {
-  const file = calendarFile({
-    uid: "abc@erm.imhogen",
-    sequence: 1,
-    start: new Date("2026-11-17T14:00:00Z"),
-    minutes: 40,
-    summary: "IMHOGEN discovery meeting: Boiler, skid; v2",
-    description: "First line\nSecond line",
-    location: "https://meet.google.com/zpr-zhib-amp",
-    link: "https://meet.google.com/zpr-zhib-amp",
-    organizer: "noreply@imhogen.com",
-    attendees: [{ name: "Kwaku Ampofo", email: "kwaku.ampofo@temafoods.test" }],
-    now: new Date("2026-11-12T09:00:00Z"),
-  })
-
-  it("is a meeting request with the start, the end and the attendees", () => {
-    expect(file).toContain("METHOD:REQUEST")
-    expect(file).toContain("UID:abc@erm.imhogen")
-    expect(file).toContain("SEQUENCE:1")
-    expect(file).toContain("DTSTART:20261117T140000Z")
-    expect(file).toContain("DTEND:20261117T144000Z")
-    expect(file).toContain("mailto:kwaku.ampofo@temafoods.test")
-  })
-
-  it("quotes a name with a comma, and folds by bytes without splitting a character", () => {
-    const named = calendarFile({
-      uid: "abc@erm.imhogen",
-      sequence: 0,
-      start: new Date("2026-11-17T14:00:00Z"),
-      minutes: 30,
-      summary: "Meeting",
-      description: `${"a".repeat(62)}🙂🙂🙂`,
-      location: "Accra",
-      organizer: "noreply@imhogen.com",
-      attendees: [{ name: "Doe, Jane", email: "jane@example.com" }],
-      now: new Date("2026-11-12T09:00:00Z"),
-    })
-
-    expect(named).toContain('CN="Doe, Jane"')
-
-    for (const line of named.split("\r\n")) {
-      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
-    }
-
-    expect(named.replace(/\r\n /g, "")).toContain("🙂🙂🙂")
-  })
-
-  it("escapes commas, semicolons and line breaks, and folds long lines", () => {
-    expect(file).toContain(
-      "SUMMARY:IMHOGEN discovery meeting: Boiler\\, skid\\; v2"
-    )
-    expect(file).toContain("DESCRIPTION:First line\\nSecond line")
-
-    for (const line of file.split("\r\n")) {
-      expect(line.length).toBeLessThanOrEqual(75)
-    }
-  })
 })
 
 describe("clientAttendees", () => {

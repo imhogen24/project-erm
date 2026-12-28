@@ -8,6 +8,7 @@ import {
   INVITATIONS_PATH,
   emailsPath,
   limitsPath,
+  meetingsPath,
   linkedPath,
   portfolioPath,
   projectPath,
@@ -136,6 +137,7 @@ export type ProjectLink = {
     | "form"
     | "team"
     | "calendar"
+    | "meetings"
     | "emails"
     | "limits"
     | "linked"
@@ -146,19 +148,22 @@ export type ProjectLink = {
 }
 
 // The pages of a project. `hasLinked` is whether it was started from another project,
-// or its route gives results that can start one. `hasClosingFee` is whether this person
-// may open that page now (lib/closing-fee-page.ts), `hasEmails` the same for the official
-// emails (lib/project-emails/link.ts). `isFinished` is whether it has its final
+// or its route gives results that can start one. `hasMeetings` is whether its plan includes
+// meetings, or it has one already (lib/meetings-page.ts). `hasClosingFee` is whether this
+// person may open that page now (lib/closing-fee-page.ts), `hasEmails` the same for the
+// official emails (lib/project-emails/link.ts). `isFinished` is whether it has its final
 // approval, and so a portfolio.
 export const projectLinks = (
   projectId: string,
   {
     hasLinked,
+    hasMeetings = false,
     hasClosingFee = false,
     hasEmails = false,
     isFinished = false,
   }: {
     hasLinked: boolean
+    hasMeetings?: boolean
     hasClosingFee?: boolean
     hasEmails?: boolean
     isFinished?: boolean
@@ -169,6 +174,15 @@ export const projectLinks = (
   { key: "form", href: formPath(projectId), label: "Project form" },
   { key: "team", href: teamPath(projectId), label: "Team" },
   { key: "calendar", href: calendarPath(projectId), label: "Calendar" },
+  ...(hasMeetings
+    ? [
+        {
+          key: "meetings" as const,
+          href: meetingsPath(projectId),
+          label: "Meetings",
+        },
+      ]
+    : []),
   ...(hasEmails
     ? [
         {

@@ -334,7 +334,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and so are V&V Charter & BCs and FEA Results & Opt in Simulation. The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Design Brief (RDP-378)",
@@ -488,7 +488,7 @@ const screens: Preview[] = [
     loginAs: AMA_OSEI,
     path: "/projects/<the id of IGA-2026-018>/phases/04A",
     expect:
-      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its first three screens, all empty. Reset the database afterwards.',
+      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its five screens, P2.1 to P2.5, all empty. Reset the database afterwards.',
   },
   {
     screen: "A first research phase approved without answers (RDP-395)",
@@ -502,7 +502,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-018, from its tile>/limits",
     expect:
-      'Minimum problems 3, Minimum stakeholders 4 and Minimum research questions 4, all At least and used in P1 Problem and questions, then Minimum calibrated instruments 4, used in P2 Field investigation. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. With Minimum research questions on 6, CHK-03 says "Only 5 of 6 research questions are complete." All four screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
+      'Minimum problems 3, Minimum stakeholders 4 and Minimum research questions 4, all At least and used in P1 Problem and questions, then Minimum calibrated instruments 4 and Minimum field readings 6, used in P2 Field investigation. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. With Minimum research questions on 6, CHK-03 says "Only 5 of 6 research questions are complete." All four screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
   },
   {
     screen: "The checks and sign-off of a phase (RDP-374)",

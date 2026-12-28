@@ -45,6 +45,24 @@ describe("a row added on the screen", () => {
     ).toEqual({ rows: [{ id: "LP-014", text: "b" }, { id: "new:3" }] })
   })
 
+  it("takes a pick of it along once its ID is known, and sends the stand-in until then", () => {
+    const picks = [{ table: "cases", column: "of", of: ["rows"] }]
+    const cases = [{ of: "new:1" }, { of: "LP-001" }]
+
+    expect(
+      withKnownIds(kept, { ...sent, cases }, new Map(), [], picks).cases
+    ).toEqual(cases)
+    expect(
+      withKnownIds(
+        kept,
+        { ...sent, cases },
+        new Map([["new:1", "LP-013"]]),
+        [],
+        picks
+      ).cases
+    ).toEqual([{ of: "LP-013" }, { of: "LP-001" }])
+  })
+
   it("sends the answers of a grid that follows the rows with its row", () => {
     const grid: ItemGridField = {
       key: "path",

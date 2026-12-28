@@ -55,6 +55,7 @@ const nobody = {
   workspaces: [{ workspace: { id: "1", name: "Capstone" } }],
   supervisorLinks: noLinks,
   isOnProject: true,
+  inbox: 2,
   invitations: 0,
   reviews: { supervises: false, waiting: 0 },
 }
@@ -246,6 +247,7 @@ describe("before anything is typed", () => {
         "Calendar",
         "Limits",
         "Your projects",
+        "Inbox",
       ],
     }
 
@@ -260,7 +262,7 @@ describe("before anything is typed", () => {
   it("has the projects outside one, and nothing of a project", () => {
     expect(found("", undefined, outside)).toEqual({
       Actions: ["Open standards and methods"],
-      Pages: ["Your projects"],
+      Pages: ["Your projects", "Inbox"],
       Projects: [
         "Plantain Slicer, IGA-2026-001",
         "Cassava Peeler, IGA-2026-006",
@@ -305,18 +307,26 @@ describe("the screen that is open", () => {
 
 describe("the links of the menus", () => {
   const labels = (change: Partial<typeof nobody>) => {
-    const { work, supervisors, workspaces } = appLinks({ ...nobody, ...change })
+    const { work, inbox, supervisors, workspaces } = appLinks({
+      ...nobody,
+      ...change,
+    })
 
-    return [...work, ...supervisors, ...workspaces].map(({ label }) => label)
+    return [
+      ...work,
+      ...(inbox ? [inbox] : []),
+      ...supervisors,
+      ...workspaces,
+    ].map(({ label }) => label)
   }
 
   it("show under the conditions of the sidebar", () => {
     const waitingList = { href: "/supervisors", label: "Waiting list" }
 
-    expect(labels({})).toEqual(["Your projects"])
+    expect(labels({})).toEqual(["Your projects", "Inbox"])
     expect(
       labels({ invitations: 1, reviews: { supervises: true, waiting: 0 } })
-    ).toEqual(["Your projects", "Phases to review", "Invitations"])
+    ).toEqual(["Your projects", "Phases to review", "Invitations", "Inbox"])
     expect(
       labels({
         workspaces: [],
@@ -331,7 +341,7 @@ describe("the links of the menus", () => {
           { workspace: { id: "2", name: "Dryers" } },
         ],
       })
-    ).toEqual(["Your projects", "Capstone", "Dryers"])
+    ).toEqual(["Your projects", "Inbox", "Capstone", "Dryers"])
     expect(projectLinks(ID, { hasLinked: true }).at(-1)?.label).toBe(
       "Linked projects"
     )

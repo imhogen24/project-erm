@@ -33,6 +33,8 @@ describe("comments on the rows of every screen", () => {
       "02C-P5a.5": ["overallSize", "zones"],
       "02C-P5b.1-2": ["parts"],
       "02C-S02.3.3": ["cad", "dfma"],
+      "02D-P4.1": ["materials", "cases"],
+      "02D-P4.3": ["results", "hotspots"],
       S7: ["equipment"],
       // Its rows are known only by their place.
       S2: [],
@@ -56,6 +58,8 @@ describe("comments on the rows of every screen", () => {
       "04B-P2.1": ["objectives", "protocols"],
       "04B-P2.2": ["sources", "limitations"],
       "04B-P2.3": ["instruments"],
+      "04B-P2.4": ["readings"],
+      "04B-P2.5": ["parameters"],
       S4: [],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.

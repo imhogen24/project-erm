@@ -12,10 +12,13 @@ function template(value: string): CSSProperties {
 // sheet sits in one, so they look and read the same.
 export function TableBox({
   title,
+  titleId,
   children,
   className,
 }: {
   title: string
+  // For a box whose title takes the focus once the last of its rows is gone.
+  titleId?: string
   children: ReactNode
   className?: string
 }) {
@@ -24,7 +27,11 @@ export function TableBox({
       aria-label={title}
       className={cn("border border-foreground/20", className)}
     >
-      <h2 className="border-b border-foreground/20 px-4 py-2.5 text-sm font-normal">
+      <h2
+        id={titleId}
+        tabIndex={titleId === undefined ? undefined : -1}
+        className="border-b border-foreground/20 px-4 py-2.5 text-sm font-normal outline-none"
+      >
         {title}
       </h2>
       {children}

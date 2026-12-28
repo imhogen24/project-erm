@@ -64,6 +64,9 @@ export const versionPath = (
 // Every phase that waits for a supervisor, from all their teams.
 export const REVIEWS_PATH = "/reviews"
 
+// Everything that waits for the person, from all their projects.
+export const INBOX_PATH = "/inbox"
+
 // A screen of one of its phases.
 export const toolPath = (projectId: string, toolId: string) =>
   `${projectPath(projectId)}/tools/${toolId}`

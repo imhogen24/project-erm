@@ -16,7 +16,6 @@ import {
   type TimedStation,
 } from "@/lib/timed-line"
 import { CONSTRAINT_REPORT, TAKT_AND_TOC } from "@/lib/tool-id"
-import { YES } from "@/workbooks/03A/columns"
 import {
   actionsTable,
   BOTTLENECK,
@@ -26,6 +25,7 @@ import {
   STATUS_ROUTE_AC_PD,
   WITHIN_TAKT,
 } from "@/workbooks/03B/toc-columns"
+import { YES } from "@/workbooks/process-parts"
 
 // Pure functions for P2.3 (takt vs cycle, TOC priority and gain) and P2.4 (finding
 // coverage and routing). The screens, checks and linked-project results share them.
@@ -143,7 +143,8 @@ export function neededGainOf(
 export const isGainBelowNeeded = (
   gain: number | undefined,
   needed: number | undefined
-) => gain !== undefined && needed !== undefined && rounded(gain) < rounded(needed)
+) =>
+  gain !== undefined && needed !== undefined && rounded(gain) < rounded(needed)
 
 // Known station IDs that a select from P2.1 offers (non-empty, non-N/A names).
 const knownStationIds = (stations: readonly TimedStation[]) =>
@@ -335,6 +336,25 @@ const withScreen = (
   values: JsonObject
 ): GateWork["records"] => ({ ...records, [toolId]: values })
 
+const sixDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 })
+
+// A cycle beside the takt time, with two decimals. Two that only then look the same
+// have all six the status goes by: the chart draws what the cells say, and a cycle just
+// over the takt time is over it there too.
+export function besideTakt(
+  cycle: number | undefined,
+  takt: number | undefined
+) {
+  const texts = { cycle: amountText(cycle), takt: amountText(takt) }
+
+  return cycle !== undefined &&
+    takt !== undefined &&
+    texts.cycle === texts.takt &&
+    rounded(cycle) !== rounded(takt)
+    ? { cycle: sixDecimals.format(cycle), takt: sixDecimals.format(takt) }
+    : texts
+}
+
 // What P2.3 shows as it is typed.
 export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
   const records = withScreen(around, TAKT_AND_TOC, values)
@@ -363,8 +383,7 @@ export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
       return station
         ? {
             station: station.name,
-            cycle: amountText(station.cycle),
-            takt: amountText(takt.takt),
+            ...besideTakt(station.cycle, takt.takt),
             utilization: utilizationText(priority?.utilization),
             status: priority?.status ?? NOTHING,
             priority: priority?.priority ?? NOTHING,

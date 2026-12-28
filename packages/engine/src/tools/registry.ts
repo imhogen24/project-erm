@@ -212,12 +212,9 @@ export function brokenIdPicks(tools: ToolDefinition[]): string[] {
         const where = `${tool.id}.${field.key}.${column.key}`
 
         for (const source of column.optionsFrom) {
-          if (source.tool === undefined) {
-            broken.push(`${where} must pick from another screen`)
-            continue
-          }
-
-          const target = byId.get(source.tool)
+          // Another table of the same screen, when it names no tool.
+          const from = source.tool ?? tool.id
+          const target = source.tool ? byId.get(source.tool) : tool
 
           const table = target?.fields.find(
             (entry) => entry.key === source.field
@@ -230,15 +227,15 @@ export function brokenIdPicks(tools: ToolDefinition[]): string[] {
 
           if (!target) {
             broken.push(
-              `${where} picks IDs from ${source.tool}, which does not exist`
+              `${where} picks IDs from ${from}, which does not exist`
             )
           } else if (table?.type !== "table") {
             broken.push(
-              `${where} picks IDs from ${source.tool}.${source.field}, which is not a table`
+              `${where} picks IDs from ${from}.${source.field}, which is not a table`
             )
           } else if (!idColumn || !isKept(idColumn)) {
             broken.push(
-              `${where} picks IDs from ${source.tool}.${source.field}.${source.column}, which does not keep its IDs`
+              `${where} picks IDs from ${from}.${source.field}.${source.column}, which does not keep its IDs`
             )
           }
         }

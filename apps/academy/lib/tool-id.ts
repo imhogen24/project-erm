@@ -60,6 +60,11 @@ export const DEFINITIVE_SPEC = toolIdOf("02C", "P5b.1-2")
 
 export const CAD_CLASH_DFMA = toolIdOf("02C", "S02.3.3")
 
+// The screens of 02D.
+export const VV_CHARTER = toolIdOf("02D", "P4.1")
+
+export const FEA_RESULTS = toolIdOf("02D", "P4.3")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
@@ -96,9 +101,13 @@ export const RESEARCH_AIMS = toolIdOf("04A", "P1.3")
 
 export const RESEARCH_BRIEF = toolIdOf("04A", "P1.4")
 
-// The first three screens of 04B.
+// The screens of 04B.
 export const INVESTIGATION_PLAN = toolIdOf("04B", "P2.1")
 
 export const SOURCE_LOG = toolIdOf("04B", "P2.2")
 
 export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")
+
+export const FIELD_LOG = toolIdOf("04B", "P2.4")
+
+export const DATA_REPORT = toolIdOf("04B", "P2.5")

@@ -1,7 +1,3 @@
-export const PASSED = "Passed"
-
-export const FAILED = "Failed"
-
 // The four parts of the phase the brief sums up. The other cells are worked out in
 // brief.ts. The sheet's fifth row, about the next phase, is on the phase page.
 export const briefRows = [

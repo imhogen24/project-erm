@@ -14,7 +14,7 @@ import {
   text,
   YES,
   type ColumnInput,
-} from "@/workbooks/03A/columns"
+} from "@/workbooks/process-parts"
 
 // The columns of 03B. The screens are made of them, and the sums and the checks read the
 // same ones (lib/timed-line.ts).

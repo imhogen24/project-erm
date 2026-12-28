@@ -2,6 +2,7 @@ import type { SupervisorLink } from "@/lib/my-groups"
 import {
   calendarPath,
   formPath,
+  INBOX_PATH,
   INVITATIONS_PATH,
   limitsPath,
   linkedPath,
@@ -30,6 +31,8 @@ export type AppLinks = {
   // Where Your projects leads.
   home: string
   work: WorkLink[]
+  // In the foot of every menu, for someone on a project.
+  inbox?: { href: string; label: string; count: number }
   supervisors: SupervisorLink[]
   workspaces: WorkspaceLink[]
 }
@@ -40,6 +43,7 @@ export function appLinks({
   workspaces,
   supervisorLinks,
   isOnProject,
+  inbox,
   invitations,
   reviews,
 }: {
@@ -48,6 +52,8 @@ export function appLinks({
   supervisorLinks: SupervisorLink[]
   // Whether they hold a role on any project.
   isOnProject: boolean
+  // How many things wait in their inbox.
+  inbox: number
   // How many invitations wait for them.
   invitations: number
   // Whether they supervise any project, and how many phases wait for them.
@@ -85,6 +91,9 @@ export function appLinks({
   return {
     home,
     work,
+    ...(isOnProject && {
+      inbox: { href: INBOX_PATH, label: "Inbox", count: inbox },
+    }),
     supervisors: supervisorLinks,
     // Only someone in more than one has the group.
     workspaces:

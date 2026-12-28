@@ -1,7 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { CONSTRAINT_REPORT } from "@/lib/tool-id"
-import { count, lastGiven } from "@/workbooks/03A/tables"
+import { count, lastGiven } from "@/workbooks/process-parts"
 
 import { actionsTable, summaryColumns, summaryRows } from "./toc-columns"
 

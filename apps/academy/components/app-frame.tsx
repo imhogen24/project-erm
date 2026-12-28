@@ -5,6 +5,7 @@ import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
 import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
 import { AcademyCommandMenu } from "@/components/command/academy-command-menu"
+import { InboxLink } from "@/components/inbox/inbox-link"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
@@ -13,6 +14,7 @@ import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { appLinks, projectLinks } from "@/lib/menu-links"
+import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { routes } from "@/lib/project-routes"
 import {
@@ -50,6 +52,7 @@ export async function AppFrame({
     projects,
     invitations,
     reviews,
+    inbox,
     phases,
     origin,
   ] = await Promise.all([
@@ -59,6 +62,7 @@ export async function AppFrame({
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
+    readMyInbox(),
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
   ])
@@ -71,6 +75,7 @@ export async function AppFrame({
     workspaces,
     supervisorLinks,
     isOnProject: projects.length > 0,
+    inbox: inbox.length,
     invitations,
     reviews,
   })
@@ -85,7 +90,7 @@ export async function AppFrame({
       }),
     }
 
-  // The buttons stay in view while a long menu scrolls between them.
+  // Search and the foot stay in view while a long menu scrolls between them.
   const nav = (
     <>
       <div className="nav-section shrink-0 border-b py-2">
@@ -105,6 +110,9 @@ export async function AppFrame({
         <AppNav entered={entered} current={current} links={links} />
       )}
       <div className="nav-section shrink-0 border-t py-2">
+        {links.inbox && (
+          <InboxLink count={links.inbox.count} current={current} />
+        )}
         <StandardsButton />
       </div>
     </>

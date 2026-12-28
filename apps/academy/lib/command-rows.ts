@@ -92,6 +92,9 @@ export function commandSourceOf({
   return {
     pages: [
       ...links.work.map(({ href, label }) => ({ href, label })),
+      ...(links.inbox
+        ? [{ href: links.inbox.href, label: links.inbox.label }]
+        : []),
       ...links.supervisors.map(({ href, label, title }) => ({
         href,
         label,

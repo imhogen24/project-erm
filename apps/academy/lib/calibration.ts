@@ -57,6 +57,27 @@ export function daysLeftOn(
     : placeOf(due) - placeOf(on)
 }
 
+// Whether the certificate of a row held on a day. Its first and its last day both count.
+// Undefined while the row or the day cannot tell.
+export function calibrationOn(
+  row: JsonObject,
+  day: JsonValue | undefined
+): "held" | "notYet" | "ranOut" | undefined {
+  const from = dayIn.parse(row.lastCal)
+  const on = dayIn.parse(day)
+  const left = daysLeftOn(row, day)
+
+  if (from === undefined || on === undefined || left === undefined) {
+    return undefined
+  }
+
+  if (on < from) {
+    return "notYet"
+  }
+
+  return left < 0 ? "ranOut" : "held"
+}
+
 // How each row of the register stands on a day, undefined for one that is not finished,
 // one calibrated after that day, and for all while there is no day. An expired row is
 // replaced once it names a row that is valid itself.

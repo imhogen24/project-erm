@@ -7,6 +7,7 @@ import {
   type ClosingPayment,
   type ProjectStatus,
 } from "@/db/schema"
+import { pesewasText } from "@/lib/closing-payment"
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -61,3 +62,10 @@ export const unfinished = (now: Date) =>
 // for one. One that was closed early owes nothing any more.
 export const mayStillPay = ({ status }: { status: ProjectStatus }) =>
   status === "active" || status === "completed"
+
+// A payment in the log of the project, such as "GHS 320, split".
+export const choiceText = ({
+  amount,
+  isSplit,
+}: Pick<ClosingPayment, "amount" | "isSplit">) =>
+  `${pesewasText(amount)}${isSplit ? ", split" : ""}`

@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { supervisorRequests } from "@/db/schema"
 import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
+import { endCoveredPayment } from "@/server/closing-fee/end-payment"
 import { withdrawChangesOnClosing } from "@/server/phases/ask-change"
 import { clearSubmitted, clearWaiting } from "@/server/phases/tell-review"
 import { lockRequest } from "@/server/supervisors/request-rows"
@@ -20,7 +21,8 @@ import { changeProject } from "./with-project"
 // against the workspace's plan, and every later change is refused. A supervisor
 // request that waits, every open invitation and every change request that waits are
 // withdrawn, an open replacement of the supervisor ends, and a phase in review leaves
-// the supervisor's queue. Only the leader.
+// the supervisor's queue. A closing fee that a research project covered ends too. Only
+// the leader.
 export async function closeProject({
   ctx,
   input: { projectId, ...input },
@@ -75,9 +77,12 @@ export async function closeProject({
           "chapter_handed_over",
           "feedback_answered",
           "test_plan_waiting",
+          "closing_fee_asked",
         ],
         { projectId }
       )
+      // A research project that paid for it may pay for another design.
+      await endCoveredPayment(transaction, { projectId, actor, now })
       await withdrawChangesOnClosing(transaction, { projectId, actor, now })
       await tellPeople(
         { transaction, actor, projectId },

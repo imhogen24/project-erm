@@ -4,8 +4,10 @@ import {
   closingCharges,
   closingPayments,
   projectDetails,
+  projectPhases,
   projects,
 } from "@/db/schema"
+import type { ClosingChoice, PayWhat } from "@/lib/closing-choice"
 import { createFakeProvider } from "@/server/payments/fake"
 import { createPortfolioWorld } from "@/server/portfolio/testing"
 
@@ -23,13 +25,21 @@ export function createClosingFeeWorld() {
   const { database, ctx } = world
   let provider = createFakeProvider()
 
-  const start = (team: { id: string; kwaku: string }, actor = team.kwaku) =>
-    startPayment({ ctx: ctx(actor), input: { projectId: team.id } })
+  const start = (
+    team: { id: string; kwaku: string },
+    actor = team.kwaku,
+    choice?: ClosingChoice
+  ) => startPayment({ ctx: ctx(actor), input: { projectId: team.id, choice } })
 
-  const pay = (team: { id: string }, actor: string, now = PAID_AT) =>
+  const pay = (
+    team: { id: string },
+    actor: string,
+    now = PAID_AT,
+    what?: PayWhat
+  ) =>
     payFee({
       ctx: ctx(actor),
-      input: { projectId: team.id },
+      input: { projectId: team.id, what },
       provider,
       now,
     })
@@ -38,8 +48,13 @@ export function createClosingFeeWorld() {
     recordCharge({ database, provider, now }, reference)
 
   // A page opened by this person, by its reference.
-  async function open(team: { id: string }, actor: string, now = PAID_AT) {
-    await pay(team, actor, now)
+  async function open(
+    team: { id: string },
+    actor: string,
+    now = PAID_AT,
+    what?: PayWhat
+  ) {
+    await pay(team, actor, now, what)
 
     return provider.pages.at(-1)!.reference
   }
@@ -87,8 +102,22 @@ export function createClosingFeeWorld() {
         .where(eq(projectDetails.projectId, projectId))
     )[0]!.at
 
+  // Another project that the same leader starts in the same workspace.
+  const startProject = (
+    team: { kwaku: string; workspace: string },
+    form: Parameters<typeof world.start>[2]
+  ) => world.start(team.kwaku, team.workspace, form)
+
+  // The last phase of research.
+  const openThesis = ({ id }: { id: string }) =>
+    database
+      .insert(projectPhases)
+      .values({ projectId: id, workbook: "04H", openedAt: PAID_AT })
+
   return {
     ...world,
+    startProject,
+    openThesis,
     provider: () => provider,
     // Its first phase is approved, and the last has not opened.
     early: world.begin,

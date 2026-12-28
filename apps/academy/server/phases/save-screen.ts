@@ -58,7 +58,10 @@ export async function saveScreen({
     }
 
     if (input.toolId === RAW_TEST_DATA) {
-      await refuseGoneRows(transaction, input, data, saved.payload)
+      await refuseGoneRows(transaction, input, data, {
+        sent: input.values,
+        saved: saved.payload,
+      })
     }
 
     if (input.toolId === DOE_PLAN) {

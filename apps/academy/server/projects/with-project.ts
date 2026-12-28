@@ -119,6 +119,35 @@ export type InProject = OpenedProject & InChange
 export const mayStartLinked = ({ status }: Pick<Project, "status">) =>
   status === "active" || status === "completed"
 
+// What changeProject checks, for a change that locks two projects itself. The caller
+// holds the project.
+export async function openLocked(
+  transaction: Transaction,
+  {
+    actor,
+    projectId,
+    leaderOnly,
+    allows,
+  }: {
+    actor: string
+    projectId: string
+    leaderOnly: boolean
+    allows: (project: Project) => boolean
+  }
+): Promise<InProject> {
+  const opened = await openFor(transaction, actor, projectId)
+
+  if (!allows(opened.project)) {
+    throw projectNotActive(opened.project)
+  }
+
+  if (leaderOnly && !opened.isLeader) {
+    throw notTheLeader()
+  }
+
+  return { ...opened, transaction, actor }
+}
+
 // The same gate for every change of a project. It runs `change` with the
 // project locked, and refuses it once the project is closed. `leaderOnly`
 // refuses anyone but the leader. `allows` is only for what a project may still do
@@ -143,17 +172,9 @@ export async function changeProject<Result>(
   return database.transaction(async (transaction) => {
     await lockProject(transaction, projectId, lock)
 
-    const opened = await openFor(transaction, actor, projectId)
-
-    if (!allows(opened.project)) {
-      throw projectNotActive(opened.project)
-    }
-
-    if (leaderOnly && !opened.isLeader) {
-      throw notTheLeader()
-    }
-
-    return change({ ...opened, transaction, actor })
+    return change(
+      await openLocked(transaction, { actor, projectId, leaderOnly, allows })
+    )
   })
 }
 

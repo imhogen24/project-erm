@@ -10,6 +10,10 @@ import {
 import { AppFrame } from "@/components/app-frame"
 import { AwaitPayment } from "@/components/closing-fee/await-payment"
 import { PaymentsBox } from "@/components/closing-fee/payments-box"
+import { ChoosePayment } from "@/components/closing-fee/choose-payment"
+import { SharesBox } from "@/components/closing-fee/shares-box"
+import { FEE_STATE_ID } from "@/components/closing-fee/fee-state-id"
+import { UsePaidDesign } from "@/components/closing-fee/use-paid-design"
 import { PayFee, StartPayment } from "@/components/closing-fee/pay-buttons"
 import { Line } from "@/components/table-line"
 import { closingFeeMessages, closingFeeStateNames } from "@/lib/closing-payment"
@@ -19,7 +23,8 @@ import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 
 // What a team pays once to close its project on Academy Free: how much, what is left,
-// and who paid. The leader starts the payment, and then any student pays. Someone who
+// and who paid. The leader starts the payment, and then any student pays, or each their
+// share. A design project may use what its research project paid. Someone who
 // comes back from the payment page reads here how it went.
 export default async function Page({
   params,
@@ -37,6 +42,10 @@ export default async function Page({
     readClosingFee({ ctx: await myContext(), input: { projectId, reference } })
   )
 
+  // Without a question there is only one answer.
+  const asks =
+    fee.questions?.bought || fee.questions?.students ? fee.questions : undefined
+
   return (
     <AppFrame project={opened} current={closingFeePath(projectId)}>
       <PageSheet
@@ -48,7 +57,9 @@ export default async function Page({
         title="Closing fee"
         below={
           <span
-            className="status-chip w-fit"
+            id={FEE_STATE_ID}
+            tabIndex={-1}
+            className="status-chip w-fit outline-none"
             data-open={fee.state === "not_paid" || fee.state === "part_paid"}
           >
             {closingFeeStateNames[fee.state]}
@@ -56,13 +67,36 @@ export default async function Page({
         }
         actions={
           <>
-            {fee.mayStart && (
-              <StartPayment projectId={projectId} fee={fee.fee} />
+            {fee.mayUseDesign && <UsePaidDesign projectId={projectId} />}
+            {fee.mayStart &&
+              (asks ? (
+                <ChoosePayment
+                  key="start"
+                  projectId={projectId}
+                  questions={asks}
+                  quiet={fee.mayUseDesign}
+                />
+              ) : (
+                <StartPayment
+                  projectId={projectId}
+                  fee={fee.fee}
+                  quiet={fee.mayUseDesign}
+                />
+              ))}
+            {fee.mayChange && asks && (
+              <ChoosePayment
+                key="change"
+                projectId={projectId}
+                questions={asks}
+                chosen={fee.mayChange}
+              />
             )}
             {/* Always there, as it holds the message of a payment that was refused. */}
             <PayFee
               projectId={projectId}
+              share={fee.mayPay ? fee.own : undefined}
               left={fee.mayPay ? fee.left : undefined}
+              quiet={fee.mayUseDesign}
             />
           </>
         }
@@ -80,6 +114,9 @@ export default async function Page({
           {fee.lastTry === "waiting" && reference && (
             <AwaitPayment projectId={projectId} reference={reference} />
           )}
+          {fee.paidDesign && (
+            <p className="note-panel text-sm font-medium">{fee.paidDesign}</p>
+          )}
           <TableBox title="Fee">
             {fee.freeOf ? (
               <p className="p-4">{fee.freeOf}</p>
@@ -88,15 +125,19 @@ export default async function Page({
                 <FieldItem label="For">
                   <Line>{fee.isFor}</Line>
                 </FieldItem>
-                <FieldItem label="Fee">
-                  <Line>{fee.fee}</Line>
-                </FieldItem>
-                <FieldItem label="Paid">
-                  <Line>{fee.paid}</Line>
-                </FieldItem>
-                <FieldItem label="Left to pay">
-                  <Line>{fee.left}</Line>
-                </FieldItem>
+                {!fee.isCovered && (
+                  <>
+                    <FieldItem label="Fee">
+                      <Line>{fee.fee}</Line>
+                    </FieldItem>
+                    <FieldItem label="Paid">
+                      <Line>{fee.paid}</Line>
+                    </FieldItem>
+                    <FieldItem label="Left to pay">
+                      <Line>{fee.left}</Line>
+                    </FieldItem>
+                  </>
+                )}
                 {fee.settledAt && (
                   <FieldItem label="Settled">
                     <Line>{shownDay(dayOf(fee.settledAt))}</Line>
@@ -108,6 +149,7 @@ export default async function Page({
               </FieldGrid>
             )}
           </TableBox>
+          {fee.shares && <SharesBox shares={fee.shares} />}
           {fee.payments && <PaymentsBox payments={fee.payments} />}
         </div>
       </PageSheet>

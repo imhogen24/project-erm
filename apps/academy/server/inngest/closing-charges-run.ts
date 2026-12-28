@@ -1,5 +1,8 @@
+import type { Transport } from "@imhogen/engine/email"
+
 import type { Database } from "@/db"
 import { askAboutCharges } from "@/server/closing-fee/ask-about-charges"
+import { remindShares } from "@/server/closing-fee/remind-shares"
 import { getDatabase } from "@/server/database"
 import {
   currentProvider,
@@ -11,16 +14,19 @@ import { inngest } from "./client"
 export type ClosingChargesRunOptions = {
   database: () => Database
   provider: () => PaymentProvider | undefined
+  transport?: Transport
   // The time the run works with, so a test can choose it.
   now?: () => Date
 }
 
 // Every hour, asks the payment provider about the charges nobody told Academy the end
-// of. A run that throws is retried three times, and one still going makes the next
-// wait. A charge that fails is reported by its id, and asked about again the next hour.
+// of, and then reminds each student whose share still waits, once. A run that throws is
+// retried three times, and one still going makes the next wait. A charge or a reminder
+// that fails is reported by its id, and tried again the next hour.
 export function createClosingChargesRun({
   database,
   provider,
+  transport,
   now = () => new Date(),
 }: ClosingChargesRunOptions) {
   return inngest.createFunction(
@@ -33,11 +39,21 @@ export function createClosingChargesRun({
     },
     async () => {
       try {
-        return await askAboutCharges({
+        const at = { now: now() }
+
+        const asked = await askAboutCharges({
+          ...at,
           database: database(),
           provider: provider(),
-          now: now(),
         })
+
+        // After the charges, so nobody who has paid is reminded.
+        const { reminded, failed } = await remindShares({
+          ...at,
+          ctx: { database: database(), transport },
+        })
+
+        return { ...asked, reminded, failed: [...asked.failed, ...failed] }
       } catch {
         // The error may quote a person's details, so none of it is kept.
         throw new Error("Asking about closing fee payments failed")

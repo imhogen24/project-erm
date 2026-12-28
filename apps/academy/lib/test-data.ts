@@ -33,3 +33,10 @@ export function rowsWithData(data: JsonObject | undefined) {
     items: new Set(answered.map(({ item }) => item)),
   }
 }
+
+// The same of the two grids alone, without the log.
+export const gridsWithData = (data: JsonObject) =>
+  rowsWithData({
+    [REACHED]: data[REACHED] ?? null,
+    [MEASURED]: data[MEASURED] ?? null,
+  })

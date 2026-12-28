@@ -1,6 +1,7 @@
 import type { Database } from "@/db"
 import {
   liveColumnOptionsOf,
+  liveOptionsOf,
   type SourceReader,
 } from "@imhogen/engine/records/options-from"
 import { withGridSources } from "@imhogen/engine/records/item-grids"
@@ -29,13 +30,27 @@ export async function withOtherScreens(
 
   const live = await liveColumnOptionsOf(database, projectId, tool.id, {}, read)
 
+  const fieldOptions = await liveOptionsOf(
+    database,
+    projectId,
+    tool.id,
+    null,
+    read
+  )
+
   // What a grid follows of the other screens, such as the concepts.
   const fields = await withGridSources(database, projectId, shown.fields, read)
 
   return {
     ...shown,
-    fields: fields.map((field) =>
-      field.type === "table"
+    fields: fields.map((field) => {
+      if (field.type === "select") {
+        const options = fieldOptions.get(field.key)?.options
+
+        return options ? { ...field, options } : field
+      }
+
+      return field.type === "table"
         ? {
             ...field,
             columns: field.columns.map((column) => {
@@ -47,6 +62,6 @@ export async function withOtherScreens(
             }),
           }
         : field
-    ),
+    }),
   }
 }

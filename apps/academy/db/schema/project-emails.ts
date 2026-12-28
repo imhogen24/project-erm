@@ -26,7 +26,7 @@ export const projectEmailStateEnum = pgEnum(
 // One official email of a project (server/project-emails/). What people type is a draft
 // that may be incomplete. As it is sent, what goes out is stored beside it, and from then
 // on the database keeps everything but the state, the last try and the time of sending as
-// written (0036_project_emails.sql).
+// written (0037_project_emails.sql).
 export const projectEmails = pgTable(
   "project_emails",
   {

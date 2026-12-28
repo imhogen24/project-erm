@@ -1,5 +1,5 @@
 {
-  "id": "bc7c5308-55c0-4d34-bcce-2c90b6ad74e9",
+  "id": "d4e21d18-8098-49e3-89f0-4e333264725d",
   "prevId": "b414d673-d28a-4321-ba82-ce5e52eb26ec",
   "version": "7",
   "dialect": "postgresql",
@@ -6916,306 +6916,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.project_emails": {
-      "name": "project_emails",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "template": {
-          "name": "template",
-          "type": "project_email_template",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "project_email_state",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'draft'"
-        },
-        "recipient_name": {
-          "name": "recipient_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "organisation": {
-          "name": "organisation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "recipient_email": {
-          "name": "recipient_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "copies_to": {
-          "name": "copies_to",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "dialog_id": {
-          "name": "dialog_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "saved_at": {
-          "name": "saved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_subject": {
-          "name": "sent_subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_message": {
-          "name": "sent_message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_line": {
-          "name": "sender_line",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_line": {
-          "name": "reply_line",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_copies": {
-          "name": "sent_copies",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_to": {
-          "name": "reply_to",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_id": {
-          "name": "sender_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_name": {
-          "name": "sender_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_tried_at": {
-          "name": "first_tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_tried_at": {
-          "name": "last_tried_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "project_emails_project_idx": {
-          "name": "project_emails_project_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "project_emails_sender_idx": {
-          "name": "project_emails_sender_idx",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "first_tried_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_emails_project_id_projects_id_fk": {
-          "name": "project_emails_project_id_projects_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_created_by_people_id_fk": {
-          "name": "project_emails_created_by_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_changed_by_people_id_fk": {
-          "name": "project_emails_changed_by_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_emails_sender_id_people_id_fk": {
-          "name": "project_emails_sender_id_people_id_fk",
-          "tableFrom": "project_emails",
-          "tableTo": "people",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "project_emails_dialog_id_unique": {
-          "name": "project_emails_dialog_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "dialog_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "project_emails_not_system": {
-          "name": "project_emails_not_system",
-          "value": "\"project_emails\".\"created_by\" <> '00000000-0000-4000-8000-000000000001'"
-        },
-        "project_emails_lengths": {
-          "name": "project_emails_lengths",
-          "value": "char_length(\"project_emails\".\"recipient_name\") <= 120\n        AND char_length(\"project_emails\".\"organisation\") <= 160\n        AND char_length(\"project_emails\".\"subject\") <= 200\n        AND char_length(\"project_emails\".\"message\") <= 10000"
-        },
-        "project_emails_stored": {
-          "name": "project_emails_stored",
-          "value": "num_nulls(\"project_emails\".\"sent_subject\", \"project_emails\".\"sent_message\", \"project_emails\".\"sender_line\",\n        \"project_emails\".\"reply_line\", \"project_emails\".\"sent_copies\", \"project_emails\".\"reply_to\", \"project_emails\".\"sender_id\",\n        \"project_emails\".\"sender_name\", \"project_emails\".\"first_tried_at\", \"project_emails\".\"last_tried_at\")\n        = CASE WHEN \"project_emails\".\"state\" = 'draft' THEN 10 ELSE 0 END"
-        },
-        "project_emails_sent": {
-          "name": "project_emails_sent",
-          "value": "(\"project_emails\".\"state\" = 'sent') = (\"project_emails\".\"sent_at\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.phase_releases": {
       "name": "phase_releases",
       "schema": "",
@@ -7922,9 +7622,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "project_limits_above_zero": {
-          "name": "project_limits_above_zero",
-          "value": "\"project_limits\".\"value\" > 0"
+        "project_limits_zero_or_more": {
+          "name": "project_limits_zero_or_more",
+          "value": "\"project_limits\".\"value\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -9854,7 +9554,6 @@
         "minutes_final",
         "minutes_approved",
         "minutes_corrected",
-        "email_sent",
         "commented",
         "comment_replied",
         "mentioned"
@@ -10290,29 +9989,6 @@
         "draft",
         "finalized",
         "approved"
-      ]
-    },
-    "public.project_email_state": {
-      "name": "project_email_state",
-      "schema": "public",
-      "values": [
-        "draft",
-        "sending",
-        "not_sent",
-        "sent"
-      ]
-    },
-    "public.project_email_template": {
-      "name": "project_email_template",
-      "schema": "public",
-      "values": [
-        "visit",
-        "information",
-        "quotation",
-        "workshop",
-        "results",
-        "thanks",
-        "blank"
       ]
     },
     "public.phase_result": {

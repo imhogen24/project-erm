@@ -87,16 +87,26 @@ describe("the sample in its proof of concept", () => {
       ["8 of 8 items", undefined],
       ["GHS 11,800", undefined],
       ["6 of 6", undefined],
+      ["6 of 6", undefined],
+      ["6 of 6", undefined],
+      ["0 open", undefined],
+      ["0 open", undefined],
+      ["5 of 5", undefined],
+      ["5 of 5", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
       ["REL-03", true],
+      ["REL-04", true],
+      ["REL-05", true],
     ])
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       ["04G-P7.1", 0],
       ["04G-P7.2", 0],
       ["04G-P7.3", 0],
+      ["04G-P7.4", 0],
+      ["04G-P7.5", 0],
     ])
   })
 
@@ -124,6 +134,19 @@ describe("the sample in its proof of concept", () => {
     expect(await worked("04G-P7.3")).toMatchObject({
       inspectionsCleared: "6 of 6",
       trials: "Cleared for trials",
+    })
+    expect(await worked("04G-P7.4")).toMatchObject({
+      clearance: "Cleared for trials",
+      passed: "6 of 6",
+      failed: "0",
+      notRun: "0",
+      issuesClosed: "3 of 3",
+      issuesOpen: "0",
+      maxOpenIssues: "0",
+    })
+    expect(await worked("04G-P7.5")).toMatchObject({
+      averageTrl: "4.0",
+      atTarget: "5 of 5",
     })
   })
 

@@ -23,7 +23,7 @@ import { gate as gate04C } from "./04C/gate"
 import { gate as gate04D } from "./04D/gate"
 import { gate as gate04E } from "./04E/gate"
 import { gate as gate04F } from "./04F/gate"
-import { unfinishedGate as unfinishedGate04G } from "./04G/gate"
+import { gate as gate04G } from "./04G/gate"
 import { unfinishedGate as unfinishedGate04H } from "./04H/gate"
 
 type GatesByWorkbook = Partial<Record<Workbook, Gate>>
@@ -51,13 +51,13 @@ const built: GatesByWorkbook = {
   "04D": gate04D,
   "04E": gate04E,
   "04F": gate04F,
+  "04G": gate04G,
 }
 
 // With the checks and the release list of a workbook that still misses screens,
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
 const unfinished: GatesByWorkbook = {
-  "04G": unfinishedGate04G,
   "04H": unfinishedGate04H,
 }
 

@@ -31,6 +31,7 @@ const signers = {
   "04B": ["DE", "AN", "TE"],
   "04C": ["PL", "DE", "AN"],
   "04D": ["PL", "DE", "AN"],
+  "04E": ["PL", "DE", "AN"],
 } as const
 
 // A moment after the tests' own now.

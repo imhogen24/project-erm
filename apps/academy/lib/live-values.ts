@@ -114,6 +114,14 @@ import {
 } from "@/workbooks/04D/sensitivity"
 import { wrongOptions } from "@/workbooks/04D/tables"
 import { tradeoffProblems } from "@/workbooks/04D/tradeoff-table"
+import {
+  requirementValues,
+  subsystemValues,
+  tradeValues,
+} from "@/workbooks/04E/feasibility"
+import { approachProblems } from "@/workbooks/04E/requirement-tables"
+import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
+import { tradeProblems } from "@/workbooks/04E/trade-tables"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -159,17 +167,20 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  REQS_AND_CONSTRAINTS,
   SEARCH_STRATEGY,
   SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
+  SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
   TECH_REGISTRY,
   TIME_STUDY,
+  TRADE_STUDY_AND_SUPPLY,
   TRANSFORMATION,
   VV_CHARTER,
 } from "@/lib/tool-id"
@@ -495,6 +506,26 @@ const works = new Map<string, Work>([
       totals: sensitivityValues,
       problems: scenarioProblems,
       reads: [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
+    },
+  ],
+  [
+    REQS_AND_CONSTRAINTS,
+    { totals: requirementValues, problems: approachProblems },
+  ],
+  [
+    SUBSYSTEMS_AND_TRL,
+    {
+      totals: subsystemValues,
+      problems: subsystemProblems,
+      reads: [REQS_AND_CONSTRAINTS],
+    },
+  ],
+  [
+    TRADE_STUDY_AND_SUPPLY,
+    {
+      totals: tradeValues,
+      problems: tradeProblems,
+      reads: [REQS_AND_CONSTRAINTS],
     },
   ],
 ])

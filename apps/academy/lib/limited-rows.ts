@@ -12,10 +12,12 @@ import {
   FIELD_LOG,
   INSTRUMENT_LOG,
   PROBLEM_FILTER,
+  REQS_AND_CONSTRAINTS,
   RESEARCH_AIMS,
   SEARCH_STRATEGY,
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
+  SUBSYSTEMS_AND_TRL,
   TECH_REGISTRY,
 } from "@/lib/tool-id"
 import { questions } from "@/workbooks/04A/inquiry-tables"
@@ -26,6 +28,8 @@ import { evidence } from "@/workbooks/04C/evidence-tables"
 import { searches } from "@/workbooks/04C/search-tables"
 import { sources } from "@/workbooks/04C/source-table"
 import { alternatives, criteria } from "@/workbooks/04D/tables"
+import { requirements } from "@/workbooks/04E/requirement-tables"
+import { subsystems } from "@/workbooks/04E/subsystem-tables"
 import type { RegisterTable } from "@/workbooks/settled-tables"
 
 const limitsOfRows = ({ field, limit }: RegisterTable) =>
@@ -46,6 +50,8 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [EVIDENCE_AND_PRIOR_ART, limitsOfRows(evidence)],
   [CRITERIA_AND_WEIGHTS, limitsOfRows(criteria)],
   [TECH_REGISTRY, limitsOfRows(alternatives)],
+  [REQS_AND_CONSTRAINTS, limitsOfRows(requirements)],
+  [SUBSYSTEMS_AND_TRL, limitsOfRows(subsystems)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

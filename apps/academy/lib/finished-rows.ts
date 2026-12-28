@@ -29,7 +29,7 @@ function isAnswered(
 ): boolean {
   const value = rows[rowIndex]?.[column.key]
 
-  if (column.type === "number") {
+  if (column.type === "number" || column.type === "currency") {
     return number.safeParse(value).success
   }
 
@@ -66,8 +66,9 @@ function isAnswered(
 // For each row of a table, whether every required cell — and every cell with
 // `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
 // with an ID and nothing else is not finished. Meant for a table of texts, numbers,
-// percentages, dates and lists whose options are its own, another table's of the same
-// record, another row of the same table (`optionsFromKeptRows`), or already filled in.
+// amounts, percentages, dates and lists whose options are its own, another table's of
+// the same record, another row of the same table (`optionsFromKeptRows`), or already
+// filled in.
 export function finishedRows(
   table: TableField,
   payload: JsonObject | undefined

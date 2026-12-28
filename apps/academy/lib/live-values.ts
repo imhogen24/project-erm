@@ -51,6 +51,7 @@ import {
   scheduleValues,
 } from "@/lib/equipment"
 import type { GateWork } from "@/lib/gate"
+import { meshParityProblems, meshParityValues } from "@/lib/mesh-parity"
 import { prelimLayoutProblems, prelimLayoutValues } from "@/lib/prelim-layout"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -119,6 +120,7 @@ import {
   MASTER_SPEC,
   MATH_GROUPS,
   MEB_SUMMARY,
+  MESH_PARITY,
   MORPH_MATRIX,
   ORGANS,
   PRELIM_LAYOUT,
@@ -241,6 +243,14 @@ const works = new Map<string, Work>([
     },
   ],
   [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    MESH_PARITY,
+    {
+      totals: meshParityValues,
+      problems: (values) => meshParityProblems(values),
+      reads: [VV_CHARTER],
+    },
+  ],
   [
     FEA_RESULTS,
     { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },

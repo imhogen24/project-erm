@@ -8,11 +8,14 @@ import {
   CONSTR_REQS,
   DEFINITIVE_SPEC,
   FEA_RESULTS,
+  MATH_GROUPS,
+  MESH_PARITY,
   VV_CHARTER,
 } from "@/lib/tool-id"
 import { atKnust } from "@/scripts/db/seed-data"
-import { sampleConstrReqs } from "@/scripts/db/seed-layout"
+import { sampleConstrReqs, sampleMathGroups } from "@/scripts/db/seed-layout"
 import { sampleDefinitiveSpec } from "@/scripts/db/seed-layout-rest"
+import { sampleMeshParity } from "@/scripts/db/seed-mesh-parity"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleCharter, sampleResults } from "@/scripts/db/seed-simulation"
 import { screenContent } from "@/server/pdf/screen-pdf"
@@ -60,6 +63,7 @@ const inSimulation = world.once(async () => {
   await putPhase(made.id, "02B", "approved")
   await putPhase(made.id, "02C", "open")
   await world.save(made, made.kwaku, CONSTR_REQS, sampleConstrReqs)
+  await world.save(made, made.kwaku, MATH_GROUPS, sampleMathGroups)
   await world.save(made, made.kwaku, DEFINITIVE_SPEC, sampleDefinitiveSpec)
   await putPhase(made.id, "02C", "approved")
   await putPhase(made.id, PHASE, "open")
@@ -77,6 +81,12 @@ const inSimulation = world.once(async () => {
       requestId: made.id,
       records: [
         { by, toolId: VV_CHARTER, values: sampleCharter },
+        {
+          by,
+          toolId: MESH_PARITY,
+          values: sampleMeshParity,
+          drawings: [{ field: "meshCanvas", picture: "mesh-density" }],
+        },
         {
           by,
           toolId: FEA_RESULTS,
@@ -157,6 +167,7 @@ describe("the fourth phase with the sheet's sample", () => {
 
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [VV_CHARTER, 0],
+      [MESH_PARITY, 0],
       [FEA_RESULTS, 0],
     ])
     expect(
@@ -305,6 +316,7 @@ describe("the limits", () => {
 
   it("stay those of the approval once the phase is approved, also in its version", async () => {
     await setRow(FEA_RESULTS, "hotspots", "OPT-03", { status: CLOSED })
+    await world.tickAll(team, team.kwaku, PHASE)
 
     for (const { key } of (await page()).signOffs) {
       if (key === "PL" || key === "DE" || key === "AN") {

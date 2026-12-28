@@ -39,6 +39,10 @@ function keepsSourceIds(toolId: string, { rowsFrom }: TableField): boolean {
 }
 
 function takesComments(toolId: string, field: Field): boolean {
+  if (field.hidden) {
+    return false
+  }
+
   if (field.type === "scoreGrid" || field.type === "itemGrid") {
     return true
   }

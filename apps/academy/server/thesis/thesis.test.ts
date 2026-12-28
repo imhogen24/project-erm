@@ -312,7 +312,9 @@ describe("what a bad result gives the thesis", () => {
   it("leaves out what a chapter that is left out had picked", async () => {
     await passToThesis()
     await world.changeP5(FEASIBLE, 10)
-    await write(7, { sections: [{ ...section(), approved: "S5:verdict" }] })
+    await write(7, {
+      sections: [{ ...section(), approved: "04F-P6.4:conclusion" }],
+    })
     await world.reopenAt(20)
     await world.submitP5(NOT_FEASIBLE, 22)
     await world.thesisOnly(23)

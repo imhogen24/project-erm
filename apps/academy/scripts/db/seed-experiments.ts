@@ -1,5 +1,9 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { withGivenIds, withIdsGivenBy } from "@imhogen/engine/records/kept-ids"
+import {
+  withGivenIds,
+  withIdsGivenBy,
+  withoutLastNumbers,
+} from "@imhogen/engine/records/kept-ids"
 import type { ToolRecord } from "@imhogen/engine/records/record"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 
@@ -7,6 +11,7 @@ import { toolRecords, type JsonObject } from "@/db/schema"
 import { samplePartsDrawing } from "@/samples/parts"
 import { AT_MOST } from "@/lib/spec-lists"
 import {
+  ANALYSIS_AND_NCR,
   DOE_PLAN,
   INSTRUMENT_LOG,
   PRE_TEST,
@@ -29,7 +34,8 @@ import {
   RUNS_JUDGED,
 } from "@/workbooks/04F/doe-tables"
 import { VALID } from "@/workbooks/04F/run-log-table"
-import { HYPOTHESIS_RESULT, REFUTED } from "@/workbooks/04F/verdicts"
+import { CLOSED } from "@/workbooks/04F/ncr-table"
+import { REFUTED, SUPPORTED } from "@/workbooks/04F/verdicts"
 
 import { sampleSubsystems } from "./seed-feasibility"
 import { sampleInquiry } from "./seed-inquiry"
@@ -348,7 +354,70 @@ export const sampleTestData: JsonObject = {
   ),
 }
 
-type Outcome = "Supported" | typeof REFUTED
+type Outcome = typeof SUPPORTED | typeof REFUTED
+
+// The final moisture of RUN-08 over the 12% of EXP-01, which disproves the idea.
+const REFUTING_MOISTURE = 12.3
+
+const refutingTestData: JsonObject = {
+  ...sampleTestData,
+  measured: gridOf(
+    "VAR-",
+    testRows.map(([, , , , [before, after, ...rest]], run) => [
+      before,
+      runId(run) === "RUN-08" ? REFUTING_MOISTURE : after,
+      ...rest,
+    ])
+  ),
+}
+
+const deviationRows = [
+  [
+    "RUN-02",
+    "Brief +4°C inlet spike (2 min) during damper switch",
+    "Manual damper step",
+    "Added 15-min thermal soak before sampling",
+    "None (post-soak)",
+    "TE",
+  ],
+  [
+    "RUN-07",
+    "Minor mash bridging at hopper throat",
+    "42% cake cohesiveness",
+    "Engaged 30 Hz bin vibrator",
+    "Valid steady state",
+    "TE",
+  ],
+  [
+    "PRE-01, INS-01",
+    "TC-02 drifted +0.6°C vs ice-bath check",
+    "Lead oxidation",
+    "Replaced TC-02 probe & re-verified",
+    "Within ±1.5°C spec",
+    "AN",
+  ],
+] as const
+
+// P6.4 with the three deviations of the sheet, without its plots.
+export const sampleAnalysis: JsonObject = {
+  conclusion:
+    "At 150°C every run dried the flour to 11.7% moisture or less, for 4.01 MJ per kg of water, and the starch stayed below 5% gelatinized. Hotter air lowers the final moisture by 2.55 points and a higher feed rate raises it by 1.45. The two center runs differ by 0.1, so the results repeat.",
+  anyDeviation: YES,
+  ncrs: deviationRows.map(
+    ([affected, deviation, cause, action, impact, owner]) => ({
+      affected,
+      deviation,
+      cause,
+      action,
+      impact,
+      owner,
+      status: CLOSED,
+    })
+  ),
+}
+
+const REFUTED_CONCLUSION =
+  "One of the four runs at 150°C left the flour at 12.3% moisture, over the 12% it must stay under. The dryer does not hold the target at the highest feed rate, so the idea does not work as it was planned."
 
 // What the team fills in on each screen of the phase, for its outcome.
 export const experimentAnswers = (
@@ -359,8 +428,18 @@ export const experimentAnswers = (
     toolId: PRE_TEST,
     values: { ...samplePreTest, rigPhoto: samplePartsDrawing },
   },
-  { toolId: RAW_TEST_DATA, values: sampleTestData },
-  { toolId: HYPOTHESIS_RESULT, values: { verdict: outcome } },
+  {
+    toolId: RAW_TEST_DATA,
+    values: outcome === REFUTED ? refutingTestData : sampleTestData,
+  },
+  {
+    toolId: ANALYSIS_AND_NCR,
+    values: {
+      ...sampleAnalysis,
+      ...(outcome === REFUTED && { conclusion: REFUTED_CONCLUSION }),
+      plots: samplePartsDrawing,
+    },
+  },
 ]
 
 // The rows of earlier phases that the screens of 04F pick.
@@ -431,8 +510,14 @@ export async function fillExperiments({
   }
 
   for (const { toolId, values } of experimentAnswers(outcome)) {
-    if (toolId !== DOE_PLAN || !(await has(toolId))) {
+    if (!(await has(toolId))) {
       await save(toolId, values)
+    } else if (toolId !== DOE_PLAN) {
+      // Its rows keep the IDs of the first time, as another screen may name them.
+      await save(
+        toolId,
+        withoutLastNumbers(toolId, withGivenIds(toolId, undefined, values))
+      )
     }
 
     if (toolId === DOE_PLAN) {

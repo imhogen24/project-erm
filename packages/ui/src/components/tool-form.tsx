@@ -242,8 +242,34 @@ function gridKind(fields: ToolField[], column: string): ColumnKind {
 }
 
 // How wide a column of a table the app works out is: a number is short.
-const workedKind = ({ type }: Column): ColumnKind =>
-  type === "number" ? "short" : type === "select" ? "standard" : "text"
+const workedKind = (column: Column): ColumnKind =>
+  column.type === "number" || (column.type === "text" && column.isShort)
+    ? "short"
+    : column.type === "select"
+      ? "standard"
+      : column.type === "longText"
+        ? "long"
+        : "text"
+
+// A cell of a table the app works out. A word stays whole in a table, which scrolls when
+// its columns do not fit, and a long text keeps room for a few words to a line. A bad
+// result is in red, as in a table that is typed in.
+function WorkedCell({ column, text }: { column: Column; text: string }) {
+  const isBad = column.type === "select" && column.tones?.[text] === "bad"
+
+  return (
+    <span
+      data-tone={isBad ? "bad" : undefined}
+      className={cn(
+        "text-base break-words",
+        column.type === "longText" && "@xl:min-w-44",
+        isBad && "fixed-cell"
+      )}
+    >
+      {text}
+    </span>
+  )
+}
 
 // Fields that act on a locked record: a PDF opens and a signature is given.
 const actsWhenLocked = ["pdfPreview", "signature"]
@@ -1700,9 +1726,10 @@ export function ToolForm({
               <DataRow key={index}>
                 {field.columns.map((column) => (
                   <DataCell key={column.key} label={column.label}>
-                    <span className="text-base [overflow-wrap:anywhere]">
-                      {liveText.parse(row[column.key]) || "-"}
-                    </span>
+                    <WorkedCell
+                      column={column}
+                      text={liveText.parse(row[column.key]) || "-"}
+                    />
                   </DataCell>
                 ))}
               </DataRow>

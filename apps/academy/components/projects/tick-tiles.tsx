@@ -4,6 +4,7 @@ import { useId, type Ref } from "react"
 
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import { Field, FieldError } from "@imhogen/ui/components/ui/field"
+import { cn } from "@imhogen/ui/lib/utils"
 
 type Tile<Value extends string> = {
   value: Value
@@ -11,6 +12,8 @@ type Tile<Value extends string> = {
   name: string
   // After it, such as "Project Lead".
   detail?: string
+  // Ticked, and cannot be unticked, such as whoever planned a meeting.
+  isLocked?: boolean
 }
 
 // Tiles ticked one by one, of which several may be chosen.
@@ -22,6 +25,7 @@ export function TickTiles<Value extends string>({
   onChange,
   onBlur,
   firstRef,
+  wrapsNames = false,
   error,
 }: {
   label: string
@@ -32,13 +36,17 @@ export function TickTiles<Value extends string>({
   value: Value[]
   onChange: (value: Value[]) => void
   onBlur: () => void
-  // Takes the focus when none is ticked.
+  // Takes the focus when none is ticked. It is on the first tile that can be changed.
   firstRef: Ref<HTMLButtonElement>
+  // For names of any length, such as a person's: the words after one that does not fit
+  // beside it go under it.
+  wrapsNames?: boolean
   error?: { message?: string }
 }) {
   const id = useId()
   const errorId = `${id}-error`
   const requiredId = `${id}-required`
+  const first = tiles.find(({ isLocked }) => !isLocked)
 
   return (
     <Field data-invalid={error !== undefined}>
@@ -60,14 +68,16 @@ export function TickTiles<Value extends string>({
         }
         className="grid gap-2"
       >
-        {tiles.map((tile, index) => (
+        {tiles.map((tile) => (
           <label key={tile.value} className="tile-choice items-center p-3">
             <Checkbox
-              ref={index === 0 ? firstRef : undefined}
-              className="border-foreground/40"
+              ref={tile === first ? firstRef : undefined}
+              // One tile that is locked must not fade the boxes of the others.
+              className="border-foreground/40 group-has-disabled/field:opacity-100 disabled:opacity-50!"
               aria-label={[tile.name, tile.detail].filter(Boolean).join(" ")}
               aria-invalid={error !== undefined}
-              checked={value.includes(tile.value)}
+              checked={tile.isLocked || value.includes(tile.value)}
+              disabled={tile.isLocked}
               onCheckedChange={(checked) =>
                 onChange(
                   checked
@@ -77,8 +87,15 @@ export function TickTiles<Value extends string>({
               }
               onBlur={onBlur}
             />
-            <span className="flex min-w-0 gap-2 text-sm">
-              <span className="shrink-0 font-semibold">{tile.name}</span>
+            <span
+              className={cn(
+                "flex min-w-0 gap-x-2 text-sm",
+                wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
+              )}
+            >
+              <span className={cn("font-semibold", !wrapsNames && "shrink-0")}>
+                {tile.name}
+              </span>
               {tile.detail && (
                 <span className="text-muted-foreground">{tile.detail}</span>
               )}

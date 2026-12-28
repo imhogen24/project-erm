@@ -26,6 +26,10 @@ export * from "./template-consents"
 
 export * from "./phases"
 
+export * from "./minutes-form"
+
+export * from "./meetings"
+
 export * from "./minutes"
 
 export * from "./reviews"

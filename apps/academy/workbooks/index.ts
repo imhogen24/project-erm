@@ -28,7 +28,7 @@ import { eddmsQa } from "./02E/eddms-qa"
 import { masterBom } from "./02E/master-bom"
 import { buildSafety } from "./02F/build-safety"
 import { protoKit } from "./02F/proto-kit"
-import { prototypeTests } from "./02F/samples"
+import { testVsSpec } from "./02F/test-vs-spec"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
@@ -153,7 +153,7 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 const unfinished: ToolDefinition[] = [
   protoKit,
   buildSafety,
-  prototypeTests,
+  testVsSpec,
   ...thesisOf("02G"),
   spaceSlp,
   layoutTradeOff,

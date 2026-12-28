@@ -22,8 +22,8 @@ import type { Workbook } from "@/db/workbook-list"
 import { changeMessages } from "@/lib/phase-changes"
 import { routes } from "@/lib/project-routes"
 import { isUploadRefusal, refusals } from "@/lib/screen-refusals"
-import { DESIGN_BRIEF } from "@/lib/tool-id"
-import { sampleTests } from "@/scripts/db/sample-tests"
+import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { sampleTestedSpec, sampleTestsOfSheet } from "@/samples/prototype"
 import { seededPrototype } from "@/scripts/db/seed-data"
 import { changeLimit } from "@/server/limits/change-limit"
 import { changeReviewMinutesSetting } from "@/server/limits/review-minutes-setting"
@@ -228,17 +228,22 @@ describe("which approvals finish a project", () => {
 
     await putPhase(team.id, "02F", "open")
     await world.putPartsList(team)
+
+    // Its first phase is approved, without the two rows the prototype is tested against.
+    const specs = await database
+      .update(toolRecords)
+      .set({ payload: sampleTestedSpec })
+      .where(
+        and(
+          eq(toolRecords.projectId, team.id),
+          eq(toolRecords.toolId, MASTER_SPEC)
+        )
+      )
+      .returning({ id: toolRecords.id })
+
+    expect(specs).toHaveLength(1)
     await world.fillPrototype(team)
     await world.tickAll(team, team.kwaku, "02F")
-
-    await saveScreen({
-      ctx: ctx(team.kwaku),
-      input: {
-        projectId: team.id,
-        toolId: seededPrototype.screen.toolId,
-        values: sampleTests({}),
-      },
-    })
 
     await database
       .insert(personProjectRoles)
@@ -318,16 +323,9 @@ describe("which approvals finish a project", () => {
 
     await putPhase(second, "02F", "open")
     await world.putPartsList(secondTeam)
-    await world.fillPrototype(secondTeam)
+    await world.putSpecifications(secondTeam)
+    await world.fillPrototype(secondTeam, { tests: sampleTestsOfSheet })
     await world.tickAll(secondTeam, team.kwaku, "02F")
-    await saveScreen({
-      ctx: ctx(team.kwaku),
-      input: {
-        projectId: second,
-        toolId: seededPrototype.screen.toolId,
-        values: seededPrototype.screen.values,
-      },
-    })
     await database.insert(phaseTestExplanations).values({
       projectId: second,
       workbook: "02F",

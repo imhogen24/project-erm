@@ -1,21 +1,27 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
-import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
+import { NOT_RUN } from "@/lib/failed-tests"
+import { AT_LEAST, AT_MOST } from "@/lib/spec-lists"
+import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
 import {
   CLOSED,
   COMPLETE,
+  FAIL,
   IN_PROGRESS,
   KITTED,
   MAJOR,
   MINOR,
+  NOT_YET,
   OPEN,
   PASS,
   PENDING,
+  RUN,
   YES,
 } from "@/workbooks/02F/lists"
 import { tableOf } from "@/lib/gate"
 
 import { samplePartsDrawing } from "./parts"
+import { sampleSpec } from "./spec"
 
 // The answers of the sixth phase of a product design project (02F), from its sheet: as
 // the sheet has them, with the emergency stop still being wired and one deviation open,
@@ -290,11 +296,154 @@ export const sampleBuildSafety: JsonObject = {
   deviations: withRow(deviations, 1, { cadSynced: PENDING, status: OPEN }),
 }
 
+// DS-022 and DS-023, which a prototype is tested against.
+export const testedSpecs: JsonObject[] = [
+  {
+    property: "Pr1 Function",
+    parameter: "Peeling efficiency on fresh tubers",
+    priority: "F",
+    comparison: AT_LEAST,
+    target: 92,
+    unit: "%",
+    method: "Weighed skin left on the tuber",
+    sources: "LP-001",
+  },
+  {
+    property: "Pr3 Operational",
+    parameter: "Water leaking from the lower chute after a 20-hour washdown",
+    priority: "S",
+    comparison: AT_MOST,
+    target: 0,
+    unit: "drops/min",
+    method: "Counted drops at the lip",
+    sources: "LP-010",
+  },
+]
+
+// The Master Design Spec with those two, as it is saved, for tests that put it there.
+export const sampleTestedSpec: JsonObject = {
+  ...sampleSpec,
+  specifications: [
+    ...tableOf(sampleSpec, "specifications"),
+    ...testedSpecs,
+  ].map((row, index) => ({
+    id: `DS-${String(index + 1).padStart(3, "0")}`,
+    ...row,
+  })),
+}
+
+type TestTuple = [
+  metric: string,
+  spec: string,
+  kind: "Performance" | "Safety",
+  reference: string,
+  // What passes the target, and what fails it.
+  passes: number,
+  fails: number,
+  observations: string,
+]
+
+// The six tests of the sheet. Its TST-06 failed with 4 drops a minute.
+const tests: TestTuple[] = [
+  [
+    "Peeling Efficiency (Fresh Tubers)",
+    "DS-022",
+    "Performance",
+    "MM-1 (22 m/s)",
+    94.2,
+    88,
+    "Clean skin removal across 3 cassava sizes",
+  ],
+  [
+    "Continuous Grating Throughput",
+    "DS-001",
+    "Performance",
+    "MM-2 (1.5 kW)",
+    168,
+    140,
+    "Zero motor bog-down under full hopper",
+  ],
+  [
+    "Residual Pulp / Flesh Loss",
+    "DS-002",
+    "Performance",
+    "MM-4 (Abrasive)",
+    3.8,
+    12,
+    "Well within the target for flesh lost with the peel",
+  ],
+  [
+    "E-Stop Coast-Down Stop Time",
+    "DS-010",
+    "Safety",
+    "Braking Spec",
+    2.3,
+    3.4,
+    "Meets ISO 12100 coast-down safety limit",
+  ],
+  [
+    "Guard Harmonic & Acoustic Noise",
+    "DS-012",
+    "Safety",
+    "SIM-05 (48.5 Hz)",
+    75.1,
+    80,
+    "2.0 mm SS304 guard eliminates buzz",
+  ],
+  [
+    "20-Hr Washdown & Hopper Seal",
+    "DS-023",
+    "Performance",
+    "LP-010 Washdown",
+    0,
+    4,
+    "Silicone seal bead needed on lower chute",
+  ],
+]
+
+// The tests as they are saved: every one passed, but for those given by their ID on
+// Fail, Not run or Not yet. Ready for saveScreen, without its drawing.
+export const sampleTests = (
+  results: Readonly<Record<string, string>> = {}
+): JsonObject => ({
+  tests: tests.map(
+    ([metric, spec, kind, reference, passes, fails, observations], index) => {
+      const result = results[`TST-0${index + 1}`]
+
+      return {
+        metric,
+        spec,
+        kind,
+        reference,
+        observations,
+        ...(result === NOT_RUN || result === NOT_YET
+          ? { ran: result }
+          : { ran: RUN, measured: result === FAIL ? fails : passes }),
+      }
+    }
+  ),
+})
+
+// As on the sheet, where only TST-06 failed.
+export const sampleTestsOfSheet = sampleTests({ "TST-06": FAIL })
+
+// The same tests before the machine is cleared: planned, and none of them run.
+export const sampleTestsPlanned: JsonObject = {
+  tests: tests.map(([metric, spec, kind, reference]) => ({
+    metric,
+    spec,
+    kind,
+    reference,
+    ran: NOT_YET,
+  })),
+}
+
 const prefixes = {
   kits: "SRC",
   steps: "TRV",
   deviations: "DEV",
   checks: "FIT",
+  tests: "TST",
 }
 
 // One of them with its kept IDs filled in, for pure tests.
@@ -318,18 +467,22 @@ export const prototypeSaved = (payload: JsonObject): JsonObject => ({
 })
 
 // Complete set of answers for phase 02F with everything passed, for the tests that
-// submit it (server/phases/testing.ts and the end-to-end helpers). The stage that
-// builds P6.3 adds its screen here.
+// submit it (server/phases/testing.ts and the end-to-end helpers). Its tests name
+// DS-022 and DS-023, so the project needs them in its Master Design Spec
+// (`sampleTestedSpec`). A machine that is on hold takes only planned tests.
 
 export function samplePrototypePhase({
   kit = sampleProtoKitPassed,
   safety = sampleBuildSafetyPassed,
-}: { kit?: JsonObject; safety?: JsonObject } = {}): readonly (readonly [
-  string,
-  JsonObject,
-])[] {
+  tests: ofTests = sampleTests(),
+}: {
+  kit?: JsonObject
+  safety?: JsonObject
+  tests?: JsonObject
+} = {}): readonly (readonly [string, JsonObject])[] {
   return [
     [PROTO_KIT, kit],
     [BUILD_SAFETY, { ...safety, buildPhotos: samplePartsDrawing }],
+    [TEST_VS_SPEC, { ...ofTests, testPhotos: samplePartsDrawing }],
   ]
 }

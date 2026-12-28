@@ -27,26 +27,29 @@ export function isSystemCell<Value>(
   const rule = column?.systemWhen
 
   return (
-    rule !== undefined &&
-    rule.is.some((option) => row[rule.column] === option)
+    rule !== undefined && rule.is.some((option) => row[rule.column] === option)
   )
 }
 
 type Warnable = Pick<Field, "type"> & {
-  warns?: true | { endsWith: string }
+  warns?: true | { endsWith: string } | { startsWith: string }
 }
 
 // Whether a system-filled field or cell's shown value should read in the destructive
-// colour: any non-empty value for `warns: true`, or one ending with `endsWith`.
-export function isWarningText(
-  cell: Warnable | Column,
-  shown: string
-): boolean {
+// colour: any non-empty value for `warns: true`, or one that ends with `endsWith` or
+// starts with `startsWith`.
+export function isWarningText(cell: Warnable | Column, shown: string): boolean {
   if (!("warns" in cell) || cell.warns === undefined || shown === "") {
     return false
   }
 
-  return cell.warns === true || shown.endsWith(cell.warns.endsWith)
+  if (cell.warns === true) {
+    return true
+  }
+
+  return "startsWith" in cell.warns
+    ? shown.startsWith(cell.warns.startsWith)
+    : shown.endsWith(cell.warns.endsWith)
 }
 
 // What a cell is called in its row: the column's label, or the one its row's choice

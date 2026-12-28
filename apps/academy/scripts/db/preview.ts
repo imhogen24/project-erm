@@ -846,7 +846,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04E",
     expect:
-      'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
+      'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Set the three release rows to Yes, sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
   },
   {
     screen: "Failed tests, explained by the team (RDP-386)",

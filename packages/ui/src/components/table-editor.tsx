@@ -1011,6 +1011,12 @@ export function TableEditor({
                       <span className="flex items-start gap-2">
                         <span
                           id={id}
+                          // As a result in a row that is typed, further down.
+                          data-tone={
+                            column.type === "select"
+                              ? column.tones?.[textOf(row[column.key]) ?? ""]
+                              : undefined
+                          }
                           className="fixed-cell flex min-w-0 flex-1 items-start gap-2 text-base [overflow-wrap:anywhere]"
                         >
                           {column.emphasis === "firstWord" ? (
@@ -1754,7 +1760,20 @@ function ShownCell({
   }
 
   if (column.type !== "fileLink") {
-    return <span className="text-base break-words">{text}</span>
+    // A bad result of the app is in red here too, as in a table that is typed in.
+    const isBad =
+      column.type === "select" &&
+      column.wraps === true &&
+      column.tones?.[text] === "bad"
+
+    return (
+      <span
+        data-tone={isBad ? "bad" : undefined}
+        className={`text-base break-words ${isBad ? "fixed-cell" : ""}`}
+      >
+        {text}
+      </span>
+    )
   }
 
   if (!text || !recordId) {

@@ -45,6 +45,7 @@ import { equipmentDatasheets } from "./03D/equipment-datasheets"
 import { equipmentSchedule } from "./03D/equipment-schedule"
 import { siteUtilityBalance } from "./03D/site-utility-balance"
 import { utilityInfraCivil } from "./03D/utility-infra-civil"
+import { controlLimits } from "./03E/control-limits"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -62,7 +63,10 @@ import { criteriaAndWeights } from "./04D/criteria-and-weights"
 import { normalizedMcda } from "./04D/normalized-mcda"
 import { sensitivityAndGaps } from "./04D/sensitivity-and-gaps"
 import { techRegistry } from "./04D/tech-registry"
+import { reqsAndConstraints } from "./04E/reqs-and-constraints"
 import { feasibilityResult } from "./04E/samples"
+import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
+import { tradeStudyAndSupply } from "./04E/trade-study"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
@@ -138,7 +142,11 @@ const unfinished: ToolDefinition[] = [
   buildSafety,
   prototypeTests,
   ...thesisOf("02G"),
+  controlLimits,
   ...thesisOf("03H"),
+  reqsAndConstraints,
+  subsystemsAndTrl,
+  tradeStudyAndSupply,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

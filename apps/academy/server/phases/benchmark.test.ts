@@ -197,13 +197,17 @@ describe("P4.1 and P4.2 while 04D is open", () => {
       input: { projectId: team.id },
     })
 
-    for (const [key, value] of [
-      ["min_benchmark_options", 4],
-      ["min_benchmark_criteria", 6],
+    for (const [key, value, check] of [
+      ["min_benchmark_options", 4, "CHK-02 Enough options, no value missing"],
+      [
+        "min_benchmark_criteria",
+        6,
+        "CHK-01 Boundaries locked, criteria approved, weights total 100%",
+      ],
     ] as const) {
       expect(limits.find((limit) => limit.key === key)).toMatchObject({
         value,
-        usedIn: ["P4 Compare technologies"],
+        usedIn: [{ phase: "P4 Compare technologies", checks: [check] }],
       })
     }
 

@@ -6,6 +6,7 @@ import { asc, eq, inArray } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { projects, supervisorRequests } from "@/db/schema"
+import { gateOf } from "@/lib/gates"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
 import { askForChange } from "@/server/phases/ask-change"
@@ -17,7 +18,7 @@ import { sendBackPhase } from "@/server/phases/decide-phase"
 import { approvedWinner } from "@/server/phases/approved-winner"
 import { readPhase } from "@/server/phases/read-phase"
 import { readVersion } from "@/server/phases/read-version"
-import { signPhase } from "@/server/phases/sign-phase"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { followUpRequests } from "@/server/supervisors/follow-up-requests"
@@ -1829,6 +1830,13 @@ describe("seed", () => {
     )
 
     await approveChange({ ctx: supervisor, input: { projectId, requestId } })
+
+    for (const { id } of gateOf("04E").releases) {
+      await tickRelease({
+        ctx: student,
+        input: { ...phase, item: id, isChecked: true },
+      })
+    }
 
     for (const role of ["PL", "DE", "AN"] as const) {
       const { version } = await readPhase({ ctx: student, input: phase })

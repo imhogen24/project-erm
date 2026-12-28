@@ -250,7 +250,9 @@ describe("opening only the thesis", () => {
     })
 
     expect(await states()).toEqual({ "04E": "approved", "04H": "open" })
-    expect(await world.statesOf(team)).toEqual([["S4", "locked"]])
+    expect(await world.statesOf(team)).toEqual(
+      ["04E-P5.1", "04E-P5.2", "04E-P5.3", "S4"].map((id) => [id, "locked"])
+    )
 
     const view = await page()
 
@@ -371,7 +373,9 @@ describe("opening only the thesis", () => {
   it("is refused while a screen is not complete, in the words of today", async () => {
     await world.submitP5(NO_EVIDENCE)
 
-    const [record] = await world.records(team)
+    const record = (await world.records(team)).find(
+      ({ toolId }) => toolId === "S4"
+    )
 
     await database
       .update(toolRecords)

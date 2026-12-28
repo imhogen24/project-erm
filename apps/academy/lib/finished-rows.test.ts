@@ -203,4 +203,21 @@ describe("finishedRows", () => {
       false,
     ])
   })
+  it("takes an amount as an answer, and no text or empty cell in its place", () => {
+    const table: TableField = {
+      key: "offers",
+      label: "Offers",
+      type: "table",
+      required: true,
+      columns: [
+        { key: "price", label: "Price", type: "currency", required: true },
+      ],
+    }
+
+    expect(
+      finishedRows(table, {
+        offers: [{ price: 245_000 }, { price: 0 }, { price: "245" }, {}],
+      })
+    ).toEqual([true, true, false, false])
+  })
 })

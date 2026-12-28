@@ -58,6 +58,7 @@ describe("comments on the rows of every screen", () => {
       "03D-P4.2": ["datasheets"],
       "03D-P4.3": ["equipmentDemand", "otherConsumers"],
       "03D-P4.4": ["infrastructure", "civilTies"],
+      "03E-P5.1": ["variables", "interlocks"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],
@@ -75,6 +76,9 @@ describe("comments on the rows of every screen", () => {
       "04D-P4.2": ["alternatives", "rawData"],
       "04D-P4.3": ["scores", "tradeoffs"],
       "04D-P4.4": ["scenarios", "scenarioScores", "gaps"],
+      "04E-P5.1": ["requirements", "approaches"],
+      "04E-P5.2": ["subsystems", "gaps"],
+      "04E-P5.3": ["costs", "readiness"],
       S4: [],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.

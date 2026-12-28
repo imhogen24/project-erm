@@ -63,6 +63,9 @@ const limits: LimitsNow = {
   min_evidence_rows: 6,
   min_benchmark_options: 4,
   min_benchmark_criteria: 6,
+  min_feasibility_requirements: 6,
+  min_subsystems: 5,
+  capex_ceiling: 265_000,
   sensitivity_shift: 10,
 }
 
@@ -456,7 +459,7 @@ describe("the checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("03E")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("03F")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 

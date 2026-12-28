@@ -176,11 +176,11 @@ export const siteAdequacyTable: TableField = {
     readOnlyText("spareMargin", "Spare Margin"),
     readOnlyText("utilization", "Utilization (%)"),
     {
-      key: "result",
-      label: "Result",
-      type: "select",
-      options: [WITHIN_SUPPLY, DEFICIT, "-"],
-      tones: { [WITHIN_SUPPLY]: "good", [DEFICIT]: "bad" },
+      ...resultOf("result", "Result", {
+        [WITHIN_SUPPLY]: "good",
+        [DEFICIT]: "bad",
+        "-": null,
+      }),
       warnsOn: [DEFICIT],
     },
   ],

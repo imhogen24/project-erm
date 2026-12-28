@@ -112,6 +112,9 @@ export const SITE_UTILITY_BALANCE = toolIdOf("03D", "P4.3")
 
 export const UTILITY_INFRA_CIVIL = toolIdOf("03D", "P4.4")
 
+// The screens of 03E.
+export const CONTROL_LIMITS = toolIdOf("03E", "P5.1")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
@@ -149,3 +152,10 @@ export const TECH_REGISTRY = toolIdOf("04D", "P4.2")
 export const NORMALIZED_MCDA = toolIdOf("04D", "P4.3")
 
 export const SENSITIVITY_AND_GAPS = toolIdOf("04D", "P4.4")
+
+// The screens of 04E.
+export const REQS_AND_CONSTRAINTS = toolIdOf("04E", "P5.1")
+
+export const SUBSYSTEMS_AND_TRL = toolIdOf("04E", "P5.2")
+
+export const TRADE_STUDY_AND_SUPPLY = toolIdOf("04E", "P5.3")

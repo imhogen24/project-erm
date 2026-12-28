@@ -9,6 +9,7 @@ import { InboxLink } from "@/components/inbox/inbox-link"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
+import { StandardsHere } from "@/components/standards/standards-provider"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
@@ -17,6 +18,7 @@ import { commandSourceOf } from "@/lib/command-rows"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
+import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
 import { listFinanceLinks } from "@/lib/my-vouchers"
 import { routes } from "@/lib/project-routes"
 import {
@@ -59,6 +61,7 @@ export async function AppFrame({
     phases,
     origin,
     closingFee,
+    standardsPlace,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
@@ -71,6 +74,7 @@ export async function AppFrame({
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
     project && closingFeeLink(project),
+    standardsPlaceOf(entered, project),
   ])
 
   // Read by the menus and by the command menu.
@@ -79,6 +83,7 @@ export async function AppFrame({
       ? backPathOf(workspaces, project.details.workspaceId)
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     openWorkspace: entered?.workspace.id,
+    hasLibrary: entered && hasLibrary(entered, standardsPlace !== undefined),
     workspaces,
     supervisorLinks,
     financeLinks,
@@ -131,6 +136,7 @@ export async function AppFrame({
   return (
     <AcademyCommandMenu source={commandSourceOf({ links, projects, inside })}>
       {project && <MinutesHere projectId={project.project.id} />}
+      {standardsPlace && <StandardsHere {...standardsPlace} />}
       <MobileBarFrame
         logoAlt={authPage.name}
         bell={<NotificationBell variant="sheet" />}

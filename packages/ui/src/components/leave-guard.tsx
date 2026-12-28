@@ -169,10 +169,14 @@ export function LeaveGuard({
 // The question once saving failed. A form in a panel asks it before the panel closes.
 export function LeaveQuestion({
   open,
+  returnTo,
   onStay,
   onLeave,
 }: {
   open: boolean
+  // What has the focus again after Stay, for a dialog that a click beside it closes: that
+  // click took the focus already. Left out, whatever has it as the question opens.
+  returnTo?: () => Element | null
   onStay: () => void
   onLeave: () => void
 }) {
@@ -191,7 +195,7 @@ export function LeaveQuestion({
     >
       <AlertDialogContent
         onOpenAutoFocus={() => {
-          from.current = document.activeElement
+          from.current = returnTo?.() ?? document.activeElement
           isLeaving.current = false
         }}
         onCloseAutoFocus={(event) => {

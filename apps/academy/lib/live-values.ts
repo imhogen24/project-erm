@@ -153,6 +153,12 @@ import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
 import { analysisProblems } from "@/workbooks/04F/ncr-table"
 import { preTestProblems, preTestValues } from "@/workbooks/04F/pre-test-values"
 import { rawDataProblems, rawDataValues } from "@/workbooks/04F/raw-data-values"
+import {
+  preTrialProblems,
+  preTrialValues,
+} from "@/workbooks/04G/pre-trial-values"
+import { proofProblems, proofValues } from "@/workbooks/04G/proof-values"
+import { rigProblems, rigValues } from "@/workbooks/04G/rig-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ANALYSIS_AND_NCR,
@@ -205,6 +211,9 @@ import {
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
   PROTO_KIT,
   RAW_TEST_DATA,
   SCOPE_AND_SIPOC,
@@ -691,6 +700,24 @@ const works = new Map<string, Work>([
       totals: analysisValues,
       problems: analysisProblems,
       reads: [DOE_PLAN, PRE_TEST, RAW_TEST_DATA],
+    },
+  ],
+  [PROOF_AND_BOUNDARY, { totals: proofValues, problems: proofProblems }],
+  [
+    RIG_AND_BOM,
+    {
+      totals: rigValues,
+      problems: rigProblems,
+      reads: [PROOF_AND_BOUNDARY],
+    },
+  ],
+  [
+    PRE_TRIAL,
+    {
+      totals: preTrialValues,
+      problems: preTrialProblems,
+      // Itself, for the instruments it holds and never shows, as P6.2 does.
+      reads: [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
     },
   ],
 ])

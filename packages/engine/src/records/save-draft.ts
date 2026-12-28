@@ -19,6 +19,7 @@ import { isSigned, reviewingTurn, signatureField } from "./signatures"
 import { assertValid } from "./validate"
 import { recordHooks } from "./hooks"
 import { announceRows } from "./announcements"
+import { assertPdfFiles } from "./pdf-files"
 import { createRecord } from "./create-record"
 import {
   type ToolRecord,
@@ -106,6 +107,8 @@ export async function saveDraft({
     assertValid(input.toolId, input.values, { forSubmit: false }),
     existing?.payload
   )
+
+  await assertPdfFiles(database, input, values, existing?.payload)
 
   if (!existing && expected) {
     throw new RecordNotFoundError(
@@ -217,6 +220,8 @@ async function saveColumns(
 
   const sent = assertValid(input.toolId, input.values, { forSubmit: false })
 
+  await assertPdfFiles(database, input, sent, existing.payload)
+
   return database.transaction(async (transaction) => {
     await assertProjectActive(transaction, existing.projectId)
 
@@ -304,6 +309,9 @@ async function saveReview(
   }
 
   const values = assertValid(input.toolId, input.values, { forSubmit: false })
+
+  await assertPdfFiles(database, input, values, record.payload)
+
   const expected = input.expectedUpdatedAt
 
   return database.transaction(async (transaction) => {

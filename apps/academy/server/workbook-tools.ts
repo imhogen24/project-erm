@@ -56,6 +56,9 @@ import {
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
   PROTO_KIT,
   RAW_TEST_DATA,
   PROBLEM_FILTER,
@@ -176,6 +179,7 @@ const chapterIds = (workbook: Workbook) =>
 const unfinished: ToolIds = {
   "02G": [PARITY_INDEX, ...chapterIds("02G")],
   "03H": chapterIds("03H"),
+  "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
   "04H": chapterIds("04H"),
 }
 

@@ -266,6 +266,55 @@ describe("D10.3 Final Technical Data Package Manifest", () => {
     )
   })
 
+  it("takes only a PDF of its own project as an upload, also from a request made by hand", async () => {
+    const addFile = async (contentType: string, project = projectId) => {
+      const { rows: added } = await database.pool.query<{ id: string }>(
+        "INSERT INTO files (storage, key, name, size, content_type, uploaded_by, project_id) VALUES ('uploadthing', $1, 'manual', 2048, $2, $3, $4) RETURNING id",
+        [`key-${crypto.randomUUID()}`, contentType, ae, project]
+      )
+
+      return `file:${added[0]!.id}`
+    }
+
+    const saveWith = (file: string) =>
+      submitD103({
+        deliverables: rows((row, index) =>
+          index === 3 ? { ...row, file } : row
+        ),
+      })
+
+    const refusedThere = [
+      {
+        field: "deliverables",
+        row: 3,
+        column: "file",
+        message: "Upload a PDF file.",
+      },
+    ]
+
+    expect(await refusal(saveWith(await addFile("image/png")))).toEqual(
+      refusedThere
+    )
+    expect(
+      await refusal(
+        saveWith(await addFile("application/pdf", await addProject()))
+      )
+    ).toEqual(refusedThere)
+    expect(await refusal(saveWith(`file:${crypto.randomUUID()}`))).toEqual(
+      refusedThere
+    )
+
+    const { rows: kept } = await database.pool.query(
+      "SELECT id FROM tool_records WHERE project_id = $1 AND tool_id = 'D10.3'",
+      [projectId]
+    )
+
+    expect(kept).toEqual([])
+    expect((await saveWith(await addFile("application/pdf"))).state).toBe(
+      "submitted"
+    )
+  })
+
   it("goes to the LE, then the HE, whose signature locks it", async () => {
     const submitted = await submitD103({})
 

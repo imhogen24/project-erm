@@ -42,5 +42,6 @@ describe("headingOf", () => {
     )
     expect(headingOf("Weighted Pugh Matrix")).toBe("Weighted Pugh matrix")
     expect(headingOf("Linked SID")).toBe("Linked SID")
+    expect(headingOf("Benchtop PoC Rig")).toBe("Benchtop PoC rig")
   })
 })

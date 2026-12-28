@@ -78,6 +78,7 @@ const limits: LimitsNow = {
   capex_ceiling: 265_000,
   min_average_trl: 4.5,
   max_payback_years: 2,
+  max_poc_budget: 12_500,
   sensitivity_shift: 10,
 }
 
@@ -470,8 +471,9 @@ describe("the checks of 02E", () => {
     )
   })
 
-  it("a phase with no screens has none", () => {
-    expect(gateOf("04G")).toEqual({ checks: [], releases: [], signsFor: {} })
+  it("a workbook with no gate has none", () => {
+    // The charter, which is no phase of any route.
+    expect(gateOf("01")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 

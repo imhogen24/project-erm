@@ -81,6 +81,9 @@ import { analysisAndNcr } from "./04F/analysis-and-ncr"
 import { doePlan } from "./04F/doe-plan"
 import { preTest } from "./04F/pre-test"
 import { rawTestData } from "./04F/raw-test-data"
+import { preTrial } from "./04G/pre-trial"
+import { proofAndBoundary } from "./04G/proof-and-boundary"
+import { rigAndBom } from "./04G/rig-and-bom"
 import { chapterTool } from "./thesis-chapter"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
@@ -175,6 +178,9 @@ const unfinished: ToolDefinition[] = [
   parityIndex,
   ...thesisOf("02G"),
   ...thesisOf("03H"),
+  proofAndBoundary,
+  rigAndBom,
+  preTrial,
   ...thesisOf("04H"),
 ]
 

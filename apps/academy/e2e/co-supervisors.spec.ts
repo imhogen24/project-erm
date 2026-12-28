@@ -84,6 +84,9 @@ test("the leader invites a co-supervisor with the keyboard, who reads, comments 
     theirs.getByRole("link", { name: /Phases to review/ })
   ).toHaveCount(0)
 
+  await theirs.goto("/projects")
+  await expect(theirs.getByText("Your roles: Co-supervisor")).toBeVisible()
+
   // The screen is text, and a comment can be written.
   await theirs.goto(`${project.path}/tools/02A-P1.1`)
   await expect(

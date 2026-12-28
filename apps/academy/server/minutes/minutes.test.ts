@@ -218,6 +218,18 @@ describe("who reads and writes", () => {
     }
   })
 
+  it("names a co-supervisor by the word for the role, never its key", async () => {
+    const coSupervisor = await joinAs(team, "Dr. Yaw Boadu", "CoSupervisor")
+    const id = await startMinutes(team, team.kwaku, { title: "Huddle" })
+    const { noteTakers } = await readOne(team, team.kwaku, id)
+
+    expect(noteTakers).toContainEqual({
+      id: coSupervisor,
+      label: "Dr. Yaw Boadu (Co-supervisor)",
+    })
+    expect(noteTakers.map(({ label }) => label)).toContain("Kwaku Boateng (PL)")
+  })
+
   it.each(["an observer", "a supervisor who is not confirmed"])(
     "is not %s, who gets no draft and reads only finished minutes",
     async (who) => {

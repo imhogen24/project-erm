@@ -3,7 +3,9 @@ import {
   listComments,
   resolveComment,
 } from "@imhogen/engine/comments/comments"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import { currentRecordId } from "@imhogen/engine/records/screen"
+import type { FieldError } from "@imhogen/engine/records/validate"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { count, eq, inArray } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -15,13 +17,25 @@ import {
   personProjectRoles,
   phaseSignatures,
   projectPhases,
+  toolRecords,
   type Role,
 } from "@/db/schema"
-import { CYCLE_PLAN, DESIGN_BRIEF, MASTER_SPEC, toolTitle } from "@/lib/tool-id"
+import { startingLimits } from "@/lib/project-limits"
+import {
+  ASSY_TREE,
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  MASTER_BOM,
+  MASTER_SPEC,
+  MORPH_MATRIX,
+  PROBLEM_FILTER,
+  toolTitle,
+} from "@/lib/tool-id"
 import { sampleSpec } from "@/samples/spec"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
 
+import { wrongAnswersOf } from "./phase-work"
 import { readCompleteness } from "./read-completeness"
 import {
   BRIEF,
@@ -145,10 +159,61 @@ describe("the lists", () => {
 
     const { missing } = await check(team.kwaku, "02E")
 
-    expect(missing.every(({ problem }) => problem.trim() !== "")).toBe(true)
     expect(
-      missing.filter(({ problem }) => /Required .*\.|\. Required/.test(problem))
-    ).toEqual([])
+      missing
+        .filter(({ path }) => path.endsWith(`/tools/${MASTER_BOM}`))
+        .map(({ answer, problem }) => [answer, problem])
+    ).toEqual([["Parts, BOM-19, Unit Cost (GHS)", "Enter a number above 0."]])
+  })
+
+  it.each<{
+    what: string
+    toolId: string
+    payload: JsonObject
+    at: Omit<FieldError, "message">
+    message: string
+  }>([
+    {
+      what: "a cell with its reason, and not Required too",
+      toolId: ASSY_TREE,
+      payload: { nodes: [{ id: "N-01" }] },
+      at: { field: "nodes", row: 0, column: "parent" },
+      message: 'Pick "-" for the node that is the whole machine.',
+    },
+    {
+      what: "a table with its reason, and not Required too",
+      toolId: PROBLEM_FILTER,
+      payload: { problems: [] },
+      at: { field: "problems" },
+      message: "Add at least 3 rows.",
+    },
+    {
+      what: "a table with both its reasons in one message",
+      toolId: MORPH_MATRIX,
+      payload: { matrix: [] },
+      at: { field: "matrix" },
+      message:
+        "The weights total 0.0%. They must total 100%. Add at least 8 rows.",
+    },
+  ])("say $what, once", async ({ toolId, payload, at, message }) => {
+    const [record] = await database
+      .insert(toolRecords)
+      .values({ projectId: team.id, toolId, payload })
+      .returning()
+
+    const { errors } = await database.transaction((transaction) =>
+      wrongAnswersOf(transaction, record!, {
+        limits: startingLimits,
+        records: { [toolId]: payload },
+      })
+    )
+
+    expect(
+      errors.filter(
+        ({ field, row, column }) =>
+          field === at.field && row === at.row && column === at.column
+      )
+    ).toEqual([{ ...at, message }])
   })
 
   it("have what looks unfinished, by kind and by screen", async () => {
@@ -221,7 +286,7 @@ describe("the lists", () => {
           createdBy: team.kwaku,
           createdAt: NOW,
           savedAt: NOW,
-          personNames: { [team.esi]: "Esi Mansah" },
+          personNames: { [team.esi]: "Esi Mansah (PL, DE)" },
         })
         .returning()
 

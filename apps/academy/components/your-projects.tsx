@@ -12,13 +12,14 @@ import { WorkspaceForm } from "@/components/workspace-form"
 import type { ShownPhaseState } from "@/lib/phase-state"
 import { projectPath } from "@/lib/project-paths"
 import type { ProjectState } from "@/lib/project-state"
+import { shortRole, type Role } from "@/lib/role-names"
 
 export type ProjectTile = {
   id: string
   title: string
   code: string
   route: string
-  roles: string[]
+  roles: Role[]
   state: ProjectState
   // The phase that opened last, once the project is ready.
   phase?: { number: number; state: ShownPhaseState }
@@ -52,7 +53,7 @@ function Tile({ project }: { project: ProjectTile }) {
                 {project.route}
               </Badge>
               <span className="tabular-nums">{project.code}</span>
-              <span>Your roles: {project.roles.join(", ")}</span>
+              <span>Your roles: {project.roles.map(shortRole).join(", ")}</span>
             </div>
             {project.workspace && (
               <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">

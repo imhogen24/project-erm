@@ -73,6 +73,19 @@ describe("the PDF of minutes", () => {
     expect(pdf.fileName).toMatch(/^AG-4 Review - .+\.pdf$/)
   })
 
+  it("names a co-supervisor who took the notes as people read it", async () => {
+    const noteTaker = await world.joinAs(team, "Dr. Yaw Boadu", "CoSupervisor")
+    const id = await completeDraft(team, { noteTaker })
+
+    const printed = async () =>
+      JSON.stringify((await contentOf(team.kwaku, id)).content)
+
+    expect(await printed()).toContain("Dr. Yaw Boadu (Co-supervisor)")
+    await finalize(team, team.kwaku, id)
+    expect(await printed()).toContain("Dr. Yaw Boadu (Co-supervisor)")
+    expect(await printed()).not.toContain("CoSupervisor")
+  })
+
   it("says the state, and has the watermark of the plan whatever it is", async () => {
     const id = await completeDraft(team)
 

@@ -23,6 +23,11 @@ export const teamRoles = ["DE", "AN", "CA", "TE"] as const satisfies Role[]
 
 export type TeamRole = (typeof teamRoles)[number]
 
+// The role beside a name: a code people know, such as DE, or the word for it.
+// "CoSupervisor" is neither, so it is written as people read it.
+export const shortRole = (role: Role): string =>
+  role === "CoSupervisor" ? roleNames[role] : role
+
 // "DE Design Lead".
 export const roleTitle = (role: Role) => `${role} ${roleNames[role]}`
 

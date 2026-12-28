@@ -121,7 +121,7 @@ test("a student finds what is missing with the keyboard, puts it right, and it i
   // A task opens its minutes over the list.
   await box(page, /^Worth a look, \d+$/)
     .getByRole("row")
-    .filter({ hasText: "Task ACT-01: Measure the background noise" })
+    .filter({ hasText: /Task ACT-01: Measure the background noise, [^()]+$/ })
     .getByRole("link")
     .press("Enter")
   await expect(page).toHaveURL(

@@ -17,6 +17,7 @@ import { completenessPath, toolPath } from "@/lib/project-paths"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { finishedItems } from "@/server/minutes/finished-items"
+import { namesOf } from "@/server/minutes/minutes-people"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
@@ -98,17 +99,27 @@ async function tasksOf(
 ): Promise<WorthALook[]> {
   const items = await finishedItems(ctx.database, projectId)
 
-  return items
-    .filter(
-      ({ kind, status, minutes }) =>
-        kind === "task" && isOpenStatus(status) && minutes.workbook === workbook
-    )
-    .map(({ id, statement, personName, minutes }) => ({
+  const tasks = items.filter(
+    ({ kind, status, minutes }) =>
+      kind === "task" && isOpenStatus(status) && minutes.workbook === workbook
+  )
+
+  // The name alone: the one the minutes keep has the person's roles after it.
+  const names = await namesOf(
+    ctx.database,
+    tasks.flatMap(({ personId }) => personId ?? [])
+  )
+
+  return tasks.map(({ id, statement, personId, minutes }) => {
+    const name = personId === null ? undefined : names.get(personId)
+
+    return {
       where: minutes.title,
       isMinutes: true,
       path: `${completenessPath(projectId, workbook)}?minutes=${minutes.id}`,
-      what: `Task ${id}: ${statement}${personName ? `, ${personName}` : ""}`,
-    }))
+      what: `Task ${id}: ${statement}${name ? `, ${name}` : ""}`,
+    }
+  })
 }
 
 // Everything that is missing in an open phase, exactly as its page counts it, and what

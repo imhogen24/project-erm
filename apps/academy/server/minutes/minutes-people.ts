@@ -2,7 +2,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { eq, inArray } from "drizzle-orm"
 
 import { people, personProjectRoles, roles, type Role } from "@/db/schema"
-import { roleNames } from "@/lib/role-names"
+import { roleNames, shortRole } from "@/lib/role-names"
 import {
   everyoneOn,
   helpsFromOutside,
@@ -35,9 +35,9 @@ export type MinutesPeople = {
   team: MinutesPerson[]
 }
 
-// "Yaw Osei (CA)".
+// "Yaw Osei (CA)", "Dr. Yaw Boadu (Co-supervisor)".
 export const personLabel = ({ name, roles: held }: MinutesPerson) =>
-  held.length === 0 ? name : `${name} (${held.join(", ")})`
+  held.length === 0 ? name : `${name} (${held.map(shortRole).join(", ")})`
 
 // "AN — Kofi Boateng", a student as a huddle lists them.
 export const memberLabel = ({ name, roles: held }: MinutesPerson) => {

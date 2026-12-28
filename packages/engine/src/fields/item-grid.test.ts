@@ -5,9 +5,11 @@ import type { ItemGridField } from "../tools/define-tool"
 import {
   allowedNumberText,
   gridSourcesOf,
+  isGridWorkedOut,
   itemGridOf,
   itemGridProblems,
   itemGridToSave,
+  itemGridWorkedOf,
   withItemIds,
   withoutGone,
 } from "./item-grid"
@@ -123,5 +125,35 @@ describe("an item grid", () => {
       ["0", "0.", ".5", "0.85", "1"].every((t) => allowedNumberText(t, from0))
     ).toBe(true)
     expect(allowedNumberText("1.2", from0)).toBe(false)
+  })
+})
+
+describe("a grid the app works out", () => {
+  const workedField: Pick<ItemGridField, "cells"> = {
+    cells: [{ key: "score", label: "Score", type: "worked" }],
+  }
+
+  const held = (score: string) => ({
+    own: { "1": { weight: "25.0%" } },
+    cells: { L1: { "1": { score } } },
+    foot: {},
+  })
+
+  it("keeps the rows' own columns beside the cells", () => {
+    expect(itemGridWorkedOf(held("4.51")).own).toEqual({
+      "1": { weight: "25.0%" },
+    })
+    // Those of a grid without such a column are as before.
+    expect(itemGridWorkedOf({ cells: {}, foot: {} }).own).toBeUndefined()
+  })
+
+  it("is worked out once a cell has a result, and not with only a weight", () => {
+    expect(isGridWorkedOut(workedField, held("4.51"))).toBe(true)
+    expect(isGridWorkedOut(workedField, held("-"))).toBe(false)
+    expect(isGridWorkedOut(workedField, undefined)).toBe(false)
+  })
+
+  it("is never one that people answer", () => {
+    expect(isGridWorkedOut(field, held("4.51"))).toBe(false)
   })
 })

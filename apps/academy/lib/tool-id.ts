@@ -141,3 +141,7 @@ export const SYNTHESIS_AND_GAPS = toolIdOf("04C", "P3.4")
 export const CRITERIA_AND_WEIGHTS = toolIdOf("04D", "P4.1")
 
 export const TECH_REGISTRY = toolIdOf("04D", "P4.2")
+
+export const NORMALIZED_MCDA = toolIdOf("04D", "P4.3")
+
+export const SENSITIVITY_AND_GAPS = toolIdOf("04D", "P4.4")

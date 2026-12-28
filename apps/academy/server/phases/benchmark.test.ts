@@ -3,19 +3,8 @@ import { gridSourcesOf, itemGridOf } from "@imhogen/engine/fields/item-grid"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { files } from "@/db/schema"
-import {
-  CRITERIA_AND_WEIGHTS,
-  EVIDENCE_AND_PRIOR_ART,
-  SEARCH_STRATEGY,
-  SOURCE_SCREENING,
-  SYNTHESIS_AND_GAPS,
-  TECH_REGISTRY,
-} from "@/lib/tool-id"
+import { CRITERIA_AND_WEIGHTS, TECH_REGISTRY } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
-import { sampleCriteria, sampleRegistry } from "@/scripts/db/seed-benchmark"
-import { sampleEvidence, sampleSynthesis } from "@/scripts/db/seed-evidence"
-import { sampleScreening, sampleSearch } from "@/scripts/db/seed-literature"
 import { screenDataOf } from "@/server/data/screen-data"
 import { readLimits } from "@/server/limits/read-limits"
 import { screenContent } from "@/server/pdf/screen-pdf"
@@ -23,11 +12,12 @@ import { NOW } from "@/server/projects/testing"
 
 import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
-import { at, createFieldWorld } from "./testing-field"
+import { createComparisonWorld } from "./testing-comparison"
+import { at } from "./testing-field"
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 })
 
-const world = createFieldWorld()
+const world = createComparisonWorld()
 
 const { database, ctx } = world
 
@@ -35,48 +25,8 @@ let team: Team
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
-// A research team whose literature review is approved, with the sample on both screens.
-const started = world.once(async (): Promise<Team> => {
-  const made = await world.started()
-
-  await world.approvePhase(made, "04B", 5)
-
-  const [diagram] = await database
-    .insert(files)
-    .values({
-      storage: "seed",
-      key: "prisma-flow--benchmark.png",
-      name: "prisma-flow.png",
-      size: 1000,
-      contentType: "image/png",
-      uploadedBy: made.kwaku,
-      projectId: made.id,
-    })
-    .returning({ id: files.id })
-
-  const picture = `file:${diagram!.id}`
-
-  for (const [toolId, values] of [
-    [SEARCH_STRATEGY, sampleSearch],
-    [SOURCE_SCREENING, sampleScreening],
-    [
-      EVIDENCE_AND_PRIOR_ART,
-      { ...sampleEvidence, prismaDiagram: { scene: picture, image: picture } },
-    ],
-    [SYNTHESIS_AND_GAPS, sampleSynthesis],
-  ] as const) {
-    await world.save(made, made.kwaku, toolId, values)
-  }
-
-  await world.approvePhase(made, "04C", 7)
-  await world.save(made, made.kwaku, CRITERIA_AND_WEIGHTS, sampleCriteria)
-  await world.save(made, made.kwaku, TECH_REGISTRY, sampleRegistry)
-
-  return made
-})
-
 beforeEach(async () => {
-  team = await started()
+  team = await world.compared()
 })
 
 afterAll(async () => {
@@ -85,9 +35,12 @@ afterAll(async () => {
 
 const view = () => world.view(team, team.kwaku, "04D")
 
-const problems = async () => (await view()).checks.map(({ problem }) => problem)
+// Of these two screens. Those of P4.3 and P4.4 are in mcda.test.ts.
+const problems = async () =>
+  (await view()).checks.slice(0, 2).map(({ problem }) => problem)
 
-const wrong = async () => (await view()).screens.map((screen) => screen.wrong)
+const wrong = async () =>
+  (await view()).screens.slice(0, 2).map((screen) => screen.wrong)
 
 const edit = (toolId: string, change: (payload: JsonObject) => JsonObject) =>
   world.edit(team, team.kwaku, toolId, change)
@@ -140,7 +93,7 @@ const isRefused = async () =>
 
 describe("P4.1 and P4.2 while 04D is open", () => {
   it("are complete with the sample, which can be submitted", async () => {
-    expect((await view()).screens).toMatchObject([
+    expect((await view()).screens.slice(0, 2)).toMatchObject([
       { toolId: CRITERIA_AND_WEIGHTS, name: "Criteria & Weights", wrong: 0 },
       { toolId: TECH_REGISTRY, name: "Tech & Market Registry", wrong: 0 },
     ])

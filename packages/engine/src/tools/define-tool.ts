@@ -1025,13 +1025,18 @@ const scoreGrid = z
   })
 
 // A cell of a row of an item grid that belongs to the row and not to an item, such as
-// the Weight and the Trade-Off Rationale of a criterion.
-const gridColumn = z.strictObject({
-  key: fieldKey,
-  label: z.string().min(1),
-  type: z.enum(["text", "longText", "percentage"]),
-  required: z.boolean().default(false),
-})
+// the Weight and the Trade-Off Rationale of a criterion. One the app works out
+// (`worked`) is never an answer, so nobody can be asked for it.
+const gridColumn = z
+  .strictObject({
+    key: fieldKey,
+    label: z.string().min(1),
+    type: z.enum(["text", "longText", "percentage", "worked"]),
+    required: z.boolean().default(false),
+  })
+  .refine(({ type, required: isAsked }) => !(type === "worked" && isAsked), {
+    message: "A column the app works out cannot be required",
+  })
 
 // What each item has in each row: one of the row's options, a number in a range, or a
 // value the app works out.
@@ -1061,8 +1066,9 @@ const gridCell = z.discriminatedUnion("type", [
 // another tool, or of this one when it names none, each known by its kept ID. The
 // rows are fixed texts, the rows of another tool's table, whose `options` list a pick
 // is taken from, or rows people add and remove, at least `least`. A row may have cells
-// of its own `before` and `after` the items. Under them are the `foot` rows, whose
-// values the app works out: one for each cell, or one `across` the item's cells.
+// of its own `before` and `after` the items, which the app works out where they are
+// `worked`. Under them are the `foot` rows, whose values the app works out: one for
+// each cell, or one `across` the item's cells.
 //
 // Every answer is stored under its item's ID and its row's ID, never by place, so
 // adding, removing or moving an item or a row moves no answer to another one. The

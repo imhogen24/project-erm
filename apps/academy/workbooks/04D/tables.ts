@@ -28,6 +28,10 @@ export const FROM_LITERATURE = "Peer-Reviewed Lit"
 
 export const HIGH = "High"
 
+export const HIGHER = "Higher Better"
+
+export const LOWER = "Lower Better"
+
 const numberIn = z.number().optional().catch(undefined)
 
 type Wrong = { column: string; message: string }
@@ -106,7 +110,7 @@ export const criteria = register({
       unique: true,
     },
     text("unit", "Unit / Scale"),
-    list("direction", "Direction", ["Higher Better", "Lower Better"]),
+    list("direction", "Direction", [HIGHER, LOWER]),
     {
       key: "weight",
       label: "MCDA Weight",

@@ -10,6 +10,8 @@ import {
   SOURCE_SCREENING,
   SYNTHESIS_AND_GAPS,
   TECH_REGISTRY,
+  NORMALIZED_MCDA,
+  SENSITIVITY_AND_GAPS,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleEvidence, sampleSynthesis } from "@/scripts/db/seed-evidence"
@@ -307,6 +309,8 @@ describe("approving and reopening 04C", () => {
       screens: [
         { toolId: CRITERIA_AND_WEIGHTS, state: "notStarted" },
         { toolId: TECH_REGISTRY, state: "notStarted" },
+        { toolId: NORMALIZED_MCDA, state: "notStarted" },
+        { toolId: SENSITIVITY_AND_GAPS, state: "notStarted" },
       ],
     })
 

@@ -71,6 +71,8 @@ describe("comments on the rows of every screen", () => {
       "04C-P3.4": ["themes", "gaps"],
       "04D-P4.1": ["boundaries", "criteria"],
       "04D-P4.2": ["alternatives", "rawData"],
+      "04D-P4.3": ["scores", "tradeoffs"],
+      "04D-P4.4": ["scenarios", "scenarioScores", "gaps"],
       S4: [],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.

@@ -52,6 +52,8 @@ describe("comments on the rows of every screen", () => {
       "03C-P3.4": [],
       "03D-P4.1": ["equipment"],
       "03D-P4.2": ["datasheets"],
+      "03D-P4.3": ["equipmentDemand", "otherConsumers"],
+      "03D-P4.4": ["infrastructure", "civilTies"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

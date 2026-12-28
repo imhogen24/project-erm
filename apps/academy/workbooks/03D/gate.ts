@@ -13,15 +13,32 @@ import {
   withoutDatasheet,
 } from "@/lib/equipment"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
+import { flowText } from "@/lib/mass-balance"
 import { namedProblem } from "@/lib/named-problem"
 import {
   ENERGY_BALANCE,
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
   MASS_BALANCE,
+  SITE_UTILITY_BALANCE,
+  UTILITY_INFRA_CIVIL,
 } from "@/lib/tool-id"
+import { neededWithin, withinLimit } from "@/lib/total-within"
+import {
+  checkAmount,
+  civilRowsOf,
+  infraRowsOf,
+  POWER_SUPPLY_NOT_SET,
+  utilityBalanceOf,
+  WATER_SUPPLY_NOT_SET,
+} from "@/lib/utility-balance"
 
 import { LEAST_DATASHEETS, LEAST_MACHINES } from "./equipment"
+import {
+  LEAST_CIVIL,
+  LEAST_INFRA,
+  LEAST_OTHER_CONSUMERS,
+} from "./utilities"
 
 type Row = { id: string; isComplete: boolean }
 
@@ -107,6 +124,148 @@ export const datasheetsComplete: GateCheck = {
   },
 }
 
+export const utilityDemandComplete: GateCheck = {
+  id: "CHK-04",
+  check: "Utility demand filled in",
+  screen: SITE_UTILITY_BALANCE,
+  alsoScreens: [EQUIPMENT_SCHEDULE],
+  limits: [],
+  needed: () =>
+    `Power factor filled in, every machine complete, and at least ${LEAST_OTHER_CONSUMERS} other consumer`,
+  run: ({ records, limits }) => {
+    const balance = utilityBalanceOf(records, limits)
+    const all = [...balance.equipment, ...balance.other]
+    const complete = all.filter(({ isComplete }) => isComplete).length
+
+    const powerFactorProblem =
+      balance.rawPowerFactor === undefined
+        ? { problem: "The plant power factor is not filled in." }
+        : balance.powerFactor === undefined
+          ? { problem: "The plant power factor must be from 0.5 to 1." }
+          : {}
+
+    const otherProblem =
+      balance.other.length < LEAST_OTHER_CONSUMERS
+        ? { problem: `Add at least ${LEAST_OTHER_CONSUMERS} other consumer.` }
+        : {}
+
+    return {
+      found: `${complete} of ${all.length} consumers, ${flowText(balance.running.runningKw)} kW running`,
+      ...allProblems(
+        namedProblem("Not complete", incomplete(all)),
+        otherProblem,
+        powerFactorProblem
+      ),
+    }
+  },
+}
+
+export const peakPowerWithinSupply: GateCheck = {
+  id: "CHK-05",
+  check: "Peak power within the site supply",
+  screen: SITE_UTILITY_BALANCE,
+  alsoScreens: [EQUIPMENT_SCHEDULE],
+  limits: ["site_power_supply", "peak_startup_factor"],
+  needed: (limits) => neededWithin("site_power_supply", limits),
+  run: ({ records, limits }) => {
+    const balance = utilityBalanceOf(records, limits)
+
+    return withinLimit(balance.peak.apparentKva, limits.site_power_supply, {
+      limit: "site_power_supply",
+      called: "the supply",
+      notSet: POWER_SUPPLY_NOT_SET,
+      shown: checkAmount,
+      over: (total, by) =>
+        `The line needs ${total} at peak, ${by} over the site power supply.`,
+    })
+  },
+}
+
+export const peakWaterWithinSupply: GateCheck = {
+  id: "CHK-06",
+  check: "Peak water within the site supply",
+  screen: SITE_UTILITY_BALANCE,
+  alsoScreens: [EQUIPMENT_SCHEDULE],
+  limits: ["site_water_supply", "peak_startup_factor"],
+  needed: (limits) => neededWithin("site_water_supply", limits),
+  run: ({ records, limits }) => {
+    const balance = utilityBalanceOf(records, limits)
+
+    return withinLimit(balance.peak.water, limits.site_water_supply, {
+      limit: "site_water_supply",
+      called: "the supply",
+      notSet: WATER_SUPPLY_NOT_SET,
+      shown: checkAmount,
+      over: (total, by) =>
+        `The line needs ${total} at peak, ${by} over the site water supply.`,
+    })
+  },
+}
+
+export const utilityInfraReady: GateCheck = {
+  id: "CHK-07",
+  check: "Utility infrastructure locked and big enough",
+  screen: UTILITY_INFRA_CIVIL,
+  alsoScreens: [EQUIPMENT_SCHEDULE, SITE_UTILITY_BALANCE],
+  limits: [
+    "peak_startup_factor",
+    "water_storage_time",
+    "generator_size_factor",
+  ],
+  needed: () => `At least ${LEAST_INFRA} rows, each complete, big enough and Locked`,
+  run: ({ records, limits }) => {
+    const rows = infraRowsOf(records, limits)
+    const locked = rows.filter(({ isComplete, isLocked }) => isComplete && isLocked).length
+
+    const tooSmall = rows.flatMap(({ id, bigEnough }, index) =>
+      bigEnough === "No" ? [id || `row ${index + 1}`] : []
+    )
+
+    const unlocked = rows.flatMap(({ id, isComplete, isLocked }, index) =>
+      isComplete && !isLocked ? [id || `row ${index + 1}`] : []
+    )
+
+    return {
+      found: `${locked} of ${rows.length} locked`,
+      ...allProblems(
+        tooFew(rows, LEAST_INFRA, "rows"),
+        namedProblem("Not complete", incomplete(rows)),
+        namedProblem("Too small for the peak", tooSmall),
+        namedProblem("Not locked", unlocked)
+      ),
+    }
+  },
+}
+
+export const civilTiesConfirmed: GateCheck = {
+  id: "CHK-08",
+  check: "Civil ties confirmed, with the client's part named",
+  screen: UTILITY_INFRA_CIVIL,
+  alsoScreens: [EQUIPMENT_SCHEDULE],
+  limits: [],
+  needed: () => `At least ${LEAST_CIVIL} rows, each complete and Confirmed`,
+  run: ({ records }) => {
+    const rows = civilRowsOf(records)
+
+    const confirmed = rows.filter(
+      ({ isComplete, isConfirmed }) => isComplete && isConfirmed
+    ).length
+
+    const unconfirmed = rows.flatMap(({ id, isComplete, isConfirmed }, index) =>
+      isComplete && !isConfirmed ? [id || `row ${index + 1}`] : []
+    )
+
+    return {
+      found: `${confirmed} of ${rows.length} confirmed`,
+      ...allProblems(
+        tooFew(rows, LEAST_CIVIL, "rows"),
+        namedProblem("Not complete", incomplete(rows)),
+        namedProblem("Not confirmed", unconfirmed)
+      ),
+    }
+  },
+}
+
 // What the peak case of the approved line is worked out from, which the first line of
 // P4.1 shows (lib/energy-balance.ts, seasonalCasesOf). The units are a field of P4.1.
 const peakFields = [
@@ -115,10 +274,18 @@ const peakFields = [
   { tool: ENERGY_BALANCE, field: "seasonalFactors" },
 ]
 
-// The gate PG-4 as far as the first two screens go. P4.3 and P4.4 bring the rest, and
-// with them it becomes `gate`.
-export const unfinishedGate: Gate = {
-  checks: [scheduleComplete, unitsHaveMachines, datasheetsComplete],
+// The gate PG-4 at the end of P4 Equipment and utilities.
+export const gate: Gate = {
+  checks: [
+    scheduleComplete,
+    unitsHaveMachines,
+    datasheetsComplete,
+    utilityDemandComplete,
+    peakPowerWithinSupply,
+    peakWaterWithinSupply,
+    utilityInfraReady,
+    civilTiesConfirmed,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -130,10 +297,20 @@ export const unfinishedGate: Gate = {
       deliverable: "P4.2 Process Equipment Datasheets",
       owner: "DE",
     },
+    {
+      id: "REL-03",
+      deliverable: "P4.3 Site Utility Balance (Power/Water/Air/Thermal)",
+      owner: "AN",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P4.4 Utility Buffer & Civil Tie-In Interface Spec",
+      owner: "AN",
+    },
   ],
   signsFor: {
-    PL: "Civil exclusions and readiness for the P&IDs",
-    DE: "Equipment schedule, datasheets and AC-PD flags",
+    PL: "Civil exclusions and readiness for P5",
+    DE: "Equipment schedule, datasheets and custom machines",
     AN: "Peak utility balance and site supply",
   },
   uses: peakFields.map((each) => ({ screen: EQUIPMENT_SCHEDULE, ...each })),

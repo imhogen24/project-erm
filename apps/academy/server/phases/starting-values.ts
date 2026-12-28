@@ -8,7 +8,8 @@ import { startingCycles } from "@/lib/cycle-plan"
 import { startFromResult } from "@/lib/start-from-result"
 import { originOf } from "@/server/linked/read-origin"
 import { readCalendars } from "@/server/projects/read-calendar"
-import { CYCLE_PLAN, DESIGN_BRIEF } from "@/lib/tool-id"
+import { CYCLE_PLAN, DESIGN_BRIEF, SITE_UTILITY_BALANCE } from "@/lib/tool-id"
+import { DEFAULT_POWER_FACTOR } from "@/lib/utility-balance"
 
 type Screen = { projectId: string; toolId: string }
 
@@ -29,6 +30,10 @@ async function startOf(
     const { agreed } = await readCalendars({ ctx, input: { projectId } })
 
     return agreed ? { cycles: startingCycles(agreed) } : {}
+  }
+
+  if (toolId === SITE_UTILITY_BALANCE) {
+    return { powerFactor: DEFAULT_POWER_FACTOR }
   }
 
   return {}

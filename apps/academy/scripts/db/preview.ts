@@ -964,7 +964,7 @@ const screens: Preview[] = [
     loginAs: EFUA,
     path: "/projects/<the id of IGA-2026-014>/tools/03D-P4.1",
     expect:
-      "P4.1 Equipment Schedule, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+      "P4.1 Equipment Schedule, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects.",
   },
   {
     screen: "Capacity Basis (RDP-417)",

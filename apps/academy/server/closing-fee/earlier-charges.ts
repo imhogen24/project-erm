@@ -27,7 +27,7 @@ export async function recordEarlier(
       closingPayments,
       eq(closingPayments.id, closingCharges.paymentId)
     )
-    .where(and(eq(closingPayments.projectId, projectId), unfinished(now)))
+    .where(and(eq(closingPayments.projectId, projectId), unfinished))
 
   try {
     await Promise.all(

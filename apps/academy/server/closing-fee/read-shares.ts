@@ -16,6 +16,8 @@ import {
   type ProjectPerson,
 } from "@/server/projects/project-people"
 
+import { countsNow } from "./payment-rows"
+
 export type PersonShare = {
   person: ProjectPerson
   paid: number
@@ -43,15 +45,10 @@ export async function sharesFor(
   const money = await database
     .select({
       personId: closingCharges.personId,
-      counted: sql<number>`sum(${closingCharges.counted})::int`,
+      counted: sql<number>`sum(${countsNow})::int`,
     })
     .from(closingCharges)
-    .where(
-      and(
-        eq(closingCharges.paymentId, payment.id),
-        gt(closingCharges.counted, 0)
-      )
-    )
+    .where(and(eq(closingCharges.paymentId, payment.id), gt(countsNow, 0)))
     .groupBy(closingCharges.personId)
 
   const { rows, ...sums } = sharesOf({

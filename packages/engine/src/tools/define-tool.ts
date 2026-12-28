@@ -1550,6 +1550,12 @@ const table = z
         })
       )
       .optional(),
+    // Fixed rows this project does not need, each by its place (0 for the first). Never
+    // written in a tool's own definition: the app's hook `unneededRows` says which they
+    // are, and the definition a project is shown and checked by has them
+    // (fields/unneeded-rows.ts). What a person would type in such a row shows "-", is
+    // emptied by every save and is never asked for.
+    unneededRows: z.array(z.number().int().min(0)).optional(),
     // Rows read from another tool's table each time the record is shown,
     // one per row of the `tool`'s locked `field`, in its order, such as
     // D3.2's schedule from D3.1's. There is no Add row or Remove. Only the

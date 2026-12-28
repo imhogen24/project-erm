@@ -239,6 +239,7 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
+        ["03H", "03H-P8.1"],
         ...thesisOf("03H"),
         ["04G", "04G-P7.1"],
         ["04G", "04G-P7.2"],

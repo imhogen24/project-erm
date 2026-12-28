@@ -75,6 +75,16 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
   await expect(button(page, "Pay my share, GHS 100")).toBeFocused()
   await expect(shares(page)).toContainText("0 of 2 shares paid")
 
+  // Beside Change, Use a voucher and the two that pay, the title stays on one line.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(button(page, "Use a voucher")).toBeVisible()
+
+  const title = await page
+    .getByRole("heading", { name: "Closing fee", level: 1 })
+    .boundingBox()
+
+  expect(title!.height).toBeLessThan(60)
+
   await button(page, "Change").click()
   await dialog.getByRole("radio", { name: "One person pays it all" }).click()
   await dialog.getByRole("button", { name: "Continue" }).click()

@@ -8,16 +8,27 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import type { LastPhaseApproved } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { passingParityAnswers } from "@/lib/parity-index"
+import { passingTagAnswers } from "@/lib/tag-parity"
 import { chaptersOf, isChapter } from "@/lib/thesis"
-import { PARITY_INDEX, PORTFOLIO_LOCK } from "@/lib/tool-id"
+import { PARITY_INDEX, PORTFOLIO_LOCK, TAG_PARITY } from "@/lib/tool-id"
 import { sampleHours } from "@/scripts/db/lock-answers"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
 import { neededScreensOf } from "./phase-work"
+
+// The screen of a last phase that compares the earlier ones, with all its checks passed.
+const passingAnswers = new Map<
+  string,
+  (approvedWork: LastPhaseApproved) => JsonObject
+>([
+  [PARITY_INDEX, passingParityAnswers],
+  [TAG_PARITY, passingTagAnswers],
+])
 
 // P7.3 with nothing wrong. Its slides are a PDF of the project, as the save asks for, with
 // no content behind it.
@@ -125,7 +136,13 @@ export async function submitThesis(
 ): Promise<void> {
   const needed = await neededScreensOf(database, of)
 
-  if (needed.some(({ toolId }) => toolId === PARITY_INDEX)) {
+  for (const { toolId } of needed) {
+    const answersFor = passingAnswers.get(toolId)
+
+    if (!answersFor) {
+      continue
+    }
+
     const approvedWork = await approvedWorkForLastPhase(database, {
       id: of.projectId,
       serviceTrack: of.track,
@@ -133,9 +150,9 @@ export async function submitThesis(
 
     await database.insert(toolRecords).values({
       projectId: of.projectId,
-      toolId: PARITY_INDEX,
+      toolId,
       state: "submitted",
-      payload: passingParityAnswers(approvedWork),
+      payload: answersFor(approvedWork),
       submittedBy: by,
       submittedAt: at,
     })

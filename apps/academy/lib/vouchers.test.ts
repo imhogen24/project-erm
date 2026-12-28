@@ -34,7 +34,7 @@ describe("the state", () => {
   const stoppedAt = new Date("2027-01-12T09:00:00Z")
 
   it.each([
-    ["stopped, before anything else", stoppedAt, "2027-08-30", "stopped"],
+    ["stopped, before anything else", stoppedAt, "2027-08-30", "stopped", 10],
     [
       "stopped, though its last day is ahead",
       stoppedAt,
@@ -42,10 +42,15 @@ describe("the state", () => {
       "stopped",
     ],
     ["expired when its last day was yesterday", null, "2027-08-30", "expired"],
+    ["expired, though it is used up", null, "2027-08-30", "expired", 10],
+    ["used up when no place is left", null, "2027-08-31", "used_up", 10],
+    ["active with one place left", null, "2027-08-31", "active", 9],
     ["active on its last day", null, "2027-08-31", "active"],
     ["active before it", null, "2027-09-01", "active"],
-  ])("is %s", (_, stopped, lastDay, state) => {
-    expect(voucherState({ stoppedAt: stopped, lastDay }, today)).toBe(state)
+  ])("is %s", (_, stopped, lastDay, state, used = 0) => {
+    expect(
+      voucherState({ stoppedAt: stopped, lastDay, teams: 10, used }, today)
+    ).toBe(state)
   })
 })
 
@@ -80,7 +85,12 @@ describe("the code", () => {
 })
 
 describe("a line of history", () => {
-  const nothing = { oldLastDay: null, newLastDay: null, reason: null }
+  const nothing = {
+    oldLastDay: null,
+    newLastDay: null,
+    reason: null,
+    requestId: null,
+  }
 
   it("says what was done", () => {
     expect(changeText({ ...nothing, action: "created" })).toBe("Created")
@@ -99,6 +109,13 @@ describe("a line of history", () => {
         reason: "the department asked for it",
       })
     ).toBe("Stopped: the department asked for it")
+
+    const use = { ...nothing, requestId: "IGA-2026-450" }
+
+    expect(changeText({ ...use, action: "used" })).toBe("Used for IGA-2026-450")
+    expect(
+      changeText({ ...use, action: "taken_back", reason: "wrong team" })
+    ).toBe("Taken back from IGA-2026-450: wrong team")
   })
 })
 

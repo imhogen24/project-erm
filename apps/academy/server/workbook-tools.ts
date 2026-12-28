@@ -79,6 +79,7 @@ import {
   SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
+  TAG_PARITY,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   TECH_REGISTRY,
@@ -179,7 +180,7 @@ const built: ToolIds = {
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "03H": chapterIds("03H"),
+  "03H": [TAG_PARITY, ...chapterIds("03H")],
   "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
   "04H": chapterIds("04H"),
 }

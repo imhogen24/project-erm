@@ -19,6 +19,7 @@ import { myContext, orNotFound } from "@/lib/projects"
 import {
   pesewasText,
   shownCode,
+  usedText,
   voucherPath,
   VOUCHERS_PATH,
 } from "@/lib/vouchers"
@@ -71,12 +72,14 @@ export default async function Page({
                   "Department",
                   "Code",
                   "Teams",
+                  "Used",
                   "Paid",
                   "Last day",
                   "State",
                 ]}
                 widths={widthsOf([
                   "text",
+                  "short",
                   "short",
                   "short",
                   "short",
@@ -101,6 +104,11 @@ export default async function Page({
                     </DataCell>
                     <DataCell label="Teams">
                       <span className="tabular-nums">{voucher.teams}</span>
+                    </DataCell>
+                    <DataCell label="Used">
+                      <span className="whitespace-nowrap tabular-nums">
+                        {usedText(voucher)}
+                      </span>
                     </DataCell>
                     <DataCell label="Paid">
                       <span className="whitespace-nowrap tabular-nums">

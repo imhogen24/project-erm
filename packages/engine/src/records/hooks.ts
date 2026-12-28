@@ -2,6 +2,7 @@ import type { Database, Transaction } from "../db"
 import type { JsonObject } from "../db/schema"
 import { EngineError } from "../errors/engine-error"
 import type { Transport } from "../email/send"
+import type { UnneededRows } from "../fields/unneeded-rows"
 import type { PendingEmail } from "../notifications/raise"
 import type { AppRole, AppServiceTrack } from "../register"
 
@@ -49,6 +50,14 @@ export type RecordHooks = {
     raisedFor: string,
     writer?: string
   ) => Promise<JsonObject>
+  // Which fixed rows of a tool's tables this project does not need, such as Academy's tag
+  // audits about phases that are not on the project's route. The first save, every later
+  // save and submitting empty what was typed in them, and submitting asks for nothing
+  // there. None when left out.
+  unneededRows?: (
+    database: Reader,
+    record: Pick<ToolRecord, "projectId" | "toolId">
+  ) => Promise<UnneededRows>
   // The answers submitting checks and keeps, when some rows follow another screen as it
   // is now, such as Academy's timed trials, one row per station. Those of the record
   // when left out.

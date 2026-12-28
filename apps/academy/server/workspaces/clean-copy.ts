@@ -6,8 +6,8 @@ import { projectDetails, workspaces } from "@/db/schema"
 
 import { limitsOf } from "./check-limit"
 
-// The clean copy of a thesis: the PDF without the watermark. It is unlocked once and for
-// good (docs/ACADEMY_STUDIOS/_.md).
+// The clean copy of a thesis: the PDF without the watermark. It stays unlocked until
+// a settled closing fee is taken back (docs/ACADEMY_STUDIOS/_.md).
 
 async function standingOf(database: Reader, projectId: string) {
   const [project] = await database
@@ -62,4 +62,16 @@ export async function unlockCleanCopy(
         isNull(projectDetails.cleanCopyUnlockedAt)
       )
     )
+}
+
+// Puts the watermark back inside the caller's transaction. Only takeFeeBack
+// (server/refunds/take-fee-back.ts) calls it, which has checked who asks.
+export async function lockCleanCopy(
+  transaction: Transaction,
+  projectId: string
+): Promise<void> {
+  await transaction
+    .update(projectDetails)
+    .set({ cleanCopyUnlockedAt: null })
+    .where(eq(projectDetails.projectId, projectId))
 }

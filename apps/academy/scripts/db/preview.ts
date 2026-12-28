@@ -169,21 +169,42 @@ const screens: Preview[] = [
     loginAs: FINANCE,
     path: "/",
     expect:
-      'Leads to Vouchers, the one link in the menu, under Finance. Two rows for Mechanical, KNUST: K7QW-4MZT-9RXA, 10 teams, GHS 1,500, Active, and HW3N-8TBC-6PYE, 12 teams, GHS 1,800, Stopped. Searching "k7qw 4mzt" leaves the first, and "nothing" says "No voucher matches" with Clear search. Create voucher: 9 teams says "A voucher is for at least 10 teams.", 10 shows GHS 1,500 before it is saved, and the new voucher\'s page opens with its code. /groups and any project say "Page not found". Check light, dark, the keyboard alone and 375px.',
+      'Leads to Vouchers, the first of two links in the menu, under Finance. Two rows for Mechanical, KNUST: K7QW-4MZT-9RXA, 10 teams, Used 0 of 10, GHS 1,500, Active, and HW3N-8TBC-6PYE, 12 teams, GHS 1,800, Stopped. Searching "k7qw 4mzt" leaves the first, and "nothing" says "No voucher matches" with Clear search. Create voucher: 9 teams says "A voucher is for at least 10 teams.", 10 shows GHS 1,500 before it is saved, and the new voucher\'s page opens with its code. /groups and any project say "Page not found". Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "One voucher (RDP-449)",
     loginAs: FINANCE,
     path: "/finance/vouchers",
     expect:
-      'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then the boxes Voucher (reference BANK-2026-1187, Each team GHS 150) and History with Created. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
+      'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then the boxes Voucher (reference BANK-2026-1187, Used 0 of 10, Each team GHS 150), Teams with "No team has used it yet", and History with Created. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
+  },
+  {
+    screen: "Payments (RDP-450)",
+    loginAs: FINANCE,
+    path: "/finance/payments",
+    expect:
+      'The second link under Finance. One row for each project with a payment, the last changed first. The filter To refund leaves Cassava Grater with Folding Stand: Received GHS 150, To refund GHS 50, Part paid. Searching "afia" finds it too, and "nothing" says "No payment matches" with Clear search. The address keeps both. As ops@imhogen.example, a student and supervisor.cl3@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+  },
+  {
+    screen: "Refunding what was paid too much (RDP-450)",
+    loginAs: FINANCE,
+    path: "/finance/payments/<the id of IGA-2026-447, from its row>",
+    expect:
+      'Three charges, each with Refund; use that of the newest, of Afia Konadu, which has Counted GHS 0 and Paid too much GHS 50. The dialog says "It goes back to Afia Konadu, the way it was paid." and "Write a reason." when it is empty. Then the refund is On its way with Practice refund, a page that stands in for Paystack. Money arrives makes it Refunded, and as fee.lead@university.example the page Closing fee still has Left to pay GHS 100, with "GHS 50 refunded" and the day in Payments. Refund fails makes it Failed, with Try again and Mark as paid back (How, Reference, Paid back on), and a line in the bell. Reset the database afterwards.',
+  },
+  {
+    screen: "Refunding a whole fee (RDP-450)",
+    loginAs: FINANCE,
+    path: "/finance/payments/<the id of IGA-2026-410, from its row>",
+    expect:
+      'Cassava Grater with Safety Guard, Paid, with Refund the whole fee in the title row. "Refund the whole fee, GHS 200?" names Adjoa Sarpong and what is locked. Afterwards the state is Refunded, its public address /p/ says "Page not found", the project stays Finished, and its leader has Refunded on Closing fee and can start a new payment. Reset the database afterwards.',
   },
   {
     screen: "A department's vouchers, for its contact (RDP-449)",
     loginAs: AKUA,
     path: "/",
     expect:
-      'Open Mechanical in the menu. The box Vouchers, above Contacts, has one row: K7QW-4MZT-9RXA with Copy, 10 teams and the last day. The stopped voucher, an amount and a reference are not there. /finance/vouchers says "Page not found". As ops@imhogen.example the box is not on the page.',
+      'Open Mechanical in the menu. The box Vouchers, above Contacts, has one row: K7QW-4MZT-9RXA with Copy, "10 of 10 left" and the last day. The stopped voucher, an amount and a reference are not there. /finance/vouchers says "Page not found". As ops@imhogen.example the box is not on the page.',
   },
   {
     screen: "An association's contact, who is a student (RDP-368)",

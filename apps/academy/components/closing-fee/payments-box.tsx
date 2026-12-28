@@ -39,6 +39,11 @@ export function PaymentsBox({ payments }: { payments: ChargeRow[] }) {
               </DataCell>
               <DataCell label="Amount">
                 <span className="whitespace-nowrap">{payment.amount}</span>
+                {payment.refunds.map((refund, place) => (
+                  <Line key={place} quiet>
+                    {refund}
+                  </Line>
+                ))}
                 {payment.tooMuch && <Line quiet>{payment.tooMuch}</Line>}
               </DataCell>
               <DataCell label="Reference">

@@ -66,7 +66,7 @@ const project: SeedProject = {
 const path = "/projects/<the id of IGA-2026-447, from its tile>/closing-fee"
 
 // A team on Academy Free whose last phase has just opened. It splits its closing fee
-// between four, and two of them have paid their share.
+// between four, two of them have paid their share, and one of those paid twice.
 export const closingFeeSample: Sample = {
   people: [feeLead, kwabena, maame, kofi],
   workspaces: [
@@ -90,7 +90,7 @@ export const closingFeeSample: Sample = {
       loginAs: feeLead.email,
       path,
       expect:
-        'Closing fee is in the menu after Limits, and the page of P7 says "The closing fee is not settled yet." with a link to it. The chip says Part paid; Fee has For "This project", GHS 200, Paid GHS 100 and Left to pay GHS 100. Shares says "2 of 4 shares paid": Afia Konadu and Kwabena Osei GHS 50 Paid, Kofi Baah and Maame Asiedu GHS 50 Waiting. Pay all that is left, GHS 100 is the only button, as money has counted and this share is paid. As supervisor.cl3@university.example the page has the same tables and no button. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-437, whose last phase has not opened. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+        'Closing fee is in the menu after Limits, and the page of P7 says "The closing fee is not settled yet." with a link to it. The chip says Part paid; Fee has For "This project", GHS 200, Paid GHS 100 and Left to pay GHS 100. Shares says "2 of 4 shares paid": Afia Konadu and Kwabena Osei GHS 50 Paid, Kofi Baah and Maame Asiedu GHS 50 Waiting. Payments has three rows, and the last one of Afia Konadu says "GHS 50 paid too much. IMHOGEN will refund it." Pay all that is left, GHS 100 is the only button, as money has counted and this share is paid. As supervisor.cl3@university.example the page has the same tables and no button. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-437, whose last phase has not opened. Check light, dark, the keyboard alone and 375px, where each row is a card.',
     },
     {
       screen: "Paying a share on the practice page (RDP-447, RDP-448)",

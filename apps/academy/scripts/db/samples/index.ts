@@ -2,11 +2,13 @@ import { thesisSample } from "./rdp-399"
 import { finalApprovalSample } from "./rdp-410"
 import { closingFeeSample } from "./rdp-447"
 import { linkedFeeSample } from "./rdp-448"
+import { voucherSample } from "./rdp-450"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
 import { controlledLine } from "./rdp-430"
 import { arrangedLine } from "./rdp-440"
 import { instructedLine } from "./rdp-451"
+import { closingLines } from "./rdp-452"
 import { layoutSample } from "./rdp-397"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
@@ -28,12 +30,14 @@ export const samples: Sample[] = [
   finalApprovalSample, // RDP-410
   closingFeeSample, // RDP-447
   linkedFeeSample, // RDP-448
+  voucherSample, // RDP-450
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440
   instructedLine, // RDP-451
+  closingLines, // RDP-452
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
   partsListSample, // RDP-423

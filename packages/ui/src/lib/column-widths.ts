@@ -171,7 +171,7 @@ const sizes = {
   headerPadding: 2.25,
   fieldChar: 0.56,
   selectPadding: 5.5,
-  widestChoice: 22,
+  widestChoice: 27,
   textPadding: 3.5,
   widestText: 18,
 }

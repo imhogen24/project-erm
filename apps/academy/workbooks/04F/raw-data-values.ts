@@ -15,6 +15,12 @@ import { rounded } from "@/lib/project-limits"
 import { DOE_PLAN, RAW_TEST_DATA } from "@/lib/tool-id"
 
 import {
+  instrumentsIn,
+  notCalibrated,
+  uncalibratedOn,
+  type Register,
+} from "../instrument-picks"
+import {
   derived,
   factors,
   FIXED_CONTROL,
@@ -37,13 +43,9 @@ import {
   VALID,
 } from "./run-log-table"
 import {
-  instrumentsIn,
-  notCalibrated,
   TESTING_CLEARED,
   TESTING_ON_HOLD,
   testingClearance,
-  uncalibratedOn,
-  type Register,
 } from "./testing-clearance"
 
 // What the app works out on P6.3 and what is wrong in it: pure functions of its answers and

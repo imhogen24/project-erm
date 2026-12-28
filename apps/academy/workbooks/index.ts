@@ -84,6 +84,9 @@ import { analysisAndNcr } from "./04F/analysis-and-ncr"
 import { doePlan } from "./04F/doe-plan"
 import { preTest } from "./04F/pre-test"
 import { rawTestData } from "./04F/raw-test-data"
+import { preTrial } from "./04G/pre-trial"
+import { proofAndBoundary } from "./04G/proof-and-boundary"
+import { rigAndBom } from "./04G/rig-and-bom"
 import { chapterTool } from "./thesis-chapter"
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -180,7 +183,12 @@ const built: ToolDefinition[] = [
 ]
 
 // The screens of a workbook that still misses some.
-const unfinished: ToolDefinition[] = thesisOf("04H")
+const unfinished: ToolDefinition[] = [
+  proofAndBoundary,
+  rigAndBom,
+  preTrial,
+  ...thesisOf("04H"),
+]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished
   ? [...built, ...unfinished]

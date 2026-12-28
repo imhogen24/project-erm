@@ -58,6 +58,9 @@ import {
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
   PROTO_KIT,
   RAW_TEST_DATA,
   PROBLEM_FILTER,
@@ -179,6 +182,7 @@ const built: ToolIds = {
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
+  "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
   "04H": chapterIds("04H"),
 }
 

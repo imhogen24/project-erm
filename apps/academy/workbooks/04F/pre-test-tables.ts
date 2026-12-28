@@ -1,7 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
-import { INSTRUMENT_LOG } from "@/lib/tool-id"
-
+import { instrumentPick } from "../instrument-picks"
 import {
   keptId,
   list,
@@ -24,43 +23,6 @@ export const HOLD = "Hold"
 export const PASS = "Pass"
 
 export const OVER = "Over"
-
-// The table of P2.3 with every instrument and its certificate.
-const INSTRUMENTS = "instruments"
-
-// The hidden copy of the instruments of P2.3 that both screens after the plan keep: today's
-// while the phase is open, and from the submission on those it was judged by.
-export const REGISTER = "register"
-
-export const registerCopy = {
-  key: REGISTER,
-  label: "Instruments",
-  type: "table" as const,
-  inherited: { tool: INSTRUMENT_LOG, field: INSTRUMENTS },
-  systemFilled: true as const,
-  hidden: true as const,
-  columns: [
-    { key: "id", label: "Ins ID", type: "text" as const },
-    { key: "name", label: "Instrument Name & Model", type: "text" as const },
-  ],
-}
-
-// One or more instruments of P2.3.
-export const instrumentPick = {
-  key: "instruments",
-  label: "Instruments",
-  type: "select" as const,
-  multiple: true as const,
-  options: [],
-  optionsFrom: [
-    {
-      tool: INSTRUMENT_LOG,
-      field: INSTRUMENTS,
-      column: "id",
-      describedBy: "name",
-    },
-  ],
-}
 
 export const checks = register({
   key: "checks",

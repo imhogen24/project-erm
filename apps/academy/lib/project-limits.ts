@@ -372,6 +372,13 @@ const limits = {
     range: { from: 0.1, to: 50 },
     tracks: ["AC-RD"],
   },
+  max_poc_budget: {
+    name: "Maximum PoC budget",
+    unit: "GHS",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-RD"],
+  },
   sensitivity_shift: {
     name: "Sensitivity shift",
     unit: "%",

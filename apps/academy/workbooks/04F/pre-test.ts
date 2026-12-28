@@ -2,8 +2,9 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { PRE_TEST } from "@/lib/tool-id"
 
+import { registerCopy } from "../instrument-picks"
 import { lastNumber, totalInWords } from "../totals"
-import { checks, registerCopy, uncertainty } from "./pre-test-tables"
+import { checks, uncertainty } from "./pre-test-tables"
 import { TESTING_CLEARED, TESTING_ON_HOLD } from "./testing-clearance"
 
 const inBox = (section: string, key: string, label: string) => ({

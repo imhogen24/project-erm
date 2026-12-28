@@ -98,7 +98,8 @@ export function commandSourceOf({
       ...links.supervisors.map(({ href, label, title }) => ({
         href,
         label,
-        detail: title,
+        // An association's full name is its name.
+        detail: title === label ? undefined : title,
       })),
       ...links.workspaces.map(({ href, label }) => ({
         href,

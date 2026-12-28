@@ -117,17 +117,28 @@ export function CommandMenu<Row extends CommandRow>({
   const [isOpen, setIsOpen] = useState(false)
   const from = useRef<Element | null>(null)
   const picked = useRef<Row>(undefined)
+  // From closing until the focus is back, a moment later.
+  const isReturning = useRef(false)
 
   const open = useCallback(
     (opener: Element | null) => {
-      from.current = focusedAt(opener)
+      // Opened again before the focus was back, it still belongs where it was first.
+      if (!isReturning.current) {
+        from.current = focusedAt(opener)
+      }
+
+      isReturning.current = false
       leavePickList()
-      picked.current = undefined
       setIsOpen(true)
       onOpen?.()
     },
     [onOpen]
   )
+
+  const close = useCallback(() => {
+    isReturning.current = true
+    setIsOpen(false)
+  }, [])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -143,7 +154,7 @@ export function CommandMenu<Row extends CommandRow>({
       }
 
       if (isOpen) {
-        setIsOpen(false)
+        close()
       } else if (!document.querySelector(WINDOWS)) {
         open(document.activeElement)
       }
@@ -152,22 +163,28 @@ export function CommandMenu<Row extends CommandRow>({
     window.addEventListener("keydown", onKeyDown)
 
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [isOpen, open])
+  }, [isOpen, open, close])
 
   return (
     <OpenMenu.Provider value={open}>
       {children}
       <CommandDialog
         open={isOpen}
-        onOpenChange={setIsOpen}
+        onOpenChange={(next) => {
+          if (!next) {
+            close()
+          }
+        }}
         title={title}
         description={placeholder}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
 
-          if (from.current instanceof HTMLElement) {
+          if (isReturning.current && from.current instanceof HTMLElement) {
             from.current.focus({ preventScroll: true })
           }
+
+          isReturning.current = false
 
           if (picked.current) {
             onPick(picked.current)
@@ -175,8 +192,9 @@ export function CommandMenu<Row extends CommandRow>({
           }
         }}
         // Near the top on a phone, where the keyboard covers the lower half. It goes at
-        // once, as what was picked waits for it.
-        className="top-4 rounded-[var(--radius-control)]! sm:top-[12vh] sm:max-w-xl data-closed:animate-none"
+        // once, as what was picked waits for it, and so does an empty search when it is
+        // opened again right away.
+        className="top-4 rounded-[var(--radius-control)]! sm:top-[12vh] sm:max-w-xl data-closed:animate-none!"
       >
         <CommandBox
           placeholder={placeholder}
@@ -184,13 +202,19 @@ export function CommandMenu<Row extends CommandRow>({
           notice={notice}
           onPick={(row) => {
             picked.current = row
-            setIsOpen(false)
+            close()
           }}
         />
       </CommandDialog>
     </OpenMenu.Provider>
   )
 }
+
+// The row with an ID, as it is drawn.
+const rowIn = (list: HTMLElement | null, id: string) =>
+  Array.from(list?.querySelectorAll<HTMLElement>("[cmdk-item]") ?? []).find(
+    ({ dataset }) => dataset.value === id
+  )
 
 // What is in the dialog. It is new each time the menu opens, so its search starts empty.
 function CommandBox<Row extends CommandRow>({
@@ -214,14 +238,16 @@ function CommandBox<Row extends CommandRow>({
   const groups = groupsOf(search.trim()).filter(({ rows }) => rows.length > 0)
   const marked = markedRow(groups, hasMoved ? current : undefined)?.id ?? ""
 
+  const place = groups
+    .flatMap(({ rows }) => rows)
+    .findIndex(({ id }) => id === marked)
+
   const message = notice ?? (groups.length === 0 ? NOTHING_FITS : undefined)
 
   // cmdk names the marked row to a screen reader only when it marked it itself, not when
   // rows that came later moved the mark.
   useLayoutEffect(() => {
-    const row = Array.from(
-      list.current?.querySelectorAll<HTMLElement>("[cmdk-item]") ?? []
-    ).find(({ dataset }) => dataset.value === marked)
+    const row = rowIn(list.current, marked)
 
     if (row) {
       input.current?.setAttribute("aria-activedescendant", row.id)
@@ -229,6 +255,12 @@ function CommandBox<Row extends CommandRow>({
       input.current?.removeAttribute("aria-activedescendant")
     }
   })
+
+  // What Enter opens is always in view, also below many rows that cannot be picked and
+  // when rows that came later moved it.
+  useLayoutEffect(() => {
+    rowIn(list.current, marked)?.scrollIntoView({ block: "nearest" })
+  }, [search, marked, place])
 
   return (
     <Command

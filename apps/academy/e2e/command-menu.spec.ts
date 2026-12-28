@@ -424,6 +424,61 @@ test("an open pick list closes under it, and its field has the focus after it", 
   await expect(field).toBeFocused()
 })
 
+test("a pick list with a search box gives way to it too", async ({ page }) => {
+  const person = await makePerson("Esi Mansah")
+  const workspace = await makeWorkspace(person.id, "Solar Dryer Team")
+
+  await signIn(page, person.email)
+  await page.goto(`${workspace.path}/projects/new`)
+  await page.getByRole("radio", { name: "University course" }).click()
+
+  const field = page.getByRole("combobox", { name: "Department" })
+
+  await field.click()
+  // The cursor is in the search box of the list.
+  await expect(field).not.toBeFocused()
+  await expect(page.getByRole("listbox")).toBeVisible()
+  await openMenu(page)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("listbox")).toHaveCount(0)
+  await expect(field).toBeFocused()
+})
+
+test("the marked row is in view below screens that cannot be picked", async ({
+  page,
+}) => {
+  await onBrief(page)
+  await openMenu(page)
+  await isRead(page)
+
+  for (const [search, name] of [
+    ["thesis", "P7 Thesis and closing"],
+    ["concepts", "P2 Concepts"],
+  ] as const) {
+    await box(page).fill(search)
+    await expect(marked(page)).toContainText(name)
+    await expect(marked(page)).toBeInViewport({ ratio: 0.99 })
+  }
+})
+
+test("opened again right after it closed, its search is empty", async ({
+  page,
+}) => {
+  await onBrief(page)
+
+  const field = objective(page)
+
+  await field.click()
+  await openMenu(page)
+  await page.keyboard.type("zzz")
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Control+k")
+  await expect(box(page)).toBeFocused()
+  await expect(box(page)).toHaveValue("")
+  await page.keyboard.press("Escape")
+  await expect(field).toBeFocused()
+})
+
 test("on a phone Menu then Search finds a screen by touch", async ({
   page,
 }) => {

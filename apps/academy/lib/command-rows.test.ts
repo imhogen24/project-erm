@@ -306,6 +306,28 @@ describe("the screen that is open", () => {
 })
 
 describe("the links of the menus", () => {
+  it("have the full name of a group as second part, unless it is its name", () => {
+    const source = commandSourceOf({
+      links: appLinks({
+        ...nobody,
+        supervisorLinks: [
+          {
+            href: "/groups/1",
+            label: "Mechanical",
+            title: "Mechanical, KNUST",
+          },
+          { href: "/groups/2", label: "MechEng", title: "MechEng" },
+        ],
+      }),
+      projects: [],
+    })
+
+    expect(found("mech", undefined, source).Pages).toEqual([
+      "Mechanical, Mechanical, KNUST",
+      "MechEng",
+    ])
+  })
+
   const labels = (change: Partial<typeof nobody>) => {
     const { work, inbox, supervisors, workspaces } = appLinks({
       ...nobody,

@@ -188,6 +188,66 @@ test("a refusal stays beside its control, and the row with it", async ({
   )
 })
 
+test("a status that somebody set back shows as it is, once the page is read again", async ({
+  page,
+}) => {
+  const { project, leader } = await makeWaiting()
+
+  await signIn(page, leader.email)
+  await page.goto("/inbox")
+  await pick(page, NOISE, "In progress")
+  await expect(statusOf(page, NOISE)).toHaveText("In progress")
+  await expect(statusOf(page, NOISE)).not.toHaveAttribute("aria-busy")
+
+  await withDatabase((database) =>
+    database.pool.query(
+      `UPDATE meeting_minutes_items SET status = 'Open'
+       WHERE statement = $2 AND minutes_id IN (SELECT id FROM meeting_minutes WHERE project_id = $1)`,
+      [project.id, NOISE]
+    )
+  )
+  await choice(page, "Tasks").click()
+  await expect(page).toHaveURL(/show=tasks$/)
+  await expect(statusOf(page, NOISE)).toHaveText("Open")
+})
+
+test("a Done that was not saved leaves Due in view beside it", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  const { leader } = await makeWaiting()
+
+  await signIn(page, leader.email)
+  await page.goto("/inbox")
+
+  // Where the words of a late task's date end, and where the kept column starts.
+  const dateEnds = () =>
+    row(page, NOISE)
+      .getByText(/\(passed\)/)
+      .locator("..")
+      .evaluate((line) => {
+        const range = document.createRange()
+
+        range.selectNodeContents(line.firstChild!)
+
+        return range.getBoundingClientRect().right
+      })
+
+  const actionStarts = async () =>
+    (await table(page)
+      .getByRole("columnheader", { name: "Action", exact: true })
+      .boundingBox())!.x
+
+  expect(await dateEnds()).toBeLessThanOrEqual(await actionStarts())
+  await context.setOffline(true)
+  await page.getByRole("button", { name: /^Done: / }).click()
+  await expect(row(page, "mentioned you on").getByRole("alert")).toBeVisible()
+  expect(await dateEnds()).toBeLessThanOrEqual(await actionStarts())
+  await context.setOffline(false)
+})
+
 test("a supervisor has what waits on Phases to review, and the minutes", async ({
   page,
 }) => {

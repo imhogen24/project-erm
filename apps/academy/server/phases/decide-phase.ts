@@ -11,7 +11,7 @@ import { usedUpThings } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { allPass } from "@/lib/failed-tests"
 import { linkedRefusal } from "@/lib/linked-projects"
-import { skipRefusal } from "@/lib/phase-changes"
+import { isLast, skipRefusal } from "@/lib/phase-changes"
 import {
   sendBackPhaseFields,
   thesisOnlyFields,
@@ -24,10 +24,12 @@ import { routes } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
+import { finishProject } from "@/server/projects/finish-project"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
 import { clearTakenBack } from "@/server/thesis/tell-thesis"
 import { owesClosingFee, unlockCleanCopy } from "@/server/workspaces/clean-copy"
+import { CLOSING_FEE_CHECK_ON } from "@/server/workspaces/closing-fee"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { movePhase } from "./change-phases"
@@ -116,17 +118,22 @@ type Decision = Pick<PhaseSubmission, "decision"> &
   >
 
 // Deciding a phase is an answer, so the team no longer asks for somebody who does.
+// On a final approval, `finishProject` ends any open replacement as finished.
 async function saveDecision(
   { transaction, actor, project }: InProject,
   { id }: PhaseSubmission,
   decision: Decision,
-  now: Date
+  now: Date,
+  { endSilenceToo = true }: { endSilenceToo?: boolean } = {}
 ) {
   await transaction
     .update(phaseSubmissions)
     .set({ ...decision, decidedBy: actor, decidedAt: now })
     .where(eq(phaseSubmissions.id, id))
-  await endSilence({ transaction, actor }, { projectId: project.id, now })
+
+  if (endSilenceToo) {
+    await endSilence({ transaction, actor }, { projectId: project.id, now })
+  }
 }
 
 const about = ({ transaction, actor, project }: InProject) => ({
@@ -276,7 +283,12 @@ const auditResult = (
 // the request too, as the next version, and marks the later phases that used what
 // changed. All of it, or nothing. Only the confirmed supervisor.
 async function approve(
-  { ctx, input, now = new Date() }: Approving,
+  {
+    ctx,
+    input,
+    now = new Date(),
+    checkClosingFee = CLOSING_FEE_CHECK_ON,
+  }: Approving,
   asked?: ThesisOnlyFields
 ): Promise<void> {
   const { projectId } = input
@@ -285,7 +297,8 @@ async function approve(
     const { transaction, actor, project } = inside
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
-    const before = await changeFacts(transaction, project)
+    const isFinal = isLast(project.serviceTrack, workbook)
+    const before = await changeFacts(transaction, project, { checkClosingFee })
     const result = resultInReview(submission, work)
     const pass = asked && readPass(submission, work, result, asked)
     // The tests that still fail, which readPass found all in order.
@@ -307,7 +320,9 @@ async function approve(
       throw changeRefused(cannotSkip)
     }
 
-    await assertNotHeld(transaction, project, workbook, "approve")
+    await assertNotHeld(transaction, project, workbook, "approve", {
+      checkClosingFee,
+    })
 
     const change = await changeInWork(transaction, { projectId, workbook })
 
@@ -356,7 +371,8 @@ async function approve(
           reviewMinutesId: reviewMinutes.found.id,
         }),
       },
-      now
+      now,
+      { endSilenceToo: !isFinal }
     )
 
     if (result) {
@@ -429,6 +445,7 @@ async function approve(
       phase,
       submission,
       next: opened.next,
+      isFinal,
       isAgain: change !== undefined,
       thesisOnlyReason: pass?.reason,
       mayFeedAgain:
@@ -439,13 +456,23 @@ async function approve(
 
     await tellMarked(inside, marked)
 
+    if (isFinal) {
+      await finishProject(inside, { now })
+    }
+
     return emails
   })
 
   await sendQueued(ctx, emails)
 }
 
-type Approving = { ctx: ActionContext; input: Input; now?: Date }
+type Approving = {
+  ctx: ActionContext
+  input: Input
+  now?: Date
+  // For tests to exercise the closing fee switch without changing production.
+  checkClosingFee?: boolean
+}
 
 export const approvePhase = (approving: Approving): Promise<void> =>
   approve(approving)

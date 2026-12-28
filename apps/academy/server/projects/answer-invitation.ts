@@ -42,7 +42,7 @@ import {
   invitationClosed,
   isALecturer,
   onProjectAlready,
-  projectClosed,
+  projectNotActive,
 } from "./project-errors"
 import { leaderOf, logAccess, personOf } from "./project-people"
 import { requestOn } from "./project-setup"
@@ -107,7 +107,7 @@ async function lockMine(
   }
 
   if (!isActive(project!)) {
-    throw projectClosed()
+    throw projectNotActive(project!)
   }
 
   return { transaction, actor, project: project!, invitation, now }

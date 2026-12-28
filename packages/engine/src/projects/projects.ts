@@ -216,6 +216,62 @@ export async function createProjectIn(
   return project!
 }
 
+// Sets a project's status inside the caller's transaction, without checking who
+// asks: the caller does. The row is held until the transaction ends, so records
+// being created or moved finish first, and none start until the new status is
+// saved.
+export async function unsafeSetProjectStatusIn(
+  transaction: Transaction,
+  actor: string,
+  projectId: string,
+  status: ProjectStatus,
+  reason: string
+): Promise<Project> {
+  const trimmed = reason.trim()
+
+  if (trimmed === "") {
+    throw new ProjectStatusReasonMissingError("A status change needs a reason")
+  }
+
+  if (!projectStatuses.includes(status)) {
+    throw new InvalidProjectStatusError(`${status} is not a project status`)
+  }
+
+  const [current] = await transaction
+    .select({ status: projects.status })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .for("update")
+
+  if (!current) {
+    throw new EngineError("NOT_FOUND", "Project not found")
+  }
+
+  if (current.status === status) {
+    throw new InvalidProjectStatusError(`This project is already ${status}`)
+  }
+
+  const [updated] = await transaction
+    .update(projects)
+    .set({ status })
+    .where(eq(projects.id, projectId))
+    .returning(columns)
+
+  await writeAudit(
+    transaction,
+    {
+      recordId: null,
+      projectId,
+      actor,
+      action: "transitioned",
+      reason: trimmed,
+    },
+    [{ field: "status", oldValue: current.status, newValue: status }]
+  )
+
+  return updated!
+}
+
 // Only the project's status setter (`access.statusSetter`, the ERM's PM) can
 // do it for now, and only with a reason. The row is held until the transaction
 // ends, so records being created or moved finish first, and none start until
@@ -231,47 +287,9 @@ export async function setProjectStatus(
     getApp().access.statusSetter,
   ])
 
-  const trimmed = reason.trim()
-
-  if (trimmed === "") {
-    throw new ProjectStatusReasonMissingError("A status change needs a reason")
-  }
-
-  if (!projectStatuses.includes(status)) {
-    throw new InvalidProjectStatusError(`${status} is not a project status`)
-  }
-
-  return database.transaction(async (transaction) => {
-    const [current] = await transaction
-      .select({ status: projects.status })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .for("update")
-
-    if (current!.status === status) {
-      throw new InvalidProjectStatusError(`This project is already ${status}`)
-    }
-
-    const [updated] = await transaction
-      .update(projects)
-      .set({ status })
-      .where(eq(projects.id, projectId))
-      .returning(columns)
-
-    await writeAudit(
-      transaction,
-      {
-        recordId: null,
-        projectId,
-        actor,
-        action: "transitioned",
-        reason: trimmed,
-      },
-      [{ field: "status", oldValue: current!.status, newValue: status }]
-    )
-
-    return updated!
-  })
+  return database.transaction((transaction) =>
+    unsafeSetProjectStatusIn(transaction, actor, projectId, status, reason)
+  )
 }
 
 // Runs inside the transaction that creates or moves records, after the

@@ -17,6 +17,7 @@ import { UsePaidDesign } from "@/components/closing-fee/use-paid-design"
 import { UseVoucher } from "@/components/closing-fee/use-voucher"
 import { PayFee, StartPayment } from "@/components/closing-fee/pay-buttons"
 import { Line } from "@/components/table-line"
+import { checkChargeAction, payFeeAction } from "@/lib/closing-fee-actions"
 import { closingFeeMessages, closingFeeStateNames } from "@/lib/closing-payment"
 import { dayOf } from "@/lib/project-calendar"
 import { closingFeePath, projectPath } from "@/lib/project-paths"
@@ -98,7 +99,8 @@ export default async function Page({
             {fee.mayUseVoucher && <UseVoucher projectId={projectId} />}
             {/* Always there, as it holds the message of a payment that was refused. */}
             <PayFee
-              projectId={projectId}
+              pay={payFeeAction.bind(null, projectId)}
+              path={closingFeePath(projectId)}
               share={fee.mayPay ? fee.own : undefined}
               left={fee.mayPay ? fee.left : undefined}
               quiet={fee.mayUseDesign}
@@ -117,7 +119,9 @@ export default async function Page({
             </p>
           )}
           {fee.lastTry === "waiting" && reference && (
-            <AwaitPayment projectId={projectId} reference={reference} />
+            <AwaitPayment
+              check={checkChargeAction.bind(null, projectId, reference)}
+            />
           )}
           {fee.paidDesign && (
             <p className="note-panel text-sm font-medium">{fee.paidDesign}</p>

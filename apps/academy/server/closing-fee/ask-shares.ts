@@ -1,20 +1,25 @@
 import type { Transaction } from "@imhogen/engine/audit"
-import { and, eq } from "drizzle-orm"
+import { notify } from "@imhogen/engine/notifications/notifications"
+import { and, eq, isNull } from "drizzle-orm"
 
-import { closingShareAsks, type ClosingPayment } from "@/db/schema"
+import {
+  closingShareAsks,
+  notifications,
+  type ClosingPayment,
+} from "@/db/schema"
 import { pesewasText } from "@/lib/closing-payment"
-import { closingFeePath } from "@/lib/project-paths"
+import { planPath } from "@/lib/plan-page"
 import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
-import { closingShareAsked } from "@/server/email/templates/closing-share"
-import { clearWaiting } from "@/server/phases/tell-review"
-import { emailAbout, tellPeople } from "@/server/projects/tell-people"
+import { emailAbout } from "@/server/projects/tell-people"
 import { closingFeeOf } from "@/server/workspaces/closing-fee"
 
+import { ownerOf, type PaymentOwner } from "./payment-owner"
 import { paymentOf } from "./payment-rows"
 import { sharesFor, type PersonShare } from "./read-shares"
+import { closingFeeWords, type ShareWords } from "./share-words"
 
 type Asking = {
-  project: { id: string; name: string }
+  about: ShareWords
   payment: ClosingPayment
   now: Date
 }
@@ -48,7 +53,7 @@ export async function rememberAsk(
 // The line in the bell and the email with their share, to one student.
 async function tellShare(
   transaction: Transaction,
-  { project, payment, now }: Asking,
+  { about, payment, now }: Asking,
   { person, share }: PersonShare
 ): Promise<QueuedEmail> {
   const askId = await rememberAsk(transaction, {
@@ -57,34 +62,29 @@ async function tellShare(
     now,
   })
 
-  const path = closingFeePath(project.id)
   const amount = pesewasText(share)
 
-  await tellPeople(
-    { transaction, actor: person.id, projectId: project.id },
-    {
-      to: [person],
-      // Someone who has just joined did not know it.
-      actorToo: true,
-      kind: "closing_fee_asked",
-      title: `Your share of the closing fee of ${project.name} is ${amount}`,
-      path,
-    }
-  )
+  // Also to someone who has just joined and did not know it.
+  await notify(transaction, {
+    personIds: [person.id],
+    projectId: about.projectId,
+    kind: "closing_fee_asked",
+    title: about.title(amount),
+    path: about.path,
+  })
 
-  return emailAbout(project.id, person, "closing_fee_asked", askId, () =>
-    closingShareAsked({
+  return emailAbout(about.projectId, person, "closing_fee_asked", askId, () =>
+    about.asked({
       name: person.name,
-      project: project.name,
       share: amount,
-      link: linkTo(path),
+      link: linkTo(about.path),
     })
   )
 }
 
-// Asks every student for their share, once the leader chose to split the fee. The leader
-// is not told what they did themselves, but their 48 hours start too. The caller holds
-// the project, and sends the emails once the change is saved.
+// Asks every student for their share, once somebody chose to split the payment. They
+// are not told what they did themselves, but their 48 hours start too. The caller holds
+// the project or the workspace, and sends the emails once the change is saved.
 export async function askForShares(
   transaction: Transaction,
   { actor, ...asking }: Asking & { actor: string }
@@ -106,15 +106,45 @@ export async function askForShares(
   return emails
 }
 
+// Marks the bell lines that ask for a share read, as nobody is asked any more.
+export async function clearAsks(
+  transaction: Transaction,
+  owner: PaymentOwner
+): Promise<void> {
+  await transaction
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        "projectId" in owner
+          ? eq(notifications.projectId, owner.projectId)
+          : eq(notifications.path, planPath(owner.workspaceId)),
+        eq(notifications.kind, "closing_fee_asked"),
+        isNull(notifications.readAt)
+      )
+    )
+}
+
 // Takes back what students were asked for, before the choice changes.
 export async function withdrawAsks(
   transaction: Transaction,
-  { id, projectId }: Pick<ClosingPayment, "id" | "projectId">
+  payment: ClosingPayment
 ): Promise<void> {
   await transaction
     .delete(closingShareAsks)
-    .where(eq(closingShareAsks.paymentId, id))
-  await clearWaiting(transaction, ["closing_fee_asked"], { projectId })
+    .where(eq(closingShareAsks.paymentId, payment.id))
+  await clearAsks(transaction, ownerOf(payment))
+}
+
+// Asks one student for their share, if they have one.
+export async function askOne(
+  transaction: Transaction,
+  { personId, ...asking }: Asking & { personId: string }
+): Promise<QueuedEmail[]> {
+  const { rows } = await sharesFor(transaction, asking.payment)
+  const own = rows.find(({ person }) => person.id === personId)
+
+  return own && own.share > 0 ? [await tellShare(transaction, asking, own)] : []
 }
 
 // Asks a student who has just joined a team that splits its fee. The caller holds the
@@ -125,7 +155,7 @@ export async function askNewcomer(
     project,
     personId,
     now,
-  }: Pick<Asking, "project" | "now"> & { personId: string }
+  }: { project: { id: string; name: string }; personId: string; now: Date }
 ): Promise<QueuedEmail[]> {
   const payment = await paymentOf(transaction, project.id)
 
@@ -137,10 +167,10 @@ export async function askNewcomer(
     return []
   }
 
-  const { rows } = await sharesFor(transaction, payment)
-  const own = rows.find(({ person }) => person.id === personId)
-
-  return own && own.share > 0
-    ? [await tellShare(transaction, { project, payment, now }, own)]
-    : []
+  return askOne(transaction, {
+    personId,
+    payment,
+    now,
+    about: closingFeeWords(project),
+  })
 }

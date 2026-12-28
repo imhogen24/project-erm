@@ -1,5 +1,7 @@
 import type { ClosingPurchase, PaymentMethod } from "@/db/closing-lists"
 
+export type { ChargeState } from "@/db/closing-lists"
+
 import { closingFees, ghsText } from "./closing-fee"
 
 // The sums of a closing payment. Everything here is in whole pesewas, the hundredths of
@@ -106,11 +108,16 @@ export const closingFeeMessages = {
 export const tooMuchText = (tooMuch: string) =>
   `${tooMuch} paid too much. IMHOGEN will refund it.`
 
+// How a person's own last try to pay went, while there is something to say.
+export type LastTry = "waiting" | "not_through"
+
 // A row of the box Payments: one charge that brought in money, as people read it.
 export type ChargeRow = {
   id: string
   paidAt: Date
   paidBy: string
+  // What a workspace bought, such as "Capstone Pro, 16 weeks". A project buys one thing.
+  isFor?: string
   method: string
   amount: string
   // Set when it did not count in full and was not refunded.

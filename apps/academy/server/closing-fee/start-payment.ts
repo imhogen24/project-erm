@@ -12,6 +12,7 @@ import { askForShares } from "./ask-shares"
 import { assertOwed } from "./assert-owed"
 import { checkedChoice } from "./closing-questions"
 import { choiceText, mayStillPay, paymentOf } from "./payment-rows"
+import { closingFeeWords } from "./share-words"
 
 const ALONE: ClosingChoice = { bought: "project", how: "one" }
 
@@ -76,7 +77,7 @@ export async function startPayment({
       )
 
       return askForShares(transaction, {
-        project,
+        about: closingFeeWords(project),
         payment: payment!,
         actor,
         now,

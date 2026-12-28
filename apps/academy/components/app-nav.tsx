@@ -1,6 +1,7 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
   BuildingsIcon,
+  CardsThreeIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
   MoneyIcon,
@@ -41,6 +42,7 @@ const workIcons = {
   projects: FolderSimpleIcon,
   reviews: SealCheckIcon,
   invitations: EnvelopeSimpleIcon,
+  plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
 // What the count after a link is of.
@@ -48,6 +50,7 @@ const counted = {
   projects: undefined,
   reviews: { one: "phase to review", many: "phases to review" },
   invitations: { one: "invitation to answer", many: "invitations to answer" },
+  plan: undefined,
 } satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open

@@ -58,6 +58,8 @@ export function ComparisonTable({
   compares,
   comparison: { columns, rows },
   actions = {},
+  startsOn,
+  inBox = false,
 }: {
   label: string
   // What a column is, such as "Route".
@@ -65,8 +67,17 @@ export function ComparisonTable({
   comparison: Comparison
   // Under a column's name, by its key.
   actions?: Partial<Record<string, ReactNode>>
+  // The key of the column a narrow box shows first. The first one when left out.
+  startsOn?: string
+  // Inside a TableBox, whose frame it then shares.
+  inBox?: boolean
 }) {
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useState(() =>
+    Math.max(
+      columns.findIndex(({ key }) => key === startsOn),
+      0
+    )
+  )
 
   // SAFETY: React hands a custom property to the DOM untouched; CSSProperties only
   // leaves it out of its list of known names.
@@ -81,7 +92,12 @@ export function ComparisonTable({
 
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="@3xl:hidden @max-[20.75rem]:[&_.segmented]:gap-0! [&_.segmented-item]:min-w-0! [&_.segmented-item]:px-2.5! @max-[20.75rem]:[&_.segmented-item]:px-1!">
+      <div
+        className={cn(
+          "@3xl:hidden @max-[20.75rem]:[&_.segmented]:gap-0! [&_.segmented-item]:min-w-0! [&_.segmented-item]:px-2.5! @max-[20.75rem]:[&_.segmented-item]:px-1!",
+          inBox && "px-4 pt-4"
+        )}
+      >
         <SegmentedChoice
           label={`${compares} to show`}
           value={columns[active]!.shortName}
@@ -102,7 +118,10 @@ export function ComparisonTable({
         role="table"
         aria-label={label}
         style={template}
-        className="flex flex-col border border-foreground/20 @3xl:grid @3xl:grid-cols-[var(--template)] @3xl:*:col-span-full"
+        className={cn(
+          "flex flex-col border-foreground/20 @3xl:grid @3xl:grid-cols-[var(--template)] @3xl:*:col-span-full",
+          inBox ? "border-t @3xl:border-t-0" : "border"
+        )}
       >
         <div
           role="row"

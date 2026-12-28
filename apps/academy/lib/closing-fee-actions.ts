@@ -9,7 +9,6 @@ import {
   type PayWhat,
 } from "@/lib/closing-choice"
 import { practiceResults, type PracticeResult } from "@/lib/closing-payment"
-import { chargePath } from "@/lib/project-paths"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import type { VoucherCodeFields } from "@/lib/voucher-fields"
 import { requireSession } from "@/lib/session"
@@ -100,12 +99,10 @@ export async function practiseAction(
   reference: string,
   result: PracticeResult
 ): Promise<SaveResult> {
-  return runChange(async (ctx) => {
-    const { projectId } = await practise({
+  return runChange((ctx) =>
+    practise({
       ctx,
       input: { reference, result: practiceResult.parse(result) },
     })
-
-    return { path: chargePath(projectId, reference) }
-  })
+  )
 }

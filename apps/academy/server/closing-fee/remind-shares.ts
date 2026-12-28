@@ -1,23 +1,30 @@
+import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import { and, asc, eq, isNull, lte } from "drizzle-orm"
 
-import { closingPayments, closingShareAsks, projects } from "@/db/schema"
+import {
+  closingPayments,
+  closingShareAsks,
+  projects,
+  type ClosingPayment,
+} from "@/db/schema"
 import { pesewasText } from "@/lib/closing-payment"
-import { closingFeePath } from "@/lib/project-paths"
 import { isReminderTime } from "@/lib/working-days"
 import {
   linkTo,
   sendQueued,
   type QueuedEmail,
 } from "@/server/email/queued-email"
-import { closingShareReminder } from "@/server/email/templates/closing-share"
+import { mayStillBuy } from "@/server/plans/may-buy"
+import { openPurchaseOf, planWordsOf } from "@/server/plans/purchase-rows"
 import { emailAbout } from "@/server/projects/tell-people"
-import { lockProject } from "@/server/projects/with-project"
 import { oneByOne } from "@/server/supervisors/one-by-one"
 import { closingFeeOf } from "@/server/workspaces/closing-fee"
 
+import { lockOwner, ownerOf } from "./payment-owner"
 import { mayStillPay, paymentOf } from "./payment-rows"
 import { payingNow, sharesFor } from "./read-shares"
+import { closingFeeWords, type ShareWords } from "./share-words"
 
 const REMIND_AFTER_MS = 48 * 60 * 60 * 1000
 
@@ -27,36 +34,67 @@ type Ask = {
   id: string
   paymentId: string
   personId: string
+  projectId: string | null
+  workspaceId: string | null
+}
+
+type Waiting = { payment: ClosingPayment; about: ShareWords }
+
+// The fee of a project whose shares are still asked for.
+async function waitingFee(
+  transaction: Transaction,
   projectId: string
+): Promise<Waiting | undefined> {
+  const payment = await paymentOf(transaction, projectId)
+
+  const [project] = await transaction
+    .select()
+    .from(projects)
+    .where(eq(projects.id, projectId))
+
+  return project &&
+    payment &&
+    mayStillPay(project) &&
+    (await closingFeeOf(transaction, projectId)) === "owed"
+    ? { payment, about: closingFeeWords(project) }
+    : undefined
+}
+
+// The same for the plan a workspace buys.
+async function waitingPlan(
+  transaction: Transaction,
+  workspaceId: string,
+  now: Date
+): Promise<Waiting | undefined> {
+  const payment = await openPurchaseOf(transaction, workspaceId)
+
+  return payment && (await mayStillBuy(transaction, payment, now))
+    ? { payment, about: await planWordsOf(transaction, payment) }
+    : undefined
 }
 
 // Remembers the reminder of a share that still waits, and gives its email. Everything is
-// read again with the project locked, so of two runs at once the second finds nothing.
+// read again with the project or the workspace locked, so of two runs at once the second
+// finds nothing.
 async function remind(
   { database }: Context,
-  { id, paymentId, personId, projectId }: Ask,
+  { id, paymentId, personId, ...owned }: Ask,
   now: Date
 ): Promise<QueuedEmail | undefined> {
+  const owner = ownerOf(owned)
+
   return database.transaction(async (transaction) => {
-    await lockProject(transaction, projectId)
+    await lockOwner(transaction, owner)
 
-    const payment = await paymentOf(transaction, projectId)
+    const waiting = await ("projectId" in owner
+      ? waitingFee(transaction, owner.projectId)
+      : waitingPlan(transaction, owner.workspaceId, now))
 
-    const [project] = await transaction
-      .select()
-      .from(projects)
-      .where(eq(projects.id, projectId))
-
-    if (
-      !project ||
-      !mayStillPay(project) ||
-      payment?.id !== paymentId ||
-      payment.settledAt ||
-      (await closingFeeOf(transaction, projectId)) !== "owed"
-    ) {
+    if (waiting?.payment.id !== paymentId || waiting.payment.settledAt) {
       return undefined
     }
 
+    const { payment, about } = waiting
     const { rows } = await sharesFor(transaction, payment)
     const own = rows.find(({ person }) => person.id === personId)
     const onItsWay = await payingNow(transaction, paymentId, ["waiting"])
@@ -76,16 +114,15 @@ async function remind(
     return first.length === 0
       ? undefined
       : emailAbout(
-          projectId,
+          about.projectId,
           own.person,
           "closing_fee_asked",
           `${id}-reminder`,
           () =>
-            closingShareReminder({
+            about.reminder({
               name: own.person.name,
-              project: project.name,
               share: pesewasText(own.share),
-              link: linkTo(closingFeePath(projectId)),
+              link: linkTo(about.path),
             })
         )
   })
@@ -111,6 +148,7 @@ export async function remindShares({
       paymentId: closingShareAsks.paymentId,
       personId: closingShareAsks.personId,
       projectId: closingPayments.projectId,
+      workspaceId: closingPayments.workspaceId,
     })
     .from(closingShareAsks)
     .innerJoin(

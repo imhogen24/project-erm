@@ -1,11 +1,24 @@
 // The lists behind a closing payment. Screens and the database read the same lists, so
 // this file has no database code.
 
-// What a payment can be for, and how it was settled. A payment keeps the amount it was
-// started with, so a later price changes nothing about it.
+// What a project's payment can be for, and how one was settled. A payment keeps the amount
+// it was started with, so a later price changes nothing about it.
 export const closingPurchases = ["project", "research_with_design"] as const
 
 export type ClosingPurchase = (typeof closingPurchases)[number]
+
+// The plans a workspace can buy, each for so many weeks (lib/plan-prices.ts).
+export const planPurchases = [
+  "capstone_pro_16",
+  "capstone_pro_32",
+  "studio_ai_16",
+  "studio_ai_32",
+] as const
+
+export type PlanPurchase = (typeof planPurchases)[number]
+
+// Everything a payment can be for: a project's closing, or a workspace's plan.
+export const allPurchases = [...closingPurchases, ...planPurchases] as const
 
 // A covered one was paid by the research project its own was started from. A department
 // had paid for the one that used its voucher.

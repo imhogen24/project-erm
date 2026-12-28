@@ -60,7 +60,7 @@ export async function takePaidDesign({
   // Money the team paid on a page nobody came back from is counted first.
   await recordEarlier(
     { database, provider, now },
-    { projectId, refusal: closingFeeMessages.notChecked }
+    { owner: { projectId }, refusal: closingFeeMessages.notChecked }
   )
 
   await database.transaction(async (transaction) => {

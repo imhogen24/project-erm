@@ -289,7 +289,8 @@ export async function projectOfPayment(
         .where(eq(closingPayments.id, paymentId))
     : []
 
-  if (!payment) {
+  // Nor is there one for a plan, which belongs to a workspace.
+  if (!payment?.projectId) {
     throw notThere()
   }
 

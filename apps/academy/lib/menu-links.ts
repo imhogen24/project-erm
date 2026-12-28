@@ -1,4 +1,5 @@
 import type { SupervisorLink } from "@/lib/my-groups"
+import { planPath } from "@/lib/plan-page"
 import {
   calendarPath,
   closingFeePath,
@@ -21,7 +22,7 @@ import { workspacePath } from "@/lib/workspace-path"
 // for each `key`.
 
 export type WorkLink = {
-  key: "projects" | "reviews" | "invitations"
+  key: "projects" | "reviews" | "invitations" | "plan"
   href: string
   label: string
   // How many wait behind it.
@@ -47,6 +48,7 @@ export type AppLinks = {
 // The links outside a project.
 export function appLinks({
   home,
+  openWorkspace,
   workspaces,
   supervisorLinks,
   financeLinks = [],
@@ -56,6 +58,8 @@ export function appLinks({
   reviews,
 }: {
   home: string
+  // The ID of the workspace whose page is open, for one of its members.
+  openWorkspace?: string
   workspaces: readonly { workspace: { id: string; name: string } }[]
   supervisorLinks: SupervisorLink[]
   // None for someone who is not finance staff.
@@ -98,6 +102,10 @@ export function appLinks({
       label: "Invitations",
       count: invitations,
     })
+  }
+
+  if (openWorkspace !== undefined) {
+    work.push({ key: "plan", href: planPath(openWorkspace), label: "Plan" })
   }
 
   return {

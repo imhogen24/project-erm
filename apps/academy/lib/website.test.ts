@@ -46,8 +46,8 @@ describe("the plans on the website", () => {
       [
         "Price",
         "Free until the last phase",
-        "Price to be announced",
-        "Price to be announced",
+        "GHS 400 for 16 weeks, GHS 700 for 32 weeks",
+        "GHS 800 for 16 weeks, GHS 1,400 for 32 weeks",
       ],
       [
         "Closing fee, once per project",
@@ -72,6 +72,25 @@ describe("the plans on the website", () => {
       ["Own standards library", "-", "-", "Yes"],
       ["Team overview", "-", "-", "Yes"],
       ["Client portal", "-", "-", "Yes"],
+    ])
+  })
+
+  it("marks the plans that are not on sale, and each row that is not built yet", () => {
+    const { columns, rows } = comparePlans()
+
+    expect(columns.map(({ isComing }) => isComing)).toEqual([false, true, true])
+    expect(
+      rows.filter(({ isComing }) => isComing).map(({ name }) => name)
+    ).toEqual([
+      "Every phase, with your supervisor's approval",
+      "Import data",
+      "Meeting calendar",
+      "Email builder",
+      "AI helpers",
+      "AI suggestions from minutes",
+      "Own standards library",
+      "Team overview",
+      "Client portal",
     ])
   })
 

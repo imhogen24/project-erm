@@ -45,6 +45,10 @@ import {
   owedBack,
   refundToRetry,
 } from "@/lib/refunds"
+import {
+  isOfProject,
+  type ProjectPayment,
+} from "@/server/closing-fee/payment-owner"
 import { choiceText, mayStillPay } from "@/server/closing-fee/payment-rows"
 import { paymentMode } from "@/server/payments/payment-mode"
 import { leaderOf } from "@/server/projects/project-people"
@@ -58,7 +62,7 @@ import { withRefunds, type ChargeWithRefunds } from "./refund-rows"
 
 type PaidCharge = ChargeWithRefunds & { payer: { name: string; email: string } }
 
-type PaymentMoney = ClosingPayment & { charges: PaidCharge[] }
+type PaymentMoney = ProjectPayment & { charges: PaidCharge[] }
 
 type ProjectMoney = {
   project: Project
@@ -71,7 +75,7 @@ type ProjectMoney = {
   payments: PaymentMoney[]
 }
 
-// Every payment with its money, of one project or of all of them.
+// Every payment of a closing fee with its money, of one project or of all of them.
 async function moneyOf(
   database: Reader,
   projectId?: string
@@ -119,6 +123,11 @@ async function moneyOf(
   const found = new Map<string, ProjectMoney>()
 
   for (const { payment, project, details, workspace } of rows) {
+    // Every row is of a project, which the type does not know.
+    if (!isOfProject(payment)) {
+      continue
+    }
+
     const known = found.get(project.id) ?? {
       project,
       groupId: details.groupId,

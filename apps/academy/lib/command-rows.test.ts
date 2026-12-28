@@ -341,7 +341,7 @@ describe("the links of the menus", () => {
     ])
   })
 
-  const labels = (change: Partial<typeof nobody>) => {
+  const labels = (change: Partial<Parameters<typeof appLinks>[0]>) => {
     const { work, inbox, supervisors, workspaces } = appLinks({
       ...nobody,
       ...change,
@@ -362,6 +362,13 @@ describe("the links of the menus", () => {
     expect(
       labels({ invitations: 1, reviews: { supervises: true, waiting: 0 } })
     ).toEqual(["Your projects", "Phases to review", "Invitations", "Inbox"])
+    // Last in Work, on a page of a workspace.
+    expect(labels({ openWorkspace: "1", invitations: 1 })).toEqual([
+      "Your projects",
+      "Invitations",
+      "Plan",
+      "Inbox",
+    ])
     expect(
       labels({
         workspaces: [],

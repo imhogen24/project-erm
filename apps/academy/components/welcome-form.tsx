@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { PhoneIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { Controller, useForm, useWatch } from "react-hook-form"
+import { z } from "zod"
 
 import {
   authIconClass,
@@ -32,10 +33,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import { PlanField } from "@/components/plan/plan-field"
 import { WorkspaceNameField } from "@/components/workspace-name-field"
 import {
   accountDetails,
   accountDetailsFor,
+  asksPlan,
   asksWorkspace,
   departments,
   personaNames,
@@ -45,8 +48,12 @@ import {
   type Persona,
   type SetUp,
 } from "@/lib/account-details"
+import { planKeys, type PlanKey } from "@/lib/plan-passes"
+import type { PaidPlan } from "@/lib/plan-prices"
 import { universityOptions } from "@/lib/universities"
 import { setUpAccountAction, type SetUpResult } from "@/lib/welcome-actions"
+
+type WelcomeAnswers = AccountDetails & { plan: PlanKey }
 
 // A contact, who confirms supervisors, is asked who they are and gets no
 // workspace. Neither does a lecturer who was invited to a project, which follows
@@ -54,26 +61,34 @@ import { setUpAccountAction, type SetUpResult } from "@/lib/welcome-actions"
 export function WelcomeForm({
   startsAs,
   setUp,
+  sold,
 }: {
   startsAs?: Persona
   setUp: SetUp
+  // The plans that can be bought. With none, nobody is asked for one.
+  sold: PaidPlan[]
 }) {
   const router = useRouter()
   const [failed, setFailed] = useState(false)
   // Stays on while the next page opens, so the button cannot be pressed again.
   const [opening, setOpening] = useState(false)
 
-  const form = useForm<AccountDetails>({
+  const form = useForm<WelcomeAnswers>({
     resolver: (values, context, options) =>
-      zodResolver(accountDetailsFor(setUp, values.persona), undefined, {
-        raw: true,
-      })(values, context, options),
+      zodResolver(
+        accountDetailsFor(setUp, values.persona).extend({
+          plan: z.enum(planKeys),
+        }),
+        undefined,
+        { raw: true }
+      )(values, context, options),
     defaultValues: {
       persona: startsAs ?? "student",
       phone: "",
       university: "",
       department: "",
       workspaceName: "",
+      plan: "academy_free",
     },
   })
 
@@ -81,13 +96,16 @@ export function WelcomeForm({
   const persona = useWatch({ control: form.control, name: "persona" })
   const hasWorkspace = asksWorkspace(setUp, persona)
 
-  async function onSubmit(values: AccountDetails) {
+  const hasPlan = sold.length > 0 && asksPlan(setUp, persona)
+
+  async function onSubmit({ plan, ...values }: WelcomeAnswers) {
     setFailed(false)
 
     // A lost connection throws.
-    const result = await setUpAccountAction(values).catch((): SetUpResult => ({
-      status: "failed",
-    }))
+    const result = await setUpAccountAction(
+      values,
+      hasPlan ? plan : undefined
+    ).catch((): SetUpResult => ({ status: "failed" }))
 
     if (result.status === "made") {
       setOpening(true)
@@ -260,6 +278,19 @@ export function WelcomeForm({
             control={form.control}
             render={({ field, fieldState }) => (
               <WorkspaceNameField {...field} error={fieldState.error} />
+            )}
+          />
+        )}
+        {hasPlan && (
+          <Controller
+            name="plan"
+            control={form.control}
+            render={({ field }) => (
+              <PlanField
+                value={field.value}
+                onChange={field.onChange}
+                sold={sold}
+              />
             )}
           />
         )}

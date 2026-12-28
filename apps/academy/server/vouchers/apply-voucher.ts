@@ -80,7 +80,7 @@ export async function applyVoucher({
 
   await recordEarlier(
     { database, provider, now },
-    { projectId, refusal: closingFeeMessages.notChecked }
+    { owner: { projectId }, refusal: closingFeeMessages.notChecked }
   )
 
   await changeProject(

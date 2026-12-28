@@ -233,6 +233,13 @@ test("finance refunds what was too much: it fails, is tried again, fails and is 
   await dialog(page).getByRole("button", { name: "Refund GHS 50" }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(charges).toContainText("On its way")
+
+  // Its words stay on one line, inside the chip.
+  expect(
+    await charges
+      .getByText("On its way", { exact: true })
+      .evaluate((chip) => chip.scrollHeight - chip.clientHeight)
+  ).toBe(0)
   await expect(charges.locator('[id^="refunds-"]:focus')).toHaveCount(1)
 
   // While it is on its way the whole fee waits.

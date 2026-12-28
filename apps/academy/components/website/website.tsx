@@ -6,6 +6,7 @@ import { ClosingFeeBox } from "@/components/website/closing-fee-box"
 import { ComingSoon } from "@/components/website/coming-soon"
 import { ComparisonTable } from "@/components/website/comparison-table"
 import { Opening } from "@/components/website/opening"
+import { PlansTable } from "@/components/website/plans-table"
 import { reportPages } from "@/components/website/report-pages"
 import { SampleReport } from "@/components/website/sample-report"
 import { WebsiteBar } from "@/components/website/website-bar"
@@ -13,7 +14,6 @@ import { WebsiteSection } from "@/components/website/website-section"
 import { authPage } from "@/lib/auth-page"
 import { DEMO_PATH } from "@/lib/project-paths"
 import {
-  comparePlans,
   compareRoutes,
   handInTiles,
   START_HREF,
@@ -84,18 +84,7 @@ export function Website() {
               id="plans"
               heading="Start free. Pay once, at the end."
             >
-              <ComparisonTable
-                label="Plans"
-                compares="Plan"
-                comparison={comparePlans()}
-                actions={{
-                  academy_free: (
-                    <Button asChild size="sm">
-                      <Link href={START_HREF}>Start free</Link>
-                    </Button>
-                  ),
-                }}
-              />
+              <PlansTable />
               <ClosingFeeBox />
             </WebsiteSection>
             <WebsiteSection

@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
-import { checkChargeAction } from "@/lib/closing-fee-actions"
-import { closingFeeMessages } from "@/lib/closing-payment"
+import { closingFeeMessages, type ChargeState } from "@/lib/closing-payment"
 
 const SOON_MS = 5_000
 
@@ -16,11 +15,10 @@ const SOON_TRIES = 12
 // Says that a payment is on its way, and asks about it until it has arrived or failed.
 // The page is then read again, and says so.
 export function AwaitPayment({
-  projectId,
-  reference,
+  check,
 }: {
-  projectId: string
-  reference: string
+  // Asks the server how the payment stands.
+  check: () => Promise<ChargeState>
 }) {
   const router = useRouter()
 
@@ -34,9 +32,7 @@ export function AwaitPayment({
           // Nobody looks at it now.
           const state = document.hidden
             ? "waiting"
-            : await checkChargeAction(projectId, reference).catch(
-                () => "waiting"
-              )
+            : await check().catch(() => "waiting")
 
           if (isGone) {
             return
@@ -58,7 +54,7 @@ export function AwaitPayment({
       isGone = true
       clearTimeout(timer)
     }
-  }, [projectId, reference, router])
+  }, [check, router])
 
   return (
     <p role="status" className="note-panel text-sm font-medium">

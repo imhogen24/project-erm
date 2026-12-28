@@ -132,7 +132,13 @@ test("/ opens the workspace joined first, and the sidebar switches to the other"
   // In the order they joined, after the card and Your projects.
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText([`Free${first.name}`, "Your projects", first.name, second.name])
+  ).toHaveText([
+    `Free${first.name}`,
+    "Your projects",
+    "Plan",
+    first.name,
+    second.name,
+  ])
 
   await link(second.name).click()
   await expect(page).toHaveURL(second.path)
@@ -154,6 +160,7 @@ test("on a phone one menu has the same links and switches workspace", async ({
   await expect(menu(page).getByRole("link")).toHaveText([
     `Free${first.name}`,
     "Your projects",
+    "Plan",
     first.name,
     second.name,
   ])

@@ -1,24 +1,13 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import { EngineError } from "@imhogen/engine/errors"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, eq, ne } from "drizzle-orm"
-import { randomBytes } from "node:crypto"
 
-import { closingCharges, people } from "@/db/schema"
 import type { PayWhat } from "@/lib/closing-choice"
-import {
-  closingFeeMessages,
-  CURRENCY,
-  leftOf,
-  pesewasText,
-} from "@/lib/closing-payment"
-import { chargePath } from "@/lib/project-paths"
-import { linkTo } from "@/server/email/queued-email"
+import { closingFeeMessages, leftOf, pesewasText } from "@/lib/closing-payment"
 import {
   currentProvider,
   type PaymentProvider,
 } from "@/server/payments/provider"
-import { PaymentProviderError } from "@/server/payments/provider-error"
 import {
   projectNotActive,
   projectNotFound,
@@ -33,6 +22,7 @@ import {
 
 import { assertOwed } from "./assert-owed"
 import { recordEarlier } from "./earlier-charges"
+import { openPage, saveCharge } from "./open-page"
 import { countedFor, mayStillPay, paymentOf } from "./payment-rows"
 import { sharesFor } from "./read-shares"
 
@@ -125,12 +115,10 @@ export async function payFee({
 
   await recordEarlier(
     { database, provider, now },
-    { projectId, refusal: closingFeeMessages.notOpened }
+    { owner: { projectId }, refusal: closingFeeMessages.notOpened }
   )
 
-  const reference = `acf-${randomBytes(16).toString("hex")}`
-
-  const { amount, email } = await changeProject(
+  const charge = await changeProject(
     { ctx, projectId, allows: mayStillPay },
     async ({ transaction, project, roles }) => {
       assertStudent({ roles })
@@ -145,46 +133,14 @@ export async function payFee({
         throw refuse(closingFeeMessages.amountChanged)
       }
 
-      const [person] = await transaction
-        .select({ email: people.email })
-        .from(people)
-        .where(eq(people.id, actor))
-
-      await transaction.insert(closingCharges).values({
+      return saveCharge(transaction, {
         paymentId: payment.id,
         personId: actor,
         amount,
-        reference,
-        createdAt: now,
+        now,
       })
-
-      return { amount, email: person!.email }
     }
   )
 
-  try {
-    return await provider.openPage({
-      email,
-      amount,
-      currency: CURRENCY,
-      reference,
-      returnTo: linkTo(chargePath(projectId, reference)),
-    })
-  } catch (error) {
-    const errorCode =
-      error instanceof PaymentProviderError ? error.code : "unknown_error"
-
-    await database
-      .update(closingCharges)
-      .set({ state: "failed", errorCode })
-      .where(
-        and(
-          eq(closingCharges.reference, reference),
-          ne(closingCharges.state, "paid")
-        )
-      )
-    console.error(`No payment page opened: ${errorCode}`)
-
-    throw refuse(closingFeeMessages.notOpened)
-  }
+  return openPage({ database, provider }, { projectId }, charge)
 }

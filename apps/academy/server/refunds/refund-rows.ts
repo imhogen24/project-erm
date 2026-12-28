@@ -86,7 +86,7 @@ export async function lockCharge(
 }
 
 // The project and the payment a charge belongs to. Neither ever changes, so it can be
-// read before the locks.
+// read before the locks. Undefined for a charge of a plan, which no project paid.
 export async function placeOfCharge(database: Reader, chargeId: string) {
   const [place] = await database
     .select({
@@ -100,5 +100,5 @@ export async function placeOfCharge(database: Reader, chargeId: string) {
     )
     .where(eq(closingCharges.id, chargeId))
 
-  return place
+  return place?.projectId ? { ...place, projectId: place.projectId } : undefined
 }

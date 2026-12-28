@@ -1,5 +1,5 @@
 {
-  "id": "f6d781b7-74ed-4cb4-8a60-2a76354b71d5",
+  "id": "b1120bca-81ce-48e8-99cd-1867566fa8be",
   "prevId": "00e5db5d-2c09-4878-93e9-5f3cfaf3aaec",
   "version": "7",
   "dialect": "postgresql",
@@ -4704,7 +4704,7 @@
         },
         "project_invitations_title": {
           "name": "project_invitations_title",
-          "value": "CASE WHEN \"project_invitations\".\"kind\" = 'supervisor'\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
+          "value": "CASE WHEN \"project_invitations\".\"kind\"::text IN ('supervisor', 'co_supervisor')\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
         },
         "project_invitations_answered": {
           "name": "project_invitations_answered",
@@ -5994,67 +5994,6 @@
           "value": "\"voucher_uses\".\"used_by\" <> '00000000-0000-4000-8000-000000000001'"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.plan_end_notices": {
-      "name": "plan_end_notices",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_on": {
-          "name": "ends_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "plan_notice_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "plan_end_notices_workspace_id_workspaces_id_fk": {
-          "name": "plan_end_notices_workspace_id_workspaces_id_fk",
-          "tableFrom": "plan_end_notices",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "plan_end_notices_workspace_id_ends_on_kind_pk": {
-          "name": "plan_end_notices_workspace_id_ends_on_kind_pk",
-          "columns": [
-            "workspace_id",
-            "ends_on",
-            "kind"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.template_consents": {
@@ -9508,9 +9447,6 @@
         "closing_fee_paid",
         "closing_fee_refunded",
         "plan_started",
-        "plan_ending",
-        "plan_ended",
-        "plan_refunded",
         "refund_failed",
         "phase_submitted",
         "phase_sent_back",
@@ -9568,6 +9504,7 @@
         "CA",
         "TE",
         "SUP",
+        "CoSupervisor",
         "Observer",
         "Mentor",
         "IMHOGEN",
@@ -9595,9 +9532,7 @@
         "member_removed",
         "review_minutes_changed",
         "purchase_started",
-        "purchase_changed",
-        "purchase_cancelled",
-        "plan_refunded"
+        "purchase_changed"
       ]
     },
     "public.workspace_plan": {
@@ -9799,6 +9734,7 @@
       "values": [
         "student",
         "supervisor",
+        "co_supervisor",
         "observer",
         "mentor"
       ]
@@ -9880,15 +9816,6 @@
         "refunded",
         "failed",
         "by_hand"
-      ]
-    },
-    "public.plan_notice_kind": {
-      "name": "plan_notice_kind",
-      "schema": "public",
-      "values": [
-        "first",
-        "second",
-        "ended"
       ]
     },
     "public.phase_state": {

@@ -14,6 +14,8 @@ export const roles = [
   "CA",
   "TE",
   "SUP",
+  // Reads, comments and helps with minutes, and never approves anything.
+  "CoSupervisor",
   "Observer",
   "Mentor",
   "IMHOGEN",

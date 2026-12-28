@@ -130,8 +130,10 @@ export function FormDialog({
         {...(description === undefined
           ? { "aria-describedby": undefined }
           : {})}
-        // The last refusal goes as soon as the form is sent again, also when
-        // its own checks stop it before it is saved.
+        // The last refusal goes as soon as an answer is typed or the form is sent
+        // again, also when its own checks stop it before it is saved. Not while
+        // capturing input: that draws the field again before it has what was typed.
+        onInput={() => setMessage(undefined)}
         onSubmitCapture={() => setMessage(undefined)}
         className={cn(
           "max-h-[calc(100svh-2rem)] overflow-y-auto",

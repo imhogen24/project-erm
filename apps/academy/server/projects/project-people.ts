@@ -14,6 +14,12 @@ import {
 export const isStudentRole = (role: Role) =>
   studentRoles.some((student) => student === role)
 
+const outsideHelpers: readonly Role[] = ["CoSupervisor", "Mentor"]
+
+// Whether a role helps from outside the team: a co-supervisor or an association's
+// mentor. They read everything, comment and write in minutes, and decide nothing.
+export const helpsFromOutside = (role: Role) => outsideHelpers.includes(role)
+
 export type ProjectPerson = { id: string; name: string; email: string }
 
 const columns = { id: people.id, name: people.name, email: people.email }
@@ -51,8 +57,9 @@ export async function leaderOf(
 export const studentsOn = (database: Reader, projectId: string) =>
   holdersOf(database, projectId, studentRoles)
 
-export const observersAndMentorsOn = (database: Reader, projectId: string) =>
-  holdersOf(database, projectId, ["Observer", "Mentor"])
+// Those who follow the project without working on it or deciding.
+export const observersAndHelpersOn = (database: Reader, projectId: string) =>
+  holdersOf(database, projectId, ["Observer", ...outsideHelpers])
 
 export const everyoneOn = (database: Reader, projectId: string) =>
   holdersOf(database, projectId)

@@ -229,7 +229,8 @@ export const projectInvitations = pgTable(
     ),
     check(
       "project_invitations_title",
-      sql`CASE WHEN ${table.kind} = 'supervisor'
+      // As text, since the migration that added co_supervisor cannot use it yet.
+      sql`CASE WHEN ${table.kind}::text IN ('supervisor', 'co_supervisor')
         THEN ${table.title} IS NOT NULL AND char_length(${table.title}) BETWEEN 1 AND 120
         ELSE ${table.title} IS NULL END`
     ),

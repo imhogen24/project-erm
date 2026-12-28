@@ -12,6 +12,7 @@ import { arrangedLine } from "./rdp-440"
 import { instructedLine } from "./rdp-451"
 import { closingLines } from "./rdp-452"
 import { layoutSample } from "./rdp-397"
+import { checkedSlicer } from "./rdp-462"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
@@ -37,6 +38,7 @@ export const samples: Sample[] = [
   endingPlanSample, // RDP-461
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
+  checkedSlicer, // RDP-462
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440

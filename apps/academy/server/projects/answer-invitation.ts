@@ -35,6 +35,7 @@ import {
 } from "@/server/supervisors/tell-replacement"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
+import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 
 import { clearInvitationLines } from "./clear-invitation-lines"
 import { assertRoomForStudent, lockPending } from "./invitation-rules"
@@ -170,12 +171,38 @@ async function assertHoldsNothing({ transaction, actor, project }: Answering) {
   }
 }
 
-async function joinTeam({
-  transaction,
-  actor,
-  project,
-  invitation,
-}: Answering) {
+const detailsOf = async ({ transaction, project }: Answering) => {
+  const [details] = await transaction
+    .select()
+    .from(projectDetails)
+    .where(eq(projectDetails.projectId, project.id))
+
+  return details!
+}
+
+// A co-supervisor may join while the plan includes several supervisors, and unless they
+// became a student since they were invited.
+async function assertMayCoSupervise(answering: Answering) {
+  const { transaction, actor, project, invitation } = answering
+  const { workspaceId } = await detailsOf(answering)
+
+  await assertPlanIncludes(transaction, workspaceId, "severalSupervisors")
+
+  // Their own phone is in their profile, where isStudent finds it by the account.
+  if (
+    await isStudent(transaction, {
+      email: invitation.email,
+      personId: actor,
+      invitedStudents: await invitedStudentsOf(transaction, project.id),
+    })
+  ) {
+    throw isAStudent()
+  }
+}
+
+async function joinTeam(answering: Answering) {
+  const { transaction, actor, invitation } = answering
+
   const [profile] = await transaction
     .select({ persona: personProfiles.persona })
     .from(personProfiles)
@@ -185,15 +212,12 @@ async function joinTeam({
     throw isALecturer()
   }
 
-  const [details] = await transaction
-    .select()
-    .from(projectDetails)
-    .where(eq(projectDetails.projectId, project.id))
+  const details = await detailsOf(answering)
 
-  await assertRoomForStudent(transaction, details!, invitation.id)
+  await assertRoomForStudent(transaction, details, invitation.id)
   await addWorkspaceMember({
     ctx: { database: transaction, actor },
-    input: { workspaceId: details!.workspaceId, personId: actor },
+    input: { workspaceId: details.workspaceId, personId: actor },
   })
 }
 
@@ -246,6 +270,10 @@ export async function acceptInvitation({
 
       if (invitation.kind === "student") {
         await joinTeam(answering)
+      }
+
+      if (invitation.kind === "co_supervisor") {
+        await assertMayCoSupervise(answering)
       }
 
       // Nothing is written yet. Refused below, once their request is.

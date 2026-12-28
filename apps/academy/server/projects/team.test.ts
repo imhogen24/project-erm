@@ -546,7 +546,7 @@ describe("answering", () => {
 
     const { may } = await readTeam({ ctx: ctx(efua), input: { projectId: id } })
 
-    expect(Object.values(may)).toEqual([false, false, false, false])
+    expect(Object.values(may)).toEqual([false, false, false, false, false])
   })
 
   it("a supervisor who matches a student is refused, and nothing is accepted", async () => {
@@ -745,6 +745,7 @@ describe("what each person sees of the team", () => {
     })
     expect(leader.may).toEqual({
       changeTeam: true,
+      inviteCoSupervisor: false,
       changeSupervisor: true,
       nameLeader: false,
       leave: false,
@@ -771,6 +772,7 @@ describe("what each person sees of the team", () => {
     })
     expect(reader.may).toEqual({
       changeTeam: false,
+      inviteCoSupervisor: false,
       changeSupervisor: false,
       nameLeader: false,
       leave: true,

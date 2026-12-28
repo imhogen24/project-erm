@@ -33,7 +33,10 @@ import { hasPaidText, paidWith } from "@/lib/paid-design"
 import { dayOf } from "@/lib/project-calendar"
 import { broughtIn, refundLines, tooMuchLeft } from "@/lib/refunds"
 import { projectNotFound } from "@/server/projects/project-errors"
-import { isStudentRole } from "@/server/projects/project-people"
+import {
+  helpsFromOutside,
+  isStudentRole,
+} from "@/server/projects/project-people"
 import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { withRefunds } from "@/server/refunds/refund-rows"
@@ -106,7 +109,7 @@ async function readsOf(
     return "everything"
   }
 
-  return roles.some((role) => role === "Observer" || role === "Mentor")
+  return roles.some((role) => role === "Observer" || helpsFromOutside(role))
     ? "fee"
     : undefined
 }

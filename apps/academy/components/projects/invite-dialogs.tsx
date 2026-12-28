@@ -21,16 +21,19 @@ import {
 import { RoleTiles } from "@/components/projects/role-tiles"
 import { PhoneField, TextField } from "@/components/projects/text-field"
 import {
+  coSupervisorInvite,
   kindNames,
   observerInvite,
   observerKinds,
   studentInvite,
   supervisorInvite,
+  type CoSupervisorInvite,
   type ObserverInvite,
   type StudentInvite,
   type SupervisorInvite,
 } from "@/lib/invitation-fields"
 import {
+  inviteCoSupervisorAction,
   inviteObserverAction,
   inviteStudentAction,
   inviteSupervisorAction,
@@ -132,6 +135,47 @@ function SupervisorForm({
       />
       <PhoneField control={control} name="phone" label="Phone / WhatsApp" />
       <TextField required control={control} name="title" label={labels.title} />
+    </DialogForm>
+  )
+}
+
+function CoSupervisorForm({
+  projectId,
+  titleLabel,
+  save,
+}: FormProps & { titleLabel: string }) {
+  const { control, formState, handleSubmit, setError } =
+    useForm<CoSupervisorInvite>({
+      resolver: zodResolver(coSupervisorInvite, undefined, { raw: true }),
+      defaultValues: { name: "", email: "", title: "" },
+    })
+
+  const submit = handleSubmit((values) =>
+    save(
+      () => inviteCoSupervisorAction(projectId, values),
+      (errors) => {
+        for (const field of coSupervisorInvite.keyof().options) {
+          const message = errors[field]?.[0]
+
+          if (message) {
+            setError(field, { message })
+          }
+        }
+      }
+    )
+  )
+
+  return (
+    <DialogForm {...sending} busy={formState.isSubmitting} onSubmit={submit}>
+      <TextField required control={control} name="name" label="Name" />
+      <TextField
+        required
+        control={control}
+        name="email"
+        label="Email"
+        type="email"
+      />
+      <TextField required control={control} name="title" label={titleLabel} />
     </DialogForm>
   )
 }
@@ -259,6 +303,31 @@ export function InviteSupervisor({
     >
       {(save) => (
         <SupervisorForm projectId={projectId} labels={labels} save={save} />
+      )}
+    </FormDialog>
+  )
+}
+
+export function InviteCoSupervisor({
+  projectId,
+  buttonId,
+  titleLabel,
+}: {
+  projectId: string
+  buttonId: string
+  titleLabel: string
+}) {
+  return (
+    <FormDialog
+      title="Invite co-supervisor"
+      trigger={<InviteButton id={buttonId}>Invite co-supervisor</InviteButton>}
+    >
+      {(save) => (
+        <CoSupervisorForm
+          projectId={projectId}
+          titleLabel={titleLabel}
+          save={save}
+        />
       )}
     </FormDialog>
   )

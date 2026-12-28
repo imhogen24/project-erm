@@ -231,6 +231,7 @@ describe("approving", () => {
     ])
     expect(view.may).toEqual({
       fillIn: false,
+      checkCompleteness: false,
       decide: false,
       approve: false,
     })

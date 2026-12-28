@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   people,
@@ -22,9 +22,17 @@ import {
 } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
+import { withSamples } from "./all-samples"
 import { seed } from "./seed-users"
 
+// Each test seeds, and seeding takes long.
+vi.setConfig({ testTimeout: 60_000 })
+
 const database = createTestDatabase()
+
+// The projects read here are not samples of their own file. Without those, this does
+// not get slower with each new one.
+const base = withSamples([])
 
 beforeEach(async () => {
   await resetTestData(database)
@@ -51,7 +59,7 @@ async function sample() {
 
 describe("the sample of the first research phase", () => {
   it("is filled in and ready to sign, by Ama alone", async () => {
-    await seed(testDatabaseUrl())
+    await seed(testDatabaseUrl(), base)
 
     const { project, ama } = await sample()
 
@@ -105,7 +113,7 @@ describe("the sample of the first research phase", () => {
   it.each(["IGA-2026-012", "IGA-2026-013"])(
     "says nothing was checked in the first phase of %s, approved without answers",
     async (requestId) => {
-      await seed(testDatabaseUrl())
+      await seed(testDatabaseUrl(), base)
 
       const [project] = await database
         .select({ id: projects.id })
@@ -139,11 +147,11 @@ describe("the sample of the first research phase", () => {
         .where(eq(toolRecords.projectId, (await sample()).project.id))
         .orderBy(toolRecords.toolId)
 
-    await seed(testDatabaseUrl())
+    await seed(testDatabaseUrl(), base)
 
     const first = await records()
 
-    await seed(testDatabaseUrl())
+    await seed(testDatabaseUrl(), base)
 
     expect(first).toHaveLength(4)
     expect(await records()).toEqual(first)

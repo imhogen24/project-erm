@@ -51,7 +51,9 @@ const total = (page: Page, name: string) =>
   page.getByRole("status", { name, exact: true })
 
 const check = (page: Page, id: string) =>
-  table(page, "Checks").getByRole("row").filter({ hasText: id })
+  table(page, "Checks")
+    .getByRole("row")
+    .filter({ has: page.getByText(id, { exact: true }) })
 
 const question = (page: Page) =>
   page.getByRole("combobox", {

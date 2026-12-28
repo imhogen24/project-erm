@@ -1601,6 +1601,8 @@ describe("seed", () => {
       ["G-6.6", undefined],
       ["G-6.7", undefined],
       ["G-6.8", "Not passed: TST-06."],
+      ["G-6.9", "Not closed: ECO-P6-01."],
+      ["G-6.10", undefined],
     ])
     expect(view.failedTests).toMatchObject([
       {
@@ -1611,6 +1613,7 @@ describe("seed", () => {
         next: "Add a food-grade gasket and repeat the 20-hour wash.",
       },
     ])
+    expect(view.releases).toHaveLength(5)
     expect(view.releases.every(({ isChecked }) => isChecked)).toBe(true)
     expect(view.isComplete).toBe(true)
     expect(view.thesisPass).toMatchObject({ mayAsk: true, isReady: false })

@@ -468,6 +468,12 @@ describe("submitting for a thesis-only pass", () => {
       { id: "G-6.6", found: "5 of 5" },
       { id: "G-6.7", found: "6 of 6" },
       { id: "G-6.8", found: "5 of 6", problem: "Not passed: TST-06." },
+      {
+        id: "G-6.9",
+        found: "0 open",
+        problem: "No change order for: TST-06.",
+      },
+      { id: "G-6.10", found: "2 of 2" },
     ])
 
     const TITLE = "P6 of Peeler asks for a thesis-only pass"
@@ -580,7 +586,7 @@ describe("deciding", () => {
       openThesisOnly: { asksUsedUp: false },
     })
     expect(await changesNothing(() => world.approveFull())).toBe(
-      "This phase cannot be approved: G-6.8 Not passed: TST-06."
+      "This phase cannot be approved: G-6.8 Not passed: TST-06. G-6.9 No change order for: TST-06."
     )
     await expect(
       world.pass(on(TARGET, 10), { reason: "" })

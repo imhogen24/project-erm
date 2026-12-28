@@ -34,7 +34,7 @@ const typed = (
   type: "text" | "longText" | "number"
 ): Column => ({ key, label, type, required: true })
 
-const owner: Column = {
+export const owner: Column = {
   key: "owner",
   label: "Owner",
   type: "select",

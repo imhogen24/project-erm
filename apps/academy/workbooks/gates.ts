@@ -7,7 +7,7 @@ import { gate as gate02B } from "./02B/gate"
 import { gate as gate02C } from "./02C/gate"
 import { gate as gate02D } from "./02D/gate"
 import { gate as gate02E } from "./02E/gate"
-import { unfinishedGate as unfinishedGate02F } from "./02F/gate"
+import { gate as gate02F } from "./02F/gate"
 import { unfinishedGate as unfinishedGate02G } from "./02G/gate"
 import { gate as gate03A } from "./03A/gate"
 import { gate as gate03B } from "./03B/gate"
@@ -33,6 +33,7 @@ const built: GatesByWorkbook = {
   "02C": gate02C,
   "02D": gate02D,
   "02E": gate02E,
+  "02F": gate02F,
   "03A": gate03A,
   "03B": gate03B,
   "03C": gate03C,
@@ -49,7 +50,6 @@ const built: GatesByWorkbook = {
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
 const unfinished: GatesByWorkbook = {
-  "02F": unfinishedGate02F,
   "02G": unfinishedGate02G,
   "03F": unfinishedGate03F,
   "03H": unfinishedGate03H,

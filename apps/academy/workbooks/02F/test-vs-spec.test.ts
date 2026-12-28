@@ -108,8 +108,8 @@ const problems = (
     limits: startingLimits,
     records: cleared,
   })
-    // The options of Ref Spec are filled in by the page.
-    .filter(({ column }) => column !== "spec")
+    // Their options are filled in by the page. The change orders have their own tests.
+    .filter(({ field, column }) => field === "tests" && column !== "spec")
     .map(({ row, column, message }) => [row, column, message])
 
 const empty = { measured: null, resultText: "", meets: "" }

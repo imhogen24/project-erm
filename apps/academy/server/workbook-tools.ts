@@ -109,6 +109,7 @@ const built: ToolIds = {
   ],
   "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
   "02E": [MASTER_BOM, ASSY_TREE, EDDMS_QA],
+  "02F": [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -162,7 +163,6 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02F": [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
   "02G": chapterIds("02G"),
   "03F": [SPACE_SLP, LAYOUT_TRADE_OFF],
   "03H": chapterIds("03H"),

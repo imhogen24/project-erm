@@ -156,6 +156,8 @@ const PASSED = [
   ["G-6.6", "5 of 5", undefined],
   ["G-6.7", "6 of 6", undefined],
   ["G-6.8", "6 of 6", undefined],
+  ["G-6.9", "0 open", undefined],
+  ["G-6.10", "2 of 2", undefined],
 ]
 
 describe("the sixth phase", () => {

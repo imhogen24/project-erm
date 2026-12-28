@@ -11,6 +11,7 @@ import {
   KITTED,
   MAJOR,
   MINOR,
+  NO,
   NOT_YET,
   OPEN,
   PASS,
@@ -401,8 +402,44 @@ const tests: TestTuple[] = [
   ],
 ]
 
+// The three change orders of the sheet. The first waits for TST-06 to be run again.
+const waitingOrder: JsonObject = {
+  change: "Add food-grade EPDM gasket + TIG seal weld on lower chute lip",
+  category: "Material / Seal",
+  links: "TST-06",
+  cadRevB: YES,
+  regression: "TST-06",
+  testedAgain: NO,
+  owner: "DE",
+  status: OPEN,
+}
+
+const closedOrders: JsonObject[] = [
+  {
+    change: "Update DWG-07 & DXF-06 belt guard slot +1.5 mm for thumb screw",
+    category: "CAD / Drawing",
+    links: "DEV-02",
+    cadRevB: YES,
+    regression: "FIT-01",
+    testedAgain: YES,
+    owner: "CA",
+    status: CLOSED,
+  },
+  {
+    change: "Add 0.5 mm SS shim pack to BOM for rear UCP205 alignment",
+    category: "Assembly / BOM",
+    links: "DEV-01",
+    cadRevB: YES,
+    regression: "FIT-04",
+    testedAgain: YES,
+    owner: "TE",
+    status: CLOSED,
+  },
+]
+
 // The tests as they are saved: every one passed, but for those given by their ID on
-// Fail, Not run or Not yet. Ready for saveScreen, without its drawing.
+// Fail, Not run or Not yet. Under them are the two closed change orders, about DEV-02 and
+// DEV-01. Ready for saveScreen, without its drawing.
 export const sampleTests = (
   results: Readonly<Record<string, string>> = {}
 ): JsonObject => ({
@@ -422,10 +459,14 @@ export const sampleTests = (
       }
     }
   ),
+  changeOrders: closedOrders,
 })
 
-// As on the sheet, where only TST-06 failed.
-export const sampleTestsOfSheet = sampleTests({ "TST-06": FAIL })
+// As on the sheet, where only TST-06 failed, with its three change orders.
+export const sampleTestsOfSheet: JsonObject = {
+  ...sampleTests({ "TST-06": FAIL }),
+  changeOrders: [waitingOrder, ...closedOrders],
+}
 
 // The same tests before the machine is cleared: planned, and none of them run.
 export const sampleTestsPlanned: JsonObject = {
@@ -444,6 +485,7 @@ const prefixes = {
   deviations: "DEV",
   checks: "FIT",
   tests: "TST",
+  changeOrders: "ECO-P6",
 }
 
 // One of them with its kept IDs filled in, for pure tests.

@@ -643,6 +643,7 @@ describe("in production", () => {
       "02C",
       "02D",
       "02E",
+      "02F",
       "03A",
       "03B",
       "03C",
@@ -658,15 +659,13 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02F", "04F"] as const) {
-      expect(inProduction(workbook)).toEqual({
-        checks: [],
-        releases: [],
-        signsFor: {},
-      })
-    }
+    expect(inProduction("04F")).toEqual({
+      checks: [],
+      releases: [],
+      signsFor: {},
+    })
 
-    expect(gateOf("02F").failedTests).toBeDefined()
+    expect(inProduction("02F").failedTests).toBeDefined()
     expect(gateOf("04E").result).toBeDefined()
     expect(gateOf("04F").result).toBeDefined()
   })

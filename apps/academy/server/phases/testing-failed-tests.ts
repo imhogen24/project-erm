@@ -263,18 +263,27 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
     return team
   }
 
-  // Saves these answers over those that are there. Each row of the tests keeps the ID it
-  // was given, as on the page.
+  // Saves these answers over those that are there. Each test and each change order keeps
+  // the ID it was given, as on the page.
   const fill = async (values: JsonObject) =>
     (await currentRecordId(database, team.id, screen))
       ? world.edit(team, team.kwaku, screen, (payload) => ({
           ...values,
-          ...(values.tests !== undefined && {
-            tests: tableOf(values, "tests").map((row, index) => ({
-              ...row,
-              id: tableOf(payload, "tests")[index]!.id!,
-            })),
-          }),
+          ...Object.fromEntries(
+            ["tests", "changeOrders"].flatMap((table) =>
+              values[table] === undefined
+                ? []
+                : [
+                    [
+                      table,
+                      tableOf(values, table).map((row, index) => ({
+                        ...row,
+                        id: tableOf(payload, table)[index]?.id ?? "",
+                      })),
+                    ],
+                  ]
+            )
+          ),
         }))
       : world.save(team, team.kwaku, screen, values)
 

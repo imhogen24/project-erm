@@ -1,36 +1,18 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
-import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseSubmissions, projectLimits, type JsonObject } from "@/db/schema"
-import type { Workbook } from "@/db/workbook-list"
-import type { SigningRole } from "@/lib/phase-signers"
+import type { JsonObject } from "@/db/schema"
 import { firstWorkbook } from "@/lib/project-routes"
 import { toolIdOf } from "@/lib/tool-id"
-import { changeLimit } from "@/server/limits/change-limit"
-import { approvePhase, openThesisOnly } from "@/server/phases/decide-phase"
-import { explainTest } from "@/server/phases/explain-test"
-import { readPhase } from "@/server/phases/read-phase"
-import { phasesOf } from "@/server/phases/read-phases"
-import { signPhase, tickRelease } from "@/server/phases/sign-phase"
-import { submitPhase } from "@/server/phases/submit-phase"
-import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
-
-import { daysSince, THESIS_PROJECT, thesisLead } from "./samples/rdp-399"
-import {
-  firstPhase,
-  limitsSetBy,
-  mensahBonsu,
-  secondPhase,
-  seededPrototype,
-} from "./seed-data"
 import { sampleChoiceSettled } from "@/samples/concept-choice"
 import {
   sampleBuildSafetyPassed,
   sampleProtoKitPassed,
   sampleTestsOfSheet,
 } from "@/samples/prototype"
+import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+
 import {
   conceptSigners,
   layoutRecords,
@@ -42,10 +24,23 @@ import {
   simulationRecords,
   withTestedSpecs,
 } from "./peeler-answers"
-import { startScreens } from "./seed-reviews"
-import { seedThesisReview } from "./seed-thesis-review"
+import { THESIS_PROJECT, thesisLead } from "./samples/rdp-399"
+import {
+  firstPhase,
+  mensahBonsu,
+  secondPhase,
+  seededPrototype,
+} from "./seed-data"
+import {
+  at9,
+  handPhase,
+  phaseSubmissionsOf,
+  setProductLimits,
+  type HandedPhase,
+} from "./seed-product-phases"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, type IdOf } from "./seed-supervisors"
+import { seedThesisReview } from "./seed-thesis-review"
 
 const chapter = (id: string, values: JsonObject) => ({
   by: thesisLead,
@@ -91,20 +86,7 @@ const chapters = [
   }),
 ]
 
-type Handed = {
-  workbook: Workbook
-  roles: SigningRole[]
-  records: Parameters<typeof fillScreens>[1]["records"]
-  // The days it was submitted and decided.
-  submitted: string
-  decided: string
-  // With a failed test, it is approved for the thesis only.
-  failed?: { testId: string; why: string; next: string; reason: string }
-}
-
-const at9 = (day: string) => new Date(`${day}T09:00:00Z`)
-
-const first: Handed = {
+const first: HandedPhase = {
   workbook: "02A",
   roles: ["PL", "DE", "AN"],
   records: withTestedSpecs(firstPhase(thesisLead, thesisLead)),
@@ -112,7 +94,7 @@ const first: Handed = {
   decided: "2026-10-01",
 }
 
-const second: Handed = {
+const second: HandedPhase = {
   workbook: "02B",
   roles: ["PL", "DE", "AN"],
   // With every risk settled, so the phase can be submitted.
@@ -122,7 +104,7 @@ const second: Handed = {
 }
 
 // The three phases between the concepts and the tests, on the days before 1 December.
-const between: Handed[] = [
+const between: HandedPhase[] = [
   {
     workbook: "02C",
     roles: layoutSigners,
@@ -146,7 +128,7 @@ const between: Handed[] = [
   },
 ]
 
-const tests: Handed = {
+const tests: HandedPhase = {
   workbook: "02F",
   roles: ["PL", "CA", "TE"],
   records: [
@@ -204,139 +186,25 @@ export async function seedThesis(
     return
   }
 
-  const stateOf = async (workbook: Workbook) =>
-    (await phasesOf(database, projectId)).find(
-      (phase) => phase.workbook === workbook
-    )?.state
-
-  const submissionsOf = (workbook: Workbook) =>
-    database
-      .select({ id: phaseSubmissions.id })
-      .from(phaseSubmissions)
-      .where(
-        and(
-          eq(phaseSubmissions.projectId, projectId),
-          eq(phaseSubmissions.workbook, workbook)
-        )
-      )
-
-  async function setLimits(now: Date) {
-    const set = await database
-      .select({ limit: projectLimits.limit })
-      .from(projectLimits)
-      .where(eq(projectLimits.projectId, projectId))
-
-    for (const { limit, value, reason } of [
-      ...limitsSetBy(mensahBonsu),
+  if (
+    (await phaseSubmissionsOf(database, projectId, firstWorkbook("AC-PD")))
+      .length === 0
+  ) {
+    await setProductLimits(database, lecturer, projectId, at9(first.submitted), [
       prototypeCap,
-    ]) {
-      if (!set.some((each) => each.limit === limit)) {
-        await changeLimit({
-          ctx: lecturer,
-          input: { projectId, limit, value, reason },
-          now,
-        })
-      }
-    }
+    ])
   }
 
-  // Fills a phase in, signs it and submits it, then decides it. Answers whether it is
-  // approved.
-  async function hand({
-    workbook,
-    roles,
-    records,
-    submitted,
-    decided,
-    failed,
-  }: Handed): Promise<boolean> {
-    const at = { projectId, workbook }
-    const now = at9(submitted)
-
+  for (const handed of [first, second, ...between, tests]) {
     if (
-      (await stateOf(workbook)) === "open" &&
-      (await submissionsOf(workbook)).length === 0
+      !(await handPhase(database, idOf, {
+        projectId,
+        requestId: THESIS_PROJECT,
+        team,
+        lecturer,
+        handed,
+      }))
     ) {
-      await fillScreens(
-        database,
-        { projectId, requestId: THESIS_PROJECT, records },
-        idOf
-      )
-      await startScreens(database, at, daysSince(submitted), new Date())
-
-      const view = () => readPhase({ ctx: team, input: at, now })
-
-      for (const { id: item, isChecked } of (await view()).releases) {
-        if (!isChecked) {
-          await tickRelease({
-            ctx: team,
-            input: { ...at, item, isChecked: true },
-            now,
-          })
-        }
-      }
-
-      if (failed) {
-        const { testId, why, next } = failed
-
-        await explainTest({
-          ctx: team,
-          input: { ...at, testId, why, next },
-          now,
-        })
-      }
-
-      for (const role of roles) {
-        const { version, signOffs, isComplete } = await view()
-
-        // Someone changed an answer or a limit by hand.
-        if (!isComplete && !failed) {
-          return false
-        }
-
-        if (signOffs.some(({ key, date }) => key === role && !date)) {
-          await signPhase({
-            ctx: team,
-            input: { ...at, role, version, comment: "" },
-            now,
-          })
-        }
-      }
-
-      await submitPhase({
-        ctx: team,
-        input: { ...at, asksThesisOnly: failed !== undefined },
-        now,
-      })
-    }
-
-    const { waitingId } = await readPhase({ ctx: lecturer, input: at })
-
-    // Only the submission the seed made. A later one is someone's own.
-    if (waitingId && (await submissionsOf(workbook)).length === 1) {
-      const deciding = {
-        ctx: lecturer,
-        input: { ...at, submissionId: waitingId },
-        now: at9(decided),
-      }
-
-      await (failed
-        ? openThesisOnly({
-            ...deciding,
-            input: { ...deciding.input, usedUp: [], reason: failed.reason },
-          })
-        : approvePhase(deciding))
-    }
-
-    return (await stateOf(workbook)) === "approved"
-  }
-
-  if ((await submissionsOf(firstWorkbook("AC-PD"))).length === 0) {
-    await setLimits(at9(first.submitted))
-  }
-
-  for (const phase of [first, second, ...between, tests]) {
-    if (!(await hand(phase))) {
       return
     }
   }

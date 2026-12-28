@@ -18,7 +18,11 @@ import {
   lockGroup,
 } from "@/server/supervisors/request-rows"
 
-import { notTheLeader, projectClosed, projectNotFound } from "./project-errors"
+import {
+  notTheLeader,
+  projectNotActive,
+  projectNotFound,
+} from "./project-errors"
 
 export type Project = typeof projects.$inferSelect
 
@@ -133,7 +137,7 @@ export async function changeProject<Result>(
     const opened = await openFor(transaction, actor, projectId)
 
     if (!allows(opened.project)) {
-      throw projectClosed()
+      throw projectNotActive(opened.project)
     }
 
     if (leaderOnly && !opened.isLeader) {
@@ -201,7 +205,7 @@ export async function changeAsDecider<Result>(
     }
 
     if (!isActive(project)) {
-      throw projectClosed()
+      throw projectNotActive(project)
     }
 
     return change({ transaction, actor, project, details, group, as })

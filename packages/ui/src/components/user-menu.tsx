@@ -3,6 +3,7 @@
 import { SignOutIcon } from "@phosphor-icons/react"
 
 import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
+import { ThemeButton } from "@imhogen/ui/components/theme-button"
 import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
 import {
   Tooltip,
@@ -13,7 +14,8 @@ import {
 import { initialsOf } from "@imhogen/engine/fields/initials"
 
 // Who is signed in: an avatar, the name and a second line (the role or the
-// email), and the way to sign out. The avatar also has a tooltip.
+// email), the light or dark look and the way to sign out. The avatar also has a
+// tooltip.
 export function UserMenu({
   name,
   detail,
@@ -44,7 +46,10 @@ export function UserMenu({
         <span className="user-identity-name">{name}</span>
         {detail && <span className="user-identity-detail">{detail}</span>}
       </span>
-      <SignOutButton icon={<SignOutIcon aria-hidden className="size-5" />} />
+      <div className="flex shrink-0 items-center gap-1">
+        <ThemeButton />
+        <SignOutButton icon={<SignOutIcon aria-hidden className="size-5" />} />
+      </div>
     </div>
   )
 }

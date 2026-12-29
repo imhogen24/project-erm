@@ -10,7 +10,7 @@ import type { SigningRole } from "@/lib/phase-signers"
 import type { LimitKey } from "@/lib/project-limits"
 import { changeLimit } from "@/server/limits/change-limit"
 import { limitsNow } from "@/server/limits/read-limits"
-import { approvePhase } from "@/server/phases/decide-phase"
+import { approvePhase, openThesisOnly } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
@@ -30,6 +30,8 @@ export type HandedPhase = {
   records: Records
   // Set by the supervisor before the phase is handed in, each only while it is not set.
   limits?: readonly { limit: LimitKey; value: string; reason: string }[]
+  // Given in place of an ordinary approval, for a phase with a bad result.
+  thesisOnly?: { reason: string }
   // Working days before the seed.
   submitted: number
   approved: number
@@ -141,6 +143,7 @@ export async function handInPhases(
     roles,
     records,
     limits = [],
+    thesisOnly,
     submitted,
     approved,
   }: HandedPhase): Promise<boolean> {
@@ -202,11 +205,18 @@ export async function handInPhases(
 
     // Only the submission the seed made. A later one is somebody's own.
     if (waitingId && (await submissionsOf(workbook)).length === 1) {
-      await approvePhase({
+      const decision = {
         ctx: lecturer,
         input: { ...at, submissionId: waitingId },
         now: workingDaysBefore(approved, today),
-      })
+      }
+
+      await (thesisOnly
+        ? openThesisOnly({
+            ...decision,
+            input: { ...decision.input, usedUp: [], ...thesisOnly },
+          })
+        : approvePhase(decision))
     }
 
     return (await stateOf(workbook)) === "approved"

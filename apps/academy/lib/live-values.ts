@@ -44,6 +44,12 @@ import { hazopProblems, hazopValues } from "@/lib/hazop"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
 import { safetyClosureValues } from "@/lib/safety-summary"
 import {
+  researchParityApprovedScreens,
+  researchParityProblems,
+  researchParityStanding,
+  researchParityValues,
+} from "@/lib/research-parity"
+import {
   tagParityApprovedScreens,
   tagParityProblems,
   tagParityStanding,
@@ -235,6 +241,7 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  RESEARCH_PARITY,
   REQS_AND_CONSTRAINTS,
   RISK_AND_GO_NO_GO,
   SAFETY_CLOSURE,
@@ -452,6 +459,15 @@ const works = new Map<string, Work>([
       problems: tagParityProblems,
       readsApproved: tagParityApprovedScreens,
       standing: tagParityStanding,
+    },
+  ],
+  [
+    RESEARCH_PARITY,
+    {
+      totals: researchParityValues,
+      problems: researchParityProblems,
+      readsApproved: researchParityApprovedScreens,
+      standing: researchParityStanding,
     },
   ],
   [

@@ -120,8 +120,30 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
   const send = dialog(page).getByRole("button", { name: "Create voucher" })
 
   // Everything that is missing is marked, and each mark goes once it is right.
-  await send.click()
+  await send.press("Enter")
   await expect(dialog(page).locator('[aria-invalid="true"]')).toHaveCount(5)
+
+  // The pick list too, in red and not in the grey of the focus it was given.
+  const department = dialog(page).getByRole("combobox", { name: "Department" })
+
+  await expect(department).toBeFocused()
+  await expect
+    .poll(() =>
+      department.evaluate((field) => {
+        const red = document.createElement("i")
+
+        red.style.boxShadow =
+          "0 0 0 3px color-mix(in oklab, var(--destructive) 45%, transparent)"
+        field.after(red)
+
+        const wanted = getComputedStyle(red).boxShadow
+
+        red.remove()
+
+        return getComputedStyle(field).boxShadow === wanted
+      })
+    )
+    .toBe(true)
 
   await dialog(page).getByRole("combobox", { name: "Department" }).click()
   await page.getByPlaceholder("Search departments").fill(university)

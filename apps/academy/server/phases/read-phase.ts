@@ -23,7 +23,7 @@ import { linkedRefusal } from "@/lib/linked-projects"
 import type { ReviewMinutesCheck } from "@/lib/minutes/review-minutes"
 import { changeRefusal, heldBy } from "@/lib/phase-changes"
 import { phaseResultRules, resultName } from "@/lib/phase-results"
-import { skippedBy } from "@/lib/phase-road"
+import { isSkipped } from "@/lib/phase-road"
 import { isEarlier } from "@/lib/phase-versions"
 import {
   shownState,
@@ -65,7 +65,7 @@ import {
 import { CLOSING_FEE_CHECK_ON } from "@/server/workspaces/closing-fee"
 import { changeFacts } from "./read-changes"
 import { marksOf, type MarkView } from "./read-marks"
-import { thesisOnlyPassesOf } from "./read-road"
+import { skipOf, thesisOnlyPassesOf, type Skip } from "./read-road"
 import { keptReviewMinutes, reviewMinutesOfPhase } from "./review-minutes"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
 import { whyNoSupervisor } from "./why-no-supervisor"
@@ -153,8 +153,8 @@ export type PhaseView = {
   // Whether its screens can be read: not of one that never opened.
   isOpened: boolean
   result?: ResultView
-  // The phase whose thesis-only pass skips this one, and its result.
-  skippedBy?: { phase: Phase; result: string }
+  // The phase whose thesis-only pass skips this one, its result, and the decision.
+  skippedBy?: Skip
   // The number of the approved work, 1 until it was changed.
   approvedVersion: number
   // Why another phase stops this one from being submitted, or from being approved.
@@ -505,16 +505,15 @@ async function read(
   const kept = await keptVersionsOf(transaction, { projectId, workbook })
   const version = stored?.version ?? 1
 
-  const approvalOf = (of: Workbook) =>
-    facts.approvals.find((each) => each.workbook === of)
-
-  const skipper = skippedBy(facts, workbook)
+  const isPassed = facts.approvals.some(
+    (each) => each.workbook === workbook && each.isThesisOnly
+  )
 
   const state = shownState(stored?.state, {
     last,
     reopenedAt: inWork?.decidedAt,
-    isLeftOut: skipper !== undefined,
-    isThesisOnly: approvalOf(workbook)?.isThesisOnly ?? false,
+    isLeftOut: isSkipped(facts, workbook),
+    isThesisOnly: isPassed,
   })
 
   // As in the menu: one that was put away and waits on the road again had opened.
@@ -606,7 +605,6 @@ async function read(
       ? resultView(stored.state, resultNow, shown)
       : undefined
 
-  const skipperResult = skipper && approvalOf(skipper.workbook)?.result
   const maySettle = mayDecide && isInReview
   const rules = resultNow && phaseResultRules[resultNow.result]
 
@@ -653,10 +651,7 @@ async function read(
     state,
     isOpened,
     result: result && { ...result, linkedRefusal: linkedRefusal(facts) },
-    skippedBy:
-      skipper && skipperResult
-        ? { phase: skipper, result: resultName(skipperResult) }
-        : undefined,
+    skippedBy: skipOf(facts, workbook),
     approvedVersion: version,
     held,
     marks: {

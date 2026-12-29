@@ -26,18 +26,23 @@ import { namedProblem } from "@/lib/named-problem"
 import { isNeededOn } from "@/lib/needed-rows"
 import {
   auditProblems,
+  findingsOf,
   hasAnswers,
-  joinSentences,
   judgedAudit,
   keptLimitsOf,
+  namedBy,
+  openPoints,
   PARITY_NOT_VERIFIED,
   PASS,
   PENDING,
   phaseStatusOf,
+  unnamed,
   VERIFIED,
   type AuditFindings,
   type AuditOutcome,
   type JudgedAudit,
+  type Naming,
+  type OpenPoint,
   type PhaseStatus,
 } from "@/lib/phase-audit"
 import { figuresOf, stepsOf } from "@/lib/process-steps"
@@ -196,22 +201,8 @@ const neededPhasesOf = (work: Work) =>
 
 // ---- 2. Tag parity audit ----
 
-const namedBy = (what: string, by: string) => `${what}, named by ${by}`
-
 const idsOf = (rows: readonly { id: string }[]) =>
   rows.flatMap(({ id }) => (id === "" ? [] : [id]))
-
-// Which of `ids` nobody in `naming` names.
-const unnamed = (
-  ids: readonly string[],
-  naming: readonly { names: readonly string[] }[]
-) => {
-  const named = new Set(naming.flatMap(({ names }) => names))
-
-  return ids.filter((id) => !named.has(id))
-}
-
-type Naming = { id: string; names: readonly string[] }
 
 // "EQ-04, named by SOP-03" for each name that is not among `known`.
 const goneFrom = (known: readonly string[], naming: readonly Naming[]) =>
@@ -238,43 +229,6 @@ const failedChecks = (
       }).problem ?? []
     )
   })
-
-// An open point: its ID, and what the sentence says of it.
-type OpenPoint = { id: string; text?: string }
-
-const openPoints = (ids: readonly string[]): OpenPoint[] =>
-  ids.map((id) => ({ id }))
-
-// Broken links name five at most. Open points name all, as the team must write each ID.
-function findingsOf(
-  broken: {
-    named?: readonly [says: string, items: string[]][]
-    failed?: string[]
-  },
-  open: readonly [says: string, points: OpenPoint[]][] = []
-): AuditFindings {
-  const { named = [], failed = [] } = broken
-
-  return {
-    brokenCount:
-      named.reduce((sum, [, items]) => sum + new Set(items).size, 0) +
-      failed.length,
-    brokenLinks: joinSentences([
-      ...named.map(([says, items]) => namedProblem(says, items).problem),
-      ...failed,
-    ]),
-    openPointIds: [
-      ...new Set(open.flatMap(([, points]) => points.map(({ id }) => id))),
-    ],
-    openPoints: joinSentences(
-      open.map(([says, points]) =>
-        points.length === 0
-          ? undefined
-          : `${says}: ${points.map(({ id, text }) => text ?? id).join(", ")}.`
-      )
-    ),
-  }
-}
 
 const recordsOf = (work: Work) => work?.records ?? {}
 

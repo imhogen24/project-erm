@@ -48,7 +48,7 @@ export const emailTemplates: Record<EmailTemplateKey, EmailTemplate> = {
     name: "Ask for a quotation",
     subject: "Request for a quotation: [Item]",
     message: letter(
-      "Please send us a quotation for [Item], quantity [Quantity]. The details are: [Details].",
+      "Please send us a quotation for [Item], quantity [Quantity]. The attached documents give the details.",
       "Please include the price in Ghana cedis, the delivery time and how long the quotation is valid. We need it by [Date]."
     ),
   },
@@ -64,7 +64,7 @@ export const emailTemplates: Record<EmailTemplateKey, EmailTemplate> = {
     name: "Share results",
     subject: "Results of our project: [Project title]",
     message: letter(
-      "We would like to share our results with you. The main result is: [Main result].",
+      "Please find attached [What is attached]. The main result is: [Main result].",
       "We would be glad to have your comments by [Date]."
     ),
   },
@@ -86,9 +86,13 @@ export const templateOptions = emailTemplateKeys.map((value) => ({
   name: emailTemplates[value].name,
 }))
 
+// Kept from earlier template text so existing drafts still ask for it.
+const keptMarkers = ["Details"] as const
+
 // Every marker of the list. Other text in brackets, such as "[1]", is the team's own.
 export const emailMarkers: ReadonlySet<string> = new Set([
   ...appMarkers,
+  ...keptMarkers,
   ...emailTemplateKeys.flatMap((key) =>
     placeholdersIn(
       `${emailTemplates[key].subject}\n${emailTemplates[key].message}`

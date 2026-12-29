@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import type { EmailPick } from "@/lib/project-emails/attachments"
 import {
   emailMessages,
   emailLabels,
@@ -10,6 +11,7 @@ import {
   MOST_UNANSWERED,
   type EmailValues,
 } from "@/lib/project-emails/rules"
+import type { DraftAttachment } from "@/lib/project-emails/shown"
 import { emailPath, emailsPath } from "@/lib/project-paths"
 import { myContext } from "@/lib/projects"
 import { refusalOf } from "@/lib/refusal"
@@ -18,6 +20,7 @@ import {
   NoDraftEmailError,
   StaleEmailError,
 } from "@/server/project-emails/email-errors"
+import { copyEmail } from "@/server/project-emails/files"
 import {
   sendProjectEmail,
   tryEmailAgain,
@@ -44,7 +47,7 @@ export async function createEmailAction(
 }
 
 export type SavedEmail =
-  | { status: "done"; savedAt: string }
+  | { status: "done"; savedAt: string; files: DraftAttachment[] }
   // Somebody else saved it, or sent it, in between. The page is out of date.
   | { status: "outdated"; message: string }
   | { status: "error"; message: string }
@@ -57,16 +60,19 @@ const unansweredCopies = z
   .max(MOST_UNANSWERED)
   .catch([])
 
+// Saves the whole draft (text and attached PDF picks together).
 export async function saveEmailAction({
   projectId,
   emailId,
   values,
+  picks,
   expectedSavedAt,
   unanswered,
 }: {
   projectId: string
   emailId: string
   values: EmailValues
+  picks: EmailPick[]
   expectedSavedAt: string
   // Earlier copies whose save was never answered.
   unanswered: EmailValues[]
@@ -79,12 +85,13 @@ export async function saveEmailAction({
   }
 
   try {
-    const { savedAt } = await saveEmail({
+    const { savedAt, files } = await saveEmail({
       ctx,
       input: {
         projectId,
         emailId,
         values,
+        picks,
         expectedSavedAt: new Date(expected.data),
         unanswered: unansweredCopies.parse(unanswered),
       },
@@ -93,7 +100,7 @@ export async function saveEmailAction({
     // So the browser's Back never opens the draft on an older copy.
     revalidatePath(emailPath(projectId, emailId))
 
-    return { status: "done", savedAt: savedAt.toISOString() }
+    return { status: "done", savedAt: savedAt.toISOString(), files }
   } catch (error) {
     if (
       error instanceof StaleEmailError ||
@@ -164,5 +171,20 @@ export async function deleteEmailAction(
     await deleteEmail({ ctx, input: { projectId, emailId } })
 
     return { path: emailsPath(projectId) }
+  })
+}
+
+export async function copyEmailAction(
+  projectId: string,
+  emailId: string,
+  dialogId: string
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    const { id } = await copyEmail({
+      ctx,
+      input: { projectId, emailId, dialogId },
+    })
+
+    return { path: emailPath(projectId, id) }
   })
 }

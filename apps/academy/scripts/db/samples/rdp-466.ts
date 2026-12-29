@@ -1,16 +1,25 @@
+import { statSync } from "node:fs"
+import path from "node:path"
+
 import { createFakeTransport } from "@imhogen/engine/email"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import type { EmailTemplateKey } from "@/db/project-email-lists"
-import { projectEmails, projectInvitations } from "@/db/schema"
-import type { EmailValues } from "@/lib/project-emails/rules"
+import {
+  files,
+  projectEmailFiles,
+  projectEmails,
+  projectInvitations,
+} from "@/db/schema"
+import { composedOf, type EmailValues } from "@/lib/project-emails/rules"
 import { emailTemplates } from "@/lib/project-emails/templates"
 import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { factsOf } from "@/server/project-emails/access"
+import { createEmail, saveEmail } from "@/server/project-emails/write-email"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { inviteObserver } from "@/server/projects/invite"
-import { sendProjectEmail } from "@/server/project-emails/send-email"
-import { createEmail, saveEmail } from "@/server/project-emails/write-email"
+import { openProject } from "@/server/projects/with-project"
 
 import { atKnust, firstPhase, mensahBonsu, type SeedPerson } from "../seed-data"
 import {
@@ -21,7 +30,8 @@ import {
 import type { Sample } from "./sample"
 
 // A team on Capstone Pro with two official emails: a request for a quotation that was
-// sent, and a request for a visit whose date is still missing.
+// sent with one PDF, and a request for a visit whose date is still missing and that has
+// Master Design Spec picked.
 
 const efuaLamptey: SeedPerson = {
   name: "Efua Lamptey",
@@ -44,6 +54,13 @@ const selormAgbo: SeedPerson = {
 const requestId = "IGA-2026-466"
 
 const workspace = "Palm Kernel Sheller Team 2026"
+
+const SEED_PDF = "cassava-grater-defence.pdf"
+
+const SEED_PDF_KEY = "cassava-grater-defence--466.pdf"
+
+const SEED_PDF_NAME =
+  "P1.6 Master Design Spec - Palm Kernel Sheller with Hopper.pdf"
 
 // The text of a template with these markers replaced, as a student would type it.
 function written(
@@ -80,8 +97,6 @@ const emails: SeedEmail[] = [
       ...written("quotation", {
         Item: "drum shaft",
         Quantity: "2",
-        Details:
-          "mild steel, 40 mm in diameter and 620 mm long, with a keyway at each end",
         Date: "22 Jan 2027",
       }),
     },
@@ -173,6 +188,12 @@ async function writeEmails(at: At) {
 
   const now = workingDaysBefore(1, new Date())
   const ctx = await as(at, efuaLamptey)
+  const opened = await openProject({ ctx, input: { projectId } })
+  const facts = await factsOf(database, opened)
+
+  const seedSize = statSync(
+    path.join(process.cwd(), "public", "seed-files", SEED_PDF)
+  ).size
 
   for (const { dialogId, template, values, isSent } of emails) {
     const { id: emailId } = await createEmail({
@@ -181,17 +202,67 @@ async function writeEmails(at: At) {
       now,
     })
 
-    const { savedAt: expectedSavedAt } = await saveEmail({
+    await saveEmail({
       ctx,
-      input: { projectId, emailId, values, expectedSavedAt: now },
+      input: {
+        projectId,
+        emailId,
+        values,
+        picks: isSent ? [] : [{ kind: "screen", targetId: MASTER_SPEC }],
+        expectedSavedAt: now,
+      },
       now,
     })
 
     if (isSent) {
-      await sendProjectEmail({
-        ctx,
-        input: { projectId, emailId, expectedSavedAt },
-        now,
+      // Stored in seed storage so View and Download read from public/seed-files/ without
+      // UploadThing, including on a deployed preview.
+      await database.transaction(async (transaction) => {
+        const [stored] = await transaction
+          .insert(files)
+          .values({
+            storage: "seed",
+            key: SEED_PDF_KEY,
+            name: SEED_PDF_NAME,
+            size: seedSize,
+            contentType: "application/pdf",
+            uploadedBy: ctx.actor,
+            projectId,
+          })
+          .returning({ id: files.id })
+
+        await transaction.insert(projectEmailFiles).values({
+          emailId,
+          place: 1,
+          kind: "screen",
+          targetId: MASTER_SPEC,
+          pickName: "P1.6 Master Design Spec",
+          fileName: SEED_PDF_NAME,
+          fileId: stored!.id,
+        })
+
+        const out = composedOf(values, facts)
+
+        await transaction
+          .update(projectEmails)
+          .set({
+            state: "sent",
+            recipientName: out.recipientName,
+            organisation: out.organisation,
+            recipientEmail: out.recipientEmail,
+            sentSubject: out.subject,
+            sentMessage: out.message,
+            senderLine: out.senderLine,
+            replyLine: out.replyLine,
+            sentCopies: out.copies,
+            replyTo: out.replyTo,
+            senderId: ctx.actor,
+            senderName: facts.senderName,
+            firstTriedAt: now,
+            lastTriedAt: now,
+            sentAt: now,
+          })
+          .where(eq(projectEmails.id, emailId))
       })
     }
   }
@@ -261,32 +332,32 @@ export const emailsSample: Sample = {
   },
   previews: [
     {
-      screen: "Emails, as the leader (RDP-466)",
+      screen: "Emails, as the leader (RDP-466, RDP-467)",
       loginAs: efuaLamptey.email,
       path: "/projects",
       expect:
-        'Open Palm Kernel Sheller with Hopper, then Emails, after Calendar in the menu. Drafts has "Request to visit Asante Palm Oil Mill" and Sent has "Request for a quotation: drum shaft". New email with no template says "Choose a template."; Ask for a quotation opens a draft with its text, and Preview fills in the project\'s title, Efua Lamptey and "a student project team from Mechanical, KNUST" as it is typed. The draft of the visit says "Replace [Date] in the message." beside Send. With the date typed, Send asks "Send this email to Ms. Akosua Asante, Asante Palm Oil Mill?" and says "Replies go to emails.lead@university.example." Then it is Sent and only text. The same draft in two browsers: the second save says "Someone else changed this email. Reload to see it." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'Open Palm Kernel Sheller with Hopper, then Emails, after Meetings in the menu. Drafts has "Request to visit Asante Palm Oil Mill" with 1 under PDFs, and Sent has "Request for a quotation: drum shaft" with 1 under PDFs. On the sent email, the box PDFs has View and Download, both opening the stored PDF, and Copy to a new draft opens a new draft with the same recipient, subject, message and PDF pick. On the draft of the visit, the box PDFs stands between Email and Preview with P1.6 Master Design Spec (Open and Remove), and Preview lists it. Attach PDFs opens a dialog with search and offers Design Brief and Master Design Spec (no unstarted screen). With [Date] replaced, Send says "1 PDF", sends it and stores the PDF so later edits to Master Design Spec never change the sent email. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
-      screen: "Emails, as another student (RDP-466)",
+      screen: "Emails, as another student (RDP-466, RDP-467)",
       loginAs: kwabenaAdusei.email,
       path: "/projects",
       expect:
-        "In Emails of the same project, New email, typing in a draft and Delete draft, which asks first, all work. No draft has Send.",
+        "In Emails of the same project, New email, typing in a draft, attaching and removing PDFs, copying a sent email to a new draft and Delete draft (which asks first) all work. No draft has Send.",
     },
     {
-      screen: "Emails, as the supervisor (RDP-466)",
+      screen: "Emails, as the supervisor (RDP-466, RDP-467)",
       loginAs: mensahBonsu.email,
       path: "/projects",
       expect:
-        'Emails of Palm Kernel Sheller with Hopper has both boxes and no New email. The draft is text beside its Preview, with no button. Once the leader has sent it, the bell has "Email sent: Request to visit Asante Palm Oil Mill", which opens it.',
+        'Emails of Palm Kernel Sheller with Hopper has both boxes and no New email. On the draft, the box PDFs shows P1.6 Master Design Spec with Open and no Attach PDFs or Remove. On the sent email, View and Download open the PDF, with no Copy to a new draft. Once the leader sends the draft, the bell has "Email sent: Request to visit Asante Palm Oil Mill", which opens it.',
     },
     {
-      screen: "Emails, as an observer (RDP-466)",
+      screen: "Emails, as an observer (RDP-466, RDP-467)",
       loginAs: selormAgbo.email,
       path: "/projects",
       expect:
-        'Emails of Palm Kernel Sheller with Hopper has only the box Sent. The email names Mr. Kwame Boakye, Boakye Metal Works and ends in "Sent by Efua Lamptey for the student project Palm Kernel Sheller with Hopper (IGA-2026-466) with IMHOGEN Academy.", with no address anywhere. The address of a draft says "Page not found". On a project on Academy Free, such as those of student.lead@university.example, the menu has no Emails.',
+        'Emails of Palm Kernel Sheller with Hopper has only the box Sent. The sent email names Mr. Kwame Boakye, Boakye Metal Works, has View and Download for its PDF (both open it), no Copy to a new draft, and no email address anywhere. The address of a draft or of a file of an email that was not sent says "Page not found". On a project on Academy Free, such as those of student.lead@university.example, the menu has no Emails.',
     },
   ],
 }

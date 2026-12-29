@@ -47,6 +47,13 @@ export const emailsPath = (projectId: string) =>
 export const emailPath = (projectId: string, emailId: string) =>
   `${emailsPath(projectId)}/${emailId}`
 
+// A stored PDF of an email that was sent (or tried), opened inline or saved with ?download=1.
+export const emailFilePath = (
+  emailId: string,
+  place: number,
+  download = false
+) => `/api/emails/${emailId}/files/${place}${download ? "?download=1" : ""}`
+
 export const limitsPath = (projectId: string) =>
   `${projectPath(projectId)}/limits`
 

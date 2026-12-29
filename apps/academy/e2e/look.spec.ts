@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
-import { MASTER_SPEC, MESH_PARITY } from "@/lib/tool-id"
+import { MASTER_SPEC, MESH_PARITY, ORGANS } from "@/lib/tool-id"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
 import {
@@ -905,6 +905,11 @@ test("the head of a screen gives its name the room first, at every width", async
 
     const { nameLines, chips, chipLines, buttons, areUnder } = await laidOut()
 
+    // The sidebar has the project's name on a wide screen, so the head leaves it out.
+    await expect(head.getByText(CHAPTER.requestId)).toBeVisible({
+      visible: width < 1280,
+    })
+
     expect(chips, `at ${width}px`).toBeGreaterThan(1)
     expect(buttons, `at ${width}px`).toBeGreaterThan(3)
     // Its state and its iteration stand in one line.
@@ -927,6 +932,51 @@ test("the head of a screen gives its name the room first, at every width", async
   }
 
   await expectFits(page)
+})
+
+test("on a wide screen the name, the document control and the sections start on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  // Where the words start, not the box around them.
+  const startOf = (words: Locator) =>
+    words.evaluate((element) => {
+      const range = document.createRange()
+
+      range.selectNodeContents(element)
+
+      return Math.round(range.getBoundingClientRect().left)
+    })
+
+  const main = page.getByRole("main")
+  const name = await startOf(main.getByRole("heading", { level: 1 }))
+
+  expect(
+    await startOf(main.locator('[data-slot="record-facts"] dt').first())
+  ).toBe(name)
+
+  expect(
+    await startOf(main.getByRole("heading", { name: "Sections", exact: true }))
+  ).toBe(name)
+})
+
+test("a phase whose name does not fit the slim bar ends with an ellipsis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await openSample(page, CHAPTER)
+
+  // A browser draws the ellipsis only for text that stands in the box itself, never in a
+  // flex box.
+  expect(
+    await page.locator(".look-place-link").evaluate((link) => ({
+      isCut: link.scrollWidth > link.clientWidth,
+      display: getComputedStyle(link).display,
+      end: getComputedStyle(link).textOverflow,
+    }))
+  ).toEqual({ isCut: true, display: "block", end: "ellipsis" })
 })
 
 test("the menu shows the row of the open page, also after it was put away", async ({
@@ -958,6 +1008,25 @@ test("the menu shows the row of the open page, also after it was put away", asyn
 
   // The phone's Menu is the same list.
   await page.setViewportSize({ width: 390, height: 700 })
+  await page.getByRole("button", { name: "Menu" }).click()
+
+  await expect(
+    page.getByRole("dialog").locator('[aria-current="page"]')
+  ).toBeInViewport({ ratio: 1 })
+})
+
+test("the sample project's menu shows the row of the open page too", async ({
+  page,
+}) => {
+  // A low window, and the last screen of the phase that is open.
+  await page.setViewportSize({ width: 1440, height: 420 })
+  await page.goto(`/demo/tools/${ORGANS}`)
+
+  await expect(sidebar(page).locator('[aria-current="page"]')).toBeInViewport({
+    ratio: 1,
+  })
+
+  await page.setViewportSize({ width: 390, height: 420 })
   await page.getByRole("button", { name: "Menu" }).click()
 
   await expect(

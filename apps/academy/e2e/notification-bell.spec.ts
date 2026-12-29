@@ -69,6 +69,48 @@ test("the panel lists newest first with its time, and Mark all read clears the c
   await expect(bellCount(page)).toHaveCount(0)
 })
 
+test("the bell can still be seen beside 99+, and the button after it too", async ({
+  page,
+}) => {
+  const person = await makePerson()
+
+  await Promise.all(
+    Array.from({ length: 10 }, async (_, part) => {
+      for (let hours = 1; hours <= 10; hours += 1) {
+        await addNotification(
+          person.id,
+          `Number ${part * 10 + hours}`,
+          hoursAgo(part * 10 + hours)
+        )
+      }
+    })
+  )
+
+  await signIn(page, person.email)
+
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(bellCount(page)).toHaveText("99+")
+
+    const count = (await bellCount(page).boundingBox())!
+    const icon = (await bell(page).locator("svg").boundingBox())!
+
+    const after = (await bell(page)
+      .locator("xpath=following-sibling::button[1]")
+      .locator("svg:visible")
+      .first()
+      .boundingBox())!
+
+    // Half of the bell is clear of the count, and all of the next button's sign.
+    expect(count.x, `at ${width}px`).toBeGreaterThanOrEqual(
+      icon.x + icon.width / 2 - 1
+    )
+
+    expect(count.x + count.width, `at ${width}px`).toBeLessThan(after.x)
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  }
+})
+
 test("the panel holds only the latest 20, and the bell counts them all", async ({
   page,
 }) => {

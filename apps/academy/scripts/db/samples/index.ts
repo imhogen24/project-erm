@@ -29,6 +29,7 @@ import { simulationSample } from "./rdp-421"
 import { coarseMeshSample } from "./rdp-489"
 import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
+import { workshopAiSample } from "./rdp-491"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
@@ -73,6 +74,7 @@ export const samples: Sample[] = [
   coarseMeshSample, // RDP-489
   partsListSample, // RDP-423
   prototypeSample, // RDP-437
+  workshopAiSample, // RDP-491
   closingSample, // RDP-445
   literatureReview, // RDP-428
   benchmarkSample, // RDP-433

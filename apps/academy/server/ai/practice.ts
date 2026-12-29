@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import type { AiProvider } from "./provider"
 import { readAnswer } from "./read-answer"
 
@@ -30,18 +32,65 @@ function suggestionOf(typed: string) {
     : []
 }
 
+// Approved work as it is sent for a draft (approved-work/material.ts).
+const approvedWork = z.object({
+  parts: z.array(
+    z.object({
+      code: z.string(),
+      title: z.string(),
+      rows: z.array(
+        z.object({
+          key: z.string(),
+          says: z.array(z.tuple([z.string(), z.string()])),
+        })
+      ),
+    })
+  ),
+})
+
+function approvedWorkIn(text: string) {
+  try {
+    return approvedWork.safeParse(JSON.parse(text)).data
+  } catch {
+    return undefined
+  }
+}
+
+// A section for each of the first two parts with rows, which says the first thing its
+// first row does.
+const draftOf = ({ parts }: z.output<typeof approvedWork>) =>
+  parts
+    .flatMap(({ code, title, rows: [row] }) => {
+      const [first] = row?.says ?? []
+
+      return row && first
+        ? [
+            {
+              heading: `Practice: ${title}`,
+              paragraphs: [{ text: first.join(": "), sources: [row.key] }],
+              parts: [code],
+            },
+          ]
+        : []
+    })
+    .slice(0, 2)
+
 // Stands in for the AI where no key is set and NODE_ENV is not production (ai-mode.ts).
 // Each line that starts with one of the words above becomes one suggestion, in the shape
-// the minutes ask for (server/minutes/suggestion-schema.ts). A helper with a shape of its
-// own adds what it needs here.
+// the minutes ask for (server/minutes/suggestion-schema.ts), and approved work becomes two
+// sections. A helper with a shape of its own adds what it needs here.
 export const practiceHelper: AiProvider = {
   model: "practice",
   async ask({ text, schema }) {
-    const suggestions = text.split(/\r?\n/).flatMap(suggestionOf)
+    const work = approvedWorkIn(text)
+
+    const said = work
+      ? { sections: draftOf(work) }
+      : { suggestions: text.split(/\r?\n/).flatMap(suggestionOf) }
 
     return {
       // So a wrong shape is refused here as it is from the AI.
-      answer: readAnswer(schema, JSON.stringify({ suggestions })),
+      answer: readAnswer(schema, JSON.stringify(said)),
       tokens: { tokensIn: 0, tokensOut: 0 },
     }
   },

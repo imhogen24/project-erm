@@ -27,6 +27,9 @@ export type Chapter = {
   owners: readonly SigningRole[]
   // Only a numbered one gets a chapter number.
   kind: "front" | "numbered" | "appendix"
+  // Whether AI can draft its sections from approved work. Not one that holds names,
+  // sources or files.
+  hasDraft?: true
   hasCover?: true
   // An optional picture right after the cover. On the title sheet of the PDF the two
   // stand side by side, each with its line under it.

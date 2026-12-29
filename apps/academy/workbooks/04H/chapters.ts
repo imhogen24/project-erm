@@ -11,6 +11,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "front",
+    hasDraft: true,
     hasCover: true,
     secondPicture: {
       label: "Photo of the rig",
@@ -25,6 +26,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04A"],
     owners: ["DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-03",
@@ -33,6 +35,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04B"],
     owners: ["TE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-04",
@@ -41,6 +44,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04C"],
     owners: ["DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-05",
@@ -49,6 +53,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04D"],
     owners: ["AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-06",
@@ -57,6 +62,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04E"],
     owners: ["AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-07",
@@ -65,6 +71,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04F"],
     owners: ["TE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-08",
@@ -73,6 +80,7 @@ export const chapters: readonly Chapter[] = [
     from: ["04G"],
     owners: ["DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-09",
@@ -81,6 +89,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "numbered",
+    hasDraft: true,
     marks: ["L"],
   },
   {

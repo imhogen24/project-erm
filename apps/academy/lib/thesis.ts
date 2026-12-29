@@ -44,6 +44,10 @@ export const isMarked = (
     ({ toolId, marks }) => toolId === id && marks?.includes(mark)
   )
 
+// The chapter of a screen, if AI can draft its sections.
+export const draftedChapter = (id: string): OfThesis | undefined =>
+  allChapters.find(({ toolId, hasDraft }) => toolId === id && hasDraft)
+
 type Project = Parameters<typeof isSkipped>[0]
 
 const NOT_ON_ROUTE = "Not part of this route."

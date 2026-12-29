@@ -23,6 +23,8 @@ import {
   ScreenRecordForm,
 } from "@/components/tools/screen-ai-context"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
+import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
+import { DraftWithAi } from "@/components/thesis/draft-with-ai"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
 import { VersionNote } from "@/components/tools/version-note"
@@ -34,19 +36,23 @@ import {
   versionPath,
 } from "@/lib/project-paths"
 import { faceInitials } from "@/lib/face-initials"
-import { routes } from "@/lib/project-routes"
+import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { isOpenPhase } from "@/lib/project-work"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
-import { isChapter, isMarked } from "@/lib/thesis"
+import { draftedPhasesLine } from "@/lib/sourced-suggestions"
+import { draftedChapter, isChapter, isMarked } from "@/lib/thesis"
+import { CHAPTER_SHEET_ID } from "@/lib/thesis-page"
 import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
+import { screenAiRights } from "@/server/ai-check/access"
 import { readScreenAi } from "@/server/ai-check/read-box"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
 import { readTestPlan } from "@/server/test-plan/read-plan"
+import { readDraftSuggestions } from "@/server/thesis/draft/read-draft-suggestions"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
 import { includesImport } from "@/server/workspaces/data-import"
@@ -169,6 +175,21 @@ export default async function Page({
       })
     : undefined
 
+  // Also after it was sent back or opened for a change. The same for every AI helper here.
+  const isPhaseOpen = isOpenPhase(shown.standing.state)
+
+  const drafts = isChapter(toolId)
+    ? await readDraftSuggestions({
+        database: ctx.database,
+        actor: ctx.actor,
+        opened,
+        toolId,
+        recordId: record?.id,
+        payload: record?.payload,
+        isPhaseOpen,
+      })
+    : undefined
+
   const testPlan =
     toolId === DOE_PLAN
       ? await readTestPlan({
@@ -177,6 +198,31 @@ export default async function Page({
           input: { projectId, shown: { payload: record?.payload } },
         })
       : undefined
+
+  const chapterToDraft = draftedChapter(toolId)
+
+  const draftRights = chapterToDraft
+    ? await screenAiRights(ctx.database, {
+        projectId,
+        actor: ctx.actor,
+        roles: opened.roles,
+        isPhaseOpen,
+        isProjectActive: project.status === "active",
+        hasRules: can.write,
+      })
+    : undefined
+
+  const draftWithAi = draftRights?.mayAsk && chapterToDraft && (
+    <DraftWithAi
+      projectId={projectId}
+      toolId={toolId}
+      sentLine={draftedPhasesLine(
+        chapterToDraft.from.flatMap(
+          (workbook) => phaseOfRoute(project.serviceTrack, workbook) ?? []
+        )
+      )}
+    />
+  )
 
   // Only for whoever can type here now, on a plan that includes it.
   const importData = can.write &&
@@ -194,22 +240,26 @@ export default async function Page({
     toolId,
     actor: ctx.actor,
     roles: opened.roles,
-    isPhaseOpen: isOpenPhase(shown.standing.state),
+    isPhaseOpen,
     isProjectActive: project.status === "active",
   })
 
-  const buttons = screenAi.mayAsk ? (
-    <>
-      <CheckWithAi
-        projectId={projectId}
-        toolId={toolId}
-        sentText={screenAi.sentText}
-      />
-      {importData}
-    </>
-  ) : (
-    importData
+  const checkWithAi = screenAi.mayAsk && (
+    <CheckWithAi
+      projectId={projectId}
+      toolId={toolId}
+      sentText={screenAi.sentText}
+    />
   )
+
+  const buttons =
+    draftWithAi || checkWithAi || importData ? (
+      <>
+        {draftWithAi}
+        {checkWithAi}
+        {importData}
+      </>
+    ) : undefined
 
   const values = { ...start, ...shown.values }
 
@@ -231,53 +281,66 @@ export default async function Page({
         }
       : null
 
+  const sheetContent =
+    record || can.write ? (
+      <AcademyRecordApp around={shown.around}>
+        <ScreenRecordForm
+          tool={tool}
+          projectId={projectId}
+          cycle={cycle}
+          // SAFETY: a saved payload was checked against the tool's
+          // definition when it was written, and a starting one is made of
+          // its fields.
+          values={values as FormValues}
+          recordId={record?.id}
+          updatedAt={record?.updatedAt.toISOString()}
+          canWrite={can.write}
+          canApprove={false}
+          signable={[]}
+          save={saveDraftAction}
+          // The supervisor's words when they sent the whole phase back.
+          sentBack={sentBack || undefined}
+          openForChange={shown.standing.changeReason}
+          notes={
+            <>
+              {marks.map((mark) => (
+                <ChangedDataNote
+                  key={mark.id}
+                  projectId={projectId}
+                  mark={mark}
+                />
+              ))}
+              {screenAi.maySee && <ScreenAiBox />}
+            </>
+          }
+        />
+      </AcademyRecordApp>
+    ) : (
+      <EmptyState drawing="gear" title="Not started yet" />
+    )
+
   const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
         {review && (
           <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
         )}
+        {isChapter(toolId) && (
+          <ChapterSuggestions
+            projectId={projectId}
+            toolId={toolId}
+            sheetId={CHAPTER_SHEET_ID}
+            box={drafts?.box}
+          />
+        )}
         {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          {record || can.write ? (
-            <AcademyRecordApp around={shown.around}>
-              <ScreenRecordForm
-                // Whoever only reads gets a new sheet once the record changed, as
-                // the form keeps the answers it began with. For a student it stays,
-                // so a save never takes away what they are typing.
-                key={can.write ? "now" : record?.updatedAt.toISOString()}
-                tool={tool}
-                projectId={projectId}
-                cycle={cycle}
-                // SAFETY: a saved payload was checked against the tool's
-                // definition when it was written, and a starting one is made of
-                // its fields.
-                values={values as FormValues}
-                recordId={record?.id}
-                updatedAt={record?.updatedAt.toISOString()}
-                canWrite={can.write}
-                canApprove={false}
-                signable={[]}
-                save={saveDraftAction}
-                // The supervisor's words when they sent the whole phase back.
-                sentBack={sentBack || undefined}
-                openForChange={shown.standing.changeReason}
-                notes={
-                  <>
-                    {marks.map((mark) => (
-                      <ChangedDataNote
-                        key={mark.id}
-                        projectId={projectId}
-                        mark={mark}
-                      />
-                    ))}
-                    {screenAi.maySee && <ScreenAiBox />}
-                  </>
-                }
-              />
-            </AcademyRecordApp>
+          {isChapter(toolId) ? (
+            <div id={CHAPTER_SHEET_ID} tabIndex={-1} className="outline-none">
+              {sheetContent}
+            </div>
           ) : (
-            <EmptyState drawing="gear" title="Not started yet" />
+            sheetContent
           )}
           {limitations && (
             <ThesisLimitations

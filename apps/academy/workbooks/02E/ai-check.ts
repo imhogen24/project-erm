@@ -392,6 +392,8 @@ const eddmsQaAiCheck: ScreenAiCheck = {
     },
   ],
   kinds: [DOES_NOT_MATCH_PARTS_LIST, PASSED_ASKS_CHANGE],
+  // Only true of a row that passed.
+  restsOn: { [PASSED_ASKS_CHANGE]: { row: ["result"] } },
   refusedWords: REFUSED_WORDS,
   instructions: `Review the drawing titles and redline checks against the Master BOM in context. Write notes only; never propose cell changes.
 - does_not_match_parts_list (on drawings cell title, or redlines cell item, finding or action): flag text that names a different size, material, quantity or part number than the Master BOM. Name at least one BOM-xx row ID from the Master BOM in why.

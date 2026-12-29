@@ -4,6 +4,7 @@ import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, asc, eq, type SQL } from "drizzle-orm"
 
+import type { AiPurpose } from "@/db/ai-lists"
 import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 
 // The suggestions of every helper wait here until a person decides each one, once. AI only
@@ -22,6 +23,35 @@ export const suggestionsOnRecord = (
   recordId: string
 ): Promise<AiSuggestion[]> =>
   suggestionsWhere(database, eq(aiSuggestions.recordId, recordId))
+
+export type SuggestionWithRequest = {
+  suggestion: AiSuggestion
+  request: { id: string; purpose: AiPurpose; notRead: string[] | null }
+}
+
+// Every suggestion on a record with the request that made it, the oldest first.
+export function suggestionsWithRequest(
+  database: Reader,
+  recordId: string
+): Promise<SuggestionWithRequest[]> {
+  return database
+    .select({
+      suggestion: aiSuggestions,
+      request: {
+        id: aiRequests.id,
+        purpose: aiRequests.purpose,
+        notRead: aiRequests.notRead,
+      },
+    })
+    .from(aiSuggestions)
+    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
+    .where(eq(aiSuggestions.recordId, recordId))
+    .orderBy(
+      asc(aiRequests.askedAt),
+      asc(aiRequests.id),
+      asc(aiSuggestions.place)
+    )
+}
 
 async function suggestionsWhere(
   database: Reader,

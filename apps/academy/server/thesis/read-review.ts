@@ -35,6 +35,7 @@ import { phasesOf } from "@/server/phases/read-phases"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { wrongInChapter } from "./chapter-answers"
+import { acceptedDraftCount } from "./draft/read-draft-suggestions"
 import { thesisIn } from "./read-thesis"
 import { reviewedChaptersOf, withReviews } from "./reviewed-chapters"
 
@@ -285,6 +286,9 @@ export async function readChapterReview({
         isComplete:
           record !== undefined &&
           (await wrongInChapter(transaction, record)) === 0,
+        draftedSections: record
+          ? await acceptedDraftCount(transaction, record.id)
+          : 0,
         may: await mayReview(
           transaction,
           actor,

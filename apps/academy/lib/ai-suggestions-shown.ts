@@ -28,10 +28,10 @@ import { tableOf } from "@/lib/gate"
 // (server/ai-check/proposals.ts). The warnings of the app are in ai-warnings.ts.
 
 // A saved number is one, and a typed one is a text.
-const text = z.union([z.string(), z.number().transform(String)]).catch("")
+const single = z.union([z.string(), z.number().transform(String)]).catch("")
 
 export const screenTextIn = (row: JsonObject, column: string) =>
-  text.parse(row[column]).trim()
+  single.parse(row[column]).trim()
 
 // Reads a list cell whether held as an array (saved payload) or JSON string (form state).
 export function parseListCell(raw: JsonValue | undefined): ListItem[] {

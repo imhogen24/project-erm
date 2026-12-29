@@ -339,11 +339,23 @@ async function askFor(
       .join("\n\n"),
   }
 
-  if (rule.warnings) {
-    return provider.ask({ ...asked, schema: warningCheckSchema })
-  }
-
   const { practice } = rule
+
+  if (rule.warnings) {
+    return provider.ask({
+      ...asked,
+      schema: warningCheckSchema,
+      ...(practice && {
+        practice: () => ({
+          suggestions: practice(material.sent),
+          advice: [...warnings.asked.values()].map(({ key }) => ({
+            key,
+            advice: `Practice advice: look at ${key} again.`,
+          })),
+        }),
+      }),
+    })
+  }
 
   return provider.ask({
     ...asked,

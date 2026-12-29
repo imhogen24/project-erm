@@ -11,32 +11,19 @@ import {
   listTools,
   registerTool,
 } from "@imhogen/engine/tools/registry"
-import { eq } from "drizzle-orm"
 
-import { projects } from "@/db/schema"
 import { followsAnother, withFollowedRows } from "@/lib/followed-rows"
 import { hasProblemRules, problemsIn } from "@/lib/live-values"
-import { hasRouteRows, unneededRowsOf } from "@/lib/needed-rows"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { aroundScreen } from "@/server/phases/around-screen"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { unneededRowsOn } from "@/server/phases/unneeded-rows"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
-  // A route without a phase has nothing to say about it.
-  unneededRows: async (database, { projectId, toolId }) => {
-    if (!hasRouteRows(toolId)) {
-      return new Map()
-    }
-
-    const [project] = await database
-      .select({ track: projects.serviceTrack })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-
-    return project ? unneededRowsOf(toolId, project.track) : new Map()
-  },
+  // A phase that is not on the route, or is skipped, has nothing to say.
+  unneededRows: unneededRowsOn,
   // So a station that was removed stops no submission, and one nobody timed does.
   answersToSubmit: async (database, { projectId, toolId, payload }) => {
     const tool = getTool(toolId)

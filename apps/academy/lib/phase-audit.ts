@@ -108,6 +108,58 @@ export const joinSentences = (sentences: readonly (string | undefined)[]) => {
   return present.length > 0 ? present.join(" ") : NONE
 }
 
+// What one row names: the row's ID, and the IDs in its picks.
+export type Naming = { id: string; names: readonly string[] }
+
+export const namedBy = (what: string, by: string) => `${what}, named by ${by}`
+
+// Which of `ids` nobody in `naming` names.
+export const unnamed = (
+  ids: readonly string[],
+  naming: readonly { names: readonly string[] }[]
+) => {
+  const named = new Set(naming.flatMap(({ names }) => names))
+
+  return ids.filter((id) => !named.has(id))
+}
+
+// An open point: its ID, and what the sentence says of it.
+export type OpenPoint = { id: string; text?: string }
+
+export const openPoints = (ids: readonly string[]): OpenPoint[] =>
+  ids.map((id) => ({ id }))
+
+// Broken links name five at most. Open points name all, as the team must write each ID.
+export function findingsOf(
+  broken: {
+    named?: readonly [says: string, items: string[]][]
+    failed?: string[]
+  },
+  open: readonly [says: string, points: OpenPoint[]][] = []
+): AuditFindings {
+  const { named = [], failed = [] } = broken
+
+  return {
+    brokenCount:
+      named.reduce((sum, [, items]) => sum + new Set(items).size, 0) +
+      failed.length,
+    brokenLinks: joinSentences([
+      ...named.map(([says, items]) => namedProblem(says, items).problem),
+      ...failed,
+    ]),
+    openPointIds: [
+      ...new Set(open.flatMap(([, points]) => points.map(({ id }) => id))),
+    ],
+    openPoints: joinSentences(
+      open.map(([says, points]) =>
+        points.length === 0
+          ? undefined
+          : `${says}: ${points.map(({ id, text }) => text ?? id).join(", ")}.`
+      )
+    ),
+  }
+}
+
 // An ID counts in an explanation only as a whole word: MM-10 is not MM-1.
 export function mentionsId(text: string, id: string): boolean {
   if (id === "" || text === "") {

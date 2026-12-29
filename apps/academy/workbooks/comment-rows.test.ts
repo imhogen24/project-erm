@@ -109,6 +109,7 @@ describe("comments on the rows of every screen", () => {
       "04G-P7.3": ["inspections"],
       "04G-P7.4": ["rigInputs", "trials", "inputsSet", "readings", "issues"],
       "04G-P7.5": ["evaluations"],
+      "04H-P8.1": ["audits"],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),
     })

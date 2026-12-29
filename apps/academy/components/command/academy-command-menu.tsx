@@ -13,7 +13,9 @@ import {
 import {
   useOpenStandard,
   useOpenStandards,
+  useOwnEntries,
 } from "@/components/standards/standards-provider"
+import { ownStandardMessages } from "@/lib/own-standards"
 import {
   commandGroupsOf,
   type AcademyRow,
@@ -62,6 +64,17 @@ export function AcademyCommandMenu({
   const openMinutes = useOpenMinutes()
   const openOneMinutes = useOpenOneMinutes()
   const { extras, notice, read } = useCommandExtras(source.project?.id)
+  const { own, read: readOwn } = useOwnEntries()
+
+  // What is still being read, or could not be, of either.
+  const notices = [
+    notice,
+    own?.state === "failed" && ownStandardMessages.notSearched,
+    own?.state === "reading" &&
+      own.entries.length === 0 &&
+      ownStandardMessages.searching,
+  ].filter(Boolean)
+
   // What waits for Leave, once saving failed.
   const [asking, setAsking] = useState<{ go: () => void }>()
   const here = screenAt(path, version)
@@ -119,9 +132,14 @@ export function AcademyCommandMenu({
       <CommandMenu
         title="Search"
         placeholder="Search screens, standards, minutes and downloads"
-        groupsOf={(search) => commandGroupsOf(source, extras, search, here)}
-        notice={notice}
-        onOpen={read}
+        groupsOf={(search) =>
+          commandGroupsOf(source, extras, search, here, own?.entries)
+        }
+        notice={notices.length > 0 ? notices.join(" ") : undefined}
+        onOpen={() => {
+          read()
+          readOwn()
+        }}
         onPick={(row) => void pick(row)}
       >
         {children}

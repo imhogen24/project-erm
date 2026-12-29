@@ -68,6 +68,7 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  RESEARCH_PARITY,
   REQS_AND_CONSTRAINTS,
   RISK_AND_GO_NO_GO,
   SEARCH_STRATEGY,
@@ -185,7 +186,7 @@ const built: ToolIds = {
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "04H": chapterIds("04H"),
+  "04H": [RESEARCH_PARITY, ...chapterIds("04H")],
 }
 
 export const hasUnfinished = env.NODE_ENV !== "production"

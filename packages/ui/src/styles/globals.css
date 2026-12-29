@@ -203,8 +203,19 @@
     color: var(--muted-foreground);
   }
 
+  /* With the ring a wrong text box has, so the grey one of the focus never hides it. */
   .select-trigger:is([aria-invalid="true"], [data-invalid="true"]) {
     border-color: var(--destructive);
+    box-shadow: 0 0 0 2px
+      color-mix(in oklab, var(--destructive) 20%, transparent);
+  }
+
+  .select-trigger:is(
+      [aria-invalid="true"],
+      [data-invalid="true"]
+    ):focus-visible {
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--destructive) 45%, transparent);
   }
 
   .select-trigger:disabled {

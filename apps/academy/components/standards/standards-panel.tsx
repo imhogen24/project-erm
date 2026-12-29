@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type RefObject } from "react"
 
 import {
   Sheet,
@@ -10,15 +10,23 @@ import {
 } from "@imhogen/ui/components/ui/sheet"
 import { StandardDetail } from "@/components/standards/standard-detail"
 import { StandardsList } from "@/components/standards/standards-list"
+import type { OwnStandards } from "@/lib/own-standards"
 import { standards, type Show } from "@/lib/standards"
 
 // Where the focus goes once the panel closes: its button in the sidebar, or the
 // phone's Menu, which closed as the panel opened. With the sidebar closed, the
-// button that opens it again. Only one of them is on the screen.
+// button that opens it again. Only one of them is on the screen. A button on the page that
+// opened it, such as a name in the library, has it back first.
 const RETURNS_TO =
   '[data-standards-button], [data-nav-menu], [data-sidebar-toggle="open"]'
 
-function giveFocusBack() {
+function giveFocusBack(opener: HTMLElement | undefined) {
+  if (opener?.isConnected) {
+    opener.focus({ preventScroll: true })
+
+    return
+  }
+
   Array.from(document.querySelectorAll<HTMLElement>(RETURNS_TO))
     .find((element) => element.getClientRects().length > 0)
     ?.focus({ preventScroll: true })
@@ -29,21 +37,37 @@ function giveFocusBack() {
 export function StandardsPanel({
   isOpen,
   openKey,
+  own,
+  isExpected,
+  openerRef,
   onOpenChange,
   onOpenKey,
+  onTryAgain,
 }: {
   isOpen: boolean
   // The entry that is open. Left out, the list is.
   openKey: string | undefined
+  // The open page's own entries. Left out where its workspace has none.
+  own: OwnStandards | undefined
+  // Whether the open entry can be one of them.
+  isExpected: boolean
+  openerRef: RefObject<HTMLElement | undefined>
   onOpenChange: (isOpen: boolean) => void
   onOpenKey: (key: string | undefined) => void
+  onTryAgain: () => void
 }) {
   const [search, setSearch] = useState("")
   const [show, setShow] = useState<Show>("All")
   // The entry just left for the list, whose row takes the focus.
   const [leftKey, setLeftKey] = useState<string>()
   const scrollRef = useRef(0)
-  const entry = standards.find(({ key }) => key === openKey)
+
+  const entry = [...(own?.entries ?? []), ...standards].find(
+    ({ key }) => key === openKey
+  )
+
+  const isWaiting =
+    openKey !== undefined && isExpected && own?.state === "reading"
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -53,7 +77,8 @@ export function StandardsPanel({
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           setLeftKey(undefined)
-          giveFocusBack()
+          giveFocusBack(openerRef.current)
+          openerRef.current = undefined
         }}
         className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-3/4 data-[side=right]:xl:w-1/2"
       >
@@ -68,8 +93,14 @@ export function StandardsPanel({
               onOpenKey(undefined)
             }}
           />
+        ) : isWaiting ? (
+          <p role="status" className="p-6 text-sm text-muted-foreground">
+            Loading…
+          </p>
         ) : (
           <StandardsList
+            own={own}
+            onTryAgain={onTryAgain}
             entries={standards}
             search={search}
             show={show}

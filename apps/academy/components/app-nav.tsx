@@ -1,5 +1,6 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
+  BooksIcon,
   BuildingsIcon,
   CardsThreeIcon,
   EnvelopeSimpleIcon,
@@ -42,6 +43,7 @@ const workIcons = {
   projects: FolderSimpleIcon,
   reviews: SealCheckIcon,
   invitations: EnvelopeSimpleIcon,
+  standards: BooksIcon,
   plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
@@ -50,6 +52,7 @@ const counted = {
   projects: undefined,
   reviews: { one: "phase to review", many: "phases to review" },
   invitations: { one: "invitation to answer", many: "invitations to answer" },
+  standards: undefined,
   plan: undefined,
 } satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
 

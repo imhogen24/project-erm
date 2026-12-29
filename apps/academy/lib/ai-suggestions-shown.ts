@@ -27,19 +27,10 @@ import { tableOf } from "@/lib/gate"
 // browser and the server. Knows no workbook: what a suggestion is about comes with it
 // (server/ai-check/proposals.ts). The warnings of the app are in ai-warnings.ts.
 
-const text = z.string().catch("")
-
-const cellScalar = z.union([z.string(), z.number(), z.boolean()])
+const single = z.union([z.string(), z.number().transform(String)]).catch("")
 
 export const screenTextIn = (row: JsonObject, column: string) =>
-  text.parse(row[column]).trim()
-
-// Reads a cell that may hold text, a number or a boolean, matching what `held` stores.
-function cellTextIn(row: JsonObject, column: string): string {
-  const parsed = cellScalar.safeParse(row[column])
-
-  return parsed.success ? String(parsed.data).trim() : ""
-}
+  single.parse(row[column]).trim()
 
 // Reads a list cell whether held as an array (saved payload) or JSON string (form state).
 export function parseListCell(raw: JsonValue | undefined): ListItem[] {
@@ -165,10 +156,10 @@ export function isNoteActive(
     if (column.startsWith(secondPrefix)) {
       const target = column.slice(secondPrefix.length)
 
-      return secondRow !== undefined && cellTextIn(secondRow, target) === was
+      return secondRow !== undefined && screenTextIn(secondRow, target) === was
     }
 
-    return cellTextIn(row, column) === was
+    return screenTextIn(row, column) === was
   })
 }
 

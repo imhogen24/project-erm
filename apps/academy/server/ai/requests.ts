@@ -15,7 +15,7 @@ export const MOST_IN_A_DAY = 20
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const LONGEST_MS = 3 * 60 * 1000
+export const LONGEST_MS = 3 * 60 * 1000
 
 export const CUT_OFF = "server_stopped"
 
@@ -38,15 +38,15 @@ export type Quota = {
   // Which requests of the project count together, and which of those run one at a time.
   counted: SQL
   oneAtATime?: SQL
-  // How many in 24 hours, where it is not the usual number.
-  most?: number
   // One that runs longer was cut off with its server.
   longest: number
+  // How many in any 24 hours. Left out, MOST_IN_A_DAY.
+  most?: number
   messages: { running: string; tooMany: string }
 }
 
 const together: Quota = {
-  counted: notInArray(aiRequests.purpose, ["chapter_draft", "screen"]),
+  counted: notInArray(aiRequests.purpose, ["chapter_draft", "screen_check"]),
   longest: LONGEST_MS,
   messages: aiMessages,
 }
@@ -62,7 +62,7 @@ export async function startWithin(
     now,
     ...request
   }: Request & { minutesId?: string; toolId?: string; notRead?: string[] },
-  { counted, oneAtATime, most = MOST_IN_A_DAY, longest, messages }: Quota
+  { counted, oneAtATime, longest, most = MOST_IN_A_DAY, messages }: Quota
 ): Promise<string> {
   const ofProject = and(eq(aiRequests.projectId, request.projectId), counted)
   const running = and(ofProject, oneAtATime, eq(aiRequests.state, "running"))

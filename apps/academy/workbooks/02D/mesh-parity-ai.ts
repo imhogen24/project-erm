@@ -1,7 +1,12 @@
+import type {
+  AlsoSent,
+  CheckKind,
+  ScreenAiCheck,
+  ScreenAnswers,
+  ScreenWarning,
+} from "@/lib/ai-check"
 import { calculationsOf, factorText, resultText } from "@/lib/calculations"
-import { textOf } from "@/lib/cell-values"
 import { equationNamesOf } from "@/lib/equation-names"
-import { tableOf } from "@/lib/gate"
 import {
   meshStates,
   parityStates,
@@ -9,13 +14,6 @@ import {
   type MeshParityWork,
 } from "@/lib/mesh-parity"
 import { limitOf, NOT_SET, withUnit } from "@/lib/project-limits"
-import type {
-  MaterialRow,
-  ScreenAiRules,
-  ScreenMaterial,
-  ScreenWarning,
-  ScreenWarningsInput,
-} from "@/lib/screen-ai/types"
 import { MESH_PARITY, VV_CHARTER } from "@/lib/tool-id"
 
 import { INVESTIGATE, NOTHING, PASS, REFINE_MESH } from "./lists"
@@ -34,12 +32,12 @@ const meshLimitMeta = limitOf("mesh_change_limit")
 
 const parityLimitMeta = limitOf("hand_calc_difference_limit")
 
-const workOf = ({ values, around }: ScreenWarningsInput): MeshParityWork => ({
+const workOf = ({ values, around }: ScreenAnswers): MeshParityWork => ({
   limits: around.limits,
   records: { ...around.records, [MESH_PARITY]: values },
 })
 
-function meshParityWarnings(input: ScreenWarningsInput): ScreenWarning[] {
+function meshParityWarnings(input: ScreenAnswers): ScreenWarning[] {
   const work = workOf(input)
   const { limits } = input.around
   const warnings: ScreenWarning[] = []
@@ -94,126 +92,74 @@ function meshParityWarnings(input: ScreenWarningsInput): ScreenWarning[] {
   return warnings
 }
 
-function meshParityMaterial(input: ScreenWarningsInput): ScreenMaterial {
-  const { values, around } = input
+const resultOf = (passed: boolean | undefined, failed: string) =>
+  passed === undefined ? NOTHING : passed ? PASS : failed
+
+function meshParityAlsoSent(input: ScreenAnswers): AlsoSent {
   const work = workOf(input)
-  const meshes = meshStates(work)
-  const parities = parityStates(work)
-  const calculations = calculationsOf(values)
-  const equations = equationNamesOf(values)
-  const loadCases = tableOf(around.records[VV_CHARTER], loadCasesTable.key)
-
-  const meshRows: MaterialRow[] = meshes.map((row) => ({
-    heading: row.id || "Mesh row",
-    studentCells: [
-      { label: "Mesh ID", value: row.id },
-      { label: "Load Case", value: row.loadCase },
-      {
-        label: "Medium Nodes",
-        value: row.mediumNodes === undefined ? "" : String(row.mediumNodes),
-      },
-      {
-        label: "Fine Nodes",
-        value: row.fineNodes === undefined ? "" : String(row.fineNodes),
-      },
-      {
-        label: "Med Stress (MPa)",
-        value: row.mediumStress === undefined ? "" : String(row.mediumStress),
-      },
-      {
-        label: "Fine Stress (MPa)",
-        value: row.fineStress === undefined ? "" : String(row.fineStress),
-      },
-    ],
-    results: [
-      {
-        label: "Delta (%)",
-        value: row.delta === undefined ? NOTHING : percentText(row.delta),
-      },
-      {
-        label: "Result",
-        value:
-          row.passed === undefined ? NOTHING : row.passed ? PASS : REFINE_MESH,
-      },
-    ],
-  }))
-
-  const parityRows: MaterialRow[] = parities.map((row) => ({
-    heading: row.id || "Parity row",
-    studentCells: [
-      { label: "Parity ID", value: row.id },
-      { label: "Hand Calculation", value: row.calculation },
-      {
-        label: "FEA Result",
-        value: row.feaResult === undefined ? "" : String(row.feaResult),
-      },
-    ],
-    results: [
-      { label: "Unit", value: row.unit || NOTHING },
-      {
-        label: "Hand Result",
-        value:
-          row.handResult === undefined
-            ? NOTHING
-            : row.isFactor
-              ? factorText(row.handResult)
-              : resultText(row.handResult),
-      },
-      {
-        label: "Variance (%)",
-        value: row.variance === undefined ? NOTHING : percentText(row.variance),
-      },
-      {
-        label: "Result",
-        value:
-          row.passed === undefined ? NOTHING : row.passed ? PASS : INVESTIGATE,
-      },
-    ],
-  }))
-
-  const calculationRows: MaterialRow[] = calculations.map((calc, index) => {
-    const shownResult =
-      calc.result === undefined
-        ? NOTHING
-        : `${calc.isFactor ? factorText(calc.result) : resultText(calc.result)} ${calc.unit}`.trim()
-
-    return {
-      heading: calc.id || "Calculation",
-      studentCells: [
-        { label: "ID", value: calc.id },
-        { label: "Purpose", value: calc.purpose },
-        { label: "Equation", value: equations[index] },
-      ],
-      results: [{ label: "Result", value: shownResult }],
-    }
-  })
-
-  const loadCaseRows: MaterialRow[] = loadCases.map((row) => {
-    const id = textOf(row.id)
-
-    return {
-      heading: id || "Load case",
-      studentCells: [
-        { label: "ID", value: id },
-        { label: "Target Part / Sub-Assembly", value: textOf(row.part) },
-        { label: "Analysis Method", value: textOf(row.methods) },
-        { label: "Applied Load / Excitation", value: textOf(row.applied) },
-        {
-          label: "Boundary Conditions (Fixed / Contact)",
-          value: textOf(row.conditions),
-        },
-      ],
-    }
-  })
-
-  const { mesh_change_limit, hand_calc_difference_limit } = around.limits
+  const equations = equationNamesOf(input.values)
+  const { mesh_change_limit, hand_calc_difference_limit } = input.around.limits
 
   return {
-    sections: [
-      { title: "Mesh convergence study", rows: meshRows },
-      { title: "Hand calculation against FEA", rows: parityRows },
-      { title: "Calculations (from P3)", rows: calculationRows },
-      { title: "Load cases (from P4.1)", rows: loadCaseRows },
+    results: [
+      {
+        title: meshStudyTable.label,
+        rows: meshStates(work).map(({ id, delta, passed }) => ({
+          heading: id,
+          entries: [
+            {
+              label: "Delta (%)",
+              value: delta === undefined ? NOTHING : percentText(delta),
+            },
+            { label: "Result", value: resultOf(passed, REFINE_MESH) },
+          ],
+        })),
+      },
+      {
+        title: parityTable.label,
+        rows: parityStates(work).map(
+          ({ id, unit, handResult, isFactor, variance, passed }) => ({
+            heading: id,
+            entries: [
+              { label: "Unit", value: unit || NOTHING },
+              {
+                label: "Hand Result",
+                value:
+                  handResult === undefined
+                    ? NOTHING
+                    : isFactor
+                      ? factorText(handResult)
+                      : resultText(handResult),
+              },
+              {
+                label: "Variance (%)",
+                value: variance === undefined ? NOTHING : percentText(variance),
+              },
+              { label: "Result", value: resultOf(passed, INVESTIGATE) },
+            ],
+          })
+        ),
+      },
+      {
+        // From the third phase, and on no table of this screen.
+        title: "Hand calculations",
+        rows: calculationsOf(input.values).map(
+          ({ id, purpose, result, isFactor, unit }, index) => ({
+            heading: id,
+            entries: [
+              { label: "Purpose", value: purpose },
+              { label: "Equation", value: equations[index] },
+              {
+                label: "Result",
+                value:
+                  result === undefined
+                    ? NOTHING
+                    : `${isFactor ? factorText(result) : resultText(result)} ${unit}`,
+              },
+            ],
+          })
+        ),
+      },
     ],
     limits: [
       {
@@ -234,27 +180,62 @@ function meshParityMaterial(input: ScreenWarningsInput): ScreenMaterial {
   }
 }
 
-export const meshParityAiRules: ScreenAiRules = {
+export const meshParityKinds = {
+  [MESH_TOO_COARSE]: {
+    name: "Mesh too coarse",
+    fallback:
+      "Refine the mesh where the stress is highest, and run both meshes again.",
+    noteOnly: true,
+  },
+  [PARITY_MISMATCH]: {
+    name: "Does not agree with the hand calculation",
+    fallback:
+      "Compare the supports, the load and the units of the simulation with those of the calculation.",
+    noteOnly: true,
+  },
+} as const satisfies Record<string, CheckKind>
+
+export const meshParityAiCheck: ScreenAiCheck = {
   toolId: MESH_PARITY,
-  sentText:
-    "The mesh studies, parity rows, worked results, project limits, calculations and load cases are sent to Anthropic, an AI service.",
-  instructions:
-    "For mesh convergence warnings, suggest where to refine the mesh based on the load case geometry and boundary conditions. For hand-calculation parity warnings, point to concrete differences between the simulation boundary conditions or loads and the hand calculation's equation.",
-  warningKinds: [
-    {
-      id: MESH_TOO_COARSE,
-      name: "Mesh too coarse",
-      advice:
-        "Refine the mesh where the stress is highest, and run both meshes again.",
+  tables: {
+    [meshStudyTable.key]: {
+      sent: [
+        "id",
+        "loadCase",
+        "mediumNodes",
+        "fineNodes",
+        "mediumStress",
+        "fineStress",
+      ],
+      editable: [],
     },
+    [parityTable.key]: {
+      sent: ["id", "calculation", "feaResult"],
+      editable: [],
+    },
+  },
+  otherScreens: [
     {
-      id: PARITY_MISMATCH,
-      name: "Does not agree with the hand calculation",
-      advice:
-        "Compare the supports, the load and the units of the simulation with those of the calculation.",
+      toolId: VV_CHARTER,
+      tables: {
+        [loadCasesTable.key]: [
+          "id",
+          "part",
+          "methods",
+          "applied",
+          "conditions",
+        ],
+      },
     },
   ],
-  askNotes: false,
-  warnings: meshParityWarnings,
-  material: meshParityMaterial,
+  alsoSent: meshParityAlsoSent,
+  // The app finds what fails here. The AI looks for nothing of its own.
+  kinds: [],
+  instructions:
+    "For a mesh that is too coarse, say where to refine it, from the part, the load and the boundary conditions of its load case. For a row that does not agree with its hand calculation, point to a difference between the boundary conditions or loads of the simulation and the equation of the calculation.",
+  warnings: {
+    sentText:
+      "The mesh studies, parity rows, worked results, project limits, calculations and load cases are sent to Anthropic, an AI service.",
+    find: meshParityWarnings,
+  },
 }

@@ -4,7 +4,6 @@ import type { ToolRecord } from "@imhogen/engine/records/record"
 import { and, eq, ne } from "drizzle-orm"
 
 import { toolRecords } from "@/db/schema"
-import { saveScreen } from "@/server/phases/save-screen"
 
 const live = (projectId: string, toolId: string) =>
   and(
@@ -17,7 +16,7 @@ type ChapterRecord = Pick<ToolRecord, "id" | "payload">
 
 const columns = { id: toolRecords.id, payload: toolRecords.payload }
 
-// The record of a chapter, or of any other screen, or none while nobody has written in it.
+// The record of a chapter, or none while nobody has written in it.
 export async function chapterRecord(
   database: Reader,
   projectId: string,
@@ -44,25 +43,4 @@ export async function holdChapterRecord(
     .for("no key update")
 
   return found
-}
-
-// The chapter's record, or an empty one where nobody has written yet. A student who
-// starts it at this moment is first, and theirs is taken.
-export async function recordFor(
-  transaction: Transaction,
-  actor: string,
-  at: { projectId: string; toolId: string }
-) {
-  try {
-    await saveScreen({
-      ctx: { database: transaction, actor },
-      input: { ...at, values: {} },
-    })
-  } catch (error) {
-    if (!(await holdChapterRecord(transaction, at.projectId, at.toolId))) {
-      throw error
-    }
-  }
-
-  return (await holdChapterRecord(transaction, at.projectId, at.toolId))!
 }

@@ -5,62 +5,22 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { headingOf } from "@imhogen/ui/lib/headings"
 import { z } from "zod"
 
-import type { SecondRow, SuggestedCells, WarningPlace } from "@/db/ai-lists"
+import type { SuggestedCells, WarningPlace } from "@/db/ai-lists"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
 
 import type {
-  ScreenAiRules,
+  CheckKind,
   ScreenWarning,
   ShownScreenAiEntry,
   ShownScreenNote,
   ShownScreenWarning,
   StoredScreenAiEntry,
-} from "./types"
+} from "./ai-check"
+import type { ResolvedScreenAiCheck } from "./ai-checks"
 
-// Identity, labels, cell snapshots and live reconciliation of warnings and notes.
-// Pure functions shared by both the server and the browser.
-
-function sameSecondRow(a?: SecondRow, b?: SecondRow): boolean {
-  if (!a && !b) {
-    return true
-  }
-
-  return (
-    a !== undefined &&
-    b !== undefined &&
-    a.field === b.field &&
-    a.rowId === b.rowId
-  )
-}
-
-// Whether both are one cell, whatever second row each names. A whole table is no cell.
-export function sameCell(a: WarningPlace, b: WarningPlace): boolean {
-  if (a.type === "rowCell" && b.type === "rowCell") {
-    return a.field === b.field && a.rowId === b.rowId && a.column === b.column
-  }
-
-  if (a.type === "gridCell" && b.type === "gridCell") {
-    return (
-      a.field === b.field &&
-      a.itemId === b.itemId &&
-      a.rowId === b.rowId &&
-      a.column === b.column
-    )
-  }
-
-  return false
-}
-
-export function samePlace(a: WarningPlace, b: WarningPlace): boolean {
-  if (!sameSecondRow(a.secondRow, b.secondRow)) {
-    return false
-  }
-
-  return a.type === "table" && b.type === "table"
-    ? a.field === b.field
-    : sameCell(a, b)
-}
+// Which warning is which, where it is, and what the box shows for the answers as they are
+// typed. Pure functions the server and the browser share.
 
 // Kind, place and key together say which warning it is: for dismissing, for keeping its
 // advice and for a changed sentence. Several warnings of one kind may stand on one table
@@ -200,46 +160,6 @@ export function watchedCellsOf(
   return second
 }
 
-// Whether a place the AI named is on the screen as it is now.
-export function isOnScreen(
-  place: WarningPlace,
-  tool: ToolDefinition,
-  values: JsonObject
-): boolean {
-  const field = tool.fields.find((each) => each.key === place.field)
-
-  if (place.secondRow && rowIndexOf(tool, values, place.secondRow) < 0) {
-    return false
-  }
-
-  if (place.type === "rowCell") {
-    return (
-      field?.type === "table" &&
-      field.columns.some(({ key }) => key === place.column) &&
-      rowIndexOf(tool, values, place) >= 0
-    )
-  }
-
-  if (place.type === "gridCell") {
-    if (field?.type !== "itemGrid") {
-      return false
-    }
-
-    const { items, rows } = gridSourcesOf(field, values)
-
-    const columns =
-      place.itemId === "" ? [...field.before, ...field.after] : field.cells
-
-    return (
-      (place.itemId === "" || items.some(({ id }) => id === place.itemId)) &&
-      rows.some(({ id }) => id === place.rowId) &&
-      columns.some(({ key }) => key === place.column)
-    )
-  }
-
-  return field?.type === "table" || field?.type === "itemGrid"
-}
-
 export function sameCells(a: SuggestedCells, b: SuggestedCells): boolean {
   const keysA = Object.keys(a)
   const keysB = Object.keys(b)
@@ -298,20 +218,19 @@ export function placeLabel(
 // Reconciles stored pending entries against what the app finds on the screen right now.
 // Warnings always stand above notes, in the order of the rows.
 export function reconcileScreenAi({
-  rules,
+  resolved: { rule, kinds },
   tool,
   values,
   around,
   stored,
 }: {
-  rules: ScreenAiRules
+  resolved: ResolvedScreenAiCheck
   tool: ToolDefinition
   values: JsonObject
   around: Around
   stored: readonly StoredScreenAiEntry[]
 }): ShownScreenAiEntry[] {
-  const kindById = new Map(rules.warningKinds.map((kind) => [kind.id, kind]))
-  const liveWarnings = rules.warnings({ values, around })
+  const liveWarnings = rule.warnings?.find({ values, around }) ?? []
 
   const storedWarningsByIdentity = new Map<
     string,
@@ -334,7 +253,6 @@ export function reconcileScreenAi({
       notes.push({
         id: entry.id,
         entryKind: "note",
-        kind: entry.kind,
         title: entry.title,
         place: entry.place,
         whereLabel: placeLabel(entry.place, tool, values),
@@ -355,13 +273,12 @@ export function reconcileScreenAi({
       continue
     }
 
-    const kindDef = kindById.get(live.kind)
+    const kind: CheckKind | undefined = kinds[live.kind]
 
-    if (!kindDef) {
+    if (!kind) {
       continue
     }
 
-    const defaultAdvice = live.advice ?? kindDef.advice
     const watched = watchedCellsOf(live, values, tool)
 
     const keepsAiAdvice =
@@ -374,13 +291,12 @@ export function reconcileScreenAi({
     warnings.push({
       id: found.id,
       entryKind: "warning",
-      kind: live.kind,
-      title: kindDef.name,
+      title: kind.name,
       key: live.key,
       place: live.place,
       whereLabel: placeLabel(live.place, tool, values),
       sentence: live.sentence,
-      advice: keepsAiAdvice ? found.advice! : defaultAdvice,
+      advice: keepsAiAdvice ? found.advice! : (live.advice ?? kind.fallback),
       isAiAdvice: keepsAiAdvice,
     })
   }

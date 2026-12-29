@@ -2,7 +2,7 @@
 // never renamed.
 
 // What a request to the AI was for.
-export const aiPurposes = ["minutes", "chapter_draft", "screen"] as const
+export const aiPurposes = ["minutes", "chapter_draft", "screen_check"] as const
 
 export type AiPurpose = (typeof aiPurposes)[number]
 
@@ -12,25 +12,31 @@ export const aiSuggestionStates = [
   "pending",
   "accepted",
   "rejected",
-  "dismissed",
-  // Nobody decided it before the work it was for became final or submitted.
+  // Nobody decided it before the work it was for became final.
   "lapsed",
 ] as const
 
 export type AiSuggestionState = (typeof aiSuggestionStates)[number]
 
-export const aiEntryKinds = ["suggestion", "note", "warning"] as const
+// Whether a suggestion proposes new cell values or points out something only a person can fix.
+export const aiSuggestionModes = ["change", "note"] as const
 
-export type AiEntryKind = (typeof aiEntryKinds)[number]
+export type AiSuggestionMode = (typeof aiSuggestionModes)[number]
 
-// A second row in another table that a warning or note also points to.
+// Whether the AI or the app itself found it.
+export const aiSuggestionSources = ["ai", "app"] as const
+
+export type AiSuggestionSource = (typeof aiSuggestionSources)[number]
+
+// A second row that a warning also points to.
 export type SecondRow = {
   field: string
   rowId: string
   label?: string
 }
 
-// Where on a screen a warning or note sits: a row cell, a cell of a grid, or a whole table.
+// Where on a screen a warning or note sits: a cell of a row, a cell of a grid, or a whole
+// table.
 export type WarningPlace =
   | {
       type: "rowCell"

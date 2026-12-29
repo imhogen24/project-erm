@@ -1,8 +1,8 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
-import type { ScreenValues } from "@/lib/screen-ai/typed-values"
-import type { WarningPlace } from "@/lib/screen-ai/types"
-import { rowIndexOf } from "@/lib/screen-ai/warnings"
+import type { WarningPlace } from "@/lib/ai-check"
+import { rowIndexOf } from "@/lib/ai-warnings"
+import type { ScreenValues } from "@/lib/typed-values"
 
 const CONTROL = "input, textarea, select, button, a[href]"
 

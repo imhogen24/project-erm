@@ -4,7 +4,7 @@ import { personProjectRoles, toolRecords, type JsonObject } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import { MESH_PARITY } from "@/lib/tool-id"
 import { readAnswer } from "@/server/ai/read-answer"
-import { checkScreen } from "@/server/screen-ai/check-screen"
+import { checkScreen } from "@/server/ai-check/check-screen"
 
 import {
   asPerson,
@@ -123,7 +123,6 @@ async function makeCoarseMesh({ seedWarnings = true } = {}) {
                       "MM-6 is a beam held at both ends. Check that SIM-04 holds the frame in the same way.",
                   },
                 ],
-                notes: [],
                 suggestions: [],
               })
             ),

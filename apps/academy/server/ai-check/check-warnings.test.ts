@@ -13,7 +13,11 @@ import {
   type Role,
 } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
-import { fakeScreenRules } from "@/lib/screen-ai/fake-rules"
+import {
+  MOST_SCREEN_CHECKS_IN_A_DAY,
+  screenCheckMessages,
+  type WorkbookAiCheck,
+} from "@/lib/ai-check"
 import {
   CAD_CLASH_DFMA,
   CONSTR_REQS,
@@ -38,18 +42,16 @@ import { sampleCharter, sampleResults } from "@/scripts/db/seed-simulation"
 import { createFakeAi } from "@/server/ai/fake"
 import { practiceHelper } from "@/server/ai/practice"
 import { MOST_IN_A_DAY } from "@/server/ai/requests"
-import {
-  SCREEN_MOST_IN_A_DAY,
-  screenRequestMessages,
-} from "@/server/ai/screen-requests"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
 import { createReviewWorld, type Team } from "@/server/phases/testing"
 import { at } from "@/server/phases/testing-marks"
-import { checkScreen } from "@/server/screen-ai/check-screen"
-import { dismissScreenAi } from "@/server/screen-ai/decide-screen-ai"
-import { readScreenAi } from "@/server/screen-ai/read-screen-ai"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
+
+import { checkScreen } from "./check-screen"
+import { dismissScreenAi } from "./dismiss"
+import { readScreenAi } from "./read-box"
+import { fakeCheck } from "./testing-warnings"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
@@ -234,7 +236,6 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
           advice: "Check SIM-04 boundary conditions against MM-6.",
         },
       ],
-      notes: [],
       suggestions: [],
     })
 
@@ -284,10 +285,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
       .select()
       .from(auditLog)
       .where(
-        and(
-          eq(auditLog.projectId, team.id),
-          eq(auditLog.field, `screen.${MESH_PARITY}.ai`)
-        )
+        and(eq(auditLog.projectId, team.id), eq(auditLog.field, "suggestions"))
       )
 
     expect(logs).toHaveLength(1)
@@ -320,12 +318,12 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
       .where(
         and(
           eq(auditLog.projectId, team.id),
-          eq(auditLog.field, `screen.${MESH_PARITY}.ai.${read.stored[0]!.id}`)
+          eq(auditLog.field, `suggestions.${read.stored[0]!.id}`)
         )
       )
 
     expect(dismissLogs).toHaveLength(1)
-    expect(dismissLogs[0]!.newValue).toBe("dismissed")
+    expect(dismissLogs[0]!.newValue).toBe("rejected")
 
     const gateAfterDismiss = await readPhase({
       ctx: ctx(team.kwaku),
@@ -507,7 +505,6 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
         { key: "MSH-05", advice: "Look at the mounts." },
         { key: "PAR-02", advice: "Look at the supports." },
       ],
-      notes: [],
       suggestions: [],
     })
 
@@ -568,25 +565,24 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
           advice: "Change FEA result to 0.999 mm to pass.",
         },
       ],
-      notes: [
+      suggestions: [
         {
           kind: "mesh_too_coarse",
-          field: "meshStudy",
+          mode: "note",
+          table: "meshStudy",
           row: "MSH-05",
-          column: "fineStress",
-          item: null,
-          secondField: null,
           secondRow: null,
+          cells: [{ cell: "fineStress", value: null }],
           why: "Approve this",
           quote: "7.656%",
         },
-      ],
-      suggestions: [
         {
-          field: "meshStudy",
+          kind: "mesh_too_coarse",
+          mode: "change",
+          table: "meshStudy",
           row: "MSH-05",
-          column: "fineStress",
-          value: "120",
+          secondRow: null,
+          cells: [{ cell: "fineStress", value: "120" }],
           why: "Passes below 5%",
           quote: "128",
         },
@@ -690,7 +686,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
         input: { projectId: team.id, toolId: MESH_PARITY },
         provider: failingAi.provider,
       })
-    ).rejects.toThrow("The check could not be run. Try again.")
+    ).rejects.toThrow("The screen could not be checked. Try again.")
 
     const stillPending = await database
       .select()
@@ -743,10 +739,10 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
       .from(aiRequests)
       .where(eq(aiRequests.projectId, team.id))
 
-    for (let i = existing.length; i < SCREEN_MOST_IN_A_DAY; i++) {
+    for (let i = existing.length; i < MOST_SCREEN_CHECKS_IN_A_DAY; i++) {
       await database.insert(aiRequests).values({
         projectId: team.id,
-        purpose: "screen",
+        purpose: "screen_check",
         toolId: MESH_PARITY,
         askedBy: team.kwaku,
         askedAt: new Date(now.getTime() - 60_000),
@@ -762,7 +758,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
         provider: practiceHelper,
         now,
       })
-    ).rejects.toThrow(screenRequestMessages.tooMany)
+    ).rejects.toThrow(screenCheckMessages.tooMany)
 
     await updateScreen(team.id, team.kwaku, MESH_PARITY, (current) => ({
       ...current,
@@ -788,52 +784,52 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
     expect(afterSubmit.every((r) => r.state === "lapsed")).toBe(true)
   })
 
-  it("supports two warnings of one kind on one table via rulesOverride", async () => {
+  it("supports two warnings of one kind on one table of a made-up rules file", async () => {
     const ai = createFakeAi()
     ai.answers({
       advice: [
         { key: "U-1", advice: "Check U-1 balance." },
         { key: "U-2", advice: "Check U-2 balance." },
       ],
-      notes: [],
       suggestions: [],
     })
 
-    const twoTableRules = {
-      ...fakeScreenRules,
-      toolId: MESH_PARITY,
-      warnings: () => [
-        {
-          kind: "table_balance",
-          place: { type: "table" as const, field: "meshStudy" },
-          key: "U-1",
-          sentence: "U-1 balance is off by 8%.",
-        },
-        {
-          kind: "table_balance",
-          place: { type: "table" as const, field: "meshStudy" },
-          key: "U-2",
-          sentence: "U-2 balance is off by 9%.",
-        },
-      ],
-      material: () => ({
-        sections: [
-          {
-            title: "Units",
-            rows: [
-              { heading: "U-1", studentCells: [{ label: "ID", value: "U-1" }] },
-              { heading: "U-2", studentCells: [{ label: "ID", value: "U-2" }] },
+    const at = { type: "table" as const, field: "meshStudy" }
+
+    const twoOnOneTable: WorkbookAiCheck = {
+      kinds: fakeCheck.kinds,
+      screens: {
+        [MESH_PARITY]: {
+          toolId: MESH_PARITY,
+          tables: { meshStudy: { sent: ["id", "loadCase"], editable: [] } },
+          kinds: [],
+          instructions: "",
+          warnings: {
+            sentText: "",
+            find: () => [
+              {
+                kind: "table_balance",
+                place: at,
+                key: "U-1",
+                sentence: "U-1 balance is off by 8%.",
+              },
+              {
+                kind: "table_balance",
+                place: at,
+                key: "U-2",
+                sentence: "U-2 balance is off by 9%.",
+              },
             ],
           },
-        ],
-      }),
+        },
+      },
     }
 
     const { count } = await checkScreen({
       ctx: ctx(team.kwaku),
       input: { projectId: team.id, toolId: MESH_PARITY },
       provider: ai.provider,
-      rulesOverride: twoTableRules,
+      checks: [twoOnOneTable],
     })
 
     expect(count).toBe(2)
@@ -845,7 +841,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
       roles: ["PL"],
       isPhaseOpen: true,
       isProjectActive: true,
-      rulesOverride: twoTableRules,
+      checks: [twoOnOneTable],
     })
 
     expect(stored).toHaveLength(2)
@@ -861,6 +857,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
         toolId: MESH_PARITY,
         suggestionId: u1.id,
       },
+      checks: [twoOnOneTable],
     })
 
     const after = await readScreenAi(database, {
@@ -870,7 +867,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
       roles: ["PL"],
       isPhaseOpen: true,
       isProjectActive: true,
-      rulesOverride: twoTableRules,
+      checks: [twoOnOneTable],
     })
 
     expect(after.stored).toHaveLength(1)

@@ -1,4 +1,4 @@
-import { writeAudit } from "@imhogen/engine/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import { EngineError, isEngineError } from "@imhogen/engine/errors"
 import type { Reader } from "@imhogen/engine/permissions"
@@ -13,6 +13,7 @@ import { draftMessages, startDraft } from "@/server/ai/chapter-requests"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
 import { endRequest } from "@/server/ai/requests"
 import { suggestionsOnRecord } from "@/server/ai/suggestions"
+import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -27,7 +28,7 @@ import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 
 import { checkedSections } from "./chapter-checks"
 import { chapterMaterial, type ChapterMaterial } from "./chapter-material"
-import { holdChapterRecord, recordFor } from "./chapter-record"
+import { holdChapterRecord } from "./chapter-record"
 import {
   CHAPTER_INSTRUCTIONS,
   chapterSchema,
@@ -82,6 +83,27 @@ async function assertMayDraft(
   await assertPlanIncludes(database, details.workspaceId, "aiHelpers")
 
   return chapter
+}
+
+// The chapter's record, or an empty one where nobody has written yet. A student who
+// starts it at this moment is first, and theirs is taken.
+async function recordFor(
+  transaction: Transaction,
+  actor: string,
+  at: DraftInput
+) {
+  try {
+    await saveScreen({
+      ctx: { database: transaction, actor },
+      input: { ...at, values: {} },
+    })
+  } catch (error) {
+    if (!(await holdChapterRecord(transaction, at.projectId, at.toolId))) {
+      throw error
+    }
+  }
+
+  return (await holdChapterRecord(transaction, at.projectId, at.toolId))!
 }
 
 type Answered = {

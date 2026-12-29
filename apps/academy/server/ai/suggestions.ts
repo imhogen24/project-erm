@@ -80,9 +80,9 @@ export async function holdPending(
 
 export type Decision =
   | { state: "accepted"; row: string }
-  | { state: "rejected" | "lapsed" }
-  // With what a warning said then. A note says the same as before.
-  | { state: "dismissed"; sentence?: string }
+  // With what a warning said as it was dismissed.
+  | { state: "rejected"; sentence?: string }
+  | { state: "lapsed" }
 
 export async function decide(
   transaction: Transaction,
@@ -97,7 +97,7 @@ export async function decide(
       decidedAt: now,
       acceptedRow: decision.state === "accepted" ? decision.row : null,
       dismissedSentence:
-        decision.state === "dismissed" ? decision.sentence : null,
+        decision.state === "rejected" ? decision.sentence : null,
     })
     .where(eq(aiSuggestions.id, id))
 }

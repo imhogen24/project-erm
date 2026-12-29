@@ -7,7 +7,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { Line } from "@/components/table-line"
-import type { ShownScreenAiEntry } from "@/lib/screen-ai/types"
+import type { ShownScreenAiEntry } from "@/lib/ai-check"
 
 import { focusSoon } from "./focus-place"
 import { CHECK_AI_ID, SCREEN_AI_BOX_ID, useScreenAi } from "./screen-ai-context"
@@ -34,7 +34,10 @@ const partsOf = (entry: ShownScreenAiEntry) =>
       ]
     : [
         { label: "Why", text: entry.why },
-        { label: "From the sheet", text: `“${entry.quote}”` },
+        // The app quotes nothing for a note of its own.
+        ...(entry.quote === ""
+          ? []
+          : [{ label: "From the sheet", text: `“${entry.quote}”` }]),
       ]
 
 // Two warnings of one kind may be about one table, so its button says about what.

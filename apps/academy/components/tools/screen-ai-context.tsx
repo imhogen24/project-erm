@@ -16,20 +16,16 @@ import {
 
 import { saveAll } from "@imhogen/ui/components/leave-guard"
 import { RecordForm } from "@imhogen/ui/components/record-form"
-import { screenAiRulesFor } from "@/lib/ai-rules"
-import type { Around } from "@/lib/live-values"
 import {
-  givenIds,
-  typedValues,
-  type ScreenValues,
-} from "@/lib/screen-ai/typed-values"
-import {
-  screenAiMessages,
+  screenCheckMessages,
   type DismissScreenAiResult,
   type ShownScreenAiEntry,
   type StoredScreenAiEntry,
-} from "@/lib/screen-ai/types"
-import { reconcileScreenAi } from "@/lib/screen-ai/warnings"
+} from "@/lib/ai-check"
+import { screenAiCheckOf } from "@/lib/ai-checks"
+import { reconcileScreenAi } from "@/lib/ai-warnings"
+import type { Around } from "@/lib/live-values"
+import { givenIds, typedValues, type ScreenValues } from "@/lib/typed-values"
 
 import { focusSoon, focusWarningPlace } from "./focus-place"
 
@@ -96,20 +92,20 @@ export function ScreenAiProvider({
     [isWriting, tool, read, typed, opened]
   )
 
-  const rules = screenAiRulesFor(tool.id)
+  const resolved = useMemo(() => screenAiCheckOf(tool.id), [tool.id])
 
   const entries = useMemo(
     () =>
-      rules
+      resolved
         ? reconcileScreenAi({
-            rules,
+            resolved,
             tool,
             values,
             around,
             stored: stored.filter(({ id }) => !taken.has(id)),
           })
         : [],
-    [rules, tool, values, around, stored, taken]
+    [resolved, tool, values, around, stored, taken]
   )
 
   const waiting = stored.map(({ id }) => id).join()
@@ -138,7 +134,7 @@ export function ScreenAiProvider({
     dismiss: async (suggestionId) => {
       // The server looks at what is saved to know what the warning says now.
       if (!(await saveAll())) {
-        return { status: "lost", message: screenAiMessages.notSaved }
+        return { status: "lost", message: screenCheckMessages.notSaved }
       }
 
       return dismissOnServer({ projectId, toolId: tool.id, suggestionId })

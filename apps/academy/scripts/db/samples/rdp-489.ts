@@ -17,8 +17,8 @@ import {
 import { sampleChoiceSettled } from "@/samples/concept-choice"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
-import { checkScreen } from "@/server/screen-ai/check-screen"
-import type { ScreenAiAnswer } from "@/server/screen-ai/schema"
+import { checkScreen } from "@/server/ai-check/check-screen"
+import type { ScreenAiAnswer, WarningAdvice } from "@/server/ai-check/schema"
 
 import { handInPhases, type HandedPhase } from "../hand-in-phases"
 import {
@@ -129,7 +129,7 @@ const simulation: Records = [
 
 const checkedReleases = ["REL-01", "REL-02", "REL-03", "REL-05"] as const
 
-const answer: ScreenAiAnswer = {
+const answer: ScreenAiAnswer & { advice: WarningAdvice[] } = {
   advice: [
     {
       key: "MSH-05",
@@ -142,7 +142,6 @@ const answer: ScreenAiAnswer = {
         "MM-6 is a beam held at both ends. Check that SIM-04 holds the frame in the same way.",
     },
   ],
-  notes: [],
   suggestions: [],
 }
 

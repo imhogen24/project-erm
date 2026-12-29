@@ -10,7 +10,7 @@ import {
 } from "@/db/testing"
 import { MESH_PARITY } from "@/lib/tool-id"
 import "@/lib/tools"
-import { readScreenAi } from "@/server/screen-ai/read-screen-ai"
+import { readScreenAi } from "@/server/ai-check/read-box"
 
 import { withSamples } from "../all-samples"
 import { mensahBonsu } from "../seed-data"

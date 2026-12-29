@@ -1,35 +1,33 @@
 import type { Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
-import { projectDetails, workspaces, type Role } from "@/db/schema"
+import { projectDetails, type Role } from "@/db/schema"
 import { canAskAi } from "@/server/ai/ai-mode"
 import {
   helpsFromOutside,
   isStudentRole,
 } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
-import { limitsOf } from "@/server/workspaces/check-limit"
+import { planIncludes } from "@/server/workspaces/plan-includes"
 
 // Who sees screen AI warnings/notes, who can dismiss them, and who gets Check with AI.
 // - Student (any student role): sees, dismisses, and asks when plan includes aiHelpers & AI is on.
 // - Confirmed supervisor, co-supervisor, association mentor: sees without buttons.
 // - Observer, unconfirmed supervisor, client: sees nothing.
 
-export async function includesAiHelpers(
+async function includesAiHelpers(
   database: Reader,
   projectId: string
 ): Promise<boolean> {
-  const [workspace] = await database
-    .select({
-      plan: workspaces.plan,
-      planEndsOn: workspaces.planEndsOn,
-      ownLimits: workspaces.ownLimits,
-    })
+  const [details] = await database
+    .select({ workspaceId: projectDetails.workspaceId })
     .from(projectDetails)
-    .innerJoin(workspaces, eq(workspaces.id, projectDetails.workspaceId))
     .where(eq(projectDetails.projectId, projectId))
 
-  return workspace !== undefined && limitsOf(workspace).aiHelpers
+  return (
+    details !== undefined &&
+    planIncludes(database, details.workspaceId, "aiHelpers")
+  )
 }
 
 export type ScreenAiRights = {

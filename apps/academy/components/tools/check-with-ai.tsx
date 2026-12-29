@@ -9,12 +9,12 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import type { SaveResult } from "@/lib/run-change"
 import {
-  screenAiMessages,
-  screenAiPath,
-  type AskedForScreenAi,
-} from "@/lib/screen-ai/types"
+  screenCheckMessages,
+  screenCheckPath,
+  type AskedForScreenCheck,
+} from "@/lib/ai-check"
+import type { SaveResult } from "@/lib/run-change"
 
 import { CHECK_AI_ID, useScreenAi } from "./screen-ai-context"
 
@@ -27,15 +27,15 @@ const refused = (message: string): SaveResult => ({
 async function ask(
   projectId: string,
   toolId: string
-): Promise<AskedForScreenAi> {
-  const response = await fetch(screenAiPath(projectId, toolId), {
+): Promise<AskedForScreenCheck> {
+  const response = await fetch(screenCheckPath(projectId, toolId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
   })
 
-  // SAFETY: only this route answers here, in this shape (server/screen-ai/answer-check.ts).
-  return (await response.json()) as AskedForScreenAi
+  // SAFETY: only this route answers here, in this shape (server/ai-check/answer-check.ts).
+  return (await response.json()) as AskedForScreenCheck
 }
 
 function CheckForm({
@@ -58,13 +58,15 @@ function CheckForm({
 
   async function runCheck(): Promise<SaveResult> {
     if (!(await saveAll())) {
-      return refused(screenAiMessages.notSaved)
+      return refused(screenCheckMessages.notSaved)
     }
 
-    const answer = await ask(projectId, toolId).catch((): AskedForScreenAi => ({
-      status: "refused",
-      message: screenAiMessages.failed,
-    }))
+    const answer = await ask(projectId, toolId).catch(
+      (): AskedForScreenCheck => ({
+        status: "refused",
+        message: screenCheckMessages.failed,
+      })
+    )
 
     if (answer.status === "refused") {
       return refused(answer.message)
@@ -98,7 +100,7 @@ function CheckForm({
     >
       <p className="text-sm text-muted-foreground">{sentText}</p>
       <p role="status" className="text-sm empty:hidden">
-        {isNothing && screenAiMessages.nothingToPointOut}
+        {isNothing && screenCheckMessages.nothingToPointOut}
       </p>
     </DialogForm>
   )

@@ -5,14 +5,11 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import "@/lib/tools"
+import { screenCheckMessages, type DismissScreenAiResult } from "@/lib/ai-check"
 import { toolPath } from "@/lib/project-paths"
-import {
-  screenAiMessages,
-  type DismissScreenAiResult,
-} from "@/lib/screen-ai/types"
 import { requireSession } from "@/lib/session"
+import { dismissScreenAi } from "@/server/ai-check/dismiss"
 import { getDatabase } from "@/server/database"
-import { dismissScreenAi } from "@/server/screen-ai/decide-screen-ai"
 
 const dismissInput = z.object({
   projectId: z.uuid(),
@@ -27,7 +24,7 @@ export async function dismissScreenAiAction(
   const parsed = dismissInput.safeParse(input)
 
   if (!parsed.success) {
-    return { status: "refused", message: screenAiMessages.failed }
+    return { status: "refused", message: screenCheckMessages.dismissFailed }
   }
 
   try {

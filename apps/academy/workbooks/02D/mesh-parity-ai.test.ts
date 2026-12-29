@@ -1,26 +1,30 @@
 import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
-import type { Around } from "@/lib/live-values"
-import { buildScreenMaterial } from "@/server/screen-ai/material"
-import { checkedScreenAnswer } from "@/server/screen-ai/checks"
+import { screenAiCheckOf } from "@/lib/ai-checks"
 import { tableOf } from "@/lib/gate"
-import { AT_MOST, OWN, ownCells } from "@/workbooks/02C/equations"
-import { typedValues } from "@/lib/screen-ai/typed-values"
+import type { Around } from "@/lib/live-values"
 import { MESH_PARITY, VV_CHARTER } from "@/lib/tool-id"
+import { typedValues } from "@/lib/typed-values"
 import { sampleMathGroups } from "@/scripts/db/seed-layout"
 import { sampleMeshParity } from "@/scripts/db/seed-mesh-parity"
 import { sampleCharter } from "@/scripts/db/seed-simulation"
+import { materialOfScreen } from "@/server/ai-check/material"
+import { warningCheckSchema } from "@/server/ai-check/schema"
+import { askedWarnings, checkedWarnings } from "@/server/ai-check/warnings"
 import { practiceHelper } from "@/server/ai/practice"
 import { withStarts } from "@/server/limits/read-limits"
-import { screenAiAnswerSchema } from "@/server/screen-ai/schema"
+import { AT_MOST, OWN, ownCells } from "@/workbooks/02C/equations"
 
 import { meshParity } from "./mesh-parity"
 import {
   MESH_TOO_COARSE,
-  meshParityAiRules,
+  meshParityAiCheck,
   PARITY_MISMATCH,
 } from "./mesh-parity-ai"
+import { vvCharter } from "./vv-charter"
+
+const { find } = meshParityAiCheck.warnings!
 
 // Builds Mesh & Parity answers with IDs on rows, calculations from 02C, and load cases from 02D-P4.1.
 function makeData(overrides?: {
@@ -82,10 +86,33 @@ function makeData(overrides?: {
   return { values, around }
 }
 
+// All that a check sends.
+function sentFor({ values, around }: ReturnType<typeof makeData>) {
+  const material = materialOfScreen({
+    screen: { tool: meshParity, values },
+    otherScreens: {
+      [VV_CHARTER]: { tool: vvCharter, values: around.records[VV_CHARTER]! },
+    },
+    rule: meshParityAiCheck,
+    around,
+  })!
+
+  const warnings = find({ values, around })
+
+  const asked = askedWarnings(warnings, {
+    kinds: screenAiCheckOf(MESH_PARITY)!.kinds,
+    material,
+    values,
+    tool: meshParity,
+  })
+
+  return { warnings, asked, text: `${material.text}\n\n${asked.text}` }
+}
+
 describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => {
   it("flags MSH-05 when medium 118.2 and fine 128 (7.656%) and not at fine 121 (2.314%)", () => {
     const passing = makeData()
-    expect(meshParityAiRules.warnings(passing)).toEqual([])
+    expect(find(passing)).toEqual([])
 
     const failing = makeData({
       meshStudy: tableOf(sampleMeshParity, "meshStudy").map((row, i) =>
@@ -93,7 +120,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
       ),
     })
 
-    expect(meshParityAiRules.warnings(failing)).toEqual([
+    expect(find(failing)).toEqual([
       {
         kind: MESH_TOO_COARSE,
         place: {
@@ -114,7 +141,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
       ),
     })
 
-    expect(meshParityAiRules.warnings(fine127)[0]?.sentence).toBe(
+    expect(find(fine127)[0]?.sentence).toBe(
       "MSH-05 changes by 6.929%. The limit is below 5%."
     )
   })
@@ -126,7 +153,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
       ),
     })
 
-    expect(meshParityAiRules.warnings(exact5)).toEqual([
+    expect(find(exact5)).toEqual([
       {
         kind: MESH_TOO_COARSE,
         place: {
@@ -148,7 +175,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
       ),
     })
 
-    expect(meshParityAiRules.warnings(failing)).toEqual([
+    expect(find(failing)).toEqual([
       {
         kind: PARITY_MISMATCH,
         place: {
@@ -167,27 +194,25 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
     const { values, around } = makeData()
 
     const sentencesAt = (feaResult: number) =>
-      meshParityAiRules
-        .warnings({
-          values: {
-            ...values,
-            calculations: [
-              {
-                id: "MM-1",
-                purpose: "Frame load",
-                equation: OWN,
-                [ownCells.equation]: "F = m·g",
-                [ownCells.result]: 100,
-                [ownCells.unit]: "N",
-                [ownCells.check]: AT_MOST,
-                limit: 200,
-              },
-            ],
-            parity: [{ id: "PAR-01", calculation: "MM-1", feaResult }],
-          },
-          around,
-        })
-        .map(({ sentence }) => sentence)
+      find({
+        values: {
+          ...values,
+          calculations: [
+            {
+              id: "MM-1",
+              purpose: "Frame load",
+              equation: OWN,
+              [ownCells.equation]: "F = m·g",
+              [ownCells.result]: 100,
+              [ownCells.unit]: "N",
+              [ownCells.check]: AT_MOST,
+              limit: 200,
+            },
+          ],
+          parity: [{ id: "PAR-01", calculation: "MM-1", feaResult }],
+        },
+        around,
+      }).map(({ sentence }) => sentence)
 
     expect(sentencesAt(105)).toEqual([])
     expect(sentencesAt(105.01)).toEqual([
@@ -211,9 +236,9 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
     }
 
     expect(
-      meshParityAiRules
-        .warnings({ values: typedValues(onPage, values, typed), around })
-        .map(({ sentence }) => sentence)
+      find({ values: typedValues(onPage, values, typed), around }).map(
+        ({ sentence }) => sentence
+      )
     ).toEqual(["PAR-02 is 13.302% from MM-6. The limit is 5%."])
   })
 
@@ -242,7 +267,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
       ],
     })
 
-    expect(meshParityAiRules.warnings(unfinished)).toEqual([])
+    expect(find(unfinished)).toEqual([])
   })
 })
 
@@ -257,35 +282,27 @@ describe("02D-P4.2 material sent to AI and practice helper", () => {
       ),
     })
 
-    const warnings = meshParityAiRules.warnings(data)
+    const { text } = sentFor(data)
 
-    const material = buildScreenMaterial({
-      rules: meshParityAiRules,
-      tool: meshParity,
-      values: data.values,
-      around: data.around,
-      warnings,
-    })
-
-    expect(material.text).toContain(MESH_PARITY)
-    expect(material.text).toContain("MSH-05")
-    expect(material.text).toContain("7.656%")
-    expect(material.text).toContain("PAR-02")
-    expect(material.text).toContain("13.302%")
-    expect(material.text).toContain("Below 5%")
-    expect(material.text).toContain("At most 5%")
-    expect(material.text).toContain("MM-6")
-    expect(material.text).toContain("Frame beam mid-span deflection")
-    expect(material.text).toContain("Beam deflection at mid-span")
-    expect(material.text).toContain("SIM-04")
-    expect(material.text).toContain("Base Frame Weldment")
-    expect(material.text).toContain("4x neoprene foot pads")
+    expect(text).toContain(MESH_PARITY)
+    expect(text).toContain("MSH-05")
+    expect(text).toContain("7.656%")
+    expect(text).toContain("PAR-02")
+    expect(text).toContain("13.302%")
+    expect(text).toContain("Below 5%")
+    expect(text).toContain("At most 5%")
+    expect(text).toContain("MM-6")
+    expect(text).toContain("Frame beam mid-span deflection")
+    expect(text).toContain("Beam deflection at mid-span")
+    expect(text).toContain("SIM-04")
+    expect(text).toContain("Base Frame Weldment")
+    expect(text).toContain("4x neoprene foot pads")
 
     // Must never send solver, materials, drawings, project/workspace/people names.
-    expect(material.text).not.toContain("SHOULD NOT BE SENT")
-    expect(material.text).not.toContain("SECRET DRAWING")
-    expect(material.text).not.toContain("Efua")
-    expect(material.text).not.toContain("Mesh Studio")
+    expect(text).not.toContain("SHOULD NOT BE SENT")
+    expect(text).not.toContain("SECRET DRAWING")
+    expect(text).not.toContain("Efua")
+    expect(text).not.toContain("Mesh Studio")
   })
 
   it("sends the equation a team wrote itself, in place of the choice Own equation", () => {
@@ -297,19 +314,13 @@ describe("02D-P4.2 material sent to AI and practice helper", () => {
         : row
     )
 
-    const sent = meshParityAiRules.material({
+    const { text } = sentFor({
       values: { ...values, calculations: own },
       around,
     })
 
-    const [first] = sent.sections.find(({ title }) =>
-      title.startsWith("Calculations")
-    )!.rows
-
-    expect(first?.studentCells).toContainEqual({
-      label: "Equation",
-      value: "Two belts share P",
-    })
+    expect(text).toContain("[Equation] Two belts share P")
+    expect(text).not.toContain(OWN)
   })
 
   it("produces practice advice for each warning and passes all checks", async () => {
@@ -322,37 +333,26 @@ describe("02D-P4.2 material sent to AI and practice helper", () => {
       ),
     })
 
-    const warnings = meshParityAiRules.warnings(data)
-
-    const material = buildScreenMaterial({
-      rules: meshParityAiRules,
-      tool: meshParity,
-      values: data.values,
-      around: data.around,
-      warnings,
-    })
+    const { warnings, asked, text } = sentFor(data)
 
     const { answer } = await practiceHelper.ask({
       instructions: "",
-      text: material.text,
-      schema: screenAiAnswerSchema,
+      text,
+      schema: warningCheckSchema,
     })
 
-    const checked = checkedScreenAnswer(answer, {
-      rules: meshParityAiRules,
-      material,
-      allCurrentWarnings: warnings,
-      activeWarnings: warnings,
+    const checked = checkedWarnings(answer.advice, {
+      warnings,
+      asked,
       values: data.values,
-      around: data.around,
       tool: meshParity,
-      earlier: [],
     })
 
-    expect(checked.warnings.map((w) => [w.warningKey, w.advice])).toEqual([
+    expect(
+      checked.map(({ warningKey, advice }) => [warningKey, advice])
+    ).toEqual([
       ["MSH-05", "Practice advice: look at MSH-05 again."],
       ["PAR-02", "Practice advice: look at PAR-02 again."],
     ])
-    expect(checked.notes).toEqual([])
   })
 })

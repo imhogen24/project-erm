@@ -1,22 +1,22 @@
 import type { NextRequest } from "next/server"
 
 import { myContext } from "@/lib/projects"
-// Register all screens before looking up a tool.
+// Registers every screen definition so the route can read the screen and its context.
 import "@/lib/tools"
-import { answerScreenAiCheck } from "@/server/screen-ai/answer-check"
+import { answerScreenCheck } from "@/server/ai-check/answer-check"
 
 // The AI may read for 90 seconds (server/ai/anthropic.ts).
 export const maxDuration = 120
 
-// Runs the screen AI check (warnings & advice). A route rather than a server action
-// because server actions on a page wait for each other.
+// Asks the AI to check a screen and store suggestions. It is a route and no server action:
+// the actions of a page wait for each other, and this can take over a minute.
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ projectId: string; toolId: string }> }
 ) {
   const { projectId, toolId } = await params
 
-  return answerScreenAiCheck(request, {
+  return answerScreenCheck(request, {
     ctx: myContext,
     projectId,
     toolId,

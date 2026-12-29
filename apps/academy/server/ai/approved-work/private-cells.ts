@@ -31,10 +31,30 @@ export function isPrivateField(
 
 const email = /[^\s@]+@[^\s@]+\.[^\s@]+/
 
+// A series of readings: three or more groups of exactly three digits with one space
+// between them, and no zero in front. "24 123 4567" and "233241234567" are none.
+const readings = /^[1-9]\d{2}(?: \d{3}){2,}$/
+
+// The unit that follows readings, in its exact spelling: "G. Mensah" is no gram and "Ma
+// Afia" no milliampere. Pa, bar and min are left out, as they are names or words too. A
+// unit with a full stop and a word after it may be somebody's initial.
+const unitAfter =
+  /^ ?(?:(?:kg|g|mg|lbs?|rpm|cycles?|mm|cm|km|ft|ms|mins|hrs?|Hz|kHz|MHz|GHz|kPa|MPa|GPa|psi|kN|kW|MW|kJ|MJ|mV|mA|ml|mL|deg)(?![\p{L}\p{N}])|%)(?!\s*\.\s*\p{L})/u
+
+// Whatever libphonenumber-js finds is a phone number, unless its own shape is that of
+// readings and a unit follows. What follows never decides alone.
+const isPhoneMatch = (text: string, startsAt: number, endsAt: number) =>
+  !(
+    readings.test(text.slice(startsAt, endsAt)) &&
+    unitAfter.test(text.slice(endsAt))
+  )
+
 // A national number is read as one of Ghana. A shorter run of digits is a measurement.
 const hasPhone = (text: string) =>
   (text.match(/\d/g)?.length ?? 0) >= 9 &&
-  findPhoneNumbersInText(text, "GH").length > 0
+  findPhoneNumbersInText(text, "GH").some(({ startsAt, endsAt }) =>
+    isPhoneMatch(text, startsAt, endsAt)
+  )
 
 const spaced = (text: string) =>
   ` ${text

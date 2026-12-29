@@ -30,6 +30,7 @@ import type { Around } from "@/lib/live-values"
 import { givenIds, typedValues, type ScreenValues } from "@/lib/typed-values"
 
 import { focusSoon, focusWarningPlace } from "./focus-place"
+import { RefreshedRecordForm } from "./refreshed-record-form"
 
 export const SCREEN_AI_BOX_ID = "screen-ai-suggestions"
 
@@ -280,17 +281,23 @@ export function ScreenAiProvider({
 }
 
 // The record form, which tells the box what is typed. It keeps the answers it began with,
-// so a new one takes its place once a suggestion was accepted.
+// so a new one takes its place once a suggestion was accepted. A screen without Check with
+// AI, such as a thesis chapter, has the form that takes over what a refresh brings.
 export function ScreenRecordForm(props: RecordFormProps) {
   const ai = useScreenAi()
-  const accepted = props.canWrite ? ai?.accepted : undefined
+
+  if (!ai) {
+    return <RefreshedRecordForm {...props} />
+  }
+
+  const accepted = props.canWrite ? ai.accepted : undefined
 
   return (
     <RecordForm
       key={accepted?.times ?? 0}
       {...props}
-      {...ai?.form}
-      {...(props.canWrite && ai?.sheet)}
+      {...ai.form}
+      {...(props.canWrite && ai.sheet)}
       {...(accepted && {
         // SAFETY: the server checked these against the tool's definition as it saved them.
         values: accepted.values as FormValues,

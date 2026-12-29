@@ -315,7 +315,8 @@ type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
   totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
-  // The other screens it reads, by their IDs, all of its own phase. A screen that names
+  // The other screens it reads, by their IDs. One of an earlier phase gives its answers as
+  // they are now, and an earlier version of this screen does not get them. A screen that names
   // itself gets its answers as they were saved, with what it copies from an earlier
   // phase and never shows.
   reads?: readonly string[]

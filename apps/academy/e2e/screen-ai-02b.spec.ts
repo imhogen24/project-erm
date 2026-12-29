@@ -62,6 +62,16 @@ async function removeOption(page: Page, cell: string, letter: string) {
     .click()
 }
 
+// Whether a title is on screen, and not under the bar pinned to the top of a wide one.
+const isUncovered = (page: Page, title: string) =>
+  page
+    .getByRole("heading", { name: title, exact: true })
+    .evaluate((heading) => {
+      const { left, top, height } = heading.getBoundingClientRect()
+
+      return document.elementFromPoint(left + 20, top + height / 2) === heading
+    })
+
 const savedText = async (projectId: string, toolId: string) =>
   JSON.stringify((await recordOf(projectId, toolId))?.payload)
 
@@ -163,6 +173,8 @@ test("Function Structure: a new row, a new name and a note", async ({
       .getByRole("button", { name: "Evoked functions", exact: true })
       .click()
     await expect(table(page, "Evoked functions")).toBeFocused()
+    // Its title too: on a phone the table is taller than the screen.
+    await expect.poll(() => isUncovered(page, "Evoked functions *")).toBe(true)
   }
 
   // With the keyboard: the focus goes to the next one, and to the sheet after the last.
@@ -195,6 +207,9 @@ test("Function Structure: a new row, a new name and a note", async ({
   await button(page, "Missing number", "Dismiss").press("Enter")
   await expect(anyBox(page)).toHaveCount(0)
   await expect(page.locator("#screen-ai-sheet")).toBeFocused()
+  await expect
+    .poll(() => isUncovered(page, "Main & assisting functions *"))
+    .toBe(true)
 
   // Nothing but the two that were accepted changed.
   const { payload } = (await recordOf(project.id, FUNCTION_STRUCTURE))!
@@ -307,6 +322,70 @@ test("Morph Matrix: option C is there at once, and Coverage follows", async ({
   await expect
     .poll(() => savedText(project.id, MORPH_MATRIX), { timeout: 15_000 })
     .toContain("Rinse & Sort Tubers")
+})
+
+test("nothing can be typed while one is accepted, so nothing typed is lost", async ({
+  page,
+}) => {
+  const { project, leader } = await makeSuggestedSolutions()
+
+  await signIn(page, leader.email)
+
+  for (const { toolId, name, cell, filled } of [
+    {
+      toolId: MORPH_MATRIX,
+      name: "Another way",
+      cell: "#matrix-1-name",
+      filled: "#matrix-2-options-2-solution",
+    },
+    {
+      toolId: FUNCTION_STRUCTURE,
+      name: "Not a function",
+      cell: "#functions-1-name",
+      filled: "#functions-7-name",
+    },
+  ]) {
+    const path = `${project.path}/tools/${toolId}`
+
+    await page.goto(path)
+
+    const typedIn = page.locator(cell)
+    const was = await typedIn.inputValue()
+    let answer = () => {}
+
+    const isHeld = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+
+    const route = `**${path}`
+
+    await page.route(route, async (request) => {
+      if (request.request().method() === "POST") {
+        await isHeld
+      }
+
+      await request.continue()
+    })
+    await button(page, name, "Accept").click()
+    await expect(button(page, name, "Accept")).toHaveText("Accepting…")
+
+    await typedIn.click({ force: true })
+    await page.keyboard.type("Lost")
+    await expect(typedIn).not.toBeFocused()
+    await expect(typedIn).toHaveValue(was)
+
+    answer()
+    await expect(box(page, 2)).toBeVisible()
+    await expect(page.locator(filled)).not.toHaveValue("Grater Drum")
+    await page.unroute(route)
+
+    // Once it is done, typing goes on and is saved.
+    await typedIn.click()
+    await typedIn.fill("Typed Afterwards")
+    await expect
+      .poll(() => savedText(project.id, toolId), { timeout: 15_000 })
+      .toContain("Typed Afterwards")
+  }
 })
 
 test("somebody else decided it first: it says so and offers Reload", async ({

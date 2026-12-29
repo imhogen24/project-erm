@@ -231,6 +231,7 @@ const store = (
       rowId: row.rowId,
       columnKey: row.columnKey,
       cells: row.cells,
+      held: row.held,
       optionTexts: row.optionTexts ?? null,
       state: row.state,
     }))

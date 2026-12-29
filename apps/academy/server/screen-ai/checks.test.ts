@@ -420,6 +420,7 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
           rowId: "WID-01",
           columnKey: "ideas",
           cells: { text: "heat sink block" },
+          held: { title: "Cool the motor to 40 C" },
           optionTexts: null,
           state: "rejected",
         },
@@ -429,6 +430,112 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
     expect(kept).toHaveLength(1)
     expect(kept[0]!.cells).toEqual({ text: "Thermoelectric cooler" })
     expect(kept[0]!.why).toBe("Another way to build this widget.")
+  })
+
+  describe("a note about a place that has an earlier note", () => {
+    const withTitle = (title: string): JsonObject => ({
+      widgets: [{ ...samplePayload.widgets[0]!, title }],
+    })
+
+    // What the checks keep of one more note, about `title` or about these ideas.
+    const keptOf = (
+      values: JsonObject,
+      state: "pending" | "rejected",
+      earlier: { held: Record<string, string>; optionTexts: string[] | null },
+      options: string[] | null = null
+    ) =>
+      checkedScreenSuggestions(
+        {
+          suggestions: [
+            {
+              sort: "note",
+              kind: "flag",
+              table: "widgets",
+              row: "WID-01",
+              column: options ? "ideas" : "title",
+              cells: [],
+              options,
+              why: "Look at this.",
+              quote: "Axial fan",
+            },
+          ],
+        },
+        fakeRules,
+        {
+          material: screenMaterialOf({
+            tool: fakeTool,
+            values,
+            otherScreens: {},
+            rules: fakeRules,
+          })!,
+          read: values,
+          now: values,
+          otherNow: {},
+          earlier: [
+            {
+              sort: "note",
+              kind: "flag",
+              tableKey: "widgets",
+              rowId: "WID-01",
+              columnKey: options ? "ideas" : "title",
+              cells: {},
+              state,
+              ...earlier,
+            },
+          ],
+        }
+      )
+
+    it.each(["pending", "rejected"] as const)(
+      "drops it about the same text and keeps it about another (%s)",
+      (state) => {
+        const earlier = { held: { title: "Instant" }, optionTexts: null }
+
+        expect(keptOf(withTitle("Instant"), state, earlier)).toEqual([])
+        expect(keptOf(withTitle(" instant."), state, earlier)).toEqual([])
+        expect(keptOf(withTitle("Very fast"), state, earlier)).toMatchObject([
+          { sort: "note", held: { title: "Very fast" } },
+        ])
+      }
+    )
+
+    it("goes by the options where it names them", () => {
+      const earlier = { held: {}, optionTexts: ["Axial fan", "Aluminum fins"] }
+
+      expect(
+        keptOf(samplePayload, "rejected", earlier, [
+          "aluminum fins",
+          "Axial fan.",
+        ])
+      ).toEqual([])
+      expect(
+        keptOf(samplePayload, "rejected", earlier, ["Axial fan"])
+      ).toHaveLength(1)
+    })
+
+    // Else it would be hidden while the checks still drop the next one.
+    it.each([
+      ["Instant", true],
+      [" instant.", true],
+      ["Very fast", false],
+    ])(
+      "shows the earlier note while the cell says %j: %s",
+      (title, isShown) => {
+        expect(
+          isNoteActive(
+            {
+              sort: "note",
+              tableKey: "widgets",
+              rowId: "WID-01",
+              columnKey: "title",
+              held: { title: "Instant" },
+              optionTexts: null,
+            },
+            withTitle(title)
+          )
+        ).toBe(isShown)
+      }
+    )
   })
 
   describe("what is the app's and not the students' text", () => {

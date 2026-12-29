@@ -708,7 +708,7 @@ export function TableEditor({
             "--table-least": (asRead ?? layout).least,
           })}
           className={look(
-            "flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset @md:min-w-[var(--table-least)]"
+            "flex scroll-mt-48 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset xl:scroll-mt-80 @md:min-w-[var(--table-least)]"
           )}
         >
           <div

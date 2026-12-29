@@ -174,6 +174,8 @@ type Props = {
   onSignRow?: (cell: RowSignature) => void
   // Set while something is being sent, so a button is not pressed twice.
   pending?: boolean
+  // Set while what is typed would be lost, so nothing can be typed or pressed.
+  inert?: boolean
   // The saved record, so a stored file link can be opened through it.
   recordId?: string
   // What the last action said, or how saving is going, and any buttons that
@@ -833,6 +835,7 @@ export function ToolForm({
   signableRows = [],
   onSignRow,
   pending = false,
+  inert = false,
   recordId,
   message: said,
   extraActions,
@@ -2115,6 +2118,7 @@ export function ToolForm({
   return (
     <form
       noValidate
+      inert={inert}
       className="@container flex flex-col gap-8"
       onSubmit={(event) => {
         event.preventDefault()

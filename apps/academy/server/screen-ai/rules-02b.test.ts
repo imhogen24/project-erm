@@ -355,6 +355,7 @@ describe("02B-P4.1 Morph Matrix rules and examples", () => {
           rowId: "MR-03",
           columnKey: "options",
           cells: { solution: "Existing pending option" },
+          held: {},
           optionTexts: null,
           state: "pending",
         },

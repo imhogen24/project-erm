@@ -96,7 +96,14 @@ export type CandidateSuggestion = {
 
 export type EarlierScreenSuggestion = Pick<
   CandidateSuggestion,
-  "sort" | "kind" | "tableKey" | "rowId" | "columnKey" | "cells" | "optionTexts"
+  | "sort"
+  | "kind"
+  | "tableKey"
+  | "rowId"
+  | "columnKey"
+  | "cells"
+  | "held"
+  | "optionTexts"
 > & { state: "pending" | "accepted" | "rejected" | "lapsed" }
 
 export type ScreenCheckContext = {

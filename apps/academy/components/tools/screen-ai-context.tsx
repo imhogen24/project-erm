@@ -88,7 +88,14 @@ function focusElement(element: HTMLElement | null) {
   }
 
   element.focus({ preventScroll: true })
-  element.scrollIntoView({ block: "center", inline: "nearest" })
+  // The middle of something taller than the window, such as a table on a phone, shows
+  // neither its title nor the focus around it. Its start does.
+  const isTall = element.offsetHeight > window.innerHeight * 0.6
+
+  element.scrollIntoView({
+    block: isTall ? "start" : "center",
+    inline: "nearest",
+  })
 }
 
 export function ScreenAiProvider({

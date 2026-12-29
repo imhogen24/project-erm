@@ -150,7 +150,8 @@ type Props = {
   onValues?: (values: FormValues) => void
   // Called once autosave finishes with the record's latest ID and timestamp.
   onSaved?: (record: { recordId: string; updatedAt: string }) => void
-  // Disables typing while an external action (such as accepting a suggestion) runs.
+  // While something beside the form runs that replaces what it shows, such as accepting a
+  // suggestion, nothing can be typed or pressed in it: that would be lost.
   working?: boolean
 }
 
@@ -444,6 +445,7 @@ export function RecordForm({
           given={sheet.given}
           readOnly={!canWrite}
           pending={pending || working}
+          inert={working}
           recordId={recordId}
           signable={signable}
           signableRows={signRow ? signableRows : []}

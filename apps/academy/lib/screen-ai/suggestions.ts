@@ -180,9 +180,15 @@ export function resolvedOptionLetters(
   for (const wanted of suggestion.optionTexts) {
     const trimmed = wanted.trim()
 
-    const index = items.findIndex(
+    const exact = items.findIndex(
       (item) => textPartOf(item, part).trim() === trimmed
     )
+
+    // One that differs only as `sameWords` allows is the same text to the checks too.
+    const index =
+      exact >= 0
+        ? exact
+        : items.findIndex((item) => sameWords(textPartOf(item, part), trimmed))
 
     if (index < 0) {
       return undefined
@@ -236,8 +242,9 @@ export function isNoteActive(
     return resolvedOptionLetters(suggestion, values) !== undefined
   }
 
-  return Object.entries(suggestion.held).every(
-    ([column, was]) => screenTextIn(found.row, column) === was
+  // As the checks compare it: they give no second note about the same words.
+  return Object.entries(suggestion.held).every(([column, was]) =>
+    sameWords(screenTextIn(found.row, column), was)
   )
 }
 

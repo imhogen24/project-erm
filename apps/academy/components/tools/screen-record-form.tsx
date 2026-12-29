@@ -35,7 +35,11 @@ export function ScreenRecordForm({
   const ai = useScreenAi()!
 
   return (
-    <div id={SCREEN_SHEET_ID} tabIndex={-1} className="outline-none">
+    <div
+      id={SCREEN_SHEET_ID}
+      tabIndex={-1}
+      className="scroll-mt-48 outline-none xl:scroll-mt-80"
+    >
       <RecordForm
         key={
           canWrite ? `now-${ai.sheetGeneration}` : (ai.updatedAt ?? "read-only")

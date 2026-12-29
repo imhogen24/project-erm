@@ -440,6 +440,27 @@ function checkChange(
   }
 }
 
+// Whether two notes are about the same text: the options they name, or else what the
+// cell held. Once that text is changed, an earlier note says nothing about the new one.
+function isAboutSameText(
+  one: Pick<CandidateSuggestion, "held" | "optionTexts">,
+  other: Pick<CandidateSuggestion, "held" | "optionTexts">
+): boolean {
+  if (one.optionTexts || other.optionTexts) {
+    const texts = one.optionTexts ?? []
+    const others = other.optionTexts ?? []
+
+    return (
+      texts.length === others.length &&
+      texts.every((text) => others.some((each) => sameWords(text, each)))
+    )
+  }
+
+  return Object.entries(one.held).every(([column, was]) =>
+    sameWords(was, other.held[column] ?? "")
+  )
+}
+
 function isDuplicateCandidate(
   candidate: CandidateSuggestion,
   before: readonly EarlierScreenSuggestion[]
@@ -457,27 +478,15 @@ function isDuplicateCandidate(
   }
 
   if (candidate.sort === "note") {
-    const candidateOpts = candidate.optionTexts
-      ? candidate.optionTexts.map(plainText).toSorted()
-      : null
-
-    return active.some((other) => {
-      if (
-        other.sort !== "note" ||
-        other.kind !== candidate.kind ||
-        other.tableKey !== candidate.tableKey ||
-        other.rowId !== candidate.rowId ||
-        other.columnKey !== candidate.columnKey
-      ) {
-        return false
-      }
-
-      const otherOpts = other.optionTexts
-        ? other.optionTexts.map(plainText).toSorted()
-        : null
-
-      return isDeepStrictEqual(otherOpts, candidateOpts)
-    })
+    return active.some(
+      (other) =>
+        other.sort === "note" &&
+        other.kind === candidate.kind &&
+        other.tableKey === candidate.tableKey &&
+        other.rowId === candidate.rowId &&
+        other.columnKey === candidate.columnKey &&
+        isAboutSameText(candidate, other)
+    )
   }
 
   return false

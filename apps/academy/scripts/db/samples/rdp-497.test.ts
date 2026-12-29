@@ -76,7 +76,7 @@ async function readCh08(email: string) {
     toolId: "02G-CH-08",
     recordId: ch08!.id,
     payload: ch08!.payload,
-    phaseState: "open",
+    isPhaseOpen: true,
   })
 
   return { project: project!, opened, records, box }

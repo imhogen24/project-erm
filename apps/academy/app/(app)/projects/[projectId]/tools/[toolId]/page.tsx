@@ -174,6 +174,9 @@ export default async function Page({
       })
     : undefined
 
+  // Also after it was sent back or opened for a change. The same for every AI helper here.
+  const isPhaseOpen = isOpenPhase(shown.standing.state)
+
   const drafts = isChapter(toolId)
     ? await readDraftSuggestions({
         database: ctx.database,
@@ -182,7 +185,7 @@ export default async function Page({
         toolId,
         recordId: record?.id,
         payload: record?.payload,
-        phaseState: shown.standing.state,
+        isPhaseOpen,
       })
     : undefined
 
@@ -202,7 +205,7 @@ export default async function Page({
         projectId,
         actor: ctx.actor,
         roles: opened.roles,
-        isPhaseOpen: shown.standing.state === "open",
+        isPhaseOpen,
         isProjectActive: project.status === "active",
         hasRules: can.write,
       })
@@ -236,7 +239,7 @@ export default async function Page({
     toolId,
     actor: ctx.actor,
     roles: opened.roles,
-    isPhaseOpen: isOpenPhase(shown.standing.state),
+    isPhaseOpen,
     isProjectActive: project.status === "active",
   })
 

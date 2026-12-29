@@ -3,7 +3,6 @@ import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, count, eq } from "drizzle-orm"
 
-import type { ShownPhaseState } from "@/lib/phase-state"
 import { aiRequests, aiSuggestions } from "@/db/schema"
 import { sectionsOf } from "@/lib/chapter-problems"
 import { PARTS_COLUMN } from "@/lib/offered-work"
@@ -61,7 +60,7 @@ export async function readDraftSuggestions({
   toolId,
   recordId,
   payload,
-  phaseState,
+  isPhaseOpen,
 }: {
   database: Reader
   actor: string
@@ -69,7 +68,8 @@ export async function readDraftSuggestions({
   toolId: string
   recordId: string | undefined
   payload: JsonObject | undefined
-  phaseState: ShownPhaseState
+  // As isOpenPhase says, so also after it was sent back or opened for a change.
+  isPhaseOpen: boolean
 }): Promise<ReadDraftBox> {
   if (!recordId) {
     return {}
@@ -91,7 +91,7 @@ export async function readDraftSuggestions({
     projectId: opened.project.id,
     actor,
     roles: opened.roles,
-    isPhaseOpen: phaseState === "open",
+    isPhaseOpen,
     isProjectActive: isActive(opened.project),
     hasRules: true,
   })

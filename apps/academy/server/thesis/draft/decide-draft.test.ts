@@ -8,11 +8,14 @@ import {
   aiRequests,
   auditLog,
   personProjectRoles,
+  phaseChangeRequests,
   phaseSubmissions,
+  phaseVersions,
   supervisorRequests,
   toolRecords,
 } from "@/db/schema"
 import { sectionsOf } from "@/lib/chapter-problems"
+import { isOpenPhase } from "@/lib/project-work"
 import { MOST_PARTS, PARTS_COLUMN } from "@/lib/offered-work"
 import { passingParityAnswers } from "@/lib/parity-index"
 import {
@@ -24,9 +27,11 @@ import {
 import { samplePrototypePhase } from "@/samples/prototype"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
+import { screenAiRights } from "@/server/ai-check/access"
 import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
+import { readShownScreen } from "@/server/phases/shown-screen"
 import { signPhase } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { type Team } from "@/server/phases/testing"
@@ -127,12 +132,19 @@ async function draftTwoOnCh08(t = team) {
   return world.storedOn(t, CH08)
 }
 
-async function readBox(
-  actor: string,
-  toolId = CH08,
-  phaseState: "open" | "in_review" | "approved" = "open",
-  t = team
-) {
+async function standingOf(actor: string, toolId = CH08) {
+  const shown = await readShownScreen({
+    ctx: ctx(actor),
+    input: { projectId: team.id, toolId },
+  })
+
+  return shown?.version ? undefined : shown?.standing.state
+}
+
+// As the page of the chapter reads it, with the phase as it stands.
+async function readBox(actor: string, toolId = CH08) {
+  const t = team
+
   const opened = await openProject({
     ctx: ctx(actor),
     input: { projectId: t.id },
@@ -147,7 +159,7 @@ async function readBox(
     toolId,
     recordId: record?.id,
     payload: record?.payload,
-    phaseState,
+    isPhaseOpen: isOpenPhase((await standingOf(actor, toolId))!),
   })
 }
 
@@ -893,6 +905,57 @@ describe("accepting and rejecting drafted sections", () => {
     ).toEqual({ status: "saved" })
   })
 
+  // A new draft can be asked for, seen and decided in the state the phase is in now.
+  async function draftsAgain() {
+    expect((await readBox(team.kwaku)).box).toBeUndefined()
+
+    const { roles } = await openProject({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id },
+    })
+
+    expect(
+      await screenAiRights(database, {
+        projectId: team.id,
+        actor: team.kwaku,
+        roles,
+        isPhaseOpen: isOpenPhase((await standingOf(team.kwaku))!),
+        isProjectActive: true,
+        hasRules: true,
+      })
+    ).toEqual({ maySee: true, mayDecide: true, mayAsk: true })
+
+    expect(
+      await draftWith(team, CH08, (text) => ({
+        sections: [
+          oneSection(
+            "Throughput",
+            "The grater handled 168 kg/hr, against a target of at least 150 kg/hr.",
+            [keyIn(text, "P6.3 TST-02"), keyIn(text, "P1.6 DS-001")]
+          ),
+        ],
+      }))
+    ).toEqual({ count: 1 })
+
+    const { box } = await readBox(team.kwaku)
+
+    expect(box).toMatchObject({
+      mayDecide: true,
+      suggestions: [{ heading: "Throughput", stop: undefined }],
+    })
+    expect((await readBox(team.lecturer)).box).toMatchObject({
+      mayDecide: false,
+      suggestions: [{ heading: "Throughput" }],
+    })
+    expect(
+      await answerAcceptDraft(ctx(team.kwaku), {
+        projectId: team.id,
+        toolId: CH08,
+        suggestionId: box!.suggestions[0]!.id,
+      })
+    ).toEqual({ status: "saved" })
+  }
+
   it("submits the phase with waiting sections, lapses them with audit lines, and hides them when sent back", async () => {
     await prepareLastPhase()
 
@@ -910,7 +973,7 @@ describe("accepting and rejecting drafted sections", () => {
     const storedAfter = await world.storedOn(team, CH08)
 
     expect(storedAfter.map(({ state }) => state)).toEqual(["lapsed", "lapsed"])
-    expect((await readBox(team.kwaku, CH08, "in_review")).box).toBeUndefined()
+    expect((await readBox(team.kwaku, CH08)).box).toBeUndefined()
 
     const record = await world.recordOf(team, CH08)
     const logs = await decisionLogs(record!.id)
@@ -941,7 +1004,54 @@ describe("accepting and rejecting drafted sections", () => {
       },
     })
 
-    expect((await readBox(team.kwaku, CH08, "open")).box).toBeUndefined()
+    expect(await standingOf(team.kwaku)).toBe("sent_back")
+    await draftsAgain()
+  })
+
+  it("drafts, shows and accepts a section in a last phase that is open for a change", async () => {
+    // The final approval closes a project, so no step of the app leads here. The page
+    // knows the state all the same.
+    const at = { projectId: team.id, workbook: "02G" as const }
+    const approved = new Date(NOW.getTime() - 60_000)
+
+    const [submission] = await database
+      .insert(phaseSubmissions)
+      .values({
+        ...at,
+        submittedBy: team.kwaku,
+        submittedAt: approved,
+        decision: "approved",
+        decidedBy: team.lecturer,
+        decidedAt: approved,
+        checkResults: [],
+        limitValues: {},
+      })
+      .returning()
+
+    const [version] = await database
+      .insert(phaseVersions)
+      .values({
+        ...at,
+        number: 1,
+        submissionId: submission!.id,
+        keptAt: approved,
+      })
+      .returning()
+
+    await database.insert(phaseChangeRequests).values({
+      ...at,
+      reason: "Throughput is missing",
+      screens: [CH08],
+      requestedBy: team.kwaku,
+      requestedAt: approved,
+      status: "approved",
+      decidedBy: team.lecturer,
+      decidedAt: NOW,
+      replacesVersionId: version!.id,
+    })
+
+    expect(await standingOf(team.kwaku)).toBe("open_for_change")
+    await draftsAgain()
   })
 
   it("leaves the chapter unchanged when the AI fails", async () => {

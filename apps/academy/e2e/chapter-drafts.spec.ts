@@ -8,12 +8,13 @@ import { z } from "zod"
 
 import "@/lib/tools"
 
-import { aiSuggestions, toolRecords } from "@/db/schema"
+import { aiSuggestions, phaseSubmissions, toolRecords } from "@/db/schema"
 import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
 import { sampleBrief } from "@/samples/brief"
 import { samplePrototypePhase, sampleTestedSpec } from "@/samples/prototype"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
+import { phaseStatesOf } from "@/server/phases/phase-states"
 import { saveScreen } from "@/server/phases/save-screen"
 import { acceptDraftSection } from "@/server/thesis/draft/decide-draft"
 import { draftChapter } from "@/server/thesis/draft/draft-chapter"
@@ -449,6 +450,53 @@ test("enforces role and plan visibility, dark mode, and 375px layout without sid
     await expect(draftButton(page)).toHaveCount(0)
     await expect(suggestionsBox(page, 2)).toBeVisible()
   }
+})
+
+test("after the last phase was sent back a student drafts again, and the supervisor sees what waits", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader, supervisor } = await makeDraftedThesis()
+
+  await withDatabase((database) =>
+    database.insert(phaseSubmissions).values({
+      projectId: project.id,
+      workbook: "02G",
+      submittedBy: leader.id,
+      submittedAt: new Date(),
+      decision: "sent_back",
+      comment: "Say more about the tests",
+      decidedBy: supervisor.id,
+      decidedAt: new Date(),
+      checkResults: [],
+      limitValues: {},
+    })
+  )
+
+  const [phase] = await withDatabase((database) =>
+    phaseStatesOf(database, [project.id]).then((phases) =>
+      phases.filter(({ workbook }) => workbook === "02G")
+    )
+  )
+
+  expect(phase?.state).toBe("sent_back")
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/02G-CH-08`)
+  await expect(draftButton(page)).toBeVisible()
+  await expect(suggestionsBox(page, 2)).toBeVisible()
+
+  await page.goto(`${project.path}/tools/02G-CH-09`)
+  await draftButton(page).click()
+  await dialog(page).getByRole("button", { name: "Draft", exact: true }).click()
+  await expect(suggestionsHeading(page, 2)).toBeFocused()
+
+  await page.context().clearCookies()
+  await signIn(page, supervisor.email)
+  await page.goto(`${project.path}/tools/02G-CH-09`)
+  await expect(suggestionsBox(page, 2)).toBeVisible()
+  await expect(draftButton(page)).toHaveCount(0)
 })
 
 test("locks the sheet during a slow Accept, keeps another student's edits across Draft, and restores focus on Reload", async ({

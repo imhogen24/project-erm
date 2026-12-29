@@ -17,7 +17,6 @@ import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { holdsEveryWord } from "@imhogen/ui/lib/search-options"
 import { cn } from "@imhogen/ui/lib/utils"
-import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { TickTiles } from "@/components/projects/tick-tiles"
 import {
   attachmentMessages,
@@ -29,28 +28,21 @@ import type { AttachableGroup, AttachableOption } from "@/lib/project-emails/sho
 
 export const ATTACH_PDFS_ID = "attach-email-pdfs"
 
-type SavePicksResult =
-  | { status: "done" }
-  | { status: "outdated"; message: string }
-  | { status: "error"; message: string }
-
 // Dialog that lists every PDF the person may attach to the draft, grouped by phase,
-// Thesis and Minutes, with a search box and tick tiles.
+// Thesis and Minutes, with a search box and tick tiles. Save hands the ticks to the draft
+// and closes: the draft saves itself, so the dialog has nothing to wait for.
 export function AttachPdfsDialog({
   attachable,
   attached,
-  disabled = false,
   onSave,
 }: {
   attachable: readonly AttachableGroup[]
   attached: readonly EmailPick[]
-  disabled?: boolean
-  onSave: (picks: EmailPick[]) => Promise<SavePicksResult>
+  onSave: (picks: EmailPick[]) => void
 }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [picked, setPicked] = useState<string[]>([])
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const searchId = useId()
   const formId = useId()
@@ -86,10 +78,6 @@ export function AttachPdfsDialog({
   }, [attachable, search])
 
   function handleOpenChange(next: boolean) {
-    if (saving) {
-      return
-    }
-
     setOpen(next)
 
     if (next) {
@@ -107,10 +95,6 @@ export function AttachPdfsDialog({
     groupItems: readonly AttachableOption[],
     nextGroupKeys: string[]
   ) {
-    if (saving) {
-      return
-    }
-
     const pickedSet = new Set(picked)
     const groupKeys = groupItems.map(pickKey)
     const nextGroupSet = new Set(nextGroupKeys)
@@ -142,33 +126,15 @@ export function AttachPdfsDialog({
     }
   }
 
-  async function save() {
-    if (saving) {
-      return
-    }
-
-    setSaving(true)
-    setError(undefined)
-
+  function save() {
     const picks = picked.flatMap((key): EmailPick[] => {
       const option = optionByKey.get(key)
 
       return option ? [{ kind: option.kind, targetId: option.targetId }] : []
     })
 
-    const result = await onSave(picks).catch(
-      (): SavePicksResult => ({ status: "error", message: NOT_SAVED })
-    )
-
-    setSaving(false)
-
-    if (result.status === "done" || result.status === "outdated") {
-      setOpen(false)
-
-      return
-    }
-
-    setError(result.message)
+    onSave(picks)
+    setOpen(false)
   }
 
   const pickedSet = new Set(picked)
@@ -180,7 +146,6 @@ export function AttachPdfsDialog({
           id={ATTACH_PDFS_ID}
           type="button"
           variant="secondary"
-          disabled={disabled}
         >
           Attach PDFs
         </Button>
@@ -197,7 +162,7 @@ export function AttachPdfsDialog({
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
-            void save()
+            save()
           }}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
@@ -211,7 +176,6 @@ export function AttachPdfsDialog({
               placeholder="Search PDFs"
               value={search}
               autoFocus
-              disabled={saving}
               className={cn(controlClass, "text-foreground")}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -245,8 +209,7 @@ export function AttachPdfsDialog({
                   key={group.heading}
                   label={group.heading}
                   stacksDetail
-                  disabled={saving}
-                  tiles={group.items.map((item) => ({
+                      tiles={group.items.map((item) => ({
                     value: pickKey(item),
                     name: item.name,
                     detail: item.detail,
@@ -265,13 +228,12 @@ export function AttachPdfsDialog({
           <Button
             type="button"
             variant="outline"
-            disabled={saving}
             onClick={() => setOpen(false)}
           >
             Cancel
           </Button>
-          <Button type="submit" form={formId} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
+          <Button type="submit" form={formId}>
+            Save
           </Button>
         </DialogFooter>
       </DialogContent>

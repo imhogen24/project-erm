@@ -125,7 +125,7 @@ export async function createEmail({
 // passes). If anything differs and expectedSavedAt is older, it refuses with StaleEmailError.
 export async function saveEmail({
   ctx,
-  input: { projectId, emailId, values, picks = [], expectedSavedAt },
+  input: { projectId, emailId, values, picks, expectedSavedAt },
   now = new Date(),
 }: {
   ctx: ActionContext
@@ -133,7 +133,8 @@ export async function saveEmail({
     projectId: string
     emailId: string
     values: EmailValues
-    picks?: EmailPick[]
+    // Every attached PDF. The whole draft is saved, so an empty list removes them all.
+    picks: EmailPick[]
     // When the copy it was typed or picked over was saved.
     expectedSavedAt: Date
   }

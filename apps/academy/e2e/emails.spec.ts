@@ -285,6 +285,7 @@ test("an email that was not sent is tried again, and is only read once the plan 
             subject,
             message: "Thank you.",
           },
+          picks: [],
           expectedSavedAt: new Date(0),
         },
       })

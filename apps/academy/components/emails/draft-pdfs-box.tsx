@@ -1,7 +1,5 @@
 "use client"
 
-import { useState } from "react"
-
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import {
   DataCell,
@@ -12,7 +10,6 @@ import {
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { Line } from "@/components/table-line"
 import { focusFirstOf } from "@/lib/focus"
 import { pickKey, type EmailPick } from "@/lib/project-emails/attachments"
@@ -20,69 +17,37 @@ import type { AttachableGroup, DraftAttachment } from "@/lib/project-emails/show
 
 import { ATTACH_PDFS_ID, AttachPdfsDialog } from "./attach-pdfs-dialog"
 
-type SavePicksResult =
-  | { status: "done" }
-  | { status: "outdated"; message: string }
-  | { status: "error"; message: string }
-
 const removeId = (index: number) => `remove-email-pdf-${index}`
 
 // The box PDFs on a draft email: lists attached picks with links to their current PDFs,
-// and for writers adds Remove and Attach PDFs.
+// and for writers adds Remove and Attach PDFs. Both change the draft on the screen at
+// once, as typing does, and the draft saves itself: the box waits for no answer.
 export function DraftPdfsBox({
   files,
   attachable = [],
-  onSavePicks,
+  error,
+  onChange,
 }: {
   files: readonly DraftAttachment[]
   attachable?: readonly AttachableGroup[]
+  // What the server said when it refused the picks.
+  error?: string
   // Provided only when the person may attach and remove PDFs.
-  onSavePicks?: (picks: EmailPick[]) => Promise<SavePicksResult>
+  onChange?: (picks: EmailPick[]) => void
 }) {
-  const canEdit = onSavePicks !== undefined
-  const [removingKey, setRemovingKey] = useState<string>()
-  const [error, setError] = useState<string>()
+  const canEdit = onChange !== undefined
 
-  async function removeAt(index: number) {
-    if (!onSavePicks || removingKey !== undefined) {
-      return
-    }
-
-    const target = files[index]
-
-    if (!target) {
-      return
-    }
-
-    setRemovingKey(pickKey(target))
-    setError(undefined)
-
-    const remaining: EmailPick[] = files
-      .filter((_each, at) => at !== index)
-      .map(({ kind, targetId }) => ({ kind, targetId }))
-
-    const result = await onSavePicks(remaining).catch(
-      (): SavePicksResult => ({ status: "error", message: NOT_SAVED })
+  function removeAt(index: number) {
+    onChange?.(
+      files
+        .filter((_each, at) => at !== index)
+        .map(({ kind, targetId }) => ({ kind, targetId }))
     )
 
-    setRemovingKey(undefined)
-
-    if (result.status === "error") {
-      setError(result.message)
-
-      return
-    }
-
-    if (result.status === "done") {
-      // Wait for React to commit the removed row before moving focus.
-      setTimeout(() => {
-        focusFirstOf([
-          removeId(index),
-          removeId(index - 1),
-          ATTACH_PDFS_ID,
-        ])
-      })
-    }
+    // Once the row is gone.
+    setTimeout(() => {
+      focusFirstOf([removeId(index), removeId(index - 1), ATTACH_PDFS_ID])
+    })
   }
 
   return (
@@ -149,10 +114,9 @@ export function DraftPdfsBox({
                       variant="ghost"
                       size="sm"
                       className="w-fit"
-                      disabled={removingKey !== undefined}
-                      onClick={() => void removeAt(index)}
+                      onClick={() => removeAt(index)}
                     >
-                      {removingKey === key ? "Removing…" : "Remove"}
+                      Remove
                     </Button>
                   </DataCell>
                 )}
@@ -161,17 +125,12 @@ export function DraftPdfsBox({
           })}
         </DataTable>
       )}
-      {canEdit && (
+      {onChange && (
         <div className="flex flex-col items-start gap-2 border-t border-foreground/20 p-4">
           <AttachPdfsDialog
             attachable={attachable}
             attached={files.map(({ kind, targetId }) => ({ kind, targetId }))}
-            disabled={removingKey !== undefined}
-            onSave={async (picks) => {
-              setError(undefined)
-
-              return onSavePicks(picks)
-            }}
+            onSave={onChange}
           />
           {error && (
             <FieldError role="alert" className="text-sm">

@@ -159,6 +159,7 @@ test("public website shows Email builder without Coming soon, and seed-stored em
         projectId: made.project.id,
         emailId: sentId,
         values,
+        picks: [],
         expectedSavedAt: now,
       },
       now,
@@ -795,6 +796,7 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
           subject: "Spec update",
           message: "Initial text.",
         },
+        picks: [],
         expectedSavedAt: now,
       },
       now,
@@ -852,8 +854,8 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
     .getByRole("button", { name: "Remove" })
     .click()
 
-  // Attach PDFs stays disabled while removal is running.
-  await expect(button(page, "Attach PDFs")).toBeDisabled()
+  // The row goes at once: Remove changes the draft as typing does, and waits for nothing.
+  await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
 
   // Type again while Remove is still in flight.
   await field(page, "Message").fill("Typed after clicking Remove.")
@@ -884,7 +886,7 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
   await expect(box(page, "PDFs")).toContainText("P1.6 Master Design Spec")
 })
 
-test("saving unchanged PDFs over a teammate's newer text shows the stale notice and keeps their text", async ({
+test("saving unchanged PDFs saves nothing, and typing over a teammate's newer text shows the stale notice and keeps their text", async ({
   page,
 }) => {
   test.slow()
@@ -977,14 +979,11 @@ test("saving unchanged PDFs over a teammate's newer text shows the stale notice 
     })
   })
 
-  // Leader opens Attach PDFs and presses Save without changing anything.
+  // Leader opens Attach PDFs and presses Save without changing anything: nothing is saved.
   await button(page, "Attach PDFs").click()
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click()
 
   await expect(page.getByRole("dialog")).toBeHidden()
-  await expect(
-    page.getByText("Someone else changed this email. Reload to see it.")
-  ).toBeVisible()
 
   // Even if the leader types on, the autosave is refused and the teammate's text stays stored.
   const followUp = page.waitForResponse(
@@ -996,6 +995,10 @@ test("saving unchanged PDFs over a teammate's newer text shows the stale notice 
   await field(page, "Message").fill("leader text more")
   await followUp
 
+  await expect(
+    page.getByText("Someone else changed this email. Reload to see it.")
+  ).toBeVisible()
+
   const storedMessage = await withDatabase(async (database) => {
     const [row] = await database
       .select({ message: projectEmails.message })
@@ -1006,4 +1009,234 @@ test("saving unchanged PDFs over a teammate's newer text shows the stale notice 
   })
 
   expect(storedMessage).toBe("TEAMMATE TEXT")
+})
+
+// A draft of a project with Design Brief and Master Design Spec started, holding `picks`.
+async function draftHolding(picks: string[]) {
+  const made = await makeReadyProject()
+
+  const draftId = await withDatabase(async (database) => {
+    const [details] = await database
+      .select({ workspaceId: projectDetails.workspaceId })
+      .from(projectDetails)
+      .where(eq(projectDetails.projectId, made.project.id))
+
+    await putOnPlan(details!.workspaceId, "capstone_pro")
+
+    // Design Brief may be started already.
+    await database
+      .insert(toolRecords)
+      .values(
+        [DESIGN_BRIEF, MASTER_SPEC].map((toolId) => ({
+          projectId: made.project.id,
+          toolId,
+          cycle: 1,
+          state: "draft" as const,
+          payload: {},
+        }))
+      )
+      .onConflictDoNothing()
+
+    const ctx = asPerson(database, made.leader)
+    const now = new Date()
+
+    const { id: emailId } = await createEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        dialogId: crypto.randomUUID(),
+        template: "blank",
+      },
+      now,
+    })
+
+    await saveEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        emailId,
+        values: {
+          recipientName: "Ms. Akosua",
+          organisation: "",
+          recipientEmail: "a@b.example",
+          copiesTo: "",
+          subject: "Spec update",
+          message: "Initial text.",
+        },
+        picks: picks.map((targetId) => ({ kind: "screen", targetId })),
+        expectedSavedAt: now,
+      },
+      now,
+    })
+
+    return emailId
+  })
+
+  return { made, draftId, path: `${made.project.path}/emails/${draftId}` }
+}
+
+const storedDraft = (draftId: string) =>
+  withDatabase(async (database) => {
+    const [email] = await database
+      .select({ message: projectEmails.message })
+      .from(projectEmails)
+      .where(eq(projectEmails.id, draftId))
+
+    const picks = await database
+      .select({ targetId: projectEmailFiles.targetId })
+      .from(projectEmailFiles)
+      .where(eq(projectEmailFiles.emailId, draftId))
+
+    return {
+      message: email?.message,
+      picks: picks.map(({ targetId }) => targetId).toSorted(),
+    }
+  })
+
+// The first save of the draft does not get through. With `reaches`, the server stores it
+// and only its answer is lost.
+async function dropFirstSave(page: Page, draftId: string, reaches = false) {
+  let dropped = false
+
+  await page.route(`**/emails/${draftId}`, async (route) => {
+    if (route.request().method() !== "POST" || dropped) {
+      await route.continue()
+
+      return
+    }
+
+    dropped = true
+
+    if (reaches) {
+      await route.fetch()
+    }
+
+    await route.abort()
+  })
+}
+
+// The page saves the change again by itself, and typing on keeps it.
+async function savedAfterRetryThenTyping(
+  page: Page,
+  draftId: string,
+  picks: string[]
+) {
+  await expect(page.getByText("Not saved. Retrying…")).toBeVisible()
+  await expect(page.getByText("✓ Saved")).toBeVisible({ timeout: 15_000 })
+  await expect.poll(async () => (await storedDraft(draftId)).picks).toEqual(picks)
+
+  await field(page, "Message").fill("Typed after the connection came back.")
+
+  await expect
+    .poll(() => storedDraft(draftId))
+    .toEqual({ message: "Typed after the connection came back.", picks })
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(box(page, "PDFs").getByRole("alert")).toHaveCount(0)
+  await expect(
+    page.getByText("Someone else changed this email. Reload to see it.")
+  ).toHaveCount(0)
+}
+
+for (const reaches of [false, true]) {
+  test(`a PDF removed while the ${reaches ? "answer is lost" : "connection is dropped"} stays removed after the retry and after typing`, async ({
+    page,
+  }) => {
+    test.slow()
+
+    const { made, draftId, path: draftPath } = await draftHolding([
+      MASTER_SPEC,
+      DESIGN_BRIEF,
+    ])
+
+    await signIn(page, made.leader.email)
+    await page.goto(draftPath)
+    await dropFirstSave(page, draftId, reaches)
+
+    await box(page, "PDFs")
+      .getByRole("row", { name: /Design Brief/ })
+      .getByRole("button", { name: "Remove" })
+      .click()
+
+    await expect(box(page, "PDFs")).not.toContainText("Design Brief")
+    await savedAfterRetryThenTyping(page, draftId, [MASTER_SPEC])
+    await expect(box(page, "PDFs")).not.toContainText("Design Brief")
+    await expect(box(page, "PDFs")).toContainText("Master Design Spec")
+
+    // Send would go with the one PDF that is left.
+    await page.unroute(`**/emails/${draftId}`)
+    await page.reload()
+    await expect(box(page, "PDFs")).not.toContainText("Design Brief")
+  })
+}
+
+test("a PDF attached while the connection is dropped stays attached after the retry and after typing", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { made, draftId, path: draftPath } = await draftHolding([MASTER_SPEC])
+
+  await signIn(page, made.leader.email)
+  await page.goto(draftPath)
+  await dropFirstSave(page, draftId)
+
+  await button(page, "Attach PDFs").click()
+
+  const dialog = page.getByRole("dialog")
+
+  await dialog.getByRole("checkbox", { name: /Design Brief/ }).click()
+  await dialog.getByRole("button", { name: "Save" }).click()
+
+  // The change is kept and will be saved, so the dialog closes and the row is there.
+  await expect(dialog).toBeHidden()
+  await expect(box(page, "PDFs")).toContainText("Design Brief")
+
+  const both = [DESIGN_BRIEF, MASTER_SPEC].toSorted()
+
+  await savedAfterRetryThenTyping(page, draftId, both)
+  await expect(box(page, "PDFs")).toContainText("Design Brief")
+  await expect(box(page, "PDFs")).toContainText("Master Design Spec")
+})
+
+test("picks the server refuses go back to the stored ones, with their message, and typing keeps them", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { made, draftId, path: draftPath } = await draftHolding([MASTER_SPEC])
+
+  await signIn(page, made.leader.email)
+  await page.goto(draftPath)
+
+  // Design Brief is offered on this page, and is no longer started when Save is pressed.
+  await withDatabase((database) =>
+    database
+      .delete(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, made.project.id),
+          eq(toolRecords.toolId, DESIGN_BRIEF)
+        )
+      )
+  )
+
+  await button(page, "Attach PDFs").click()
+
+  const dialog = page.getByRole("dialog")
+
+  await dialog.getByRole("checkbox", { name: /Design Brief/ }).click()
+  await dialog.getByRole("button", { name: "Save" }).click()
+
+  await expect(box(page, "PDFs").getByRole("alert")).toHaveText(
+    "This PDF cannot be attached."
+  )
+  await expect(box(page, "PDFs")).not.toContainText("Design Brief")
+  await expect(box(page, "PDFs")).toContainText("Master Design Spec")
+
+  await field(page, "Message").fill("Typed after the refusal.")
+
+  await expect
+    .poll(() => storedDraft(draftId))
+    .toEqual({ message: "Typed after the refusal.", picks: [MASTER_SPEC] })
+  await expect(page.getByText("✓ Saved")).toBeVisible()
 })

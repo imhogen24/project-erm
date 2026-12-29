@@ -17,17 +17,16 @@ import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AskFirst } from "@/components/ask-first"
-import { NOT_SAVED } from "@/components/groups/form-dialog"
 import {
   deleteEmailAction,
   saveEmailAction,
   sendEmailAction,
-  type SavedEmail,
 } from "@/lib/project-email-actions"
 import {
   attachmentMessages,
   emailPicksSchema,
   pdfCountText,
+  pickKey,
   type EmailPick,
 } from "@/lib/project-emails/attachments"
 import {
@@ -45,7 +44,7 @@ import {
   type EmailValues,
 } from "@/lib/project-emails/rules"
 import { emailsPath } from "@/lib/project-paths"
-import type { DraftEmail } from "@/lib/project-emails/shown"
+import type { DraftAttachment, DraftEmail } from "@/lib/project-emails/shown"
 
 import { DraftPdfsBox } from "./draft-pdfs-box"
 import {
@@ -63,7 +62,10 @@ const longTexts: Partial<Record<EmailFieldName, string>> = {
   message: "min-h-80 text-base text-foreground md:text-base",
 }
 
-type DraftPayload = {
+// The one copy of a draft on the screen: what is typed and what is attached. The
+// fields, the box PDFs, Preview and Send are drawn from it, and every change of it goes
+// to the autosave whole, so the screen and the save never hold different PDFs.
+type Draft = {
   values: EmailValues
   picks: EmailPick[]
 }
@@ -71,12 +73,16 @@ type DraftPayload = {
 const picksOf = (files: readonly EmailPick[]): EmailPick[] =>
   files.map(({ kind, targetId }) => ({ kind, targetId }))
 
-const toFormValues = ({ values, picks }: DraftPayload): FormValues => ({
+const samePicks = (one: readonly EmailPick[], other: readonly EmailPick[]) =>
+  one.length === other.length &&
+  one.every((pick, index) => pickKey(pick) === pickKey(other[index]!))
+
+const toFormValues = ({ values, picks }: Draft): FormValues => ({
   ...values,
-  picks: picks.map(({ kind, targetId }) => ({ kind, targetId })),
+  picks: picksOf(picks),
 })
 
-const draftPayloadSchema = z.object({
+const draftSchema = z.object({
   recipientName: z.string(),
   organisation: z.string(),
   recipientEmail: z.string(),
@@ -86,15 +92,18 @@ const draftPayloadSchema = z.object({
   picks: emailPicksSchema,
 })
 
-const fromFormValues = (payload: FormValues): DraftPayload => {
-  const { picks, ...values } = draftPayloadSchema.parse(payload)
+const fromFormValues = (payload: FormValues): Draft => {
+  const { picks, ...values } = draftSchema.parse(payload)
 
   return { values, picks }
 }
 
+const rowsByKey = (files: readonly DraftAttachment[]) =>
+  new Map(files.map((file) => [pickKey(file), file]))
+
 type Props = { projectId: string; email: DraftEmail }
 
-// A draft that saves by itself. Until something is typed or picked, a page that was read
+// A draft that saves by itself. Until something is typed, attached or removed, a page that was read
 // again brings what somebody else wrote. After that the copy on the screen stays, and
 // saving it over a newer one is refused.
 export function EmailDraft({ projectId, email }: Props) {
@@ -135,8 +144,20 @@ function DraftSheet({
   onTyped,
 }: Props & { onTyped: () => void }) {
   const [start] = useState({ savedAt, values: saved, files: savedFiles })
-  const [values, setValues] = useState(start.values)
-  const [files, setFiles] = useState(start.files)
+
+  const [draft, setDraft] = useState<Draft>({
+    values: start.values,
+    picks: picksOf(start.files),
+  })
+
+  // The same draft, read by a change that comes before the screen is drawn again.
+  const draftRef = useRef(draft)
+  // The rows as the server last named them, for the picks it knows.
+  const [named, setNamed] = useState(() => rowsByKey(start.files))
+  // The picks the server holds, which a refusal of new ones goes back to.
+  const accepted = useRef(draft.picks)
+  // What the server said when it refused the picks.
+  const [refusedPicks, setRefusedPicks] = useState<string>()
   // The field that is typed in now, when nothing was wrong with it. It is left alone
   // until the person goes on to another.
   const [typing, setTyping] = useState<EmailFieldName>()
@@ -146,34 +167,22 @@ function DraftSheet({
   const [outdated, setOutdated] = useState<string>()
   const sheetBox = useRef<HTMLDivElement>(null)
   const missingList = useRef<HTMLUListElement>(null)
-
-  // One state of text and picks, saved together through useAutosaveOf's single queue.
-  const draftRef = useRef<DraftPayload>({
-    values: start.values,
-    picks: picksOf(start.files),
-  })
-
   const latestSavedAt = useRef(start.savedAt)
-  const lastSaveResult = useRef<SavedEmail | undefined>(undefined)
 
   const sheet = useAutosaveOf({
     recordId: id,
     updatedAt: start.savedAt,
     staleLine: "Not saved.",
     save: async ({ values: payload, expectedUpdatedAt }) => {
-      const draft = fromFormValues(payload)
-
-      lastSaveResult.current = undefined
+      const sent = fromFormValues(payload)
 
       const result = await saveEmailAction({
         projectId,
         emailId: id,
-        values: draft.values,
-        picks: draft.picks,
+        values: sent.values,
+        picks: sent.picks,
         expectedSavedAt: expectedUpdatedAt ?? latestSavedAt.current,
       })
-
-      lastSaveResult.current = result
 
       if (result.status === "outdated") {
         setOutdated(result.message)
@@ -183,14 +192,39 @@ function DraftSheet({
 
       if (result.status === "done") {
         latestSavedAt.current = result.savedAt
-        setFiles(result.files)
+        accepted.current = sent.picks
+        setNamed(rowsByKey(result.files))
 
         return { status: "done", recordId: id, updatedAt: result.savedAt }
+      }
+
+      // The server refused the picks themselves. They go back to the ones it holds, in
+      // the one draft, with what was typed meanwhile, and that draft is saved.
+      if (!samePicks(sent.picks, accepted.current)) {
+        setRefusedPicks(result.message)
+        put({ ...draftRef.current, picks: accepted.current })
       }
 
       return result
     },
   })
+
+  const options = new Map(
+    attachable.flatMap(({ items }) =>
+      items.map((item): [string, DraftAttachment] => [
+        pickKey(item),
+        { ...item, isMissing: false },
+      ])
+    )
+  )
+
+  const files = draft.picks.flatMap((pick) => {
+    const key = pickKey(pick)
+
+    return named.get(key) ?? options.get(key) ?? []
+  })
+
+  const { values } = draft
 
   const problems: EmailProblem[] = [
     ...problemsOf(values),
@@ -217,45 +251,27 @@ function DraftSheet({
 
   const shown = composedOf(values, facts)
 
-  function change(field: EmailFieldName, text: string) {
-    const nextValues = { ...draftRef.current.values, [field]: text }
-
-    draftRef.current = { ...draftRef.current, values: nextValues }
+  // The one way the draft changes. The autosave gets the whole of it, so its next save,
+  // its retry after a dropped connection, Send and leaving all carry what the screen shows.
+  function put(next: Draft) {
+    draftRef.current = next
+    setDraft(next)
     onTyped()
-    setValues(nextValues)
-    sheet.changed(toFormValues(draftRef.current))
+    sheet.changed(toFormValues(next))
   }
 
-  // Changes the picks in the same draft state as the text and saves the whole draft
-  // through the one autosave queue, with no flush() that must finish first.
-  async function savePicks(picks: EmailPick[]) {
-    const previousPicks = draftRef.current.picks
+  function change(field: EmailFieldName, text: string) {
+    put({
+      ...draftRef.current,
+      values: { ...draftRef.current.values, [field]: text },
+    })
+  }
 
-    draftRef.current = { ...draftRef.current, picks }
-    onTyped()
+  function changePicks(picks: EmailPick[]) {
+    setRefusedPicks(undefined)
 
-    const ok = await sheet.saveNow(toFormValues(draftRef.current))
-
-    if (ok) {
-      return { status: "done" as const }
-    }
-
-    const last = lastSaveResult.current
-
-    if (last?.status === "outdated") {
-      return last
-    }
-
-    // Restore the accepted picks so a later autosave does not resend rejected ones.
-    draftRef.current = { ...draftRef.current, picks: previousPicks }
-
-    if (sheet.unsaved) {
-      sheet.changed(toFormValues(draftRef.current))
-    }
-
-    return {
-      status: "error" as const,
-      message: last?.status === "error" ? last.message : NOT_SAVED,
+    if (!samePicks(picks, draftRef.current.picks)) {
+      put({ ...draftRef.current, picks })
     }
   }
 
@@ -343,7 +359,8 @@ function DraftSheet({
             <DraftPdfsBox
               files={files}
               attachable={attachable}
-              onSavePicks={savePicks}
+              error={refusedPicks}
+              onChange={changePicks}
             />
           </div>
           <EmailPreview email={shown} files={files} />

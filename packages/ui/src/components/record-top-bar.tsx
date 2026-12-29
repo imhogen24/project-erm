@@ -79,6 +79,7 @@ export function RecordTopBar({
   projectName,
   tier,
   requestId,
+  showsProject = false,
   action,
   exportHref,
   dataHref,
@@ -94,6 +95,9 @@ export function RecordTopBar({
   projectName: string
   tier?: string
   requestId?: string
+  // Show the project name, tier and ID at every width, for a page whose
+  // sidebar has no project card (such as the client portal).
+  showsProject?: boolean
   // A button about the project, such as the one that opens the client request.
   action?: ReactNode
   // Where the record downloads as a PDF. Unset while there is no record, or
@@ -115,7 +119,11 @@ export function RecordTopBar({
         <BackCell href={projectHref} />
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 py-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground xl:hidden">
+            <div
+              className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground${
+                showsProject ? "" : " xl:hidden"
+              }`}
+            >
               <span className="font-normal break-words text-[var(--text-body)]">
                 {projectName}
               </span>

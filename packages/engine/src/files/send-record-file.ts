@@ -2,14 +2,84 @@ import { notFound } from "next/navigation"
 import { NextResponse } from "next/server"
 
 import type { ActionContext } from "../context"
+import type { Database } from "../db"
+import type { JsonObject } from "../db/schema"
 
 import {
   FileNotFoundError,
   fileContentFor,
   fileLinkFor,
+  unsafeFileContentFrom,
+  unsafeFileLinkFrom,
   type OlderCopies,
 } from "./files"
-import { storages } from "./storage"
+import { storages, type Storages } from "./storage"
+
+const NO_CACHE = { "cache-control": "private, no-store" }
+
+function contentResponse({
+  bytes,
+  contentType,
+}: {
+  bytes: Buffer
+  contentType: string
+}) {
+  return new NextResponse(new Uint8Array(bytes), {
+    headers: { "content-type": contentType, ...NO_CACHE },
+  })
+}
+
+function redirectResponse(link: string, requestUrl: string) {
+  return NextResponse.redirect(new URL(link, requestUrl), {
+    headers: NO_CACHE,
+  })
+}
+
+// Sends a file stored in one of these payloads, without checking who may read
+// it: the caller has already checked. Throws FileNotFoundError when `ref` is
+// absent or not stored in these payloads. Answers are never cached.
+export async function unsafeSendStoredFile({
+  database,
+  request,
+  projectId,
+  toolId,
+  payloads,
+  storage = storages,
+}: {
+  database: Pick<Database, "select">
+  request: Request
+  projectId: string
+  toolId: string
+  payloads: readonly JsonObject[]
+  storage?: Storages
+}): Promise<NextResponse> {
+  const { searchParams } = new URL(request.url)
+  const reference = searchParams.get("ref")
+
+  if (!reference) {
+    throw new FileNotFoundError()
+  }
+
+  if (searchParams.get("content") === "1") {
+    return contentResponse(
+      await unsafeFileContentFrom(
+        database,
+        { projectId, toolId, payloads },
+        reference,
+        storage
+      )
+    )
+  }
+
+  const link = await unsafeFileLinkFrom(
+    database,
+    { projectId, toolId, payloads },
+    reference,
+    storage
+  )
+
+  return redirectResponse(link, request.url)
+}
 
 // Answers an app's /api/files/[recordId]: sends the person to a file stored on
 // a record. Every refusal is the same not-found answer, so it never tells
@@ -37,21 +107,16 @@ export async function sendRecordFile({
 
   try {
     if (searchParams.get("content") === "1") {
-      const { bytes, contentType } = await fileContentFor(
-        database,
-        actor,
-        recordId,
-        reference,
-        storages,
-        olderCopies
+      return contentResponse(
+        await fileContentFor(
+          database,
+          actor,
+          recordId,
+          reference,
+          storages,
+          olderCopies
+        )
       )
-
-      return new NextResponse(new Uint8Array(bytes), {
-        headers: {
-          "content-type": contentType,
-          "cache-control": "private, no-store",
-        },
-      })
     }
 
     const link = await fileLinkFor(
@@ -64,7 +129,7 @@ export async function sendRecordFile({
     )
 
     // The sample data's files open at the app's own address.
-    return NextResponse.redirect(new URL(link, request.url))
+    return redirectResponse(link, request.url)
   } catch (error) {
     if (error instanceof FileNotFoundError) {
       notFound()

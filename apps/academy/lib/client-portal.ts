@@ -1,3 +1,6 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+
+import { THESIS_ONLY } from "@/lib/phase-results"
 import type { ShownPhaseState } from "@/lib/phase-state"
 
 // The four states a client can see for a phase. Drafts, in review, sent back
@@ -81,4 +84,43 @@ export function clientProgress(
     total,
     text: `${approved} of ${total} ${total === 1 ? "phase" : "phases"} approved`,
   }
+}
+
+// Under the title of the client's phase page:
+// "Approved, version 1, 11 Jan 2027, Dr. K. Mensah-Bonsu".
+export function clientPhaseSubtitle({
+  state,
+  version,
+  approvedOn,
+  approvedBy,
+}: {
+  state: "approved" | "approved_thesis_only"
+  version: number
+  approvedOn: string | null
+  approvedBy: string | null
+}): string {
+  return [
+    clientPhaseStateNames[state],
+    `version ${version}`,
+    ...(approvedOn ? [shownDay(approvedOn)] : []),
+    ...(approvedBy ? [approvedBy] : []),
+  ].join(", ")
+}
+
+// Above the sheet of an approved screen for a client:
+// "Approved 11 Jan 2027, version 1", or with ", thesis only".
+export function clientApprovedLine({
+  version,
+  approvedOn,
+  isThesisOnly,
+}: {
+  version: number
+  approvedOn: string | null
+  isThesisOnly: boolean
+}): string {
+  return [
+    approvedOn ? `Approved ${shownDay(approvedOn)}` : "Approved",
+    `version ${version}`,
+    ...(isThesisOnly ? [THESIS_ONLY.toLowerCase()] : []),
+  ].join(", ")
 }

@@ -1,10 +1,10 @@
-import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { DocumentControl } from "@imhogen/engine/document-control"
 import { withoutEmptyTables } from "@imhogen/engine/fields/left-out-tables"
 import { uploadNames } from "@imhogen/engine/files/files"
 import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
+import type { Reader } from "@imhogen/engine/permissions"
 import {
   getRecordScreen,
   type RecordScreen,
@@ -35,10 +35,10 @@ import { readKeptScreen } from "./read-version"
 import { unneededRowsOn } from "./unneeded-rows"
 import { workedValues } from "./worked-values"
 
-// One screen as a person on the project sees it, now or in an earlier version of its
-// phase. The page, the PDF and every other way out read it here, so they say the
-// same.
-type Shown = {
+// One screen as a reader sees it, now, in an earlier version of its phase, or
+// in the client portal. The page, the PDF and every other way out read it here,
+// so they say the same.
+export type Shown = {
   project: Project
   phase: Phase
   // Its definition, with the rows its pick lists offer: the words behind each picked
@@ -77,8 +77,10 @@ export type ScreenThen = Shown & {
 
 export type ShownScreen = ScreenNow | ScreenThen
 
-async function shownOf(
-  database: Transaction,
+// Turns a screen's definition, answers and surrounding data into what the page
+// and the PDF show. It checks nobody's rights: the caller has already checked.
+export async function shownOf(
+  database: Reader,
   project: Project,
   phase: Phase,
   {

@@ -59,7 +59,7 @@ export const comingSoon = {
   aiMinutesSuggestions: true,
   ownStandardsLibrary: false,
   teamOverview: false,
-  clientPortal: true,
+  clientPortal: false,
 } satisfies Record<string, boolean>
 
 // The links of the top bar and the footer, the same on both pages. One with a `#` leads

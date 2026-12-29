@@ -16,6 +16,7 @@ import {
   skipping,
   withRows,
 } from "@/workbooks/04H/testing"
+import { NEW_LINE, PRODUCT, RAW_FEED_RATE } from "@/workbooks/04H/vault-tables"
 import { sampleResearchVault } from "@/scripts/db/research-closing-answers"
 
 import {
@@ -467,5 +468,75 @@ describe("the screen", () => {
         { limits: startingLimits, records: {}, approvedWork: work }
       ).map(({ message }) => message)
     ).toEqual([NO_TARGET])
+  })
+
+  it("checks thousands of handoffs, targets and line values in linear time", () => {
+    const count = 3000
+
+    const handoffs = Array.from({ length: count }, (_, index) => ({
+      id: `HND-${index + 1}`,
+      title: `Handoff ${index + 1}`,
+      becomes: index % 2 === 0 ? NEW_LINE : PRODUCT,
+      buildsOn: "",
+    }))
+
+    const designTargets = Array.from({ length: count }, (_, index) => ({
+      for: `HND-${index + 1}`,
+      parameter: `Param ${index + 1}`,
+      comparison: "At least",
+      target: "10",
+      unit: "kg",
+    }))
+
+    const lineBasis = [
+      ...Array.from({ length: count }, (_, index) => ({
+        for: `HND-${index + 1}`,
+        parameter: RAW_FEED_RATE,
+        value: "500",
+      })),
+      // One duplicate parameter on the first new-line handoff.
+      {
+        for: "HND-1",
+        parameter: RAW_FEED_RATE,
+        value: "600",
+      },
+    ]
+
+    // Drop the last new-line handoff's feed rate so becomesProblems catches it.
+    const missingIndex = count - 2
+
+    const trimmedLineBasis = lineBasis.filter(
+      (row) => row.for !== `HND-${missingIndex + 1}`
+    )
+
+    const started = performance.now()
+
+    const errors = researchVaultProblems(
+      {
+        ...sample,
+        handoffs,
+        designTargets,
+        lineBasis: trimmedLineBasis,
+      },
+      { approvedWork: work }
+    )
+
+    const elapsedMs = performance.now() - started
+
+    expect(elapsedMs).toBeLessThan(2000)
+    expect(errors).toEqual([
+      {
+        field: "handoffs",
+        row: missingIndex,
+        column: "becomes",
+        message: NO_FEED_RATE,
+      },
+      {
+        field: "lineBasis",
+        row: trimmedLineBasis.length - 1,
+        column: "parameter",
+        message: THERE_ALREADY,
+      },
+    ])
   })
 })

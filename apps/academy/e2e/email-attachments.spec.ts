@@ -51,11 +51,29 @@ test.use({ actionTimeout: 15_000 })
 const box = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true })
 
-const field = (page: Page, name: string) =>
-  box(page, "Email").getByLabel(name)
+const field = (page: Page, name: string) => box(page, "Email").getByLabel(name)
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
+
+// Waits until the email is Sent. When the app refuses instead, the failure says what the
+// app told the person, not only that the state stayed Draft.
+async function expectSent(page: Page) {
+  const state = page.locator("#email-state")
+
+  const refusal = page
+    .locator('main [role="alert"], [role="alertdialog"] [role="alert"]')
+    .filter({ hasText: /\S/ })
+
+  const done = state
+    .filter({ hasText: /^Sent$/ })
+    .or(refusal)
+    .first()
+
+  await expect(done).toBeVisible({ timeout: 60_000 })
+  expect(await refusal.allInnerTexts(), "what the app said").toEqual([])
+  await expect(state).toHaveText("Sent")
+}
 
 async function as(page: Page, email: string, path: string) {
   await page.context().clearCookies()
@@ -166,7 +184,12 @@ test("public website shows Email builder without Coming soon, and seed-stored em
     })
 
     const seedSize = statSync(
-      path.join(process.cwd(), "public", "seed-files", "cassava-grater-defence.pdf")
+      path.join(
+        process.cwd(),
+        "public",
+        "seed-files",
+        "cassava-grater-defence.pdf"
+      )
     ).size
 
     const [stored] = await database
@@ -436,9 +459,7 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
 
   // 11th tick is refused with its message; unticking one clears the message immediately.
   await boxes.nth(10).click()
-  await expect(
-    elevenDialog.getByText("Attach at most 10 PDFs.")
-  ).toBeVisible()
+  await expect(elevenDialog.getByText("Attach at most 10 PDFs.")).toBeVisible()
   await expect(boxes.nth(10)).not.toBeChecked()
   await boxes.nth(0).click()
   await expect(elevenDialog.getByText("Attach at most 10 PDFs.")).toHaveCount(0)
@@ -479,8 +500,8 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
 
   await expect(confirm).toContainText("1 PDF")
   await confirm.getByRole("button", { name: "Send" }).click()
+  await expectSent(page)
   await expect(confirm).toHaveCount(0)
-  await expect(page.locator("#email-state")).toHaveText("Sent")
 
   const sentUrl = page.url()
   const sentPdfs = box(page, "PDFs")
@@ -550,11 +571,17 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
   // Confirmed supervisor can only open PDFs on draft (no Attach PDFs, no Remove), and
   // cannot Copy to a new draft on the sent email.
   await as(page, made.supervisor.email, copiedDraftUrl)
-  await expect(box(page, "PDFs").getByRole("link", { name: "Open" })).toBeVisible()
+  await expect(
+    box(page, "PDFs").getByRole("link", { name: "Open" })
+  ).toBeVisible()
   await expect(button(page, "Attach PDFs")).toHaveCount(0)
-  await expect(box(page, "PDFs").getByRole("button", { name: "Remove" })).toHaveCount(0)
+  await expect(
+    box(page, "PDFs").getByRole("button", { name: "Remove" })
+  ).toHaveCount(0)
   await page.goto(sentUrl)
-  await expect(box(page, "PDFs").getByRole("link", { name: "View" })).toBeVisible()
+  await expect(
+    box(page, "PDFs").getByRole("link", { name: "View" })
+  ).toBeVisible()
   await expect(button(page, "Copy to a new draft")).toHaveCount(0)
 
   // Create a Not sent email with a stored PDF so we can check observer gets Page not found.
@@ -727,7 +754,7 @@ test("sending a thesis chapter with an attached PDF from the built app includes 
       .getByRole("alertdialog")
       .getByRole("button", { name: "Send" })
       .click()
-    await expect(page.locator("#email-state")).toHaveText("Sent")
+    await expectSent(page)
 
     const viewHref = await box(page, "PDFs")
       .getByRole("link", { name: "View" })
@@ -881,7 +908,9 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
   // Reload confirms both the removal and the last typed message were saved.
   await page.unroute(`**/emails/${draftId}`)
   await page.reload()
-  await expect(field(page, "Message")).toHaveValue("Typed after clicking Remove.")
+  await expect(field(page, "Message")).toHaveValue(
+    "Typed after clicking Remove."
+  )
   await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
   await expect(box(page, "PDFs")).toContainText("P1.6 Master Design Spec")
 })
@@ -1123,7 +1152,9 @@ async function savedAfterRetryThenTyping(
 ) {
   await expect(page.getByText("Not saved. Retrying…")).toBeVisible()
   await expect(page.getByText("✓ Saved")).toBeVisible({ timeout: 15_000 })
-  await expect.poll(async () => (await storedDraft(draftId)).picks).toEqual(picks)
+  await expect
+    .poll(async () => (await storedDraft(draftId)).picks)
+    .toEqual(picks)
 
   await field(page, "Message").fill("Typed after the connection came back.")
 
@@ -1143,10 +1174,11 @@ for (const reaches of [false, true]) {
   }) => {
     test.slow()
 
-    const { made, draftId, path: draftPath } = await draftHolding([
-      MASTER_SPEC,
-      DESIGN_BRIEF,
-    ])
+    const {
+      made,
+      draftId,
+      path: draftPath,
+    } = await draftHolding([MASTER_SPEC, DESIGN_BRIEF])
 
     await signIn(page, made.leader.email)
     await page.goto(draftPath)

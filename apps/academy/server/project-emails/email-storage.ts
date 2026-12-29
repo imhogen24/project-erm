@@ -45,13 +45,22 @@ const localUploadStorage: FileStorage = {
   },
 }
 
-// Uses real UploadThing in production or whenever UPLOADTHING_TOKEN is configured;
-// falls back to local disk storage in local dev/tests without a token so sending and
-// viewing frozen email PDFs works end to end. Seed files always come from `storages.seed`.
-export function emailStorage(): Storages {
-  if (env.UPLOADTHING_TOKEN || env.VERCEL_ENV === "production") {
-    return storages
-  }
+// dotenvx leaves a value it has no key for as "encrypted:…", as on GitHub's machines
+// and for a developer without the keys. That is no token: UploadThing refuses it.
+const hasToken = () => {
+  const token = env.UPLOADTHING_TOKEN
 
-  return { uploadthing: localUploadStorage }
+  return Boolean(token) && !token?.startsWith("encrypted:")
+}
+
+// Where the PDFs of an email are stored. A deployed app uses UploadThing, and fails
+// loudly without its token. The app under test never does, whatever token is around, so
+// a test run leaves nothing in the real storage. Development uses UploadThing when it
+// has a token that can work, and the disk otherwise, as `localTransport` stands in for
+// Resend. Seed files always come from `storages.seed`.
+export function emailStorage(): Storages {
+  const real =
+    env.NODE_ENV === "production" || (env.NODE_ENV !== "test" && hasToken())
+
+  return real ? storages : { uploadthing: localUploadStorage }
 }

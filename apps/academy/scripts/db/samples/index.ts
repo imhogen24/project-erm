@@ -19,6 +19,7 @@ import { layoutSample } from "./rdp-397"
 import { checkedSlicer } from "./rdp-462"
 import { meetingSample } from "./rdp-464"
 import { emailsSample } from "./rdp-466"
+import { importedPeeler } from "./rdp-463"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
@@ -52,6 +53,7 @@ export const samples: Sample[] = [
   checkedSlicer, // RDP-462
   meetingSample, // RDP-464
   emailsSample, // RDP-466
+  importedPeeler, // RDP-463
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -214,6 +215,7 @@ export function DialogForm({
   button,
   busyButton,
   variant,
+  isOff = false,
   keep,
   onSubmit,
   children,
@@ -222,6 +224,8 @@ export function DialogForm({
   button: string
   busyButton: string
   variant?: ComponentProps<typeof Button>["variant"]
+  // While there is nothing to send, which the form shows.
+  isOff?: boolean
   // The way out of a question, such as "Keep it", beside the button.
   keep?: { label: string; onKeep: () => void }
   onSubmit: () => void
@@ -229,6 +233,18 @@ export function DialogForm({
   children?: ReactNode
 }) {
   const id = useId()
+  const submit = useRef<HTMLButtonElement>(null)
+  const wasBusy = useRef(false)
+
+  // A button that is turned off loses the focus. When the form stays open, the keyboard
+  // goes on from the button, unless the form moved it to a field to correct.
+  useEffect(() => {
+    if (wasBusy.current && !busy && document.activeElement === document.body) {
+      submit.current?.focus()
+    }
+
+    wasBusy.current = busy
+  }, [busy])
 
   return (
     <>
@@ -248,7 +264,13 @@ export function DialogForm({
             {keep.label}
           </Button>
         )}
-        <Button type="submit" form={id} variant={variant} disabled={busy}>
+        <Button
+          ref={submit}
+          type="submit"
+          form={id}
+          variant={variant}
+          disabled={busy || isOff}
+        >
           {busy ? busyButton : button}
         </Button>
       </DialogFooter>

@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import { resultText } from "@/lib/calculations"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf, type GateWork } from "@/lib/gate"
 import { parameterNumbers } from "@/lib/parameter-numbers"
 import { rounded, startingLimits } from "@/lib/project-limits"
@@ -27,7 +28,7 @@ import {
   RUNS_JUDGED,
   textOf,
 } from "./doe-tables"
-import { plannedRuns, runsJudgedBy } from "./doe-values"
+import { plannedRuns, runsByLevel, runsJudgedIn } from "./doe-values"
 import { loggedRuns } from "./raw-data-values"
 import { VALID } from "./run-log-table"
 
@@ -69,11 +70,15 @@ const validRuns = (records: Records) =>
 
 type Runs = ReturnType<typeof validRuns>
 
-// The numbers of a response in some of the runs, those that have one.
-const valuesIn = (runs: Runs, ids: readonly string[], response: string) =>
-  runs.flatMap(({ id, values }) =>
-    ids.includes(id) ? (values.get(response) ?? []) : []
-  )
+// The numbers of a response in the runs that have one.
+const valuesIn = (runs: Runs, response: string) =>
+  runs.flatMap(({ values }) => values.get(response) ?? [])
+
+// The runs of some IDs, in the order of those.
+const runsAmong = (
+  runs: ReadonlyMap<string, Runs[number]>,
+  ids: readonly string[]
+) => ids.flatMap((id) => runs.get(id) ?? [])
 
 const numbersOf = (values: readonly number[]) =>
   parameterNumbers(values.map((value) => ({ value, unit: "" })))
@@ -121,20 +126,43 @@ export type Judged = {
   verdict: Verdict
 }
 
+// What the runs of a hypothesis measured of its response.
+type Measured = {
+  count: number
+  mean?: number
+  spread?: number
+  lowest?: number
+  highest?: number
+}
+
+function measuredOf(values: readonly number[]): Measured {
+  const { mean, spread } = numbersOf(values)
+
+  return values.length === 0
+    ? { count: 0 }
+    : {
+        count: values.length,
+        mean,
+        spread,
+        lowest: Math.min(...values),
+        highest: Math.max(...values),
+      }
+}
+
 // The numbers a target is compared with. For every run, only an end of them can miss it.
 function judgedNumbers(
   judgedOn: string,
   { comparison }: Target,
-  values: readonly number[]
+  { mean, spread, lowest, highest }: Measured
 ): number[] {
-  const { mean, spread } = numbersOf(values)
-
-  if (mean === undefined || spread === undefined) {
+  if (
+    mean === undefined ||
+    spread === undefined ||
+    lowest === undefined ||
+    highest === undefined
+  ) {
     return []
   }
-
-  const lowest = Math.min(...values)
-  const highest = Math.max(...values)
 
   switch (judgedOn) {
     case JUDGED_ON.every:
@@ -183,21 +211,38 @@ export function verdictsOf(records: Records): Judged[] {
   const plan = records[DOE_PLAN]
   const responses = responsesIn(plan)
   const states = rowStates(hypotheses, plan)
-  const valid = validRuns(records)
+  const valid = firstById(validRuns(records))
+  const runsJudged = runsJudgedIn(plan)
+  // Hypotheses on the same runs get the same list of them, so each response is read once
+  // for a list, however many hypotheses there are.
+  const measuredOn = new Map<readonly string[], Map<string, Measured>>()
+
+  const measuredIn = (planned: readonly string[], response: string) => {
+    const held = measuredOn.get(planned) ?? new Map<string, Measured>()
+
+    const measured =
+      held.get(response) ??
+      measuredOf(valuesIn(runsAmong(valid, planned), response))
+
+    held.set(response, measured)
+    measuredOn.set(planned, held)
+
+    return measured
+  }
 
   return tableOf(plan, hypotheses.field.key).map((row, index): Judged => {
     const response = responses.get(textOf(row, "response"))
     const unit = response?.unit ?? ""
     const target = targetIn(row)
     const judgedOn = textOf(row, "judgedOn")
-    const planned = runsJudgedBy(row, plan)
-    const values = response ? valuesIn(valid, planned, response.id) : []
-    const { mean } = numbersOf(values)
+    const planned = runsJudged(row)
+    const measured = measuredIn(planned, response?.id ?? "")
+    const { count, mean, lowest, highest } = measured
     const { isFinished } = states[index]!
 
     const found =
-      isFinished && values.length >= LEAST_RUNS
-        ? judgedNumbers(judgedOn, target, values).map(rounded)
+      isFinished && count >= LEAST_RUNS
+        ? judgedNumbers(judgedOn, target, measured).map(rounded)
         : []
 
     const verdict =
@@ -212,11 +257,11 @@ export function verdictsOf(records: Records): Judged[] {
       response,
       runs: runsText(row),
       target: `${judgedOn || NOTHING}: ${targetText(target, unit)}`,
-      used: values.length,
+      used: count,
       planned: planned.length,
       mean: mean === undefined ? undefined : rounded(mean),
-      lowest: values.length > 0 ? rounded(Math.min(...values)) : undefined,
-      highest: values.length > 0 ? rounded(Math.max(...values)) : undefined,
+      lowest: lowest === undefined ? undefined : rounded(lowest),
+      highest: highest === undefined ? undefined : rounded(highest),
       found,
       foundText:
         found.length === 0
@@ -296,8 +341,11 @@ export type Effect = {
 export function mainEffects(records: Records): Effect[] {
   const plan = records[DOE_PLAN]
   const responses = responsesIn(plan)
-  const valid = validRuns(records)
-  const planned = plannedRuns(plan).filter(({ isFinished }) => isFinished)
+  const valid = firstById(validRuns(records))
+
+  const plannedAt = runsByLevel(
+    plannedRuns(plan).filter(({ isFinished }) => isFinished)
+  )
 
   const named = [
     ...new Set(
@@ -309,22 +357,28 @@ export function mainEffects(records: Records): Effect[] {
     const factor = { id: textOf(row, "id"), name: textOf(row, "name") }
     const levels = levelsOf(row)
 
-    return named.map((response): Effect => {
-      const meanAt = (level: number | undefined) => {
-        const at = planned.flatMap((run) =>
-          run.levels.get(factor.id) === level ? run.id : []
-        )
+    const runsAt = (level: number | undefined) =>
+      runsAmong(
+        valid,
+        plannedAt(factor.id, level).map(({ id }) => id)
+      )
 
-        const { mean } = numbersOf(valuesIn(valid, at, response.id))
+    const atLow = runsAt(levels?.low)
+    const atCenter = runsAt(levels?.center)
+    const atHigh = runsAt(levels?.high)
+
+    return named.map((response): Effect => {
+      const meanAt = (level: number | undefined, at: Runs) => {
+        const { mean } = numbersOf(valuesIn(at, response.id))
 
         return level === undefined || mean === undefined
           ? undefined
           : rounded(mean)
       }
 
-      const low = meanAt(levels?.low)
-      const center = meanAt(levels?.center)
-      const high = meanAt(levels?.high)
+      const low = meanAt(levels?.low, atLow)
+      const center = meanAt(levels?.center, atCenter)
+      const high = meanAt(levels?.high, atHigh)
 
       return {
         factor,

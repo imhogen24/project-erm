@@ -234,20 +234,23 @@ export function withoutGone(
   value: ItemGridValue,
   { items, rows }: { items?: readonly string[]; rows?: readonly string[] }
 ): ItemGridValue {
-  const among =
-    (ids: readonly string[] | undefined) =>
-    ([id]: [string, unknown]) =>
-      !ids || ids.includes(id)
+  const among = (ids: readonly string[] | undefined) => {
+    const known = ids && new Set(ids)
+
+    return ([id]: [string, unknown]) => !known || known.has(id)
+  }
+
+  const [isItem, isRow] = [among(items), among(rows)]
 
   return {
     ...value,
-    own: Object.fromEntries(Object.entries(value.own).filter(among(rows))),
+    own: Object.fromEntries(Object.entries(value.own).filter(isRow)),
     cells: Object.fromEntries(
       Object.entries(value.cells)
-        .filter(among(items))
+        .filter(isItem)
         .map(([item, held]) => [
           item,
-          Object.fromEntries(Object.entries(held).filter(among(rows))),
+          Object.fromEntries(Object.entries(held).filter(isRow)),
         ])
     ),
   }

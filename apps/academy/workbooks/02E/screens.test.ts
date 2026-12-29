@@ -428,6 +428,22 @@ describe("the level of a node", () => {
     })
   })
 
+  // A loaded file may have a chain as long as itself.
+  it("follows a very long chain once", () => {
+    const COUNT = 20_000
+
+    const chain = {
+      nodes: Array.from({ length: COUNT }, (_, index) => ({
+        id: `ND-${index}`,
+        parent: index === 0 ? "-" : `ND-${index - 1}`,
+      })),
+    }
+
+    const { nodes } = treeNodesOf({ [ASSY_TREE]: chain })
+
+    expect(nodes.filter(({ level }) => level.startsWith("L"))).toHaveLength(5)
+  }, 10_000)
+
   it("goes down to L4 and no further", () => {
     const deep = node(
       "ND-09",

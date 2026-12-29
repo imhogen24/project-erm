@@ -156,6 +156,11 @@ export type RegisterTable = {
     row: JsonObject,
     payload: JsonObject | undefined
   ) => { column: string; message: string } | undefined
+  // The same for what depends on the other rows of the table. They are read once, for all
+  // rows, so that a long table never searches itself for each of them.
+  wrongAmong?: (
+    payload: JsonObject | undefined
+  ) => (row: JsonObject) => { column: string; message: string } | undefined
   // The screens of an earlier phase its lists pick from. A check never sees their
   // records, so any pick from them is an answer here; the engine refuses one whose row
   // is gone.
@@ -256,6 +261,7 @@ export function rowStates(
     settledWhen,
     traced,
     wrongIn,
+    wrongAmong,
     earlierScreens,
   }: Omit<RegisterTable, "count">,
   payload: JsonObject | undefined,
@@ -267,9 +273,11 @@ export function rowStates(
   )
 
   const traces = traced?.(payload, records)
+  const wrongBeside = wrongAmong?.(payload)
 
   return tableOf(payload, field.key).map((row, index) => {
-    const isFinished = finished[index]! && !wrongIn?.(row, payload)
+    const isFinished =
+      finished[index]! && !wrongIn?.(row, payload) && !wrongBeside?.(row)
 
     return {
       id: written.parse(row.id),

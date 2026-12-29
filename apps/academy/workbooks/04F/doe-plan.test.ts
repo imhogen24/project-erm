@@ -27,7 +27,7 @@ import { planHashOf } from "@/server/test-plan/plan-content"
 
 import { doePlan } from "./doe-plan"
 import { derived, KINDS } from "./doe-tables"
-import { doePlanProblems, doePlanValues, runsJudgedBy } from "./doe-values"
+import { doePlanProblems, doePlanValues, runsJudgedIn } from "./doe-values"
 
 const SAMPLE = sampleDoePlanSaved
 
@@ -218,7 +218,7 @@ describe("the totals of the plan", () => {
 
 describe("the runs a hypothesis is judged on", () => {
   const judged = (cells: JsonObject, payload = SAMPLE) =>
-    runsJudgedBy(cells, payload)
+    runsJudgedIn(payload)(cells)
 
   it("are those of the sample", () => {
     const [one, two, three, four] = tableOf(SAMPLE, "hypotheses")

@@ -4,6 +4,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 import { numberOf, textOf } from "@/lib/cell-values"
 import { WHOLE_ABOVE_ZERO } from "@/lib/equipment"
 import { finishedRows } from "@/lib/finished-rows"
+import { firstById } from "@/lib/first-by-id"
 import { allProblems, tableOf, type GateCheck, type GateWork } from "@/lib/gate"
 import { MOST_NAMED } from "@/lib/named-problem"
 import { numberText, rounded } from "@/lib/project-limits"
@@ -90,12 +91,18 @@ export function placedMachinesOf(
   payload: Payload,
   given: Given["given"]
 ): PlacedMachine[] {
-  const sent = given?.[FINISHED_MACHINES]?.rows ?? []
+  const sent = firstById(
+    (given?.[FINISHED_MACHINES]?.rows ?? []).map((facts) => ({
+      id: textOf(facts.machine) ?? "",
+      facts,
+    }))
+  )
+
   const finished = finishedRows(finishedMachinesTable, payload)
   const wrong = new Set(placedProblems(payload).map(({ row }) => row))
 
   return tableOf(payload, FINISHED_MACHINES).map((row, index) => {
-    const facts = sent.find(({ machine }) => machine === row.machine)
+    const facts = sent.get(textOf(row.machine) ?? "")?.facts
     const usesFinished = row.sizeUsed === FINISHED_SIZE
 
     const size = {
@@ -154,9 +161,11 @@ export function machinesFit(
     ({ zone, floorArea }) => zone !== undefined && floorArea !== undefined
   )
 
+  const placedIn = Map.groupBy(placed, ({ zone }) => zone)
+
   const zones = tableOf(payload, ZONES).flatMap((row) => {
     const id = textOf(row.id)
-    const inZone = placed.filter(({ zone }) => zone === id)
+    const inZone = placedIn.get(id) ?? []
 
     if (id === undefined || inZone.length === 0) {
       return []

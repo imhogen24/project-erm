@@ -1,12 +1,13 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
-import { ownRowOptions, repeatedValues } from "@imhogen/engine/fields/own-rows"
+import { ownRowOptions, repeatedRows } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
 import { numberOf, textOf } from "@/lib/cell-values"
 import type { SeasonalCase } from "@/lib/energy-balance"
 import { finishedRows } from "@/lib/finished-rows"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
 import { flowText, isOffered } from "@/lib/mass-balance"
@@ -78,9 +79,10 @@ const withOptions = (
 function completeRows(
   table: TableField,
   payload: Payload,
-  problems: readonly FieldError[]
+  problems: readonly FieldError[],
+  repeated: ReadonlySet<number> = new Set()
 ): boolean[] {
-  const wrong = new Set(problems.map(({ row }) => row))
+  const wrong = new Set([...problems.map(({ row }) => row), ...repeated])
 
   return finishedRows(table, payload).map(
     (isFinished, index) => isFinished && !wrong.has(index)
@@ -190,7 +192,11 @@ export const unitIdsOf = (payload: Payload): string[] =>
 export const uncoveredUnits = (
   units: readonly string[],
   machines: readonly Machine[]
-) => units.filter((unit) => !machines.some((each) => each.units.includes(unit)))
+) => {
+  const covered = new Set(machines.flatMap((each) => each.units))
+
+  return units.filter((unit) => !covered.has(unit))
+}
 
 export const powerText = (value: number) => `${flowText(value)} kW`
 
@@ -271,22 +277,25 @@ function supplyProblem(row: JsonObject, machine: Machine | undefined) {
 
 const sizes = ["length", "width", "height", "dryMass", "operatingMass"]
 
-const machineNamed = (row: JsonObject, machines: readonly Machine[]) => {
-  const id = textOf(row[MACHINE])
+// Those with a name, by their IDs.
+const machinesById = (machines: readonly Machine[]) =>
+  firstById(named(machines))
 
-  return id === undefined
-    ? undefined
-    : named(machines).find((machine) => machine.id === id)
-}
+const machineNamed = (
+  row: JsonObject,
+  machines: ReadonlyMap<string, Machine>
+) => machines.get(textOf(row[MACHINE]) ?? "")
 
 function sheetProblems(
   payload: JsonObject,
   machines: readonly Machine[]
 ): FieldError[] {
+  const byId = machinesById(machines)
+
   return tableOf(payload, DATASHEETS).flatMap((row, index) => {
     const dry = numberOf(row.dryMass)
     const operating = numberOf(row.operatingMass)
-    const supply = supplyProblem(row, machineNamed(row, machines))
+    const supply = supplyProblem(row, machineNamed(row, byId))
 
     return [
       ...sizes.flatMap((column) => {
@@ -325,14 +334,18 @@ export function datasheetsOf(payload: Payload, schedule: Payload): Datasheet[] {
     optionsIn(schedule, EQUIPMENT)
   )
 
-  const complete = completeRows(table, payload, [
-    ...sheetProblems(payload ?? {}, machines),
-    ...repeatedValues(datasheetsTable, payload?.[DATASHEETS]),
-  ])
+  const complete = completeRows(
+    table,
+    payload,
+    sheetProblems(payload ?? {}, machines),
+    repeatedRows(datasheetsTable, payload?.[DATASHEETS])
+  )
+
+  const byId = machinesById(machines)
 
   return tableOf(payload, DATASHEETS).map((row, index) => ({
     id: idOf(row),
-    machine: machineNamed(row, machines),
+    machine: machineNamed(row, byId),
     isComplete: complete[index] === true,
     row,
   }))
@@ -349,16 +362,20 @@ export const datasheetProblems = (
 export const withoutDatasheet = (
   machines: readonly Machine[],
   sheets: readonly Datasheet[]
-) =>
-  machines.filter(({ id }) => !sheets.some(({ machine }) => machine?.id === id))
+) => {
+  const withOne = new Set(sheets.map(({ machine }) => machine?.id))
+
+  return machines.filter(({ id }) => !withOne.has(id))
+}
 
 // The unit operations none of whose machines has a datasheet.
 export const unitsWithoutDatasheet = (
   units: readonly string[],
   sheets: readonly Datasheet[]
 ) =>
-  units.filter(
-    (unit) => !sheets.some(({ machine }) => machine?.units.includes(unit))
+  uncoveredUnits(
+    units,
+    sheets.flatMap(({ machine }) => machine ?? [])
   )
 
 export const completeText = (sheets: readonly Datasheet[]) =>

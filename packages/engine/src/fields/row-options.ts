@@ -42,17 +42,39 @@ export function rowPickOptions(
   ]
 }
 
+// Whether such a select may pick a value in a row, for whoever asks it of every row: the
+// list is made once.
+export function rowPickCheck(
+  column: Column,
+  rowCount: number
+): (pick: string, rowIndex: number) => boolean {
+  const own = new Set(column.type === "select" ? column.options : [])
+  // For no row, so every place is on it.
+  const all = rowPickOptions(column, rowCount, rowCount) ?? []
+  const first = all.length - rowCount
+
+  const places = new Map(
+    all.slice(first).map((option, index) => [option, index])
+  )
+
+  return (pick, rowIndex) => {
+    const place = places.get(pick)
+
+    return own.has(pick) || (place !== undefined && place !== rowIndex)
+  }
+}
+
 const text = z.string().catch("")
 
-// The rows a select picks by their kept ID (`optionsFromKeptRows`) in one row:
-// every other row with an ID and a name, as the ID stored and the words the list
-// shows, "SID-01: Load Tubers". Undefined for any other column.
-export function keptRowPicks<Value>(
+type Row<Value> = Readonly<Record<string, Value>>
+
+// Every row with an ID and a name, for a select that picks its rows by their kept ID
+// (`optionsFromKeptRows`). Undefined for any other column.
+function keptRows<Value>(
   columns: TableField["columns"],
   column: Column,
-  rows: readonly Readonly<Record<string, Value>>[],
-  rowIndex: number
-): { id: string; option: string }[] | undefined {
+  rows: readonly Row<Value>[]
+): { index: number; id: string; named: string }[] | undefined {
   const ids = columns.find(isKept)
 
   if (column.type !== "select" || !column.optionsFromKeptRows || !ids) {
@@ -65,36 +87,64 @@ export function keptRowPicks<Value>(
     const id = text.parse(row[ids.key])
     const named = text.parse(row[describedBy]).trim()
 
-    return index === rowIndex || isWaiting(id) || named === ""
-      ? []
-      : [{ id, option: describedOption(id, named) }]
+    return isWaiting(id) || named === "" ? [] : [{ index, id, named }]
   })
+}
+
+// What such a select offers in one row: every other of those rows, as the ID stored
+// and the words the list shows, "SID-01: Load Tubers".
+export const keptRowPicks = <Value>(
+  columns: TableField["columns"],
+  column: Column,
+  rows: readonly Row<Value>[],
+  rowIndex: number
+): { id: string; option: string }[] | undefined =>
+  keptRows(columns, column, rows)?.flatMap(({ index, id, named }) =>
+    index === rowIndex ? [] : [{ id, option: describedOption(id, named) }]
+  )
+
+// Whether such a select may pick an ID in a row, for whoever asks it of every row: the
+// table is read once.
+export function keptRowCheck<Value>(
+  columns: TableField["columns"],
+  column: Column,
+  rows: readonly Row<Value>[]
+): (pick: string, rowIndex: number) => boolean {
+  const places = Map.groupBy(
+    keptRows(columns, column, rows) ?? [],
+    ({ id }) => id
+  )
+
+  return (pick, rowIndex) => {
+    const [first, second] = places.get(pick) ?? []
+
+    return (
+      second !== undefined || (first !== undefined && first.index !== rowIndex)
+    )
+  }
 }
 
 // Each pick of another row by its kept ID that names no row to pick: one that was
 // removed, one with no name, or the row itself.
 export function goneRowPicks<Value>(
   columns: TableField["columns"],
-  rows: readonly Readonly<Record<string, Value>>[]
+  rows: readonly Row<Value>[]
 ): { row: number; column: string; pick: string }[] {
-  return columns.flatMap((column) =>
-    column.type !== "select" || !column.optionsFromKeptRows
-      ? []
-      : rows.flatMap((row, index) => {
-          const pick = text.parse(row[column.key])
+  return columns.flatMap((column) => {
+    if (column.type !== "select" || !column.optionsFromKeptRows) {
+      return []
+    }
 
-          const known = [
-            ...column.options,
-            ...(keptRowPicks(columns, column, rows, index) ?? []).map(
-              ({ id }) => id
-            ),
-          ]
+    const isRow = keptRowCheck(columns, column, rows)
 
-          return pick === "" || known.includes(pick)
-            ? []
-            : [{ row: index, column: column.key, pick }]
-        })
-  )
+    return rows.flatMap((row, index) => {
+      const pick = text.parse(row[column.key])
+
+      return pick === "" || column.options.includes(pick) || isRow(pick, index)
+        ? []
+        : [{ row: index, column: column.key, pick }]
+    })
+  })
 }
 
 // A table's rows with one removed, each pick of another row still naming
@@ -133,7 +183,7 @@ export function withoutRow<Cell>(
     }
 
     const changes = picks.flatMap(({ key, prefix }) => {
-      const next = moved(z.string().catch("").parse(row[key]), prefix)
+      const next = moved(text.parse(row[key]), prefix)
 
       return next === undefined ? [] : [[key, next] as const]
     })

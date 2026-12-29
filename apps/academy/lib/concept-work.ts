@@ -53,26 +53,43 @@ export function verbNounOf(name: string): string {
     : "Add a verb and a noun"
 }
 
-// The evoked functions that name this one as a parent, or "-". One just added has
-// no ID until it is saved.
-export function evokedRefOf(
-  id: string,
+// By the ID of each function, the evoked functions that name it as a parent. One just
+// added has no ID until it is saved.
+function evokedByParent(
   evokedFunctions: readonly JsonObject[]
-): string {
-  const evoked = evokedFunctions.flatMap((row) => {
+): ReadonlyMap<string, readonly string[]> {
+  const byParent = new Map<string, string[]>()
+
+  for (const row of evokedFunctions) {
     const own = textIn(row, "id")
 
-    return !isWaiting(own) && picksOf(textIn(row, "parents")).includes(id)
-      ? [own]
-      : []
-  })
+    if (isWaiting(own)) {
+      continue
+    }
 
-  return isWaiting(id) || evoked.length === 0 ? "-" : joinPicks(evoked)
+    const parents = picksOf(textIn(row, "parents")).filter(
+      (parent) => !isWaiting(parent)
+    )
+
+    for (const parent of parents) {
+      const evoked = byParent.get(parent)
+
+      if (evoked) {
+        evoked.push(own)
+      } else {
+        byParent.set(parent, [own])
+      }
+    }
+  }
+
+  return byParent
 }
 
 export function functionValues(payload: JsonObject): JsonObject {
   const functions = tableOf(payload, "functions")
   const evokedFunctions = tableOf(payload, "evokedFunctions")
+
+  const evoked = evokedByParent(evokedFunctions)
 
   const functionCount = named(functions).length
   const evokedCount = named(evokedFunctions).length
@@ -80,7 +97,7 @@ export function functionValues(payload: JsonObject): JsonObject {
   return {
     functions: functions.map((row) => ({
       ...row,
-      evokedRef: evokedRefOf(textIn(row, "id"), evokedFunctions),
+      evokedRef: joinPicks([...(evoked.get(textIn(row, "id")) ?? ["-"])]),
       verbNoun: verbNounOf(textIn(row, "name")),
     })),
     evokedFunctions: evokedFunctions.map((row) => ({

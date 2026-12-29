@@ -1,5 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { repeatedValues } from "@imhogen/engine/fields/own-rows"
+import { repeatedRows } from "@imhogen/engine/fields/own-rows"
 
 import { tableOf } from "@/lib/gate"
 import { RESEARCH_AIMS } from "@/lib/tool-id"
@@ -95,9 +95,7 @@ const includes = new Map([
 export function sourceStates(payload: JsonObject | undefined) {
   const rows = tableOf(payload, sources.field.key)
 
-  const repeated = new Set(
-    repeatedValues(sources.field, rows).map(({ row }) => row)
-  )
+  const repeated = repeatedRows(sources.field, rows)
 
   return rowStates(sources, payload).map(({ id, isFinished }, index) => {
     const isWhole = isFinished && !repeated.has(index)

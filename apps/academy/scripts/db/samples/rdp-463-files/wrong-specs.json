@@ -1,0 +1,509 @@
+{
+  "schema_version": 1,
+  "exported_at": "2027-01-12T09:00:00.000Z",
+  "project": {
+    "id": "IGA-2026-463",
+    "title": "Cassava Peeler with Imported Specs",
+    "route": "AC-PD"
+  },
+  "phase": {
+    "workbook": "02A",
+    "title": "P1 Brief and specifications",
+    "state": "open",
+    "version": null,
+    "thesis_only": false
+  },
+  "tool_id": "02A-P1.6",
+  "tool_name": "P1.6 Master Design Spec",
+  "fields": [
+    {
+      "key": "specifications",
+      "label": "Master design specification",
+      "type": "table",
+      "columns": [
+        {
+          "key": "id",
+          "label": "Spec ID",
+          "type": "text"
+        },
+        {
+          "key": "property",
+          "label": "Eder Property (Pr1–Pr9)",
+          "type": "select"
+        },
+        {
+          "key": "parameter",
+          "label": "Specification Parameter",
+          "type": "text"
+        },
+        {
+          "key": "priority",
+          "label": "F/S/W",
+          "type": "select"
+        },
+        {
+          "key": "comparison",
+          "label": "Comparison",
+          "type": "select"
+        },
+        {
+          "key": "target",
+          "label": "Target Value",
+          "type": "number"
+        },
+        {
+          "key": "upTo",
+          "label": "Up to",
+          "type": "number"
+        },
+        {
+          "key": "targetText",
+          "label": "Target in words",
+          "type": "text"
+        },
+        {
+          "key": "unit",
+          "label": "Unit",
+          "type": "text"
+        },
+        {
+          "key": "method",
+          "label": "Verification Method",
+          "type": "text"
+        },
+        {
+          "key": "sources",
+          "label": "Source Req",
+          "type": "select"
+        },
+        {
+          "key": "complete",
+          "label": "Complete?",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "specificationCount",
+      "label": "Specifications",
+      "type": "number"
+    },
+    {
+      "key": "fixedCount",
+      "label": "Fixed",
+      "type": "number"
+    },
+    {
+      "key": "strongCount",
+      "label": "Strong",
+      "type": "number"
+    },
+    {
+      "key": "wishCount",
+      "label": "Wish",
+      "type": "number"
+    },
+    {
+      "key": "gapCount",
+      "label": "TBD or gaps",
+      "type": "number"
+    },
+    {
+      "key": "conflicts",
+      "label": "Requirement conflict & trade-off log",
+      "type": "table",
+      "columns": [
+        {
+          "key": "id",
+          "label": "Conflict ID",
+          "type": "text"
+        },
+        {
+          "key": "specs",
+          "label": "Conflicting Specs",
+          "type": "select"
+        },
+        {
+          "key": "tradeOff",
+          "label": "Engineering Trade-Off Description",
+          "type": "longText"
+        },
+        {
+          "key": "impact",
+          "label": "Impact",
+          "type": "select"
+        },
+        {
+          "key": "resolution",
+          "label": "Proposed Resolution",
+          "type": "longText"
+        },
+        {
+          "key": "owner",
+          "label": "Owner",
+          "type": "select"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "select"
+        },
+        {
+          "key": "verified",
+          "label": "Verified?",
+          "type": "select"
+        }
+      ]
+    },
+    {
+      "key": "openConflictCount",
+      "label": "Open conflicts",
+      "type": "number"
+    }
+  ],
+  "payload": {
+    "specifications": [
+      {
+        "id": "DS-001",
+        "property": "Pr1 Function",
+        "parameter": "Continuous cassava peeling & grating throughput",
+        "priority": "F",
+        "comparison": "At least",
+        "target": 150,
+        "unit": "kg/hr",
+        "method": "Timed batch weigh test",
+        "sources": "LP-001"
+      },
+      {
+        "id": "DS-002",
+        "property": "Pr1 Function",
+        "parameter": "Maximum useful tuber flesh peel loss",
+        "priority": "X",
+        "comparison": "At most",
+        "target": 10,
+        "unit": "% mass",
+        "method": "Pre/post-peel mass balance",
+        "sources": "LP-002"
+      },
+      {
+        "id": "DS-003",
+        "property": "Pr2 Func-Determ",
+        "parameter": "Grated cassava mash particle size (D90)",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 2.5,
+        "unit": "mm",
+        "method": "Sieve aperture analysis",
+        "sources": "LP-003"
+      },
+      {
+        "id": "DS-004",
+        "property": "Pr2 Func-Determ",
+        "parameter": "Acceptable input tuber diameter range",
+        "priority": "F",
+        "comparison": "Between",
+        "target": 40,
+        "upTo": 120,
+        "unit": "mm",
+        "method": "Caliper gauge batch check",
+        "sources": "SR-001"
+      },
+      {
+        "id": "DS-005",
+        "property": "Pr3 Operational",
+        "parameter": "Peeler abrasive drum surface speed",
+        "priority": "S",
+        "comparison": "Between",
+        "target": 4.5,
+        "upTo": 6.5,
+        "unit": "m/s",
+        "method": "Optical tachometer + calc",
+        "sources": "SR-010"
+      },
+      {
+        "id": "DS-006",
+        "property": "Pr3 Operational",
+        "parameter": "Grater rotor nominal rotational speed",
+        "priority": "S",
+        "comparison": "Exactly",
+        "target": 1350,
+        "unit": "rpm",
+        "method": "Optical tachometer",
+        "sources": "SR-010"
+      },
+      {
+        "id": "DS-007",
+        "property": "Pr4 Ergonomic",
+        "parameter": "Feed hopper loading height above floor",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 1150,
+        "unit": "mm",
+        "method": "Tape measure on GA",
+        "sources": "LP-010"
+      },
+      {
+        "id": "DS-008",
+        "property": "Pr4 Ergonomic",
+        "parameter": "Washdown & liner/blade swap turnaround time",
+        "priority": "F",
+        "comparison": "At most",
+        "target": 20,
+        "unit": "min",
+        "method": "Timed maintenance trial",
+        "sources": "LP-004"
+      },
+      {
+        "id": "DS-009",
+        "property": "Pr5 Safety/Reg",
+        "parameter": "Food-contact material grade (hoppers, drum, chutes)",
+        "priority": "F",
+        "comparison": "Is",
+        "targetText": "AISI 304",
+        "unit": "grade",
+        "method": "Mill cert / XRF check",
+        "sources": "ER-001"
+      },
+      {
+        "id": "DS-010",
+        "property": "Pr5 Safety/Reg",
+        "parameter": "Emergency stop drum arrest time",
+        "priority": "F",
+        "comparison": "At most",
+        "target": 3,
+        "unit": "s",
+        "method": "Stopwatch / tach coast-down",
+        "sources": "SR-008"
+      },
+      {
+        "id": "DS-011",
+        "property": "Pr5 Safety/Reg",
+        "parameter": "Drive & electrical enclosure ingress rating",
+        "priority": "F",
+        "comparison": "Is",
+        "targetText": "IP55",
+        "unit": "rating",
+        "method": "Component datasheet",
+        "sources": "ER-003"
+      },
+      {
+        "id": "DS-012",
+        "property": "Pr5 Safety/Reg",
+        "parameter": "Maximum airborne noise at 1.0 m operator position",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 78,
+        "unit": "dBA",
+        "method": "Sound level meter",
+        "sources": "SR-009"
+      },
+      {
+        "id": "DS-013",
+        "property": "Pr6 Mfg/Assy",
+        "parameter": "Minimum shaft Factor of Safety (peak jam load)",
+        "priority": "F",
+        "comparison": "At least",
+        "target": 2,
+        "unit": "ratio",
+        "method": "Hand calc + ASME V&V 10 FEA",
+        "sources": "SR-005"
+      },
+      {
+        "id": "DS-014",
+        "property": "Pr6 Mfg/Assy",
+        "parameter": "Maximum machine length",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 1200,
+        "unit": "mm",
+        "method": "CAD GA & tape check",
+        "sources": "SR-012"
+      },
+      {
+        "id": "DS-015",
+        "property": "Pr6 Mfg/Assy",
+        "parameter": "Maximum total assembled machine mass",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 110,
+        "unit": "kg",
+        "method": "CAD mass + platform scale",
+        "sources": "SR-012"
+      },
+      {
+        "id": "DS-016",
+        "property": "Pr7 Economic",
+        "parameter": "Maximum motor draw",
+        "priority": "F",
+        "comparison": "At most",
+        "target": 1.5,
+        "unit": "kW",
+        "method": "Motor nameplate & clamp",
+        "sources": "SR-002"
+      },
+      {
+        "id": "DS-017",
+        "property": "Pr7 Economic",
+        "parameter": "Target prototype Bill of Materials (BOM) ceiling",
+        "priority": "F",
+        "comparison": "At most",
+        "target": 4800,
+        "unit": "GHS",
+        "method": "Master BOM roll-up (P5)",
+        "sources": "SR-011"
+      },
+      {
+        "id": "DS-018",
+        "property": "Pr8/9 EOL & Eco",
+        "parameter": "Recyclable metallic mass fraction at end of life",
+        "priority": "W",
+        "comparison": "At least",
+        "target": 85,
+        "unit": "% mass",
+        "method": "BOM material breakdown",
+        "sources": "ER-008"
+      },
+      {
+        "id": "DS-019",
+        "property": "Pr6 Mfg/Assy",
+        "parameter": "Maximum machine width",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 800,
+        "unit": "mm",
+        "method": "CAD GA & tape check",
+        "sources": "SR-012"
+      },
+      {
+        "id": "DS-020",
+        "property": "Pr6 Mfg/Assy",
+        "parameter": "Maximum machine height",
+        "priority": "S",
+        "comparison": "At most",
+        "target": 1200,
+        "unit": "mm",
+        "method": "CAD GA & tape check",
+        "sources": "SR-012"
+      },
+      {
+        "id": "DS-021",
+        "property": "Pr7 Economic",
+        "parameter": "Electrical supply voltage",
+        "priority": "F",
+        "comparison": "Between",
+        "target": 220,
+        "upTo": 240,
+        "unit": "V",
+        "method": "Motor nameplate & clamp",
+        "sources": "SR-002"
+      }
+    ],
+    "conflicts": [
+      {
+        "id": "CNF-01",
+        "specs": "DS-009, DS-017",
+        "tradeOff": "Full AISI 304 frame exceeds GHS 4,800 BOM ceiling.",
+        "impact": "High",
+        "resolution": "Use AISI 304 for all food-contact zones; powder-coated RHS for external frame.",
+        "owner": "DE, AN",
+        "status": "Closed",
+        "verified": "Yes"
+      },
+      {
+        "id": "CNF-02",
+        "specs": "DS-001, DS-016",
+        "tradeOff": "Combined simultaneous peeling & grating peaks >1.5 kW.",
+        "impact": "Medium",
+        "resolution": "Provide mechanical dog-clutch or staged belt engagement between stages.",
+        "owner": "DE",
+        "status": "Closed",
+        "verified": "Yes"
+      },
+      {
+        "id": "CNF-03",
+        "specs": "DS-008, ER-002",
+        "tradeOff": "Bolted full guards slow daily washdown access.",
+        "impact": "Medium",
+        "resolution": "Use hinged tool-less captive-latch guards with safety interlock switch.",
+        "owner": "CA, TE",
+        "status": "Closed",
+        "verified": "Yes"
+      }
+    ]
+  },
+  "worked_out": {
+    "specifications": [
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      },
+      {
+        "complete": "Complete"
+      }
+    ],
+    "specificationCount": "21",
+    "fixedCount": "11",
+    "strongCount": "9",
+    "wishCount": "1",
+    "gapCount": "0",
+    "openConflictCount": "0"
+  },
+  "files": [],
+  "sha256_hash": "692f13546d7c2695f682a62318a2016bb4df45ebf1238eb13cf6249e6755a231"
+}

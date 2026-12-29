@@ -2,7 +2,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, type SQL } from "drizzle-orm"
 
 import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 
@@ -10,34 +10,28 @@ import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 // suggests: nothing but the person's own step changes their work.
 
 // All there ever were for a set of minutes, the oldest request first.
-export async function suggestionsFor(
+export const suggestionsFor = (
   database: Reader,
   minutesId: string
-): Promise<AiSuggestion[]> {
-  const found = await database
-    .select({ suggestion: aiSuggestions })
-    .from(aiSuggestions)
-    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
-    .where(eq(aiSuggestions.minutesId, minutesId))
-    .orderBy(
-      asc(aiRequests.askedAt),
-      asc(aiRequests.id),
-      asc(aiSuggestions.place)
-    )
+): Promise<AiSuggestion[]> =>
+  suggestionsWhere(database, eq(aiSuggestions.minutesId, minutesId))
 
-  return found.map(({ suggestion }) => suggestion)
-}
-
-// All there ever were for a screen's record, the oldest request first.
-export async function suggestionsForRecord(
+// The same for the record of a screen.
+export const suggestionsOnRecord = (
   database: Reader,
   recordId: string
+): Promise<AiSuggestion[]> =>
+  suggestionsWhere(database, eq(aiSuggestions.recordId, recordId))
+
+async function suggestionsWhere(
+  database: Reader,
+  isFor: SQL
 ): Promise<AiSuggestion[]> {
   const found = await database
     .select({ suggestion: aiSuggestions })
     .from(aiSuggestions)
     .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
-    .where(eq(aiSuggestions.recordId, recordId))
+    .where(isFor)
     .orderBy(
       asc(aiRequests.askedAt),
       asc(aiRequests.id),

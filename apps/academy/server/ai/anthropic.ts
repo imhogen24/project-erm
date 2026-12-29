@@ -8,7 +8,7 @@ import { readAnswer } from "./read-answer"
 // The model every helper of Academy asks.
 export const MODEL = "claude-sonnet-5-6"
 
-// For everything, a second try included. The route that asks has 120 seconds.
+// For everything, a second try included. A route that asks has longer.
 const TIME_LIMIT_MS = 90_000
 
 // Its thinking counts too.
@@ -36,7 +36,7 @@ function failureOf(error: Error): AiError {
 export function createAnthropic({
   key,
   fetch: send,
-  timeLimit = TIME_LIMIT_MS,
+  timeLimit: usual = TIME_LIMIT_MS,
 }: {
   key: string
   fetch?: typeof fetch
@@ -54,12 +54,18 @@ export function createAnthropic({
 
   return {
     model: MODEL,
-    async ask({ instructions, text, schema }) {
+    async ask({
+      instructions,
+      text,
+      schema,
+      timeLimit = usual,
+      mostTokens = MOST_TOKENS,
+    }) {
       const message = await client.messages
         .create(
           {
             model: MODEL,
-            max_tokens: MOST_TOKENS,
+            max_tokens: mostTokens,
             system: instructions,
             messages: [{ role: "user", content: text }],
             output_config: {

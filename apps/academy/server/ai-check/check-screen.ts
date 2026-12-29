@@ -9,8 +9,9 @@ import { screenCheckMessages, type WorkbookAiCheck } from "@/lib/ai-check"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { AiError } from "@/server/ai/ai-error"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
-import { endRequest, startRequest } from "@/server/ai/requests"
-import { suggestionsForRecord } from "@/server/ai/suggestions"
+import { endRequest } from "@/server/ai/requests"
+import { startScreenCheck } from "@/server/ai/screen-requests"
+import { suggestionsOnRecord } from "@/server/ai/suggestions"
 import { phaseOfTool } from "@/server/phases/read-phases"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -110,9 +111,8 @@ const start = (
         throw new EngineError("INVALID_INPUT", screenCheckMessages.nothingFilled)
       }
 
-      const requestId = await startRequest(transaction, {
+      const requestId = await startScreenCheck(transaction, {
         projectId: project.id,
-        purpose: "screen_check",
         toolId: input.toolId,
         askedBy: actor,
         model,
@@ -161,7 +161,7 @@ const store = (
         rule: resolved.rule,
       })
 
-      const earlier = await suggestionsForRecord(transaction, recordId)
+      const earlier = await suggestionsOnRecord(transaction, recordId)
       const findings = resolved.rule.appFindings?.(nowSnapshot.sent) ?? []
 
       const checkedAi = checkedScreenSuggestions(answer, {

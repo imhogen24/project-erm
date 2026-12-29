@@ -123,6 +123,75 @@ function migrationsBefore(tag: string) {
   return folder
 }
 
+describe("the migration for drafts of a chapter", () => {
+  const older = new URL(testDatabaseUrl())
+
+  older.pathname = `${older.pathname}_before_drafts`
+
+  const olderUrl = older.toString()
+
+  const dropOlder = () =>
+    server.pool.query(`DROP DATABASE IF EXISTS "${databaseNameOf(olderUrl)}"`)
+
+  it("keeps the requests and suggestions there are, and still takes one at a time", async () => {
+    await dropOlder()
+    await createDatabaseIfMissing(olderUrl)
+
+    const before = createDatabase(olderUrl)
+    const folder = migrationsBefore("0044_chapter_drafts")
+
+    try {
+      await migrate(before, {
+        migrationsFolder: folder,
+        migrationsSchema,
+        migrationsTable,
+      })
+      await before.pool.query(`
+        WITH person AS (
+          INSERT INTO people (name, email) VALUES ('Kwaku', 'kwaku@example.com') RETURNING id
+        ), project AS (
+          INSERT INTO projects (name, request_id, service_track) VALUES ('Machine', 'product', 'AC-PD') RETURNING id
+        ), minutes AS (
+          INSERT INTO meeting_minutes (project_id, form, title, created_by, created_at, saved_at)
+          SELECT project.id, 'MIN_TEAM_SYNC', 'Huddle', person.id, now(), now() FROM person, project RETURNING id
+        ), request AS (
+          INSERT INTO ai_requests (project_id, purpose, minutes_id, asked_by, asked_at, model)
+          SELECT project.id, 'minutes', minutes.id, person.id, now(), 'fake' FROM person, project, minutes RETURNING id
+        )
+        INSERT INTO ai_suggestions (request_id, minutes_id, place, table_key, cells, held, quote)
+        SELECT request.id, minutes.id, 0, 'tasks', '{}', '{}', 'Weigh the drum' FROM request, minutes`)
+
+      const all = () =>
+        before.pool.query(
+          "SELECT r.state, r.purpose, s.quote, s.minutes_id = r.minutes_id AS same FROM ai_requests r JOIN ai_suggestions s ON s.request_id = r.id"
+        )
+
+      const { rows: held } = await all()
+
+      expect(held).toHaveLength(1)
+      await applyMigrations(olderUrl)
+      expect((await all()).rows).toEqual(held)
+
+      const again = (purpose: string, toolId: string | null) =>
+        before.pool.query(
+          "INSERT INTO ai_requests (project_id, purpose, tool_id, asked_by, asked_at, model) SELECT project_id, $1, $2, asked_by, now(), 'fake' FROM ai_requests LIMIT 1",
+          [purpose, toolId]
+        )
+
+      await expect(again("minutes", null)).rejects.toThrow("one_running")
+      await again("chapter_draft", "02G-CH-08")
+      await again("chapter_draft", "02G-CH-09")
+      await expect(again("chapter_draft", "02G-CH-09")).rejects.toThrow(
+        "one_running_on_screen"
+      )
+    } finally {
+      await before.pool.end()
+      rmSync(folder, { recursive: true })
+      await dropOlder()
+    }
+  })
+})
+
 describe("the migration that stores phases", () => {
   const older = new URL(testDatabaseUrl())
 
@@ -202,7 +271,7 @@ describe("the migration that stores phases", () => {
   })
 })
 
-describe("the migration that lets a suggestion belong to a screen", () => {
+describe("the migration for checks of a screen", () => {
   const older = new URL(testDatabaseUrl())
 
   older.pathname = `${older.pathname}_before_screen_check`
@@ -212,12 +281,12 @@ describe("the migration that lets a suggestion belong to a screen", () => {
   const dropOlder = () =>
     server.pool.query(`DROP DATABASE IF EXISTS "${databaseNameOf(olderUrl)}"`)
 
-  it("keeps every request and suggestion of minutes as it was", async () => {
+  it("keeps every request and suggestion of minutes and chapters as it was", async () => {
     await dropOlder()
     await createDatabaseIfMissing(olderUrl)
 
     const before = createDatabase(olderUrl)
-    const folder = migrationsBefore("0044_ai_screen_check")
+    const folder = migrationsBefore("0045_ai_screen_check")
 
     const rowsOf = async (table: "ai_requests" | "ai_suggestions") => {
       const { rows } = await before.pool.query<{ id: string; state: string }>(
@@ -255,26 +324,34 @@ describe("the migration that lets a suggestion belong to a screen", () => {
         FROM request, minutes, person, (VALUES (0, 'pending'), (1, 'accepted'), (2, 'rejected'), (3, 'lapsed')) AS given (place, state)
         WHERE request.state = 'done'`)
 
+      await before.pool.query(`
+        WITH record AS (
+          INSERT INTO tool_records (project_id, tool_id) SELECT id, '02G-CH-08' FROM projects RETURNING id
+        ), request AS (
+          INSERT INTO ai_requests (project_id, purpose, tool_id, not_read, asked_by, asked_at, state, model)
+          SELECT project_id, 'chapter_draft', '02G-CH-08', '[]', asked_by, asked_at, 'done', model FROM ai_requests WHERE state = 'done' RETURNING id
+        )
+        INSERT INTO ai_suggestions (request_id, record_id, place, table_key, cells, held, quote, sources)
+        SELECT request.id, record.id, 0, 'sections', '{"heading": "Tests"}', '{"heading": ""}', 'P6.3 TST-01', '[]' FROM request, record`)
+
       const requests = await rowsOf("ai_requests")
       const suggestions = await rowsOf("ai_suggestions")
 
-      expect(requests).toHaveLength(2)
+      expect(requests).toHaveLength(3)
       expect(suggestions.map(({ state }) => state).toSorted()).toEqual([
         "accepted",
         "lapsed",
+        "pending",
         "pending",
         "rejected",
       ])
 
       await applyMigrations(olderUrl)
 
-      expect(await rowsOf("ai_requests")).toEqual(
-        requests.map((row) => ({ ...row, tool_id: null }))
-      )
+      expect(await rowsOf("ai_requests")).toEqual(requests)
       expect(await rowsOf("ai_suggestions")).toEqual(
         suggestions.map((row) => ({
           ...row,
-          record_id: null,
           second_row_id: null,
           kind: null,
           reason: null,

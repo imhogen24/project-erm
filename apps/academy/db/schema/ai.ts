@@ -25,6 +25,7 @@ import {
   aiSuggestionSources,
   aiSuggestionStates,
   type SuggestedCells,
+  type SuggestionSource,
 } from "../ai-lists"
 
 import { meetingMinutes } from "./minutes"
@@ -62,8 +63,11 @@ export const aiRequests = pgTable(
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "set null",
     }),
-    // The screen's ID for a screen check, such as 02A-P1.6.
+    // The screen it is for, which may have no record yet. None for minutes.
     toolId: text("tool_id"),
+    // The names of the parts of approved work the AI did not get whole. None for a
+    // request that sends no approved work.
+    notRead: jsonb("not_read").$type<string[]>(),
     askedBy: uuid("asked_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -84,11 +88,11 @@ export const aiRequests = pgTable(
       table.askedAt
     ),
     index("ai_requests_minutes_idx").on(table.minutesId),
-    uniqueIndex("ai_requests_one_running_minutes")
+    uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
       .where(sql`${table.state} = 'running' AND ${table.toolId} IS NULL`),
-    uniqueIndex("ai_requests_one_running_screen")
-      .on(table.projectId, table.toolId)
+    uniqueIndex("ai_requests_one_running_on_screen")
+      .on(table.projectId, table.purpose, table.toolId)
       .where(sql`${table.state} = 'running' AND ${table.toolId} IS NOT NULL`),
     check("ai_requests_not_system", notSystemPerson(table.askedBy)),
     check(
@@ -97,8 +101,8 @@ export const aiRequests = pgTable(
     ),
     check(
       "ai_requests_purpose_target",
-      sql`(${table.purpose}::text = 'minutes' AND ${table.toolId} IS NULL)
-        OR (${table.purpose}::text = 'screen_check' AND ${table.toolId} IS NOT NULL AND ${table.minutesId} IS NULL)`
+      sql`(${table.purpose} = 'minutes') = (${table.toolId} IS NULL)
+        AND (${table.toolId} IS NULL OR ${table.minutesId} IS NULL)`
     ),
   ]
 )
@@ -115,6 +119,7 @@ export const aiSuggestions = pgTable(
     requestId: uuid("request_id")
       .notNull()
       .references(() => aiRequests.id, { onDelete: "restrict" }),
+    // What it is for: a set of minutes, or the record of a screen.
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "cascade",
     }),
@@ -125,13 +130,14 @@ export const aiSuggestions = pgTable(
     place: integer().notNull(),
     // The key of the form's table, or "" for a screen's top-level field.
     tableKey: text("table_key").notNull(),
-    // The row it changes or notes, or none for a new minutes row, top-level field or table note.
+    // The row it changes or notes, or none for a new row, a field or a whole table. A section
+    // of a chapter has no ID, so one is known by its heading.
     rowId: text("row_id"),
     // A second row of the same screen when a finding names two rows.
     secondRowId: text("second_row_id"),
-    // Stored as text so a workbook's own kind needs no migration. Empty for minutes.
+    // Stored as text so a workbook's own kind needs no migration. Empty for minutes and drafts.
     kind: text("kind"),
-    // Why it was flagged (the AI's reason or the app's sentence). Empty for minutes.
+    // Why it was flagged (the AI's reason or the app's sentence). Empty for minutes and drafts.
     reason: text("reason"),
     // Whether it proposes new cell values or only a note.
     mode: aiSuggestionModeEnum().notNull().default("change"),
@@ -142,6 +148,9 @@ export const aiSuggestions = pgTable(
     held: jsonb().$type<SuggestedCells>().notNull(),
     // The words it rests on, "" for a note found by the app.
     quote: text().notNull(),
+    // The rows of approved work a drafted text rests on. None for one that rests on the
+    // words of its own screen.
+    sources: jsonb().$type<SuggestionSource[]>(),
     state: aiSuggestionStateEnum().notNull().default("pending"),
     decidedBy: uuid("decided_by").references(() => people.id, {
       onDelete: "restrict",
@@ -155,12 +164,13 @@ export const aiSuggestions = pgTable(
     index("ai_suggestions_record_idx").on(table.recordId, table.state),
     index("ai_suggestions_request_idx").on(table.requestId, table.place),
     check(
-      "ai_suggestions_owner",
-      sql`(${table.minutesId} IS NULL) <> (${table.recordId} IS NULL)`
+      "ai_suggestions_for_one",
+      sql`num_nonnulls(${table.minutesId}, ${table.recordId}) = 1`
     ),
+    // A draft from approved work, which has sources, says neither.
     check(
       "ai_suggestions_screen_fields",
-      sql`${table.recordId} IS NULL OR (${table.kind} IS NOT NULL AND ${table.reason} IS NOT NULL)`
+      sql`${table.recordId} IS NULL OR ${table.sources} IS NOT NULL OR (${table.kind} IS NOT NULL AND ${table.reason} IS NOT NULL)`
     ),
     check(
       "ai_suggestions_note_cells",

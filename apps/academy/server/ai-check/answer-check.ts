@@ -1,26 +1,18 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { isEngineError, type EngineErrorCode } from "@imhogen/engine/errors"
+import { isEngineError } from "@imhogen/engine/errors"
 import { z } from "zod"
 
-import { env } from "@/env"
 import {
   screenCheckMessages,
   type AskedForScreenCheck,
   type WorkbookAiCheck,
 } from "@/lib/ai-check"
 import type { AiProvider } from "@/server/ai/provider"
+import { isOwn, statusOf } from "@/server/minutes/answer-suggest"
 
 import { checkScreen } from "./check-screen"
 
 const inputSchema = z.object({})
-
-const statusOf: Record<EngineErrorCode, number> = {
-  NOT_FOUND: 404,
-  FORBIDDEN: 403,
-  INVALID_STATE: 409,
-  INVALID_INPUT: 400,
-  LIMIT_EXCEEDED: 403,
-}
 
 const say = (status: number, answer: AskedForScreenCheck) =>
   Response.json(answer, {
@@ -30,17 +22,6 @@ const say = (status: number, answer: AskedForScreenCheck) =>
 
 const refuse = (status: number, message: string) =>
   say(status, { status: "refused", message })
-
-// Whether a page of the app itself sent it. The request signs in by cookie, which a
-// browser may send along from another website too.
-function isOwn(request: Request) {
-  const type = request.headers.get("content-type")?.split(";")[0]?.trim()
-
-  return (
-    request.headers.get("origin") === new URL(env.BETTER_AUTH_URL).origin &&
-    type?.toLowerCase() === "application/json"
-  )
-}
 
 async function hasValidBody(request: Request): Promise<boolean> {
   try {

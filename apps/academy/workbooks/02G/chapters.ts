@@ -24,6 +24,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "front",
+    hasDraft: true,
   },
   {
     id: "CH-03",
@@ -33,6 +34,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02A"],
     owners: ["PL", "DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-04",
@@ -42,6 +44,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02B"],
     owners: ["DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-05",
@@ -51,6 +54,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02C"],
     owners: ["DE", "AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-06",
@@ -60,6 +64,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02D"],
     owners: ["AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-07",
@@ -68,6 +73,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02E"],
     owners: ["CA"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-08",
@@ -77,6 +83,7 @@ export const chapters: readonly Chapter[] = [
     from: ["02F"],
     owners: ["TE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-09",
@@ -86,6 +93,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "numbered",
+    hasDraft: true,
     marks: ["L"],
   },
   {

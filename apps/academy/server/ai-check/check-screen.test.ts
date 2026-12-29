@@ -46,7 +46,7 @@ import {
 import { createFakeAi } from "@/server/ai/fake"
 import type { AiProvider } from "@/server/ai/provider"
 import { CUT_OFF } from "@/server/ai/requests"
-import { suggestionsForRecord } from "@/server/ai/suggestions"
+import { suggestionsOnRecord } from "@/server/ai/suggestions"
 import { createReviewWorld, type Team } from "@/server/phases/testing"
 import { createSuggestionWorld } from "@/server/minutes/testing-suggestions"
 
@@ -131,7 +131,7 @@ async function post(
 const suggestionsOn = async (toolId: string) => {
   const recordId = await currentRecordId(database, team.id, toolId)
 
-  return recordId ? suggestionsForRecord(database, recordId) : []
+  return recordId ? suggestionsOnRecord(database, recordId) : []
 }
 
 const requestsOf = () =>

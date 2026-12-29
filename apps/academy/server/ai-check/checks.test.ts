@@ -26,7 +26,6 @@ import {
 
 import {
   checkedScreenSuggestions,
-  extractNumbers,
   hasUnitWord,
   newAppFindings,
   withoutRowIds,
@@ -108,48 +107,14 @@ const suggested = (
   ...patch,
 })
 
-describe("number and unit helpers", () => {
-  it("compares numbers whole and normalizes commas", () => {
-    expect(extractNumbers("12 and 2.5 and 1,150")).toEqual([
-      "12",
-      "2.5",
-      "1150",
-    ])
-    expect(extractNumbers("1150")).toEqual(["1150"])
-    expect(extractNumbers("<=1,150 mm")).toEqual(["1150"])
-    expect(extractNumbers("220–240V 50Hz")).toEqual(["220", "240", "50"])
-    expect(extractNumbers("<=3.0 seconds")).toEqual(["3"])
-  })
-
-  it("keeps the sign and a leading point, and reads a range as two positive numbers", () => {
-    expect(extractNumbers("-5 to 20")).toEqual(["-5", "20"])
-    expect(extractNumbers("at \u221220 °C (-3.50) >=-1,150")).toEqual([
-      "-20",
-      "-3.5",
-      "-1150",
-    ])
-    expect(extractNumbers(".5 mm, <.25, -.75")).toEqual([
-      "0.5",
-      "0.25",
-      "-0.75",
-    ])
-    expect(extractNumbers("max.5 kg")).toEqual(["5"])
-    expect(extractNumbers("220-240 and 220–240")).toEqual([
-      "220",
-      "240",
-      "220",
-      "240",
-    ])
-    expect(extractNumbers("LP-002, -0")).toEqual(["002", "0"])
-  })
-
+describe("row ID and unit helpers", () => {
   it("strips sent row IDs before checking Why", () => {
-    const cleaned = withoutRowIds(
-      "Use SR-009 instead of SR-012 (not SR-099)",
-      new Set(["SR-009", "SR-012"])
-    )
-
-    expect(extractNumbers(cleaned)).toEqual(["099"])
+    expect(
+      withoutRowIds(
+        "Use SR-009 instead of SR-012 (not SR-099)",
+        new Set(["SR-009", "SR-012"])
+      )
+    ).toBe("Use   instead of   (not SR-099)")
   })
 
   it("matches units as whole words including right after a number", () => {
@@ -716,6 +681,21 @@ describe("point 4: units, sources and numbers that only look right", () => {
       ).toMatchObject([{ mode: "note", cells: {} }])
     }
   )
+
+  it.each([
+    ["Feed hopper height of 1150", "change"],
+    ["Feed hopper height of -1150", "note"],
+    ["Feed hopper height of .1150", "note"],
+    ["Feed hopper height of 115", "note"],
+    ["Feed hopper height, rated IP99", "note"],
+  ])("reads the numbers of %j whole, with their sign: a %s", (value, mode) => {
+    expect(
+      checkOn(specContext(), {
+        cells: [{ cell: "parameter", value }],
+        quote: "<=1,150 mm",
+      })
+    ).toMatchObject([{ mode }])
+  })
 
   it("drops the same sources in another order, and keeps one more source", () => {
     const context = specContext(

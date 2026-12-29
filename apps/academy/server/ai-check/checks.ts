@@ -16,6 +16,9 @@ import {
   type SentRow,
 } from "@/lib/ai-check"
 
+import { oneLine } from "@/server/ai/approved-work/paragraphs"
+import { isBackedBy, tokensOf, type Tokens } from "@/server/ai/approved-work/tokens"
+
 import type { ActiveCellsByTable, ScreenMaterial } from "./material"
 import type { ScreenAiAnswer, ScreenAiSuggested } from "./schema"
 
@@ -53,39 +56,10 @@ export type EarlierScreenSuggestion = Pick<
   | "state"
 >
 
-const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase()
+const plain = (text: string) => oneLine(text).toLowerCase()
 
 const escapeRegex = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
-// Normalizes a number token so "1,150" === "1150" and "3.0" === "3", while keeping
-// leading-zero ID-like digits (such as "002") distinct from "2". ".5" is "0.5".
-function normalizeNumber(raw: string): string {
-  if (/^[-−–]/.test(raw)) {
-    const size = normalizeNumber(raw.slice(1))
-
-    return size === "0" ? size : `-${size}`
-  }
-
-  const withoutCommas = raw.replaceAll(",", "")
-
-  if (/^0\d+/.test(withoutCommas)) {
-    return withoutCommas
-  }
-
-  return String(Number(withoutCommas))
-}
-
-// A minus belongs to a number at the start or after a space, an opening bracket or a
-// comparison sign, so "220-240" is two positive numbers. A point starts a number unless it
-// ends a word or another number, as in "max.5".
-const numberPattern =
-  /(?:(?<=^|[\s([{<>=≤≥≈~])[-−–])?(?:\d+(?:,\d{3})*(?:\.\d+)?|(?<![\p{L}\p{N}.])\.\d+)/gu
-
-// Extracts whole numbers from text. "2" is not in "12" or "2.5", while "1,150" is "1150".
-export function extractNumbers(text: string): string[] {
-  return (text.match(numberPattern) ?? []).map(normalizeNumber)
-}
 
 // Strips IDs of sent rows from text before checking numbers in a Why.
 export function withoutRowIds(
@@ -249,9 +223,7 @@ export function checkedScreenSuggestions(
 ): CheckedScreenSuggestion[] {
   const sentTextsPlain = material.sentTexts.map(plain)
 
-  const studentNumbers = new Set(
-    material.studentTexts.flatMap(extractNumbers)
-  )
+  const studentTokens = material.studentTexts.map(tokensOf)
 
   const readTables = rowsByKey(material.sent.screen.tables)
   const nowTables = rowsByKey(now.sent.screen.tables)
@@ -276,7 +248,7 @@ export function checkedScreenSuggestions(
       now,
       findings,
       sentTextsPlain,
-      studentNumbers,
+      studentTokens,
       readTables,
       nowTables,
     })
@@ -320,7 +292,7 @@ type InternalContext = {
   now: { sent: SentAnswers; activeCells: ActiveCellsByTable }
   findings: readonly AppFinding[]
   sentTextsPlain: readonly string[]
-  studentNumbers: ReadonlySet<string>
+  studentTokens: readonly Tokens[]
   readTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
   nowTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
 }
@@ -334,7 +306,7 @@ function checkOne(
     now,
     findings,
     sentTextsPlain,
-    studentNumbers,
+    studentTokens,
     readTables,
     nowTables,
   }: InternalContext
@@ -559,10 +531,8 @@ function checkOne(
           continue
         }
 
-        // Ordinary text cell: every number in the new text must appear in students' text.
-        if (
-          extractNumbers(value).some((num) => !studentNumbers.has(num))
-        ) {
+        // Ordinary text cell: every number, and every ID such as IP55, must be in the students' text.
+        if (!isBackedBy(value, studentTokens)) {
           downgradeToNote = true
           break
         }
@@ -584,9 +554,7 @@ function checkOne(
 
   const whyInventsNumber =
     rawWhy !== "" &&
-    extractNumbers(withoutRowIds(rawWhy, material.sentRowIds)).some(
-      (num) => !studentNumbers.has(num)
-    )
+    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), studentTokens)
 
   const reason =
     rawWhy === "" || rawWhy.length > LONGEST_WHY || whyInventsNumber

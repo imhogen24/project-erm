@@ -101,10 +101,34 @@ export type TableCheckRule = {
   unitColumns?: readonly string[]
 }
 
+// Which cells of an item grid are sent. Nothing in a grid can be changed or added to: the AI
+// only leaves notes there.
+export type GridCheckRule = {
+  // Of the table its rows come from, by the keys of `shows`. Its ID is always sent.
+  shows?: readonly string[]
+  // A row's own cells.
+  own?: readonly string[]
+  // The cells of each item.
+  cells?: readonly string[]
+}
+
 export type ContextScreenRule = {
   toolId: string
   fields?: readonly string[]
   tables?: Readonly<Record<string, readonly string[]>>
+  grids?: Readonly<Record<string, GridCheckRule>>
+  // Sends only the rows of a table whose column holds this.
+  onlyWhere?: Readonly<Record<string, { column: string; is: string }>>
+}
+
+// Further cells a note rests on, beside the one it is at. It goes once one of them changes.
+export type RestsOn = {
+  // Of its own row.
+  row?: readonly string[]
+  // Of its second row. Left out, the same cell where that is in the same table or grid.
+  second?: readonly string[]
+  // Of the row its item is, where the items are rows of a table of the same screen.
+  item?: readonly string[]
 }
 
 // A list or a table the AI may add to. A kind that adds does nothing else.
@@ -145,10 +169,30 @@ export type SentRow = {
   items?: Readonly<Record<string, readonly string[]>>
 }
 
+// A row of an item grid as it was sent. A pick is its text, without its letter.
+export type SentGridRow = {
+  // The ID the grid keeps. The AI knows the row by `name`, such as "criterion 3".
+  key: string
+  name: string
+  shows: Readonly<Record<string, string>>
+  own: Readonly<Record<string, string>>
+  // By the item's ID and the cell's key.
+  cells: Readonly<Record<string, Readonly<Record<string, string>>>>
+}
+
+export type SentGrid = {
+  // The IDs of its items.
+  items: readonly string[]
+  // The table of the same screen whose rows they are, if they are.
+  itemsTable?: string
+  rows: readonly SentGridRow[]
+}
+
 export type SentScreenData = {
   toolId: string
   fields: Readonly<Record<string, string>>
   tables: Readonly<Record<string, readonly SentRow[]>>
+  grids?: Readonly<Record<string, SentGrid>>
 }
 
 export type SentAnswers = {
@@ -171,6 +215,9 @@ export type AppFinding = {
 // The key in `held` for what the second row had in a cell. No column's key has a colon.
 export const secondRowKey = (cell: string) => `second:${cell}`
 
+// The same for a cell of the row its item is.
+export const itemRowKey = (cell: string) => `item:${cell}`
+
 const textList = z.array(z.string()).catch([])
 
 // Several texts in one value of `held`: the items of a list a note is about, or what a
@@ -191,6 +238,12 @@ export type CandidateSuggestion = {
   tableKey: string
   rowId: string | null
   secondRowId: string | null
+  // The rest of the place of a note, where the cells in `held` do not say it: in a grid,
+  // with a second row elsewhere, or resting on further cells. An `itemId` of "" is a cell
+  // of the grid row's own.
+  itemId?: string
+  cellKey?: string
+  secondTableKey?: string
   cells: SuggestedCells
   // What the cells held when they were read, and the second row's under `secondRowKey`. For
   // a note on items of a list, their texts (`textsHeld`). For an addition, what it rests on:
@@ -209,6 +262,9 @@ export type AnsweredSuggestion = {
   table: string | null
   row: string | null
   secondRow: string | null
+  // Only asked of a screen with grids.
+  item?: string | null
+  secondTable?: string | null
   cells: { cell: string; value: string | null }[]
   why: string
   quote: string
@@ -265,6 +321,10 @@ export type ScreenAiCheck = {
   otherScreens?: readonly ContextScreenRule[]
   fields?: FieldCheckRule
   tables?: Readonly<Record<string, TableCheckRule>>
+  // Its item grids, in which the AI may only leave notes.
+  grids?: Readonly<Record<string, GridCheckRule>>
+  // By the kind of a note.
+  restsOn?: Readonly<Record<string, RestsOn>>
   // Where the AI may add something. Left out, nowhere.
   additions?: readonly AdditionRule[]
   // Kinds the AI looks for on this screen.
@@ -273,6 +333,14 @@ export type ScreenAiCheck = {
   instructions: string
   // Pure function for what the app finds itself.
   appFindings?: (sent: SentAnswers) => AppFinding[]
+  // In its place, for findings that follow the answers as people type, as the warnings do.
+  liveFindings?: (answers: ScreenAnswers) => AppFinding[]
+  // Whether a Why must give way to the kind's own sentence for more than the shared reasons.
+  refusesWhy?: (
+    why: string,
+    at: Pick<CandidateSuggestion, "tableKey" | "rowId" | "itemId">,
+    sent: SentAnswers
+  ) => boolean
   // Pure function that checks one suggestion further after standard checks.
   checkSuggestion?: (
     suggestion: CandidateSuggestion,
@@ -371,6 +439,8 @@ export type StoredScreenAiEntry =
       // What the cells held that a note of the AI is about.
       held?: SuggestedCells
       items?: NotedItems
+      // Which of the screen's `liveFindings` it is.
+      finding?: { kind: string; key: string }
     }
   | {
       id: string

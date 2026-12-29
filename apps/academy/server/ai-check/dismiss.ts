@@ -1,7 +1,7 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 
-import type { WorkbookAiCheck } from "@/lib/ai-check"
+import { heldTexts, type WorkbookAiCheck } from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import { warningIdentity } from "@/lib/ai-warnings"
 import { decide, holdPending } from "@/server/ai/suggestions"
@@ -71,6 +71,17 @@ export async function dismissScreenAi({
               ?.find({ values: screen.values, around })
               .find((each) => warningIdentity(each) === identity)
 
+      // The same for a finding that follows the answers: what it names now.
+      const finding =
+        entry.source === "app" && identity === undefined
+          ? rule
+              .liveFindings?.({ values: screen.values, around })
+              .find(
+                ({ kind, findingKey }) =>
+                  kind === entry.kind && findingKey in entry.held
+              )
+          : undefined
+
       await decide(
         transaction,
         { id: entry.id, by: actor, now },
@@ -78,7 +89,7 @@ export async function dismissScreenAi({
           state: "rejected",
           sentence:
             identity === undefined
-              ? undefined
+              ? finding && heldTexts(finding.named)
               : (live?.sentence ?? entry.reason ?? undefined),
         }
       )

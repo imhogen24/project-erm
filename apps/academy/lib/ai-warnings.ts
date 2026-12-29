@@ -1,6 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
-import { gridSourcesOf, itemGridOf } from "@imhogen/engine/fields/item-grid"
+import { itemGridOf } from "@imhogen/engine/fields/item-grid"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { headingOf } from "@imhogen/ui/lib/headings"
 import { z } from "zod"
@@ -19,6 +19,11 @@ import type {
   StoredScreenAiEntry,
 } from "./ai-check"
 import type { ResolvedScreenAiCheck } from "./ai-checks"
+import {
+  gridPlaceNames,
+  isPlacedNoteActive,
+  secondRowName,
+} from "./ai-note-places"
 import { isNoteActive, shownItems, shownProposal } from "./ai-suggestions-shown"
 
 // Which warning is which, where it is, and what the box shows for the answers as they are
@@ -187,22 +192,7 @@ export function placeLabel(
   if (place.type === "table") {
     parts.push(field ? headingOf(field.label) : place.field)
   } else if (field?.type === "itemGrid" && place.type === "gridCell") {
-    const at = gridSourcesOf(field, values).rows.findIndex(
-      ({ id }) => id === place.rowId
-    )
-
-    const column = [...field.cells, ...field.before, ...field.after].find(
-      ({ key }) => key === place.column
-    )
-
-    parts.push(
-      place.itemId,
-      // Only the rows of another table are known by an ID people see.
-      "from" in field.rows || at < 0
-        ? place.rowId
-        : `${field.rowName.one} ${at + 1}`,
-      column?.label ?? place.column
-    )
+    parts.push(...gridPlaceNames(field, place, values))
   } else {
     const column =
       field?.type === "table"
@@ -212,7 +202,7 @@ export function placeLabel(
     parts.push(place.rowId, column?.label ?? place.column)
   }
 
-  return [...parts, secondRow ? (secondRow.label ?? secondRow.rowId) : ""]
+  return [...parts, secondRow ? secondRowName(secondRow, tool, values) : ""]
     .filter((part) => part !== "")
     .join(", ")
 }
@@ -233,6 +223,7 @@ export function reconcileScreenAi({
   stored: readonly StoredScreenAiEntry[]
 }): ShownScreenAiEntry[] {
   const liveWarnings = rule.warnings?.find({ values, around }) ?? []
+  const liveFindings = rule.liveFindings?.({ values, around }) ?? []
 
   const storedWarningsByIdentity = new Map<
     string,
@@ -265,6 +256,34 @@ export function reconcileScreenAi({
         entryKind: "proposal",
         ...shownProposal(entry.proposal, values),
       })
+
+      continue
+    }
+
+    if (entry.finding) {
+      const { kind, key } = entry.finding
+
+      const live = liveFindings.find(
+        (each) => each.kind === kind && each.findingKey === key
+      )
+
+      // It goes by itself, and says what holds now.
+      if (live) {
+        others.push({ ...shared, entryKind: "note", why: live.reason })
+      }
+
+      continue
+    }
+
+    const { secondRow } = place
+
+    if (
+      place.type === "gridCell" ||
+      (secondRow && secondRow.field !== place.field)
+    ) {
+      if (isPlacedNoteActive(entry, tool, values)) {
+        others.push({ ...shared, entryKind: "note" })
+      }
 
       continue
     }

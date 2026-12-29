@@ -32,6 +32,8 @@ import {
 } from "./material"
 import { readScreenForCheck } from "./read-screen"
 import {
+  gridCheckSchema,
+  gridWarningCheckSchema,
   instructionsForScreen,
   screenCheckSchema,
   warningCheckSchema,
@@ -228,7 +230,22 @@ const store = (
         }
       }
 
-      const findings = resolved.rule.appFindings?.(nowSnapshot.sent) ?? []
+      const { liveFindings, appFindings } = resolved.rule
+
+      const findings =
+        liveFindings?.({ values, around: current.around }) ??
+        appFindings?.(nowSnapshot.sent) ??
+        []
+
+      // One that follows the answers is stored anew as well.
+      const renewed = earlier.filter(
+        ({ source, state }) =>
+          liveFindings !== undefined && source === "app" && state === "pending"
+      )
+
+      for (const { id } of renewed) {
+        await decide(transaction, { id, by: actor, now }, { state: "lapsed" })
+      }
 
       const checkedAi = checkedScreenSuggestions(answer, {
         rule: resolved.rule,
@@ -240,7 +257,11 @@ const store = (
         warnings: failing,
       })
 
-      const checkedApp = newAppFindings(findings, earlier)
+      const checkedApp = newAppFindings(
+        findings,
+        earlier.filter((each) => !renewed.includes(each))
+      )
+
       const all = [...warnings, ...checkedAi, ...checkedApp]
 
       if (all.length === 0) {
@@ -279,6 +300,8 @@ const store = (
                   tableKey,
                   rowId,
                   secondRowId,
+                  secondTableKey,
+                  itemId,
                   cells,
                   warningKey,
                   reason,
@@ -296,6 +319,14 @@ const store = (
 
                   if (secondRowId !== null) {
                     entry.secondRow = secondRowId
+                  }
+
+                  if (warningKey === null && itemId !== null) {
+                    entry.item = itemId
+                  }
+
+                  if (warningKey === null && secondTableKey !== null) {
+                    entry.secondTable = secondTableKey
                   }
 
                   if (warningKey !== null) {
@@ -344,7 +375,7 @@ async function askFor(
   if (rule.warnings) {
     return provider.ask({
       ...asked,
-      schema: warningCheckSchema,
+      schema: rule.grids ? gridWarningCheckSchema : warningCheckSchema,
       ...(practice && {
         practice: () => ({
           suggestions: practice(material.sent),
@@ -359,7 +390,7 @@ async function askFor(
 
   return provider.ask({
     ...asked,
-    schema: screenCheckSchema,
+    schema: rule.grids ? gridCheckSchema : screenCheckSchema,
     ...(practice && {
       practice: () => ({ suggestions: practice(material.sent) }),
     }),

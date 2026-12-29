@@ -16,13 +16,16 @@ import { screenAiRights, type ScreenAiRights } from "./access"
 import { columnKeyOf, notedItemsOf, proposalOf } from "./proposals"
 import { placeOf } from "./warnings"
 
-// A note of the AI is at the first cell it names. One the app found is on a whole table.
+// A note of the AI is at the cell stored with it, or else at the first it names. One the
+// app found is on a whole table.
 function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
   const second = secondRowKey("")
 
   const cellKey =
     row.source === "ai"
-      ? (Object.keys(row.held).find((key) => !key.startsWith(second)) ?? null)
+      ? (row.cellKey ??
+        Object.keys(row.held).find((key) => !key.startsWith(second)) ??
+        null)
       : null
 
   return row.tableKey === ""
@@ -72,6 +75,10 @@ const waiting = (
               held,
               items: notedItemsOf(tool, row),
             }),
+            ...(row.source === "app" &&
+              rule.liveFindings && {
+                finding: { kind, key: Object.keys(held)[0] ?? "" },
+              }),
           },
         ]
       : [

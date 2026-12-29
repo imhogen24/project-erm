@@ -50,6 +50,12 @@ import {
   researchParityValues,
 } from "@/lib/research-parity"
 import {
+  researchVaultApprovedScreens,
+  researchVaultProblems,
+  researchVaultStanding,
+  researchVaultValues,
+} from "@/lib/research-vault"
+import {
   tagParityApprovedScreens,
   tagParityProblems,
   tagParityStanding,
@@ -242,6 +248,7 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   RESEARCH_PARITY,
+  RESEARCH_VAULT,
   REQS_AND_CONSTRAINTS,
   RISK_AND_GO_NO_GO,
   SAFETY_CLOSURE,
@@ -468,6 +475,15 @@ const works = new Map<string, Work>([
       problems: researchParityProblems,
       readsApproved: researchParityApprovedScreens,
       standing: researchParityStanding,
+    },
+  ],
+  [
+    RESEARCH_VAULT,
+    {
+      totals: researchVaultValues,
+      problems: researchVaultProblems,
+      readsApproved: researchVaultApprovedScreens,
+      standing: researchVaultStanding,
     },
   ],
   [

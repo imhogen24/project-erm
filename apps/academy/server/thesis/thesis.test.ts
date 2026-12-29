@@ -4,7 +4,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { personProjectRoles, toolRecords, type JsonObject } from "@/db/schema"
 import { phaseTreeOf } from "@/lib/phase-tree"
 import { passingResearchAnswers } from "@/lib/research-parity"
-import { RESEARCH_PARITY } from "@/lib/tool-id"
+import { passingResearchVaultAnswers } from "@/lib/research-vault"
+import { RESEARCH_PARITY, RESEARCH_VAULT } from "@/lib/tool-id"
 import { whyNoComment } from "@imhogen/engine/comments/comments"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, type Team } from "@/server/phases/testing"
@@ -82,16 +83,23 @@ async function passToThesis() {
   await world.thesisOnly()
 }
 
-// P8.1 with every audit it needs on Pass.
-const audited = async () =>
-  world.save(
+// P8.1 with every audit it needs on Pass, and P8.3 complete.
+async function audited() {
+  const work = await approvedWorkForLastPhase(database, { id: team.id })
+
+  await world.save(
     team,
     team.kwaku,
     RESEARCH_PARITY,
-    passingResearchAnswers(
-      await approvedWorkForLastPhase(database, { id: team.id })
-    )
+    passingResearchAnswers(work)
   )
+  await world.save(
+    team,
+    team.kwaku,
+    RESEARCH_VAULT,
+    passingResearchVaultAnswers(work)
+  )
+}
 
 // Every chapter approved as it is, as the last phase asks.
 const approved = () =>
@@ -125,6 +133,7 @@ describe("the thesis", () => {
     expect(folders).toEqual([{ id: "chapters", label: "Chapters" }])
     expect(tools.map(({ toolId, folder }) => [toolId, folder])).toEqual([
       [RESEARCH_PARITY, undefined],
+      [RESEARCH_VAULT, undefined],
       ...Array.from({ length: 10 }, (_, index) => [
         chapter(index + 1),
         "chapters",
@@ -198,6 +207,7 @@ describe("a chapter that is left out", () => {
 
     expect(shown).toEqual([
       RESEARCH_PARITY,
+      RESEARCH_VAULT,
       ...[1, 2, 3, 4, 5, 6, 9, 10].map(chapter),
     ])
     expect(await refused(open(7))).toBe("Page not found")
@@ -221,6 +231,7 @@ describe("a chapter that is left out", () => {
 
     await write(1)
     await audited()
+    await world.tickAll(team, team.kwaku, "04H")
     // All are written, and none is approved.
     expect((await page("04H")).isComplete).toBe(false)
     await approved()
@@ -230,6 +241,7 @@ describe("a chapter that is left out", () => {
     expect(isComplete).toBe(true)
     expect(screens.map(({ toolId }) => toolId)).toEqual([
       RESEARCH_PARITY,
+      RESEARCH_VAULT,
       ...needed.map(chapter),
     ])
   })
@@ -262,7 +274,7 @@ describe("a chapter that is left out", () => {
       { heading: "Plan", text: "Eight runs." },
     ])
     expect(again.totals).toEqual({ chapters: 10, started: 1, pages: 4 })
-    expect((await page("04H")).screens).toHaveLength(11)
+    expect((await page("04H")).screens).toHaveLength(12)
   })
 
   it("keeps its text through an approval without it", async () => {

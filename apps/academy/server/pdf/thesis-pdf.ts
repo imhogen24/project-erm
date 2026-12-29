@@ -21,6 +21,7 @@ import { and, eq } from "drizzle-orm"
 import { files } from "@/db/schema"
 import { isApproved } from "@/lib/phase-state"
 import { academicLevelNames } from "@/lib/project-fields"
+import { researchLimits } from "@/lib/research-vault"
 import { roleNames } from "@/lib/role-names"
 import { teamKindNames } from "@/lib/supervisor-requests"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -133,6 +134,11 @@ async function titleSheetOf(
       supervisor?.confirmation.status === "confirmed"
         ? [[supervisor.name, supervisor.title].filter(Boolean).join(", ")]
         : [],
+    ],
+    // From the start, confirmed on P8.3 or not, so no copy goes out without them.
+    [
+      "Limits of this research",
+      project.serviceTrack === "AC-RD" ? researchLimits : [],
     ],
   ]
 

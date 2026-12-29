@@ -10,12 +10,15 @@ afterEach(() => {
 })
 
 describe("in production", () => {
-  it("has the two screens, the ten chapters, six checks and five release rows of 02G, and nothing of 04H", async () => {
+  it("has the two screens, the ten chapters, six checks and five release rows of 02G, and nothing of an unfinished workbook", async () => {
     vi.stubEnv("NODE_ENV", "production")
     vi.resetModules()
 
     const { allTools } = await import("@/workbooks")
-    const { workbookTools } = await import("@/server/workbook-tools")
+
+    const { inUse, inUseByWorkbook, workbookTools } =
+      await import("@/server/workbook-tools")
+
     const { gateOf } = await import("@/lib/gates")
 
     const screens = [
@@ -60,9 +63,14 @@ describe("in production", () => {
       CA: "Assembly tree, parts list and drawings",
     })
 
-    expect(of("04H")).toEqual([])
-    expect(workbookTools["04H"]).toBeUndefined()
-    expect(gateOf("04H").checks).toEqual([])
+    // A stand-in for a workbook that still misses screens.
+    expect(inUse(screens, ["U-1"])).toEqual(screens)
+    expect(
+      inUseByWorkbook<Record<string, string[]>>(
+        { finished: screens },
+        { unfinished: ["U-1"] }
+      )
+    ).toEqual({ finished: screens })
   })
 })
 

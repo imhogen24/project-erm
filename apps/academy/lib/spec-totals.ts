@@ -5,14 +5,14 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
 import { tableOf } from "@/lib/gate"
-import { BETWEEN } from "@/lib/spec-lists"
+import { upperProblems } from "@/lib/spec-targets"
 import {
   COMPLETE,
   completeRule,
   OPEN,
-  targetCells,
   VERIFIED,
 } from "@/workbooks/02A/fixed-rows"
+import { targetCells } from "@/workbooks/target-columns"
 
 // The sums and rules of the requirements and of the design specification, on the
 // page as they are typed and on the server.
@@ -56,34 +56,11 @@ export function specificationTotals(payload: JsonObject): JsonObject {
   }
 }
 
-const number = z.number().optional().catch(undefined)
-
 const text = z.string().catch("")
 
 // What is wrong beyond the cells' own rules. A cell that is still empty is the
 // required cell's to report.
 export function specificationProblems(payload: JsonObject): FieldError[] {
-  const upside = tableOf(payload, "specifications").flatMap(
-    (row, index): FieldError[] => {
-      const target = number.parse(row.target)
-      const upTo = number.parse(row.upTo)
-
-      return row.comparison === BETWEEN &&
-        target !== undefined &&
-        upTo !== undefined &&
-        upTo <= target
-        ? [
-            {
-              field: "specifications",
-              row: index,
-              column: "upTo",
-              message: "The upper value must be above the target value.",
-            },
-          ]
-        : []
-    }
-  )
-
   const alone = tableOf(payload, "conflicts").flatMap(
     (row, index): FieldError[] =>
       picksOf(text.parse(row.specs)).length === 1
@@ -98,5 +75,5 @@ export function specificationProblems(payload: JsonObject): FieldError[] {
         : []
   )
 
-  return [...upside, ...alone]
+  return [...upperProblems(payload, "specifications"), ...alone]
 }

@@ -2,7 +2,7 @@ import type { TableField } from "@imhogen/engine/tools/define-tool"
 
 import { total, totalInWords } from "./totals"
 
-// What the closing screen of every last phase shares (02G-P7.3, 03H-P8.3): the closing
+// What the closing screen of every last phase shares (02G-P7.3, 03H-P8.3, 04H-P8.3): the closing
 // checklist, which the app works out, and the totals of the hours. Pure data, with no
 // defineTool call, so the pure functions can import it. The sums are in
 // lib/closing-hours.ts.
@@ -61,11 +61,16 @@ export const closingChecklist = (
   ],
 })
 
-// Filled in by totalsOfHours.
-export const hoursTotalFields = [
+// Filled in by sumsOfHours.
+export const hoursSumFields = [
   total("estimatedHours", "Estimated hours"),
   total("actualHours", "Actual hours"),
   totalInWords("varianceHours", "Variance"),
   totalInWords("variancePercent", "Variance (%)"),
+]
+
+// Filled in by totalsOfHours, where the route says how close the estimate must be.
+export const hoursTotalFields = [
+  ...hoursSumFields,
   totalInWords("estimate", "Estimate"),
 ]

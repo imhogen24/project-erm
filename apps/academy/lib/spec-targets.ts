@@ -1,6 +1,8 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
+import { tableOf } from "@/lib/gate"
 import { rounded } from "@/lib/project-limits"
 import {
   AT_LEAST,
@@ -91,3 +93,27 @@ export function meetsTarget(
       return undefined
   }
 }
+
+// The rows of a table of targets whose second number of Between is not above the first.
+// A cell that is still empty is the required cell's to report.
+export const upperProblems = (
+  payload: JsonObject,
+  field: string
+): FieldError[] =>
+  tableOf(payload, field).flatMap((row, index) => {
+    const { comparison, target, upTo } = targetIn(row)
+
+    return comparison === BETWEEN &&
+      target !== undefined &&
+      upTo !== undefined &&
+      upTo <= target
+      ? [
+          {
+            field,
+            row: index,
+            column: "upTo",
+            message: "The upper value must be above the target value.",
+          },
+        ]
+      : []
+  })

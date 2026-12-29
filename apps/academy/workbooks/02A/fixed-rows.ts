@@ -2,8 +2,6 @@
 // away, and the columns a row is filled in by. The definitions, the checks and
 // the seed read them here. Data only, so a client file can too.
 
-import { AT_LEAST, AT_MOST, BETWEEN, EXACTLY, IS } from "@/lib/spec-lists"
-
 export const VERIFIED = "Verified"
 
 // The texts of the design brief, each with a verification status of its own.
@@ -93,19 +91,6 @@ export const systemElements = [
   "Operator (MgtS)",
   "Process (TrfP)",
 ] as const
-
-// The cells a target is stored in, each used only by some comparisons.
-export const targetCells: Record<
-  "target" | "upTo" | "targetText",
-  { column: string; is: string[] }
-> = {
-  target: {
-    column: "comparison",
-    is: [AT_LEAST, AT_MOST, EXACTLY, BETWEEN],
-  },
-  upTo: { column: "comparison", is: [BETWEEN] },
-  targetText: { column: "comparison", is: [IS] },
-}
 
 export const COMPLETE = "Complete"
 

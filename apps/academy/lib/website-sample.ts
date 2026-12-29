@@ -52,23 +52,41 @@ export function statusLines(): StatusLine[] {
   }))
 }
 
-export const sampleTiles = [
-  {
+// The pieces of the app the website shows, by what they are, and where each leads.
+export const samplePieces = {
+  specification: {
     name: "Specification",
-    text: "Every requirement with a number, a unit and a test",
+    text: "Every requirement has a number, a unit and a test.",
+    link: "Open the sample specification",
     href: toolPath(DEMO_PROJECT_ID, MASTER_SPEC),
   },
-  {
+  scores: {
     name: "Concept scores",
-    text: "Three concepts scored side by side, and one winner",
+    text: "Three concepts scored side by side, and one winner.",
+    link: "Open the sample concept scores",
     href: toolPath(DEMO_PROJECT_ID, BELIEVE_AND_PUGH),
   },
-  {
+  checks: {
+    name: "Checks",
+    text: "See what was found against what is needed.",
+    link: "Open the sample checks",
+    href: sampleStatusHref,
+  },
+  comment: {
     name: "Comments",
-    text: "A supervisor's question on the row it is about",
+    text: "Ask on the exact row, and the team answers there.",
+    link: "Open the sample comment",
     href: demoCommentPath(MASTER_SPEC, "DS-014"),
   },
-]
+  approval: {
+    name: "Approval",
+    text: "The students sign first. You approve the phase or send it back.",
+    link: "Open the sample approval",
+    href: phasePath(DEMO_PROJECT_ID, "02A"),
+  },
+}
+
+export type Piece = (typeof samplePieces)[keyof typeof samplePieces]
 
 // How many rows of a table the sample report shows.
 const ROWS = 8
@@ -114,10 +132,10 @@ const specifications = z.object({
   ),
 })
 
-export const reportSpecifications = () =>
+export const reportSpecifications = (rows = ROWS) =>
   specifications
     .parse(demoAnswersByTool().get(MASTER_SPEC))
-    .specifications.slice(0, ROWS)
+    .specifications.slice(0, rows)
     .map((row) => ({
       id: row.id,
       parameter: row.parameter,

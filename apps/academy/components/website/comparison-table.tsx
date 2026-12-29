@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react"
+import { CheckIcon } from "@phosphor-icons/react"
 import { useState, type CSSProperties, type ReactNode } from "react"
 
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
@@ -8,35 +8,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 import { ComingSoon } from "@/components/website/coming-soon"
 import { COMING_SOON, YES, type Comparison } from "@/lib/comparison"
 
-// Steps that follow each other, a small lock between two.
-function Steps({ steps }: { steps: string[] }) {
-  return (
-    <ol className="flex flex-col">
-      {steps.map((step, index) => (
-        <li key={step} className="flex flex-col">
-          {index > 0 && (
-            <span
-              role="img"
-              aria-label="Your supervisor approves"
-              className="flex w-3.5 flex-col items-center py-1 text-muted-foreground"
-            >
-              <span className="h-1.5 w-px bg-foreground/30" />
-              <LockSimpleIcon weight="fill" className="my-0.5 size-3.5" />
-              <span className="h-1.5 w-px bg-foreground/30" />
-            </span>
-          )}
-          <span>{step}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function Value({ value }: { value: string | string[] }) {
-  if (Array.isArray(value)) {
-    return <Steps steps={value} />
-  }
-
+function Value({ value }: { value: string }) {
   return value === YES ? (
     <span className="flex items-center gap-1.5">
       <CheckIcon aria-hidden weight="bold" className="size-3.5 text-primary" />
@@ -49,7 +21,7 @@ function Value({ value }: { value: string | string[] }) {
 
 const WITH_MARK = "flex flex-wrap items-center gap-x-2 gap-y-1"
 
-// A few things side by side, such as the routes, with a column for each. In a box
+// A few things side by side, such as the plans, with a column for each. In a box
 // narrower than 48rem, as on a phone, it shows one of them at a time, with a switch over
 // it, whose options stand closer in a box too narrow for them, as at 320px. It never
 // scrolls sideways.
@@ -62,7 +34,7 @@ export function ComparisonTable({
   inBox = false,
 }: {
   label: string
-  // What a column is, such as "Route".
+  // What a column is, such as "Plan".
   compares: string
   comparison: Comparison
   // Under a column's name, by its key.

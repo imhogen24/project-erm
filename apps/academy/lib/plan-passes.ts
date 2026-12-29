@@ -42,11 +42,15 @@ export const priceOfPass = ({ plan, weeks }: Pass): number =>
 export const passName = ({ plan, weeks }: Pass) =>
   `${plans[plan].name}, ${weeks} weeks`
 
-// "GHS 400 for 16 weeks, GHS 700 for 32 weeks".
-export const pricesText = (plan: PaidPlan) =>
-  passLengths
-    .map((weeks) => `${ghsText(planPrices[plan][weeks])} for ${weeks} weeks`)
-    .join(", ")
+// "GHS 400 for 16 weeks" and "GHS 700 for 32 weeks". No line ends between GHS and the
+// number.
+export const priceLines = (plan: PaidPlan) =>
+  passLengths.map(
+    (weeks) =>
+      `${ghsText(planPrices[plan][weeks]).replace(" ", "\u00a0")} for ${weeks} weeks`
+  )
+
+export const pricesText = (plan: PaidPlan) => priceLines(plan).join(", ")
 
 // Whether a plan can be bought at all: payments can be taken and, in the live app, it is
 // on sale. Anywhere else every plan can be, so that it can be tested.

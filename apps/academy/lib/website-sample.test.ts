@@ -7,7 +7,7 @@ import {
   reportParts,
   reportSpecifications,
   reportTitleSheet,
-  sampleTiles,
+  samplePieces,
   statusLines,
 } from "@/lib/website-sample"
 
@@ -24,14 +24,18 @@ describe("what the website shows of the sample project", () => {
     ])
   })
 
-  it("links to the comment on DS-014 as a notification does", async () => {
+  it("leads to each piece it shows, and to the comment on DS-014 as a notification does", async () => {
     const view = await demoScreenView(MASTER_SPEC)
     const thread = view!.threads.find(({ row }) => row?.key === "DS-014")
 
-    expect(sampleTiles.map(({ href }) => href)).toEqual([
-      "/demo/tools/02A-P1.6",
-      "/demo/tools/02B-P4.3",
-      `/demo/tools/02A-P1.6#comment-${thread!.id}`,
+    expect(
+      Object.values(samplePieces).map(({ name, href }) => [name, href])
+    ).toEqual([
+      ["Specification", "/demo/tools/02A-P1.6"],
+      ["Concept scores", "/demo/tools/02B-P4.3"],
+      ["Checks", "/demo/phases/02B"],
+      ["Comments", `/demo/tools/02A-P1.6#comment-${thread!.id}`],
+      ["Approval", "/demo/phases/02A"],
     ])
   })
 

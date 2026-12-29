@@ -1,4 +1,9 @@
-import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
+import {
+  notSystemPerson,
+  people,
+  projects,
+  toolRecords,
+} from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -18,6 +23,7 @@ import {
   aiRequestStates,
   aiSuggestionStates,
   type SuggestedCells,
+  type SuggestionSource,
 } from "../ai-lists"
 
 import { meetingMinutes } from "./minutes"
@@ -45,6 +51,11 @@ export const aiRequests = pgTable(
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "set null",
     }),
+    // The screen it is for, which may have no record yet. None for minutes.
+    toolId: text("tool_id"),
+    // The names of the parts of approved work the AI did not get whole. None for a
+    // request that sends no approved work.
+    notRead: jsonb("not_read").$type<string[]>(),
     askedBy: uuid("asked_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -62,7 +73,10 @@ export const aiRequests = pgTable(
     index("ai_requests_minutes_idx").on(table.minutesId),
     uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
-      .where(sql`${table.state} = 'running'`),
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NULL`),
+    uniqueIndex("ai_requests_one_running_on_screen")
+      .on(table.projectId, table.purpose, table.toolId)
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NOT NULL`),
     check("ai_requests_not_system", notSystemPerson(table.askedBy)),
     check(
       "ai_requests_failed",
@@ -82,20 +96,28 @@ export const aiSuggestions = pgTable(
     requestId: uuid("request_id")
       .notNull()
       .references(() => aiRequests.id, { onDelete: "restrict" }),
-    minutesId: uuid("minutes_id")
-      .notNull()
-      .references(() => meetingMinutes.id, { onDelete: "cascade" }),
+    // What it is for: a set of minutes, or the record of a screen.
+    minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
+      onDelete: "cascade",
+    }),
+    recordId: uuid("record_id").references(() => toolRecords.id, {
+      onDelete: "cascade",
+    }),
     // Its place in the answer.
     place: integer().notNull(),
     // The key of the form's table.
     tableKey: text("table_key").notNull(),
-    // The row it changes, or none for a new row.
+    // The row it changes, or none for a new row. A section of a chapter has no ID, so
+    // one is known by its heading.
     rowId: text("row_id"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
     held: jsonb().$type<SuggestedCells>().notNull(),
     // The words it rests on.
     quote: text().notNull(),
+    // The rows of approved work a drafted text rests on. None for one that rests on the
+    // words of its own screen.
+    sources: jsonb().$type<SuggestionSource[]>(),
     state: aiSuggestionStateEnum().notNull().default("pending"),
     decidedBy: uuid("decided_by").references(() => people.id, {
       onDelete: "restrict",
@@ -106,7 +128,12 @@ export const aiSuggestions = pgTable(
   },
   (table) => [
     index("ai_suggestions_minutes_idx").on(table.minutesId, table.state),
+    index("ai_suggestions_record_idx").on(table.recordId, table.state),
     index("ai_suggestions_request_idx").on(table.requestId, table.place),
+    check(
+      "ai_suggestions_for_one",
+      sql`num_nonnulls(${table.minutesId}, ${table.recordId}) = 1`
+    ),
     check(
       "ai_suggestions_decided",
       sql`(${table.state} = 'pending') = (${table.decidedAt} IS NULL)

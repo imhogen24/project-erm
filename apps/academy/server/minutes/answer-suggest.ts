@@ -15,7 +15,7 @@ const inputSchema = z.object({
   transcript: z.string(),
 })
 
-const statusOf: Record<EngineErrorCode, number> = {
+export const statusOf: Record<EngineErrorCode, number> = {
   NOT_FOUND: 404,
   FORBIDDEN: 403,
   INVALID_STATE: 409,
@@ -37,7 +37,7 @@ const refuse = (
 
 // Whether a page of the app itself sent it. The request signs in by cookie, which a
 // browser may send along from another website too.
-function isOwn(request: Request) {
+export function isOwn(request: Request) {
   const type = request.headers.get("content-type")?.split(";")[0]?.trim()
 
   return (

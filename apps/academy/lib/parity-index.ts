@@ -197,9 +197,7 @@ export type SpecificationTraceRow = {
 
 type TestEvidence = { id: string; spec: string; result: string }
 
-function testsBySpec(
-  approvedWork: LastPhaseApproved | undefined
-): TestEvidence[] {
+function testsOf(approvedWork: LastPhaseApproved | undefined): TestEvidence[] {
   const payload = approvedWork?.records[TEST_VS_SPEC]
 
   if (!hasAnswers(payload)) {
@@ -219,7 +217,7 @@ function testsBySpec(
 
 type CheckEvidence = { id: string; specs: string[]; result: string }
 
-function designChecksBySpec(
+function designChecksOf(
   approvedWork: LastPhaseApproved | undefined
 ): CheckEvidence[] {
   const cad = approvedWork?.records[CAD_CLASH_DFMA]
@@ -283,8 +281,21 @@ export function specificationRowsOf(
     ])
   )
 
-  const tests = testsBySpec(approvedWork)
-  const checks = designChecksBySpec(approvedWork)
+  const tests = Map.groupBy(testsOf(approvedWork), ({ spec }) => spec)
+
+  const checks = new Map<string, CheckEvidence[]>()
+
+  for (const check of designChecksOf(approvedWork)) {
+    for (const spec of new Set(check.specs)) {
+      const held = checks.get(spec)
+
+      if (held) {
+        held.push(check)
+      } else {
+        checks.set(spec, [check])
+      }
+    }
+  }
 
   return tableOf(master, "specifications").flatMap((row) => {
     const id = textIn(row, "id")
@@ -293,8 +304,8 @@ export function specificationRowsOf(
       return []
     }
 
-    const matchingTests = tests.filter((each) => each.spec === id)
-    const matchingChecks = checks.filter((each) => each.specs.includes(id))
+    const matchingTests = tests.get(id) ?? []
+    const matchingChecks = checks.get(id) ?? []
     const otherwise = typedById.get(id) ?? ""
 
     const shownParts = [
@@ -380,7 +391,7 @@ function auditQa01(approvedWork: LastPhaseApproved | undefined): AuditFindings {
   )
 
   const passedSpecs = new Set(
-    testsBySpec(approvedWork)
+    testsOf(approvedWork)
       .filter(({ result }) => result === TEST_PASS)
       .map(({ spec }) => spec)
   )

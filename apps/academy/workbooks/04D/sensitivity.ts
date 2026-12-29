@@ -4,6 +4,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
 import { weightText } from "@/lib/concept-work"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf, type GateWork } from "@/lib/gate"
 import {
   rankOptions,
@@ -11,6 +12,7 @@ import {
   weightLeft,
   withShift,
   type Comparison,
+  type Criterion,
   type Ranking,
   type Shift,
 } from "@/lib/option-ranking"
@@ -51,6 +53,15 @@ function wrongPairs(
 ): (string | undefined)[] {
   const rows = tableOf(payload, FIELD)
   const pairs = rows.map(pairOf)
+  const criterionById = firstById(criteria)
+  const keyOf = (pair: (typeof pairs)[number]) => JSON.stringify(pair)
+  const firstOf = new Map<string, number>()
+
+  for (const [index, pair] of pairs.entries()) {
+    if (!firstOf.has(keyOf(pair))) {
+      firstOf.set(keyOf(pair), index)
+    }
+  }
 
   return pairs.map(({ more, less }, index) => {
     if (less === "") {
@@ -61,17 +72,16 @@ function wrongPairs(
       return "Pick another criterion than under More Weight On."
     }
 
-    const left = weightLeft(criteria, { less, by })
+    const from = criterionById.get(less)
+    const left = from && weightLeft([from], { less, by })
 
     if (left !== undefined && left < 0) {
       return `${less} weighs ${weightText(left + by)}, so ${shiftText(by)} cannot be taken off.`
     }
 
-    const same = pairs.findIndex(
-      (each) => more !== "" && each.more === more && each.less === less
-    )
+    const same = firstOf.get(keyOf({ more, less })) ?? index
 
-    return same < index && same !== -1
+    return more !== "" && same < index
       ? `This is the same change as ${written.parse(rows[same]!.id)}.`
       : undefined
   })
@@ -99,14 +109,18 @@ type Scenario = {
   isSame?: boolean
 }
 
-function testedText(comparison: Comparison, shift: Shift): string {
-  const moved = withShift(comparison.criteria, shift)
+function testedText(
+  criterionById: ReadonlyMap<string, Criterion>,
+  shift: Shift
+): string {
+  const moved = withShift(
+    [shift.more, shift.less].flatMap((id) => criterionById.get(id) ?? []),
+    shift
+  )
 
-  const texts = [shift.more, shift.less].flatMap((wanted) => {
-    const weight = moved.find(({ id }) => id === wanted)?.weight
-
-    return weight === undefined ? [] : [`${wanted} ${weightText(weight)}`]
-  })
+  const texts = moved.flatMap(({ id, weight }) =>
+    weight === undefined ? [] : [`${id} ${weightText(weight)}`]
+  )
 
   return texts.length === 2 ? texts.join(", ") : NOTHING
 }
@@ -120,6 +134,7 @@ export function sensitivityIn(
   const by = shiftOf(limits)
   const wrong = wrongPairs(payload, comparison, by)
   const states = rowStates(scenarios, payload, records)
+  const criterionById = firstById(comparison.criteria)
 
   const each = tableOf(payload, FIELD).map((row, index): Scenario => {
     const shift = { ...pairOf(row), by }
@@ -130,7 +145,7 @@ export function sensitivityIn(
     return {
       id: states[index]!.id,
       isFinished,
-      tested: isRight ? testedText(comparison, shift) : NOTHING,
+      tested: isRight ? testedText(criterionById, shift) : NOTHING,
       ranking,
       ...(ranking &&
         base.winner && { isSame: ranking.winner?.id === base.winner.id }),

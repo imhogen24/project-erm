@@ -3,6 +3,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { textOf } from "@/lib/cell-values"
 import { finishedRows } from "@/lib/finished-rows"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf } from "@/lib/gate"
 import { isRowStarted } from "@/lib/started-rows"
 import { SCOPE_AND_TWI, SOP_RELEASE } from "@/lib/tool-id"
@@ -76,23 +77,35 @@ export function releasesOf(
   payload: Payload = records[SOP_RELEASE]
 ): Release[] {
   const scope = records[SCOPE_AND_TWI]
-  const steps = stepsOf(scope)
-  const checks = safetyChecksOf(records)
-  const open = correctionsOf(records, payload).filter(({ isOpen }) => isOpen)
-  const saved = tableOf(payload, RELEASE)
+
+  const [steps, checks] = [
+    Map.groupBy(stepsOf(scope), ({ sop }) => sop),
+    Map.groupBy(safetyChecksOf(records), ({ sop }) => sop),
+  ]
+
+  const open = new Set(
+    correctionsOf(records, payload).flatMap(({ isOpen, sop }) =>
+      isOpen ? [sop] : []
+    )
+  )
+
+  const saved = firstById(
+    tableOf(payload, RELEASE).map((row) => ({
+      id: textOf(row.id) ?? "",
+      row,
+    }))
+  )
+
   const sops = sopsOf(scope).filter(({ id }) => id !== "")
 
-  const rows = sops.map(
-    ({ id }) => saved.find((row) => textOf(row.id) === id) ?? { id }
-  )
+  const rows = sops.map(({ id }) => saved.get(id)?.row ?? { id })
 
   const finished = finishedRows(releaseTable, { [RELEASE]: rows })
 
   return sops.map(({ id, name, rev }, index) => {
     const row: JsonObject = rows[index]!
-    const ofSop = ({ sop }: { sop: string }) => sop === id
-    const ownChecks = checks.filter(ofSop)
-    const ownSteps = steps.filter(ofSop)
+    const ownChecks = checks.get(id) ?? []
+    const ownSteps = steps.get(id) ?? []
 
     const isSynced =
       ownChecks.length > 0 && ownChecks.every(({ isVerified }) => isVerified)
@@ -102,7 +115,7 @@ export function releasesOf(
       ownSteps.every(({ isComplete, hasVisual }) => isComplete && hasVisual)
 
     const isMarkedIssued = row.issued === YES
-    const hasOpen = isMarkedIssued && open.some(ofSop)
+    const hasOpen = isMarkedIssued && open.has(id)
 
     const problem = hasOpen
       ? stillOpen(id)

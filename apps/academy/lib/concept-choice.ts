@@ -8,6 +8,8 @@ import {
   isOffered,
   itemGridOf,
   type GridPick,
+  type GridRow,
+  type ItemGridValue,
   type ItemGridWorked,
 } from "@imhogen/engine/fields/item-grid"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
@@ -75,14 +77,9 @@ export type PathStep = {
   isOffered: boolean
 }
 
-function pathOf(
-  concept: string,
-  synthesis: JsonObject | undefined,
-  matrix: JsonObject | undefined
-): PathStep[] {
-  const picks = itemGridOf(synthesis?.path).cells[concept] ?? {}
-
-  const rows = gridRowsIn(
+// The functions of the matrix, each a step of every path.
+const functionsOf = (matrix: JsonObject | undefined): GridRow[] =>
+  gridRowsIn(
     {
       tool: MORPH_MATRIX,
       field: "matrix",
@@ -93,7 +90,14 @@ function pathOf(
     matrix ?? {}
   )
 
-  return rows.map((row) => {
+function pathOf(
+  concept: string,
+  path: ItemGridValue,
+  functions: readonly GridRow[]
+): PathStep[] {
+  const picks = path.cells[concept] ?? {}
+
+  return functions.map((row) => {
     const pick = picks[row.id]?.option
     const held = isGridPick(pick) ? pick : undefined
 
@@ -207,11 +211,8 @@ const criteriaIds = believeCriteria.map((_, index) => String(index + 1))
 
 type BelieveRow = { knowledge?: number; confidence?: number; believe?: number }
 
-function believeRowsOf(
-  concept: string,
-  choice: JsonObject | undefined
-): BelieveRow[] {
-  const cells = itemGridOf(choice?.believe).cells[concept] ?? {}
+function believeRowsOf(concept: string, grid: ItemGridValue): BelieveRow[] {
+  const cells = grid.cells[concept] ?? {}
 
   return criteriaIds.map((id) => {
     const knowledge = number.parse(cells[id]?.knowledge)
@@ -239,10 +240,10 @@ const totalWeightOf = (criteria: readonly Criterion[]) =>
 
 const scoresOf = (
   concept: string,
-  choice: JsonObject | undefined,
+  grid: ItemGridValue,
   criteria: readonly Criterion[]
 ) => {
-  const cells = itemGridOf(choice?.pugh).cells[concept] ?? {}
+  const cells = grid.cells[concept] ?? {}
 
   return criteria.map(({ id, weight }) => {
     const score = number.parse(cells[id]?.score)
@@ -287,6 +288,12 @@ function conceptsIn({ records, limits }: Around): Judged[] {
   const choice = records[BELIEVE_AND_PUGH]
   const criteria = criteriaOf(choice)
 
+  // Each is read once for all concepts.
+  const believeGrid = itemGridOf(choice?.believe)
+  const pughGrid = itemGridOf(choice?.pugh)
+  const pathGrid = itemGridOf(synthesis?.path)
+  const functions = functionsOf(records[MORPH_MATRIX])
+
   return tableOf(synthesis, "concepts").flatMap((row) => {
     const id = textIn(row, "id")
 
@@ -296,10 +303,12 @@ function conceptsIn({ records, limits }: Around): Judged[] {
 
     const cost = number.parse(row.cost)
 
-    const weighted = scoresOf(id, choice, criteria).map((each) => each.weighted)
+    const weighted = scoresOf(id, pughGrid, criteria).map(
+      (each) => each.weighted
+    )
 
     const believe = averageOf(
-      believeRowsOf(id, choice).map((each) => each.believe)
+      believeRowsOf(id, believeGrid).map((each) => each.believe)
     )
 
     // A weight nobody typed leaves it out too.
@@ -314,7 +323,7 @@ function conceptsIn({ records, limits }: Around): Judged[] {
         cost,
         notMet: picksOf(textIn(row, "notMet")),
         screening: screeningOf(row.meetsFixed, cost, limits.budget_cap),
-        path: pathOf(id, synthesis, records[MORPH_MATRIX]),
+        path: pathOf(id, pathGrid, functions),
         believe,
         pugh,
         isScored: believe !== undefined && pugh !== undefined,
@@ -425,6 +434,8 @@ export function choiceValues(payload: JsonObject, around: Around): JsonObject {
   )
 
   const criteria = criteriaOf(payload)
+  const believeGrid = itemGridOf(payload.believe)
+  const pughGrid = itemGridOf(payload.pugh)
 
   const by = <Held>(of: (concept: Judged) => Held): Record<string, Held> =>
     Object.fromEntries(concepts.map((concept) => [concept.id, of(concept)]))
@@ -432,7 +443,7 @@ export function choiceValues(payload: JsonObject, around: Around): JsonObject {
   const believeWorked = {
     cells: by(({ id }) =>
       Object.fromEntries(
-        believeRowsOf(id, payload).map(({ believe }, index) => [
+        believeRowsOf(id, believeGrid).map(({ believe }, index) => [
           criteriaIds[index]!,
           { believe: believeText(believe) },
         ])
@@ -441,7 +452,7 @@ export function choiceValues(payload: JsonObject, around: Around): JsonObject {
     foot: {
       average: {
         items: by(({ id, believe }) => {
-          const rows = believeRowsOf(id, payload)
+          const rows = believeRowsOf(id, believeGrid)
 
           return {
             knowledge: believeText(averageOf(rows.map((row) => row.knowledge))),
@@ -461,7 +472,7 @@ export function choiceValues(payload: JsonObject, around: Around): JsonObject {
   const pughWorked = {
     cells: by(({ id }) =>
       Object.fromEntries(
-        scoresOf(id, payload, criteria).map(({ weighted }, index) => [
+        scoresOf(id, pughGrid, criteria).map(({ weighted }, index) => [
           criteria[index]!.id,
           { weighted: weightedText(weighted) },
         ])

@@ -19,6 +19,7 @@ import {
   financeStateNames,
   PAYMENT_STATE_ID,
   PAYMENTS_PATH,
+  planPaymentTitle,
   type OpenedProjectPayment,
   type OpenedWorkspacePayment,
   type ShownPayment,
@@ -165,19 +166,6 @@ const earlierTitle = ({ takenBackAt, endedAt }: ShownPayment) =>
     ? `Earlier payment, refunded ${day(takenBackAt)}`
     : `Earlier payment, ended ${endedAt ? day(endedAt) : "-"}`
 
-const earlierPlanTitle = ({
-  takenBackAt,
-  endedAt,
-  settledAt,
-}: ShownPlanPayment) =>
-  takenBackAt
-    ? `Earlier payment, refunded ${day(takenBackAt)}`
-    : endedAt
-      ? `Earlier payment, cancelled ${day(endedAt)}`
-      : settledAt
-        ? `Earlier payment, settled ${day(settledAt)}`
-        : "Earlier payment"
-
 // The closing fee of one project, or the plan purchases of one workspace, and everything
 // that was done with the money, for IMHOGEN's finance staff. Anyone else gets the 404.
 export default async function Page({
@@ -222,7 +210,7 @@ export default async function Page({
               {opened.payments.map((each, place) => (
                 <PlanPaymentBox
                   key={each.id}
-                  title={place === 0 ? "Payment" : earlierPlanTitle(each)}
+                  title={planPaymentTitle(each, place)}
                   payment={each}
                   workspace={place === 0 ? opened : undefined}
                 />

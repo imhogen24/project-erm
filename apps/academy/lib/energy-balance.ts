@@ -316,6 +316,8 @@ export function energyBalanceOf(
     (stream) => stream.role === EVAPORATED_WATER
   )
 
+  const evapStreamsOf = Map.groupBy(evapStreams, ({ fromUnit }) => fromUnit)
+
   const units: UnitEnergy[] = p31Units.flatMap((unit): UnitEnergy[] => {
     const unitId = text.parse(unit.id).trim()
 
@@ -332,9 +334,7 @@ export function energyBalanceOf(
     const loss = nonNegative(row?.loss)
 
     const evapWater = sum(
-      evapStreams
-        .filter((stream) => stream.fromUnit === unitId)
-        .map((stream) => stream.water)
+      (evapStreamsOf.get(unitId) ?? []).map((stream) => stream.water)
     )
 
     const minEvapHeat = evapWater > 0 ? evaporationHeat(evapWater) : 0

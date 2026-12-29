@@ -16,7 +16,10 @@ import { cancelPurchase } from "@/server/plans/cancel-purchase"
 import { createPlanWorld, DAY, SPLIT, WHOLE } from "@/server/plans/testing"
 import { addStaff } from "@/server/staff/staff"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
-import { hasThesisWatermark, unlockCleanCopy } from "@/server/workspaces/clean-copy"
+import {
+  hasThesisWatermark,
+  unlockCleanCopy,
+} from "@/server/workspaces/clean-copy"
 import { closingFeeOf } from "@/server/workspaces/closing-fee"
 
 import { refundCharge, retryRefund } from "./make-refund"
@@ -35,7 +38,10 @@ afterAll(async () => {
 const at = (day: string, hour = 10) =>
   new Date(`${day}T${String(hour).padStart(2, "0")}:00:00Z`)
 
-async function makeFinance(name = "Finance One", email = "fin1@imhogen.example") {
+async function makeFinance(
+  name = "Finance One",
+  email = "fin1@imhogen.example"
+) {
   const id = await world.addPerson(name, email)
 
   await addStaff(database, email, "Finance")
@@ -455,11 +461,38 @@ describe("refunding a plan", () => {
       now: at("2027-01-05"),
     })
 
+    const [paidBack] = await database
+      .select()
+      .from(closingRefunds)
+      .where(eq(closingRefunds.id, failedSecond.id))
+
+    expect(paidBack).toMatchObject({
+      state: "by_hand",
+      handHow: "cash",
+      handReference: "CASH-12",
+      handPaidOn: "2027-01-05",
+      handBy: finance,
+      finishedAt: at("2027-01-05"),
+    })
+
+    const lines = await database
+      .select()
+      .from(workspaceLog)
+      .where(eq(workspaceLog.workspaceId, team.id))
+
     expect(
-      await database
-        .select()
-        .from(closingCharges)
-        .where(eq(closingCharges.id, overCharge.id))
-    ).toHaveLength(1)
+      lines.filter(
+        ({ action, oldValue }) =>
+          action === "plan_refunded" && oldValue === "failed"
+      )
+    ).toMatchObject([
+      {
+        actorId: finance,
+        newValue: {
+          summary: `GHS 400 of ${overCharge.reference} paid back by hand, Cash, CASH-12`,
+          reason: "Paid twice",
+        },
+      },
+    ])
   })
 })

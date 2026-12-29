@@ -3,6 +3,7 @@ import { inWords } from "@imhogen/engine/fields/item-grid"
 import { FULL_WEIGHT, weightText } from "@/lib/concept-work"
 import { namedProblem } from "@/lib/named-problem"
 import { rounded } from "@/lib/project-limits"
+import { ranksOf } from "@/lib/ranks"
 
 // Options compared on weighted criteria: the scores from 1 to 5, the weighted totals,
 // the ranks and the winner, and the same with some weight moved. Pure functions that
@@ -180,13 +181,10 @@ export function rankOptions(comparison: Comparison): Ranking {
     }
   }
 
-  const all = [...totals.values()]
+  const rankOf = ranksOf([...totals.values()])
 
   const ranks = new Map(
-    [...totals].map(([id, total]) => [
-      id,
-      1 + all.filter((other) => other > total).length,
-    ])
+    [...totals].map(([id, total]) => [id, rankOf.get(total)!])
   )
 
   const best = included.filter(({ id }) => ranks.get(id) === 1)

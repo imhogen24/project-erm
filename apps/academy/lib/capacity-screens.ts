@@ -2,6 +2,8 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
+import { textOf } from "@/lib/cell-values"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf, type GateWork } from "@/lib/gate"
 import {
   batchesAllowed,
@@ -86,12 +88,14 @@ export function studyTotals(values: JsonObject, around: GateWork): JsonObject {
   const found = new Map(stations.map((station) => [station.id, station]))
 
   // The cells of each row that is there, by its station.
+  const text = z.string().catch("")
+
   const rowsOf = (
     table: string,
     cellsOf: (station: TimedStation) => JsonObject
   ) =>
     tableOf(values, table).map(({ id }) => {
-      const station = found.get(z.string().catch("").parse(id))
+      const station = found.get(text.parse(id))
 
       return station ? { station: station.name, ...cellsOf(station) } : {}
     })
@@ -226,6 +230,7 @@ export function studyProblems(
 ): FieldError[] {
   const { takt, stations } = timedLine(withScreen(around, TIME_STUDY, values))
   const { netTime } = takt
+  const stationById = firstById(stations)
 
   return [
     ...inRows(values, "trials", (row) =>
@@ -236,7 +241,7 @@ export function studyProblems(
       const run = numberIn(row, "batchesRun")
       const good = numberIn(row, "goodBatches")
       const batches = batchesAllowed(run)
-      const station = stations.find(({ id }) => id === row.id)
+      const station = stationById.get(textOf(row.id) ?? "")
 
       return [
         ...(loss !== undefined && lossAllowed(loss, netTime) === undefined

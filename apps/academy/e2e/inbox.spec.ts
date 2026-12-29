@@ -298,4 +298,34 @@ test("on a phone the link is in Menu, and each row is a card", async ({
     await page.emulateMedia({ colorScheme })
     expect(await sidewaysScroll(page)).toBe(0)
   }
+
+  // The choices fill whole lines of one box, each as wide as the others in its line.
+  const box = page.getByRole("radiogroup", { name: SHOW })
+  const { x, width } = (await box.boundingBox())!
+
+  const lines = Map.groupBy(
+    await Promise.all(
+      (await box.getByRole("radio").all()).map(
+        async (each) => (await each.boundingBox())!
+      )
+    ),
+    ({ y }) => Math.round(y)
+  )
+
+  expect(lines.size).toBeLessThanOrEqual(2)
+
+  for (const line of lines.values()) {
+    const last = line.at(-1)!
+
+    expect(line[0]!.x - x).toBeLessThanOrEqual(8)
+    expect(x + width - (last.x + last.width)).toBeLessThanOrEqual(8)
+    expect(Math.abs(line[0]!.width - last.width)).toBeLessThanOrEqual(2)
+  }
+
+  // Not the half circles of a box with one line.
+  expect(
+    await box.evaluate((each) =>
+      parseFloat(getComputedStyle(each).borderRadius)
+    )
+  ).toBeLessThanOrEqual(16)
 })

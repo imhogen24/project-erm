@@ -111,6 +111,8 @@ body:not(:has(.look)) {
   /* The chosen piece of a switch, and what lies between a dialog and its page. */
   --look-raised: var(--card);
   --look-veil: color-mix(in oklab, var(--foreground) 32%, transparent);
+  /* Words of what cannot be used now: a step under the grey, and still 4.5:1. */
+  --look-off: color-mix(in oklab, var(--look-quiet) 88%, var(--background));
 }
 
 .dark {
@@ -177,9 +179,29 @@ body:not(:has(.look)) {
     outline: none;
   }
 
-  /* The link that was pressed, until the next page is there (ClickFelt). */
+  /* The link that was pressed, until the next page is there (ClickFelt). Every link gets
+     this, and rows and buttons have a stronger one of their own. */
   & a[data-going] {
     cursor: progress;
+    background: var(--look-fill-hover);
+    color: var(--foreground);
+  }
+
+  /* One in a line of text has no shape of its own: a ring of the fill rounds it without
+     moving a word. */
+  & a[data-going]:not(:has(> *), [data-variant], .stretched-link) {
+    border-radius: 0.25rem;
+    box-shadow: 0 0 0 0.1875rem var(--look-fill-hover);
+    text-decoration-line: underline;
+  }
+
+  /* The row of a table takes the fill for a link that covers it, and with any other. */
+  & a[data-going].stretched-link {
+    background: transparent;
+  }
+
+  & [role="row"]:has(a[data-going]) {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
   }
 
   /* ---- The frame ---- */
@@ -403,6 +425,12 @@ body:not(:has(.look)) {
     line-height: 1.25rem;
   }
 
+  /* Wider than its words by the same on both sides, for the fill when it is pressed. */
+  & .look-next-row > .look-next-link {
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+  }
+
   & .look-next-row + .look-next-row {
     border-top: 1px solid var(--look-hair);
   }
@@ -454,8 +482,8 @@ body:not(:has(.look)) {
     }
   }
 
-  /* A quiet button of the whole page stands in its corner on a phone, beside the way back,
-     so what is next comes first. */
+  /* A quiet button of the whole page stands in its corner on a phone, in one line with the
+     way back and drawn as plainly, so the title and what is next come first. */
   @media (max-width: 767px) {
     & .look-corner {
       position: absolute;
@@ -759,8 +787,8 @@ body:not(:has(.look)) {
   & .nav-tool[data-shut="true"],
   & .nav-tool[data-shut="true"]:hover {
     background: transparent;
-    color: var(--look-quiet);
-    opacity: 0.72;
+    color: var(--look-off);
+    opacity: 1;
   }
 
   & .look-tree-screens {
@@ -1254,6 +1282,43 @@ body:not(:has(.look)) {
     background: color-mix(in oklab, var(--foreground) 20%, transparent);
   }
 
+  /* A button that is off, where words beside it say why: no fill, and its words step back. */
+  & .look-off {
+    display: flex;
+    width: fit-content;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--look-hair);
+    padding-inline: 1rem;
+    color: var(--look-off);
+    cursor: not-allowed;
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* Close project on a phone: plain words, as the way back on its other side, and still as
+     high as a finger needs. */
+  @media (max-width: 767px) {
+    & .look-corner button[data-variant][data-size]:not([data-slot^="toggle"]) {
+      &,
+      &:hover,
+      &[aria-expanded="true"] {
+        background: transparent;
+        box-shadow: none;
+        padding-inline: 0;
+        color: var(--look-quiet);
+        font-size: 0.8125rem;
+        font-weight: 400;
+      }
+
+      &:hover {
+        color: var(--foreground);
+      }
+    }
+  }
+
   /* ---- Fields ---- */
 
   & :is(.select-trigger, .system-value) {
@@ -1390,6 +1455,23 @@ body:not(:has(.look)) {
     border-radius: 999px;
     font-size: 0.8125rem;
     font-weight: 400;
+  }
+
+  /* More choices than one line of a phone holds: rows as wide as the page in one box, with
+     every choice in view. */
+  @media (max-width: 639px) {
+    & .look-choices .segmented {
+      display: flex;
+      width: 100%;
+      flex-wrap: wrap;
+      border-radius: 0.75rem;
+    }
+
+    & .look-choices .segmented-item {
+      flex: 1 1 30%;
+      border-radius: 0.625rem;
+      padding-inline: 0.25rem;
+    }
   }
 
   & .segmented-item[data-state="on"] {

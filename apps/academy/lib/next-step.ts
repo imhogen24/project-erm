@@ -1,3 +1,4 @@
+import type { TeamKind } from "@/db/supervisor-lists"
 import type { InboxKind } from "@/lib/inbox"
 import type { ShownPhaseState } from "@/lib/phase-state"
 import {
@@ -12,16 +13,38 @@ import {
   type ServiceTrack,
 } from "@/lib/project-routes"
 import type { OpenedState } from "@/lib/road-progress"
+import { supervisorForWhom } from "@/lib/team-overview"
 import type { ProjectSetup, SetupPart } from "@/server/projects/project-setup"
+
+// Who can do a step, as the server allows it: the Project Lead alone, any student of the
+// team, the supervisor, or somebody who does it on another page than the project's.
+export type Actor = "leader" | "students" | "supervisor" | "other"
+
+// Who reads the page. The Project Lead is a student too.
+export type StepReader = Record<
+  "isLeader" | "isStudent" | "isSupervisor",
+  boolean
+>
+
+export const canAct = (
+  actor: Actor,
+  { isLeader, isStudent, isSupervisor }: StepReader
+): boolean =>
+  ({
+    leader: isLeader,
+    students: isStudent,
+    supervisor: isSupervisor,
+    other: false,
+  })[actor]
 
 // What a project waits on now: a part of its set-up or the phase that opened last, who must
 // act, and the page where it is done.
 export type ProjectStep = {
   title: string
   href: string
-  // "Waits for the team to propose it".
+  // "Waits for the Project Lead to propose it".
   says: string
-  isTeams: boolean
+  actor: Actor
   // Where the phase stands. A part of the set-up has none.
   state?: ShownPhaseState
 }
@@ -38,41 +61,56 @@ export const setupParts = (
   { name: "Calendar", href: calendarPath(projectId), part: calendar },
 ]
 
-type Wait = { says: string; isTeams: boolean }
+type Wait = { says: string; actor: Actor }
 
-const team = (does: string): Wait => ({
-  says: `Waits for the team to ${does}`,
-  isTeams: true,
-})
-
-const other = (who: string, does: string): Wait => ({
+const wait = (actor: Actor, who: string, does: string): Wait => ({
   says: `Waits for ${who} to ${does}`,
-  isTeams: false,
+  actor,
 })
+
+const leader = (does: string) => wait("leader", "the Project Lead", does)
+
+const team = (does: string) => wait("students", "the team", does)
+
+// Whom a request for a supervisor waits for, in the words of the page Team.
+function confirmerOf({ waitsFor }: SetupPart, teamKind: TeamKind): string {
+  const who = supervisorForWhom(waitsFor ?? null, teamKind)
+
+  return who === "IMHOGEN" ? who : `the ${who}`
+}
 
 // Who must act on a part of the set-up, by what is missing (project-setup.ts).
-export function waitOfPart(missing: string, supervisor: string): Wait {
+export function waitOfPart(
+  part: SetupPart,
+  { supervisor, teamKind }: { supervisor: string; teamKind: TeamKind }
+): Wait {
+  const { missing = "" } = part
+
   switch (missing) {
     case "Not complete":
-      return team("complete it")
+      return leader("complete it")
     case "No student yet":
-      return other("a student", "join")
+      return wait("other", "a student", "join")
     case "No supervisor yet":
-      return team("name a supervisor")
+      return leader("name a supervisor")
     case "Not confirmed":
-      return team("name another supervisor")
+      return leader("name another supervisor")
     case "Waiting to be confirmed":
-      return other("the supervisor", "be confirmed")
+      return wait(
+        "other",
+        confirmerOf(part, teamKind),
+        "confirm the supervisor"
+      )
     case "Has not accepted yet":
-      return other("the supervisor", "accept")
+      return wait("other", "the supervisor", "accept")
     case "Not proposed yet":
-      return team("propose it")
+      return leader("propose it")
     case "Sent back":
-      return team("propose it again")
+      return leader("propose it again")
     case "Waiting for the supervisor":
-      return other(supervisor, "agree")
+      return wait("supervisor", supervisor, "agree")
     default:
-      return { says: missing, isTeams: false }
+      return { says: missing, actor: "other" }
   }
 }
 
@@ -88,7 +126,7 @@ const waitOfPhase = (
     case "sent_back":
       return team("submit it again")
     case "in_review":
-      return other(supervisor, "approve it or send it back")
+      return wait("supervisor", supervisor, "approve it or send it back")
     default:
       return undefined
   }
@@ -102,6 +140,7 @@ export function projectStep({
   parts,
   opened,
   supervisor = "the supervisor",
+  teamKind,
 }: {
   projectId: string
   isSettingUp: boolean
@@ -110,6 +149,7 @@ export function projectStep({
   // The oldest first, as phaseStatesOf returns them.
   opened: readonly OpenedState[]
   supervisor?: string
+  teamKind: TeamKind
 }): ProjectStep | undefined {
   const first = parts.find(({ part }) => !part.isDone)
 
@@ -117,21 +157,21 @@ export function projectStep({
     return {
       title: first.name,
       href: first.href,
-      ...waitOfPart(first.part.missing ?? "", supervisor),
+      ...waitOfPart(first.part, { supervisor, teamKind }),
     }
   }
 
   const newest = opened.findLast(({ state }) => state !== "skipped")
   const phase = newest && phaseOfRoute(track, newest.workbook)
-  const wait = newest && waitOfPhase(newest.state, supervisor)
+  const waits = newest && waitOfPhase(newest.state, supervisor)
 
   return (
     phase &&
-    wait && {
+    waits && {
       title: phaseTitle(phase),
       href: phasePath(projectId, phase.workbook),
       state: newest.state,
-      ...wait,
+      ...waits,
     }
   )
 }

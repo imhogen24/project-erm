@@ -13,6 +13,6 @@ it("says how to see the website light: the class is on two elements", () => {
   const website = previews.find(({ path }) => path === "/")
 
   expect(website?.expect).toContain(
-    'taking the class "dark" off both <html> and the page\'s outer element (.look)'
+    'taking the class "dark" off both `<html>` and the page\'s outer element, `.look`'
   )
 })

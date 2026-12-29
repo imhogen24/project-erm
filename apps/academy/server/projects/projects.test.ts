@@ -720,7 +720,10 @@ describe("what must be ready", () => {
 
     await world.inviteLecturer(id, who.kwaku, EFUA)
     await world.accept(id, efua)
-    expect((await setup()).supervisor.missing).toBe("Waiting to be confirmed")
+    expect((await setup()).supervisor).toMatchObject({
+      missing: "Waiting to be confirmed",
+      waitsFor: "contact",
+    })
 
     const [request] = await world.requestsOf(id)
 

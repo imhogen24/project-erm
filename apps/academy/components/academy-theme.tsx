@@ -18,6 +18,33 @@ function isThemeKey({ key, metaKey, ctrlKey, altKey, target }: KeyboardEvent) {
   )
 }
 
+// What the provider's own script does, before there is a body. That one stands in the body,
+// and the browser may paint the empty page once before it runs: light, for a moment.
+const firstLook = (look?: string) => `(() => {
+  let chosen
+  try { chosen = localStorage.getItem("theme") } catch {}
+  const look = ${
+    look
+      ? JSON.stringify(look)
+      : `chosen === "system"
+    ? matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+    : chosen === "light" ? "light" : "dark"`
+  }
+  document.documentElement.classList.add(look)
+  document.documentElement.style.colorScheme = look
+})()`
+
+export function FirstLook() {
+  const look = themeOf(usePathname())
+
+  return (
+    <script
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: firstLook(look) }}
+    />
+  )
+}
+
 // Light or dark for all of Academy: dark for someone who never chose, whatever their device
 // prefers, and otherwise what they chose. The public website has a look of its own
 // (lib/website-theme.ts), put on <html> before the first paint, so Menu and a dialog

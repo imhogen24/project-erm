@@ -1,5 +1,6 @@
 import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
@@ -84,10 +85,7 @@ function Row({ project }: { project: ProjectTile }) {
 function Start({ start: { href, refused, plans } }: { start: StartProject }) {
   return refused ? (
     <div className="flex flex-col gap-1.5 text-sm text-muted-foreground @2xl:items-end">
-      <span
-        aria-disabled="true"
-        className="flex h-9 w-fit cursor-not-allowed items-center gap-2 rounded-full bg-(--look-fill) px-4 text-[0.8125rem] font-medium"
-      >
+      <span aria-disabled="true" className="look-off">
         <PlusIcon aria-hidden className="size-4" />
         Start new project
       </span>
@@ -136,39 +134,42 @@ function ToReview({ count }: { count: number }) {
   )
 }
 
-// The person's projects as rows. Someone in no workspace and on no project,
-// such as a contact who was removed, makes a workspace here first.
+// The page around the person's projects: its head, what waits for a supervisor and, with no
+// project, what to do first. All of it is known before the list is read, so nothing moves
+// when the rows come. Someone in no workspace and on no project, such as a contact who was
+// removed, makes a workspace here first.
 export function YourProjects({
-  projects,
+  count,
   start,
   toReview = 0,
   needsWorkspace = false,
+  children,
 }: {
-  projects: ProjectTile[]
+  // How many projects the person is on.
+  count: number
   start?: StartProject
   // How many phases, changes and answers wait for this supervisor.
   toReview?: number
   needsWorkspace?: boolean
+  // The rows, in a `Suspense` with their shape.
+  children: ReactNode
 }) {
-  const isEmpty = projects.length === 0
-
-  const count =
-    projects.length === 1 ? "1 project" : `${projects.length} projects`
+  const isEmpty = count === 0
 
   return (
     <PageSheet
       title="Your projects"
-      below={<p className="text-sm text-muted-foreground">{count}</p>}
+      below={
+        <p className="text-sm text-muted-foreground">
+          {count === 1 ? "1 project" : `${count} projects`}
+        </p>
+      }
       actions={start && !isEmpty && <Start start={start} />}
     >
       <div className="flex flex-1 flex-col gap-6">
         {toReview > 0 && <ToReview count={toReview} />}
         {!isEmpty ? (
-          <ul aria-label="Your projects" className="look-projects">
-            {projects.map((project) => (
-              <Row key={project.id} project={project} />
-            ))}
-          </ul>
+          children
         ) : needsWorkspace ? (
           <WorkspaceForm />
         ) : (
@@ -182,20 +183,32 @@ export function YourProjects({
   )
 }
 
-// The same page while it is read.
-export function YourProjectsSkeleton() {
+export function ProjectRows({
+  projects,
+}: {
+  projects: readonly ProjectTile[]
+}) {
   return (
-    <PageSheet title="Your projects" below={<LookBar className="my-1 w-16" />}>
-      <LookSkeleton className="look-projects">
-        {[56, 40, 48].map((width) => (
-          <div key={width} className="look-item look-project">
-            <LookBar className="look-project-dial size-8 rounded-full" />
-            <LookBar className="look-project-name my-1 w-56 max-w-full" />
-            <LookBar className="look-project-facts my-1 w-40" />
-            <LookBar className="look-project-state h-6 w-24 rounded-full" />
-          </div>
-        ))}
-      </LookSkeleton>
-    </PageSheet>
+    <ul aria-label="Your projects" className="look-projects">
+      {projects.map((project) => (
+        <Row key={project.id} project={project} />
+      ))}
+    </ul>
+  )
+}
+
+// As many rows as will come, while they are read.
+export function ProjectRowsSkeleton({ count }: { count: number }) {
+  return (
+    <LookSkeleton className="look-projects">
+      {Array.from({ length: count }, (_, row) => (
+        <div key={row} className="look-item look-project">
+          <LookBar className="look-project-dial size-8 rounded-full" />
+          <LookBar className="look-project-name my-[0.3125rem] w-56 max-w-full" />
+          <LookBar className="look-project-facts my-1 w-40" />
+          <LookBar className="look-project-state h-6 w-24 rounded-full" />
+        </div>
+      ))}
+    </LookSkeleton>
   )
 }

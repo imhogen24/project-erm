@@ -9,7 +9,12 @@ import { LookPanel } from "@/components/look/panel"
 import { PhaseRing } from "@/components/look/phase-ring"
 import { LookRing } from "@/components/look/ring"
 import { isPassed, type InboxRow } from "@/lib/inbox"
-import { openNames, type ProjectStep } from "@/lib/next-step"
+import {
+  canAct,
+  openNames,
+  type ProjectStep,
+  type StepReader,
+} from "@/lib/next-step"
 import { phaseStateNames } from "@/lib/phase-state"
 import { INBOX_PATH } from "@/lib/project-paths"
 
@@ -116,7 +121,7 @@ export function NextPanel({
   counted,
   rows,
   step,
-  isStudent,
+  reader,
   today,
 }: {
   parts: readonly DialPart[]
@@ -125,7 +130,7 @@ export function NextPanel({
   // The rows of the Inbox that are of this project, in their order.
   rows: readonly InboxRow[]
   step?: ProjectStep
-  isStudent: boolean
+  reader: StepReader
   // The day in UTC.
   today: string
 }) {
@@ -189,7 +194,7 @@ export function NextPanel({
                   : `Open ${step.title}`
                 : undefined
             }
-            isMain={isStudent && step.isTeams}
+            isMain={canAct(step.actor, reader)}
             mark={
               shown.length === 0 ? undefined : step.state ? (
                 <PhaseRing state={step.state} className="mt-0.5 self-start" />

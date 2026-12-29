@@ -15,6 +15,7 @@ import type { CheckResult } from "@/db/project-lists"
 import type { Role } from "@/db/schema"
 import type { SignOff } from "@/components/phases/phase-boxes"
 import { demoDrawing } from "@/lib/demo-files"
+import { faceInitials } from "@/lib/face-initials"
 import { gateOf } from "@/lib/gates"
 import { withLimitedRows } from "@/lib/limited-rows"
 import { screensRead, type Around } from "@/lib/live-values"
@@ -385,6 +386,7 @@ const DEMO_COMMENTS = new Map<string, ShownThread[]>([
       {
         id: "demo-comment-ds014",
         authorName: DEMO_SUPERVISOR,
+        authorInitials: faceInitials(DEMO_SUPERVISOR),
         authorRole: "SUP",
         body: "@Abena Darkoa will this fit through a workshop door with the hopper on?",
         mentions: ["Abena Darkoa"],
@@ -417,6 +419,7 @@ const DEMO_COMMENTS = new Map<string, ShownThread[]>([
       {
         id: "demo-comment-rskc4",
         authorName: DEMO_SUPERVISOR,
+        authorInitials: faceInitials(DEMO_SUPERVISOR),
         authorRole: "SUP",
         body: "What slope does wet mash need before it slides? Close this risk once you have tried it.",
         mentions: [],

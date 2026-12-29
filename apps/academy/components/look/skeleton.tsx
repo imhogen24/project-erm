@@ -26,24 +26,3 @@ export function LookSkeleton({
     </div>
   )
 }
-
-// Rows of a list that is still being read.
-export function LookSkeletonRows({
-  count,
-  className,
-}: {
-  count: number
-  className?: string
-}) {
-  return (
-    <div aria-hidden>
-      {Array.from({ length: count }, (_, row) => (
-        <div key={row} className={cn("look-item", className)}>
-          <LookBar className="size-3.5 rounded-full" />
-          <LookBar className={row % 2 === 0 ? "w-44" : "w-32"} />
-          <LookBar className="ml-auto w-20" />
-        </div>
-      ))}
-    </div>
-  )
-}

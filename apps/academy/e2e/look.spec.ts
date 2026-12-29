@@ -1,20 +1,26 @@
 import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
+import { MASTER_SPEC } from "@/lib/tool-id"
 
 import {
+  confirmSupervisorOf,
   joinProject,
   joinWorkspace,
   makePerson,
   makeProject,
   makeReadyProject,
+  makeStaff,
   makeSubmittedPhase,
   makeWorkspace,
+  proposeFor,
+  putOnPlan,
   signIn,
   withDatabase,
+  writeOnRow,
 } from "./support/data"
 import { expectFits, WIDTHS } from "./support/fits"
-import { expect, onDevice, test, type Page } from "./support/test"
+import { expect, onDevice, test, type Locator, type Page } from "./support/test"
 
 // The frame of the app, Your projects, Overview and the sample project.
 
@@ -52,6 +58,87 @@ const watchLook = (page: Page) =>
   })
 
 const seenLooks = (page: Page) => page.locator("html").getAttribute("data-seen")
+
+// How far words stand out from what is painted behind them, as WCAG counts it. Drawn on a
+// canvas, because a colour is given back in whatever form it was mixed in.
+const contrastOf = (words: Locator) =>
+  words.evaluate((element) => {
+    const pen = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!
+
+    const behind: Element[] = []
+
+    for (let at: Element | null = element; at; at = at.parentElement) {
+      behind.unshift(at)
+    }
+
+    const paint = (colour: string, opacity = 1) => {
+      pen.globalAlpha = opacity
+      pen.fillStyle = colour
+      pen.fillRect(0, 0, 1, 1)
+    }
+
+    const luminance = () => {
+      const [red, green, blue] = Array.from(
+        pen.getImageData(0, 0, 1, 1).data.slice(0, 3),
+        (each) => {
+          const part = each / 255
+
+          return part <= 0.04045
+            ? part / 12.92
+            : ((part + 0.055) / 1.055) ** 2.4
+        }
+      )
+
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+    }
+
+    let opacity = 1
+
+    for (const each of behind) {
+      const { backgroundColor, opacity: own } = getComputedStyle(each)
+
+      opacity *= Number(own)
+      paint(backgroundColor, opacity)
+    }
+
+    const ground = luminance()
+
+    paint(getComputedStyle(element).color, opacity)
+
+    const ink = luminance()
+
+    return (Math.max(ground, ink) + 0.05) / (Math.min(ground, ink) + 0.05)
+  })
+
+// Holds the next page back until it is let through.
+async function holdBack(page: Page, path: string) {
+  let release = () => {}
+
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+
+  await page.route(`**${path}*`, async (route) => {
+    await held
+    await route.continue()
+  })
+
+  return () => release()
+}
+
+// What a person sees of a link: its own colours and those of its row.
+const drawnAs = (link: Locator) =>
+  link.evaluate((each) =>
+    [each, each.closest('[role="row"]')]
+      .map((one) => {
+        const style = one && getComputedStyle(one)
+
+        return `${style?.backgroundColor} ${style?.color}`
+      })
+      .join(", ")
+  )
 
 test("Academy is dark for someone who never chose, on a light device too, and light stays chosen", async ({
   browser,
@@ -111,7 +198,9 @@ test("one project with a very long name, at the plan's limit, fits every width",
   // Set up, it says what is missing and who must act.
   await page.goto(project.path)
   await expect(next(page)).toContainText("Supervisor")
-  await expect(next(page)).toContainText("Waits for the team to name a")
+  await expect(next(page)).toContainText(
+    "Waits for the Project Lead to name a supervisor"
+  )
   await expect(
     page.getByRole("table", { name: "Setup" }).getByRole("row").filter({
       hasText: "Calendar",
@@ -321,18 +410,7 @@ test("a click shows at once that it was felt, and the page keeps its shape while
 
   await signIn(page, leader.email)
 
-  // The next page is on its way until this lets it through.
-  let release = () => {}
-
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-
-  await page.route(`**${project.path}*`, async (route) => {
-    await held
-    await route.continue()
-  })
-
+  const release = await holdBack(page, project.path)
   const link = list(page).getByRole("link", { name: new RegExp(project.title) })
 
   await link.click({ noWaitAfter: true })
@@ -340,6 +418,308 @@ test("a click shows at once that it was felt, and the page keeps its shape while
   release()
   await expect(next(page)).toBeVisible({ timeout: 30_000 })
   await expect(page.locator("[data-going]")).toHaveCount(0)
+})
+
+test("any link shows that it was pressed, in a table and in a line of words", async ({
+  page,
+}) => {
+  const { project, leader } = await makeReadyProject()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, leader.email)
+
+  for (const [from, to, find] of [
+    [
+      project.workspace.path,
+      "/plan",
+      () => page.getByRole("link", { name: "See plans" }),
+    ],
+    [
+      `${project.path}/phases/02A`,
+      "/tools/",
+      () =>
+        page
+          .getByRole("table", { name: "Screens" })
+          .getByRole("link", { name: /Design Brief/ }),
+    ],
+  ] as const) {
+    await page.goto(from)
+
+    const link = find()
+    const before = await drawnAs(link)
+    const release = await holdBack(page, `${to}`)
+
+    await link.click({ noWaitAfter: true })
+    await expect(link).toHaveAttribute("data-going", "")
+    // Not under the pointer, which has a look of its own.
+    await page.mouse.move(0, 0)
+    await expect.poll(() => drawnAs(link)).not.toBe(before)
+    release()
+    await expect(page.locator("[data-going]")).toHaveCount(0, {
+      timeout: 30_000,
+    })
+  }
+})
+
+test("nothing moves when what is read last comes", async ({ browser }) => {
+  test.slow()
+
+  const [reviewed, starting, finished] = await Promise.all([
+    makeSubmittedPhase(),
+    makePerson("Akosua Frimpong"),
+    makeReadyProject(),
+  ])
+
+  const early = await makeProject(starting)
+
+  await withDatabase((database) =>
+    database
+      .update(projects)
+      .set({ status: "completed" })
+      .where(eq(projects.id, finished.project.id))
+  )
+
+  for (const { who, paths } of [
+    // At the plan's limit, and still being set up.
+    { who: starting, paths: [early.workspace.path, early.path] },
+    // One project that waits for them and is under way.
+    { who: reviewed.supervisor, paths: ["/projects", reviewed.project.path] },
+    { who: reviewed.leader, paths: [reviewed.project.path] },
+    // No panel at all.
+    { who: finished.leader, paths: [finished.project.path] },
+  ]) {
+    const signed = await browser.newContext()
+
+    await signIn(await signed.newPage(), who.email)
+
+    const storageState = await signed.storageState()
+
+    await signed.close()
+
+    // Without JavaScript the shape stays, as it was sent before the rest was read.
+    const [sent, whole] = await Promise.all(
+      [false, true].map(async (javaScriptEnabled) => {
+        const context = await browser.newContext({
+          javaScriptEnabled,
+          storageState,
+        })
+
+        const page = await context.newPage()
+        const found: Record<string, (number | undefined)[]> = {}
+
+        for (const path of paths) {
+          for (const width of [390, 1024, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+
+            if (javaScriptEnabled) {
+              await page.goto(path)
+              await expect(page.locator(".look-bar")).toHaveCount(0)
+            } else {
+              // Not through page.goto, which waits for hydration.
+              await page.mainFrame().goto(path)
+            }
+
+            await expect(page.locator("main .look-item").first()).toBeVisible()
+
+            found[`${path} at ${width}px`] = await Promise.all(
+              ["main h1", "main .look-next", "main .look-item"].map(
+                async (part) => {
+                  const first = page.locator(part).first()
+
+                  return (await first.count()) > 0
+                    ? (await first.boundingBox())?.y
+                    : undefined
+                }
+              )
+            )
+          }
+        }
+
+        await context.close()
+
+        return found
+      })
+    )
+
+    for (const [at, tops] of Object.entries(whole!)) {
+      for (const [index, top] of tops.entries()) {
+        const before = sent![at]![index]
+
+        if (top === undefined) {
+          expect(before, at).toBeUndefined()
+        } else {
+          expect(Math.abs(top - before!), at).toBeLessThanOrEqual(2)
+        }
+      }
+    }
+  }
+})
+
+test("only who can do the next step of the set-up has the white button for it", async ({
+  page,
+  browser,
+}) => {
+  const [leader, student, supervisor, staff] = await Promise.all([
+    makePerson("Esi Mansah"),
+    makePerson("Abena Darkoa"),
+    makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
+    makePerson("Ama Owusu", { setUp: false }),
+  ])
+
+  await makeStaff(staff.email)
+
+  const project = await makeProject(leader)
+
+  await putOnPlan(project.workspace.id, "capstone_pro")
+  await joinProject(project.id, leader, student, "student")
+  await joinProject(project.id, leader, supervisor, "supervisor")
+
+  const button = (at: Page) => next(at).locator(".look-pill").first()
+
+  // The first thing said is the step itself: neither has anything in the Inbox yet.
+  await signIn(page, student.email)
+  await page.goto(project.path)
+  await expect(next(page)).toContainText(
+    "Waits for IMHOGEN to confirm the supervisor"
+  )
+  await expect(button(page)).toHaveAttribute("data-main", "false")
+
+  await confirmSupervisorOf(project.id, staff.id)
+  await page.reload()
+  await expect(next(page)).toContainText("Waits for the Project Lead to")
+  await expect(button(page)).toHaveAttribute("data-main", "false")
+
+  const lead = await (await browser.newContext()).newPage()
+
+  await signIn(lead, leader.email)
+  await lead.goto(project.path)
+  await expect(button(lead)).toHaveAttribute("data-main", "true")
+
+  await proposeFor(project.id, leader)
+
+  const theirs = await (await browser.newContext()).newPage()
+
+  await signIn(theirs, supervisor.email)
+  await theirs.goto(project.path)
+  await expect(button(theirs)).toHaveAttribute("data-main", "true")
+
+  for (const other of [page, lead]) {
+    await other.reload()
+    await expect(next(other)).toContainText(supervisor.name)
+    await expect(button(other)).toHaveAttribute("data-main", "false")
+  }
+
+  await lead.context().close()
+  await theirs.context().close()
+})
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`what cannot be used now is still read easily, ${colorScheme}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ colorScheme })
+    const page = await context.newPage()
+
+    await page.emulateMedia({ colorScheme })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/demo")
+
+    const shut = page.locator('.nav-tool[data-shut="true"]:visible')
+
+    // The screens of a phase that is not open.
+    const open = () =>
+      page
+        .getByRole("button", { name: "Layout and calculations", exact: true })
+        .filter({ visible: true })
+        .click()
+
+    // On the ground, then on the panel of the phone's Menu.
+    await open()
+    await expect(shut.first()).toBeVisible()
+    expect(await contrastOf(shut.first())).toBeGreaterThanOrEqual(4.5)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole("button", { name: "Menu" }).click()
+    await open()
+    await expect(shut.first()).toBeVisible()
+    expect(await contrastOf(shut.first())).toBeGreaterThanOrEqual(4.5)
+
+    const leader = await makePerson("Esi Mansah")
+    const project = await makeProject(leader)
+
+    await signIn(page, leader.email)
+    await page.goto(project.workspace.path)
+
+    // At the plan's limit it has no fill, and grey words.
+    const start = page.getByText("Start new project")
+
+    await expect(start).toHaveAttribute("aria-disabled", "true")
+    expect(await contrastOf(start)).toBeGreaterThanOrEqual(4.5)
+    expect(await contrastOf(start)).toBeLessThan(
+      (await contrastOf(page.getByRole("link", { name: "See plans" }))) / 2
+    )
+    await expect(start).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await context.close()
+  })
+}
+
+test("on a phone, Close project stands beside the way back and clear of the title", async ({
+  page,
+}) => {
+  const { project, leader } = await makeReadyProject()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, leader.email)
+  await page.goto(project.path)
+
+  const close = page.getByRole("button", { name: "Close project" })
+
+  const back = page
+    .getByRole("main")
+    .getByRole("link", { name: "Your projects" })
+
+  await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  await expect(close).toHaveCSS("box-shadow", "none")
+
+  const [button, link, title] = await Promise.all(
+    [close, back, heading(page, project.title)].map((each) =>
+      each.boundingBox()
+    )
+  )
+
+  const middleOf = (box: typeof button) => box!.y + box!.height / 2
+
+  expect(Math.abs(middleOf(button) - middleOf(link))).toBeLessThanOrEqual(2)
+  expect(button!.y + button!.height).toBeLessThanOrEqual(title!.y + 2)
+  // Still as high as a finger needs.
+  expect(button!.height).toBeGreaterThanOrEqual(44)
+})
+
+test("a person has the same initials beside a project and beside their comment", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeSubmittedPhase()
+
+  await writeOnRow(
+    project,
+    supervisor,
+    MASTER_SPEC,
+    "specifications",
+    "DS-014",
+    "Which test measures this?"
+  )
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, leader.email)
+  await page.goto(project.path)
+  await expect(
+    page.locator(".look-facts").getByText("KM", { exact: true })
+  ).toBeVisible()
+  await page.goto(`${project.path}/tools/${MASTER_SPEC}`)
+  await page.getByRole("button", { name: /^Comments on DS-014/ }).click()
+  await expect(
+    page
+      .getByRole("dialog", { name: "DS-014" })
+      .getByText("KM", { exact: true })
+  ).toBeVisible()
 })
 
 test("a project or a workspace that is not theirs is not found", async ({

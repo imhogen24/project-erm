@@ -9,6 +9,7 @@ import {
 import {
   joinAs,
   makePerson,
+  putPhaseIn,
   putOnPlan,
   recordOf,
   sidewaysScroll,
@@ -386,6 +387,84 @@ test("nothing can be typed while one is accepted, so nothing typed is lost", asy
       .poll(() => savedText(project.id, toolId), { timeout: 15_000 })
       .toContain("Typed Afterwards")
   }
+})
+
+test("a sheet that closes and opens again goes on from what was saved", async ({
+  page,
+}) => {
+  const { project, leader } = await makeSuggestedSolutions()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${MORPH_MATRIX}`)
+
+  const first = page.locator("#matrix-0-name")
+  const second = page.locator("#matrix-1-name")
+
+  // A comment draws the page again without loading it.
+  const comment = async (body: string) => {
+    await page.getByLabel("Add a comment").fill(body)
+    await page.getByRole("button", { name: "Comment", exact: true }).click()
+    await expect(
+      page.getByRole("article").filter({ hasText: body })
+    ).toBeVisible()
+  }
+
+  await first.fill("Tumble All Tubers")
+  await expect
+    .poll(() => savedText(project.id, MORPH_MATRIX), { timeout: 15_000 })
+    .toContain("Tumble All Tubers")
+
+  await putPhaseIn(project.id, "in_review", "02B")
+  await comment("Sent to the supervisor.")
+  await expect(checkButton(page)).toHaveCount(0)
+  await expect(first).not.toBeEditable()
+
+  await putPhaseIn(project.id, "open", "02B")
+  await comment("It came back.")
+  await expect(checkButton(page)).toBeVisible()
+  await expect(first).toBeEditable()
+  await expect(first).toHaveValue("Tumble All Tubers")
+
+  await second.fill("Rinse All Tubers")
+  await expect
+    .poll(() => savedText(project.id, MORPH_MATRIX), { timeout: 15_000 })
+    .toContain("Rinse All Tubers")
+  expect(await savedText(project.id, MORPH_MATRIX)).toContain(
+    "Tumble All Tubers"
+  )
+})
+
+test("a suggestion on a row that was just added can be accepted at once", async ({
+  page,
+}) => {
+  const { project, leader } = await makeSuggestedSolutions()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${MORPH_MATRIX}`)
+
+  const names = page.locator('[id^="matrix-"][id$="-name"]')
+
+  await expect(names.first()).toBeVisible()
+
+  const added = page.locator(`#matrix-${await names.count()}-name`)
+
+  await page.getByRole("button", { name: "Add row" }).click()
+  await added.fill("Wash the Grater")
+  // Nothing is typed after this, and no save has run yet.
+  await checkButton(page).click()
+  await check(page).click()
+
+  const suggestion = anyBox(page)
+    .getByRole("listitem")
+    .filter({ hasText: "Practice way to Wash the Grater" })
+
+  await expect(suggestion).toBeVisible()
+  await expect(suggestion).not.toContainText("This row was removed.")
+  await suggestion.getByRole("button", { name: /^Accept: / }).click()
+  await expect(suggestion).toHaveCount(0)
+  await expect
+    .poll(() => savedText(project.id, MORPH_MATRIX))
+    .toContain("Practice way to Wash the Grater")
 })
 
 test("somebody else decided it first: it says so and offers Reload", async ({

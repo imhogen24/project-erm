@@ -157,6 +157,33 @@ export function ScreenAiProvider({
     updatedAt: initialUpdatedAt,
   })
 
+  // While the screen is closed the page shows what the server sends. Once it opens again,
+  // the sheet starts from that too: what it began with before is older than what was saved
+  // since. Done while drawing, so no sheet with the old answers is ever there.
+  const [couldDecide, setCouldDecide] = useState(mayDecide)
+  const [reopened, setReopened] = useState<typeof latestRecord.current>()
+
+  if (couldDecide !== mayDecide) {
+    setCouldDecide(mayDecide)
+
+    if (mayDecide) {
+      setSuggestions(initialSuggestions)
+      setSheetValues(initialValues)
+      // SAFETY: FormValues holds JsonValue-compatible values from the screen form.
+      setTypedValues(initialValues as JsonObject)
+      setRecordId(initialRecordId)
+      setUpdatedAt(initialUpdatedAt)
+      setRefused(undefined)
+      setReopened({ recordId: initialRecordId, updatedAt: initialUpdatedAt })
+    }
+  }
+
+  useEffect(() => {
+    if (reopened) {
+      latestRecord.current = reopened
+    }
+  }, [reopened])
+
   // For read-only viewers, always follow the latest server-rendered props directly.
   const shownSuggestions = mayDecide ? suggestions : initialSuggestions
   const currentSheetValues = mayDecide ? sheetValues : initialValues

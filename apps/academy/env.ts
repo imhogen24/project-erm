@@ -34,6 +34,9 @@ const schema = z.object({
   // Paystack's secret key. What works with and without it is in
   // server/payments/payment-mode.ts. A wrong one never stops the app from starting.
   PAYSTACK_SECRET_KEY: optional(z.string()),
+  // The key of IMHOGEN's Anthropic account. What works with and without it is in
+  // server/ai/ai-mode.ts.
+  ANTHROPIC_API_KEY: optional(z.string()),
 })
 
 type Env = z.output<typeof schema>
@@ -93,6 +96,9 @@ export const env = {
   },
   get PAYSTACK_SECRET_KEY() {
     return read("PAYSTACK_SECRET_KEY")
+  },
+  get ANTHROPIC_API_KEY() {
+    return read("ANTHROPIC_API_KEY")
   },
 } satisfies Env
 

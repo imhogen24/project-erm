@@ -8,6 +8,7 @@ import type { Agenda } from "@/lib/minutes/form"
 import type { ProjectItem } from "@/lib/minutes/items"
 import type { LinkTarget } from "@/lib/minutes/record-link"
 import type { Doer, Standing } from "@/lib/minutes/steps"
+import type { ShownSuggestion } from "@/lib/minutes/suggestions"
 
 // What the panel Meeting minutes is given (server/minutes/read-minutes.ts), and what it
 // asks the server through (lib/minutes-actions.ts).
@@ -86,6 +87,10 @@ export type ShownMinutes = {
   // (lib/minutes/steps.ts).
   me: Doer
   standing: Standing
+  // Whether this person may ask the AI to suggest rows now, and the suggestions that
+  // wait, which only a draft has.
+  maySuggest: boolean
+  suggestions: ShownSuggestion[]
   // Only once they are final.
   final?: FinalMinutes
 }

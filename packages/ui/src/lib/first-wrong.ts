@@ -24,16 +24,6 @@ export function showFirstWrong(box: HTMLElement | null) {
     ? marked
     : (message && document.getElementById(message)) || marked
 
-  bringIntoView(shown)
-}
-
-// Brings one thing on the page into view, with the focus on it. A control that is off, as
-// on a sheet that is only read, takes no focus, so what is around it does.
-export function bringIntoView(element: HTMLElement) {
-  const shown = element.matches(":disabled")
-    ? (element.parentElement ?? element)
-    : element
-
   if (!shown.matches(controls)) {
     shown.tabIndex = -1
   }

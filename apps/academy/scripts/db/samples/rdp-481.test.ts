@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 
+import type { Role } from "@/db/schema"
 import {
   createTestDatabase,
   resetTestData,
@@ -12,7 +13,7 @@ import {
   MASTER_SPEC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
-import { readScreenSuggestions } from "@/server/ai-check/read-suggestions"
+import { readScreenAi } from "@/server/ai-check/read-box"
 
 import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
@@ -34,7 +35,11 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-async function seen(toolId: string, email = "spec.lead@university.example") {
+async function seen(
+  toolId: string,
+  email = "spec.lead@university.example",
+  role: Role = "PL"
+) {
   const { rows } = await database.pool.query<{ actor: string; id: string }>(
     `SELECT people.id AS actor, projects.id FROM people, projects
      WHERE people.email = $1 AND projects.request_id = 'IGA-2026-481'`,
@@ -43,21 +48,29 @@ async function seen(toolId: string, email = "spec.lead@university.example") {
 
   const { actor, id: projectId } = rows[0]!
 
-  return readScreenSuggestions({
-    ctx: { database, actor },
-    input: { projectId, toolId },
+  return readScreenAi(database, {
+    projectId,
+    toolId,
+    actor,
+    roles: [role],
+    isPhaseOpen: true,
+    isProjectActive: true,
   })
 }
 
 it("has four suggestions on its specification", async () => {
-  const { waiting, mayDecide } = await seen(MASTER_SPEC)
+  const { stored, mayDecide } = await seen(MASTER_SPEC)
 
   expect(mayDecide).toBe(true)
-  expect(waiting).toMatchObject([
-    { title: "Missing tolerance", where: "DS-006, Comparison", isNote: true },
+  expect(stored).toMatchObject([
+    {
+      title: "Missing tolerance",
+      entryKind: "note",
+      place: { rowId: "DS-006", column: "comparison" },
+    },
     {
       title: "Missing unit",
-      where: "DS-007, Unit",
+      place: { rowId: "DS-007", column: "unit" },
       cells: [{ label: "Unit", now: "mm", was: "" }],
       why: "The requirement it comes from gives this height in mm.",
       quote: "<=1,150 mm",
@@ -66,31 +79,31 @@ it("has four suggestions on its specification", async () => {
       title: "Does not fit its source",
       cells: [{ now: "SR-009", was: "SR-012" }],
     },
-    { title: "Not traced", isNote: true },
+    { title: "Not traced", entryKind: "note" },
   ])
-  expect(waiting[3]?.why).toContain(
-    "No specification comes from 17 requirements"
-  )
+  expect(stored[3]).toMatchObject({
+    why: expect.stringContaining("No specification comes from 17 requirements"),
+  })
 })
 
 it("has one on each of three other screens", async () => {
-  expect((await seen(DESIGN_BRIEF)).waiting).toMatchObject([
+  expect((await seen(DESIGN_BRIEF)).stored).toMatchObject([
     {
       title: "Solution, not problem",
-      where: "Gap Identified",
+      place: { type: "table", field: "gapIdentified" },
       cells: [
         { now: "Hand grating is too slow for the cooperative's harvest." },
       ],
     },
   ])
-  expect((await seen(LIFE_PHASE_REQS)).waiting).toMatchObject([
+  expect((await seen(LIFE_PHASE_REQS)).stored).toMatchObject([
     {
       title: "Vague word",
-      isNote: true,
+      entryKind: "note",
       why: '"Uniform" cannot be measured. Give a size or a range, with its unit.',
     },
   ])
-  expect((await seen(SYSTEM_REQS)).waiting).toMatchObject([
+  expect((await seen(SYSTEM_REQS)).stored).toMatchObject([
     {
       title: "Not covered",
       why: "No requirement for: Information, Living.",
@@ -100,14 +113,15 @@ it("has one on each of three other screens", async () => {
 })
 
 it("shows them to the supervisor, who decides nothing", async () => {
-  const { waiting, mayDecide, sends } = await seen(
+  const { stored, mayDecide, mayAsk } = await seen(
     MASTER_SPEC,
-    "supervisor.cl3@university.example"
+    "supervisor.cl3@university.example",
+    "SUP"
   )
 
-  expect(waiting).toHaveLength(4)
+  expect(stored).toHaveLength(4)
   expect(mayDecide).toBe(false)
-  expect(sends).toBeUndefined()
+  expect(mayAsk).toBe(false)
 })
 
 it("stays the same when it is seeded again", async () => {

@@ -148,6 +148,13 @@ type Props = {
   reviewing?: boolean
   // Per-row pick options for conceptGrid fields, by field key.
   conceptOptions?: Map<string, ConceptGridRowOptions>
+  // Told what is typed, so something beside the form can follow it, such as Academy's
+  // warnings. A row added since the page opened is in it under its stand-in, whose ID is
+  // in `given` once it is saved. Keep it the same function between renders.
+  onValuesChange?: (
+    values: FormValues,
+    given: ReadonlyMap<string, string>
+  ) => void
 }
 
 // Typed text that is empty is left out, since the server refuses an empty date
@@ -235,6 +242,7 @@ export function RecordForm({
   heldBack = [],
   reviewing = false,
   conceptOptions,
+  onValuesChange,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -314,6 +322,17 @@ export function RecordForm({
       }
     },
   })
+
+  // What was typed last, as the form handed it on. A save that gives a new row its ID
+  // changes nothing typed, so it is told by itself.
+  const lastHeld = useRef<FormValues | null>(null)
+  const { given } = sheet
+
+  useEffect(() => {
+    if (lastHeld.current) {
+      onValuesChange?.(lastHeld.current, given)
+    }
+  }, [given, onValuesChange])
 
   // After a refused step the first thing marked is brought into view, once the
   // marks are drawn and the form can be used again: on a phone it can be far
@@ -567,6 +586,8 @@ export function RecordForm({
 
             typed.current = sendable(tool, held)
             sheet.changed(typed.current)
+            lastHeld.current = held
+            onValuesChange?.(held, sheet.given)
           }}
           onSubmit={(held) => {
             // Enter in a field sends the form too. With no Submit there is

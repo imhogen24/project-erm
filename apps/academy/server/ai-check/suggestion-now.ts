@@ -7,19 +7,16 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { AiSuggestion } from "@/db/schema"
 import {
+  screenCheckMessages as messages,
   secondRowKey,
   type AppFinding,
   type RowLinkSource,
   type SentAnswers,
+  type StoredScreenChange,
 } from "@/lib/ai-check"
 import type { ResolvedScreenAiCheck } from "@/lib/ai-checks"
 import { tableOf } from "@/lib/gate"
-import {
-  screenSuggestionMessages as messages,
-  type ShownScreenSuggestion,
-} from "@/lib/screen-suggestions"
 import { shownAnswer } from "@/server/phases/changed-fields"
-import { headingOf } from "@imhogen/ui/lib/headings"
 
 import { parseNamed, targetRowIdsOf } from "./checks"
 import { snapshotOfScreen, type ScreenInput } from "./material"
@@ -175,11 +172,16 @@ export const whyNotAccept = (suggestion: Waiting, now: ScreenNow) =>
 const findingKeyOf = ({ held }: Pick<AiSuggestion, "held">) =>
   Object.keys(held)[0] ?? ""
 
-type Found = Pick<AiSuggestion, "source" | "kind" | "tableKey" | "held">
+type Found = Pick<
+  AiSuggestion,
+  "source" | "kind" | "tableKey" | "held" | "warningKey"
+>
 
 export const isSameFinding = (one: Found, other: Found) =>
   one.source === "app" &&
   other.source === "app" &&
+  one.warningKey === null &&
+  other.warningKey === null &&
   one.kind === other.kind &&
   one.tableKey === other.tableKey &&
   findingKeyOf(one) === findingKeyOf(other)
@@ -204,122 +206,73 @@ export function namesMore(suggestion: Found, finding: AppFinding): boolean {
   return finding.named.some((item) => !known.has(item))
 }
 
-function placeOf(suggestion: AiSuggestion, now: ScreenNow) {
-  const { tableKey, rowId, secondRowId, cells, held } = suggestion
+// The new values of a change, each with its name and the present one.
+function cellsNow(
+  { tableKey, rowId, cells }: Waiting,
+  now: ScreenNow
+): StoredScreenChange["cells"] {
   const { values } = now.screen
-
-  // The cells of its own row, those it changes first.
-  const keys = [
-    ...new Set([
-      ...Object.keys(cells),
-      ...Object.keys(held).filter((key) => secondCell(key) === undefined),
-    ]),
-  ]
-
-  if (tableKey === "") {
-    return {
-      where: keys.map((key) => fieldOf(now, key)?.label ?? key).join(", "),
-      place: { field: keys[0] ?? "" },
-      labelOf: (key: string) => fieldOf(now, key)?.label ?? key,
-      nowOf: (key: string) => {
-        const field = fieldOf(now, key)
-
-        return field ? textOf(field, values[key]) : ""
-      },
-    }
-  }
-
   const field = tableIn(now, tableKey)
   const found = field && rowId !== null && rowIn(field, values, rowId)
 
-  const labelOf = (key: string) => {
+  return Object.entries(cells).map(([key, value]) => {
+    if (tableKey === "") {
+      const own = fieldOf(now, key)
+
+      return {
+        label: own?.label ?? key,
+        now: value,
+        was: own ? textOf(own, values[key]) : "",
+      }
+    }
+
     const column = field && columnOf(field, key)
 
-    return column ? cellLabel(column, (found && found.row) || {}) : key
-  }
-
-  if (rowId === null) {
     return {
-      where: headingOf(field?.label ?? tableKey),
-      place: { field: tableKey },
-      labelOf,
-      nowOf: () => "",
+      label: column ? cellLabel(column, (found && found.row) || {}) : key,
+      now: value,
+      was: (field && found && cellText(field, key, found.row)) || "",
     }
-  }
-
-  const rows = secondRowId === null ? rowId : `${rowId} and ${secondRowId}`
-
-  return {
-    where: [rows, ...keys.map(labelOf)].join(", "),
-    place: {
-      field: tableKey,
-      ...(found && {
-        row: { key: rowId, index: found.index, column: keys[0] ?? "" },
-      }),
-    },
-    labelOf,
-    nowOf: (key: string) =>
-      (field && found && cellText(field, key, found.row)) || "",
-  }
+  })
 }
 
-// A suggestion as the box shows it, or undefined for a note that has nothing to say any
-// more: its cell was changed, its row was removed, or the app finds nothing now.
-export function shownNow(
+// What a suggestion says now, or undefined for a note that has nothing to say any more:
+// its cell was changed, its row was removed, or the app finds nothing now.
+export function saidNow(
   suggestion: AiSuggestion,
   now: ScreenNow
-): ShownScreenSuggestion | undefined {
-  const isNote = suggestion.mode === "note"
-  const kind = now.resolved.kinds[suggestion.kind ?? ""]
+): Pick<StoredScreenChange, "cells" | "why" | "stop"> | undefined {
+  const why = suggestion.reason ?? ""
 
-  // A draft of a chapter, which this box does not show, has no kind.
-  if (!kind) {
-    return undefined
+  if (suggestion.source === "app") {
+    const finding = findingNow(suggestion, now)
+
+    return finding && { cells: [], why: finding.reason }
   }
 
-  const finding =
-    suggestion.source === "app" ? findingNow(suggestion, now) : undefined
-
-  if (
-    suggestion.source === "app"
-      ? !finding
-      : isNote && whyNotFit(suggestion, now) !== undefined
-  ) {
-    return undefined
+  if (suggestion.mode === "note") {
+    return whyNotFit(suggestion, now) === undefined
+      ? { cells: [], why }
+      : undefined
   }
 
-  const { where, place, labelOf, nowOf } = placeOf(suggestion, now)
-  const stop = isNote ? undefined : whyNotAccept(suggestion, now)
+  const stop = whyNotAccept(suggestion, now)
 
   return {
-    id: suggestion.id,
-    title: kind.name,
-    isNote,
-    where,
-    place,
-    cells: Object.entries(suggestion.cells).map(([key, value]) => ({
-      label: labelOf(key),
-      now: value,
-      was: nowOf(key),
-    })),
-    why: finding?.reason ?? suggestion.reason ?? kind.fallback,
-    quote: suggestion.quote,
+    cells: cellsNow(suggestion, now),
+    why,
     ...(stop !== undefined && { stop }),
   }
 }
 
-// All of them, in the order they were found. The app says a thing once, also when two
-// checks stored it.
-export const allShownNow = (
-  waiting: readonly AiSuggestion[],
-  now: ScreenNow
-): ShownScreenSuggestion[] =>
-  waiting
-    .filter(
-      (each, index) =>
-        !waiting.slice(index + 1).some((later) => isSameFinding(each, later))
-    )
-    .flatMap((each) => shownNow(each, now) ?? [])
+// The app says a thing once, also when two checks stored it: the last one counts.
+export const withoutRepeats = (
+  waiting: readonly AiSuggestion[]
+): AiSuggestion[] =>
+  waiting.filter(
+    (each, index) =>
+      !waiting.slice(index + 1).some((later) => isSameFinding(each, later))
+  )
 
 // The value of an answer as a record holds it, for one a suggestion gives as text.
 function storedValue(

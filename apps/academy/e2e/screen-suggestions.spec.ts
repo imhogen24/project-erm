@@ -188,7 +188,7 @@ test("a student accepts with the keyboard, and goes on typing", async ({
   ).toBeFocused()
   await inBox(page, "Dismiss: Missing tolerance, DS-006, Comparison").click()
   await expect(anyBox(page)).toHaveCount(0)
-  await expect(page.locator("#screen-sheet")).toBeFocused()
+  await expect(opener(page)).toBeFocused()
 })
 
 test("a cell changed by hand leaves only Reject, and a note goes, on a phone", async ({
@@ -287,7 +287,7 @@ test("a student checks a screen, and what was decided does not come back", async
   })
   await check(page).click()
   await expect(
-    dialog(page).getByRole("button", { name: "Reading…" })
+    dialog(page).getByRole("button", { name: "Checking…" })
   ).toBeDisabled()
   isAnswered()
 
@@ -338,13 +338,10 @@ test("the supervisor only reads, an observer sees nothing, and other plans have 
   await page.goto(path)
   await expect(heading(page, 4)).toBeVisible()
   await expect(
-    box(page, 4).getByRole("button", { name: /^(Accept|Reject|Dismiss)/ })
-  ).toHaveCount(0)
+    box(page, 4).getByText("DS-007, Unit", { exact: true })
+  ).toBeVisible()
+  await expect(box(page, 4).getByRole("button")).toHaveCount(0)
   await expect(opener(page)).toHaveCount(0)
-  await inBox(page, "DS-007, Unit").click()
-  await expect(
-    page.getByRole("row").filter({ has: cell(page, 7, "unit") })
-  ).toBeInViewport()
 
   await page.context().clearCookies()
   await signIn(page, observer.email)

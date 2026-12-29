@@ -7,8 +7,8 @@ import { ToolForm } from "@imhogen/ui/components/tool-form"
 
 const nothing = () => undefined
 
-// The keys a phone shows for the numbers of a grid that start at `min`.
-function keysFrom(min: number) {
+// A grid of one factor and one run, whose numbers start at `min`.
+function gridFrom(min: number) {
   // SAFETY: every key left out may be left out of a definition.
   const tool = {
     id: "A grid",
@@ -51,7 +51,7 @@ function keysFrom(min: number) {
     ],
   } as ToolDefinition
 
-  const html = renderToStaticMarkup(
+  return renderToStaticMarkup(
     <RecordAppProvider
       app={{
         hasLiveValues: () => false,
@@ -67,13 +67,23 @@ function keysFrom(min: number) {
       />
     </RecordAppProvider>
   )
-
-  return new Set(
-    [...html.matchAll(/inputmode="([^"]*)"/gi)].map(([, keys]) => keys)
-  )
 }
+
+// The keys a phone shows for the numbers of a grid that start at `min`.
+const keysFrom = (min: number) =>
+  new Set(
+    [...gridFrom(min).matchAll(/inputmode="([^"]*)"/gi)].map(([, keys]) => keys)
+  )
 
 it("has number keys on a phone, and all keys where a minus may be typed", () => {
   expect(keysFrom(0)).toEqual(new Set(["decimal"]))
   expect(keysFrom(-1)).toEqual(new Set(["text"]))
+})
+
+// Academy leads the keyboard to a cell by these (components/tools/focus-place.ts).
+it("says which item, row and column a cell is, for a phone and a wide screen", () => {
+  const html = gridFrom(0)
+
+  expect(html.match(/data-grid-cell="F-1\/1\/s"/g)).toHaveLength(2)
+  expect(html.match(/data-grid-item="F-1"/g)).toHaveLength(1)
 })

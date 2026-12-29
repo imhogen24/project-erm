@@ -9,124 +9,140 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import { screenCheckPath, type AskedForScreenCheck } from "@/lib/ai-check"
+import {
+  screenCheckMessages,
+  screenCheckPath,
+  type AskedForScreenCheck,
+} from "@/lib/ai-check"
 import type { SaveResult } from "@/lib/run-change"
-import {
-  screenSuggestionMessages as messages,
-  sentLine,
-} from "@/lib/screen-suggestions"
 
-import {
-  SCREEN_SUGGESTIONS_ID,
-  useScreenSuggestions,
-} from "./screen-suggestions"
+import { CHECK_AI_ID, useScreenAi } from "./screen-ai-context"
 
-type Screen = { projectId: string; toolId: string }
-
-const refused = (message?: string): SaveResult => ({
+const refused = (message: string): SaveResult => ({
   status: "refused",
   message,
   errors: {},
 })
 
-// A lost connection throws, and so does an answer that is not the app's own.
-async function ask({
-  projectId,
-  toolId,
-}: Screen): Promise<AskedForScreenCheck> {
+async function ask(
+  projectId: string,
+  toolId: string
+): Promise<AskedForScreenCheck> {
   const response = await fetch(screenCheckPath(projectId, toolId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
   })
 
-  // SAFETY: only this route answers here, in this shape
-  // (server/ai-check/answer-check.ts).
+  // SAFETY: only this route answers here, in this shape (server/ai-check/answer-check.ts).
   return (await response.json()) as AskedForScreenCheck
 }
 
 function CheckForm({
+  projectId,
+  toolId,
+  sentText,
+  onChecked,
   save,
   onCancel,
-  ...screen
-}: Screen & { save: SaveForm; onCancel: () => void }) {
-  const { readAgain } = useScreenSuggestions()
-  const [isReading, setIsReading] = useState(false)
+}: {
+  projectId: string
+  toolId: string
+  sentText: string
+  onChecked: (count: number) => void
+  save: SaveForm
+  onCancel: () => void
+}) {
+  const [isBusy, setIsBusy] = useState(false)
   const [isNothing, setIsNothing] = useState(false)
 
-  async function check(): Promise<SaveResult> {
-    // The AI reads what is saved.
+  async function runCheck(): Promise<SaveResult> {
     if (!(await saveAll())) {
-      return refused(messages.notSaved)
+      return refused(screenCheckMessages.notSaved)
     }
 
-    const answer = await ask(screen).catch((): AskedForScreenCheck => ({
-      status: "refused",
-      message: messages.failed,
-    }))
+    const answer = await ask(projectId, toolId).catch(
+      (): AskedForScreenCheck => ({
+        status: "refused",
+        message: screenCheckMessages.failed,
+      })
+    )
 
     if (answer.status === "refused") {
       return refused(answer.message)
     }
 
+    onChecked(answer.count)
+
     if (answer.count === 0) {
       setIsNothing(true)
 
-      // Nothing is wrong. The dialog only stays open.
-      return refused()
+      return { status: "refused", errors: {} }
     }
-
-    // The box is there before the dialog closes, so the focus can go to it.
-    await readAgain()
 
     return { status: "saved" }
   }
 
-  async function submit() {
+  function submit() {
     setIsNothing(false)
-    setIsReading(true)
-    await save(check, () => {})
-    setIsReading(false)
+    setIsBusy(true)
+
+    void save(runCheck, () => {}).finally(() => setIsBusy(false))
   }
 
   return (
-    <>
-      {/* Always there, so a screen reader hears it change. */}
+    <DialogForm
+      busy={isBusy}
+      button="Check"
+      busyButton="Checking…"
+      keep={{ label: "Cancel", onKeep: onCancel }}
+      onSubmit={submit}
+    >
+      <p className="text-sm text-muted-foreground">{sentText}</p>
       <p role="status" className="text-sm empty:hidden">
-        {isNothing && messages.nothingFound}
+        {isNothing && screenCheckMessages.nothingToPointOut}
       </p>
-      <DialogForm
-        busy={isReading}
-        button="Check"
-        busyButton="Reading…"
-        keep={{ label: "Cancel", onKeep: onCancel }}
-        onSubmit={() => void submit()}
-      />
-    </>
+    </DialogForm>
   )
 }
 
-// The button in the top bar of a screen, and its dialog, which says what is sent to the AI.
-// What it finds waits in the box above the sheet.
+// Button in the top bar of a screen with AI rules, opening the Check with AI dialog.
 export function CheckWithAi({
-  sends,
-  ...screen
-}: Screen & {
-  // The names of the other screens that are sent.
-  sends: readonly string[]
+  projectId,
+  toolId,
+  sentText,
+}: {
+  projectId: string
+  toolId: string
+  sentText: string
 }) {
+  const ai = useScreenAi()
+
   return (
     <FormDialog
       title="Check with AI"
-      description={sentLine(sends)}
-      focusOnceSaved={SCREEN_SUGGESTIONS_ID}
       trigger={
-        <Button variant="outline" className="h-10 px-4">
+        <Button
+          id={CHECK_AI_ID}
+          type="button"
+          variant="secondary"
+          className="h-10 px-4"
+        >
           Check with AI
         </Button>
       }
     >
-      {(save, close) => <CheckForm {...screen} save={save} onCancel={close} />}
+      {(save, close) => (
+        <CheckForm
+          projectId={projectId}
+          toolId={toolId}
+          sentText={sentText}
+          // Also after a check that found nothing, which ends what waited before.
+          onChecked={(count) => ai?.readAgain(count > 0)}
+          save={save}
+          onCancel={close}
+        />
+      )}
     </FormDialog>
   )
 }

@@ -1,9 +1,12 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { isEngineError } from "@imhogen/engine/errors"
 import { currentRecordId } from "@imhogen/engine/records/screen"
+import { getTool } from "@imhogen/engine/tools/registry"
 import { and, asc, eq, like } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { aiSuggestions, auditLog, toolRecords } from "@/db/schema"
+import { placeLabel } from "@/lib/ai-warnings"
 import { tableOf } from "@/lib/gate"
 import { DESIGN_BRIEF, LIFE_PHASE_REQS, MASTER_SPEC } from "@/lib/tool-id"
 import { sampleBrief } from "@/samples/brief"
@@ -11,11 +14,14 @@ import { sampleSpec } from "@/samples/spec"
 import { createFakeAi } from "@/server/ai/fake"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { createMinutesWorld } from "@/server/minutes/testing"
+import { phaseOfTool } from "@/server/phases/read-phases"
 import type { Team } from "@/server/phases/testing"
+import { openProject } from "@/server/projects/with-project"
 
-import { answerAcceptOnScreen, answerRejectOnScreen } from "./answer-on-screen"
+import { acceptScreenAi } from "./accept"
 import { checkScreen } from "./check-screen"
-import { readScreenSuggestions } from "./read-suggestions"
+import { dismissScreenAi } from "./dismiss"
+import { readScreenAi } from "./read-box"
 import type { ScreenAiAnswer } from "./schema"
 
 vi.setConfig({ testTimeout: 60_000 })
@@ -110,11 +116,38 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-const shown = (actor = team.kwaku, toolId: string = MASTER_SPEC) =>
-  readScreenSuggestions({
+async function shown(actor = team.kwaku, toolId: string = MASTER_SPEC) {
+  const { roles } = await openProject({
     ctx: ctx(actor),
-    input: { projectId: team.id, toolId },
+    input: { projectId: team.id },
   })
+
+  const phase = await phaseOfTool(database, team.id, toolId)
+
+  const { stored, ...rights } = await readScreenAi(database, {
+    projectId: team.id,
+    toolId,
+    actor,
+    roles,
+    isPhaseOpen: phase?.state === "open",
+    isProjectActive: true,
+  })
+
+  return {
+    ...rights,
+    waiting: stored.flatMap((entry) =>
+      entry.entryKind === "warning"
+        ? []
+        : [
+            {
+              ...entry,
+              where: placeLabel(entry.place, getTool(toolId)!, {}),
+              stop: entry.entryKind === "change" ? entry.stop : undefined,
+            },
+          ]
+    ),
+  }
+}
 
 async function check(
   suggestions: Suggested[],
@@ -149,11 +182,24 @@ const at = (suggestionId: string, toolId: string = MASTER_SPEC) => ({
   suggestionId,
 })
 
+// What the box says after a decision.
+const answered = (decided: Promise<void>) =>
+  decided.then(
+    () => saved,
+    (error: Error) => {
+      if (!isEngineError(error)) {
+        throw error
+      }
+
+      return refused(error.message)
+    }
+  )
+
 const accept = (id: string, actor = team.kwaku, toolId?: string) =>
-  answerAcceptOnScreen(ctx(actor), at(id, toolId))
+  answered(acceptScreenAi({ ctx: ctx(actor), input: at(id, toolId) }))
 
 const reject = (id: string, actor = team.kwaku, toolId?: string) =>
-  answerRejectOnScreen(ctx(actor), at(id, toolId))
+  answered(dismissScreenAi({ ctx: ctx(actor), input: at(id, toolId) }))
 
 const titles = async (actor?: string, toolId?: string) =>
   (await shown(actor, toolId)).waiting.map(({ title }) => title)
@@ -207,24 +253,25 @@ describe("what waits on a screen", () => {
   it("says what it is, where, the new and the present value, why, and the words", async () => {
     await check([tolerance, unit, source])
 
-    const { waiting, mayDecide, sends } = await shown()
+    const { waiting, mayDecide, mayAsk, sentText } = await shown()
 
     expect(waiting).toMatchObject([
       {
         title: "Missing tolerance",
-        isNote: true,
+        entryKind: "note",
         where: "DS-006, Comparison",
         place: {
+          type: "rowCell",
           field: "specifications",
-          row: { key: "DS-006", index: 5, column: "comparison" },
+          rowId: "DS-006",
+          column: "comparison",
         },
-        cells: [],
         why: "Give a range, or say at least or at most.",
         quote: "1,200–1,450 rpm",
       },
       {
         title: "Missing unit",
-        isNote: false,
+        entryKind: "change",
         where: "DS-007, Unit",
         cells: [{ label: "Unit", now: "mm", was: "" }],
       },
@@ -235,16 +282,19 @@ describe("what waits on a screen", () => {
       },
       {
         title: "Not traced",
-        isNote: true,
+        entryKind: "note",
         where: "Master design specification",
-        place: { field: "specifications" },
+        place: { type: "table", field: "specifications" },
         quote: "",
       },
     ])
     expect(waiting.at(-1)?.why).toContain("17 requirements")
     expect(waiting.every(({ stop }) => stop === undefined)).toBe(true)
     expect(mayDecide).toBe(true)
-    expect(sends).toEqual(["Life Phase Reqs", "System Reqs", "Env & Reg Reqs"])
+    expect(mayAsk).toBe(true)
+    expect(sentText).toBe(
+      "This screen, Life Phase Reqs, System Reqs and Env & Reg Reqs are sent to Anthropic, an AI service."
+    )
   })
 
   it("names both rows of one about two", async () => {
@@ -252,8 +302,8 @@ describe("what waits on a screen", () => {
 
     const { where, place } = await one("Missing tolerance")
 
-    expect(where).toBe("DS-006 and DS-007, Comparison")
-    expect(place.row?.key).toBe("DS-006")
+    expect(where).toBe("DS-006, Comparison, DS-007")
+    expect(place).toMatchObject({ type: "rowCell", rowId: "DS-006" })
 
     // Changing the second row takes the note away too.
     await edit(team, team.kwaku, MASTER_SPEC, (payload) =>
@@ -274,10 +324,10 @@ describe("what waits on a screen", () => {
 
       expect(seen.waiting).toHaveLength(2)
       expect(seen.mayDecide).toBe(false)
-      expect(seen.sends).toBeUndefined()
+      expect(seen.mayAsk).toBe(false)
     }
 
-    expect(await shown(observer)).toEqual({ waiting: [], mayDecide: false })
+    expect(await shown(observer)).toMatchObject({ waiting: [], maySee: false })
     await expect(shown(team.yaw)).rejects.toMatchObject({
       code: "NOT_FOUND",
     })
@@ -287,26 +337,27 @@ describe("what waits on a screen", () => {
     await check([unit])
 
     // Life Phase Analysis has no rules.
-    expect(await shown(team.kwaku, "02A-P1.2")).toEqual({
+    expect(await shown(team.kwaku, "02A-P1.2")).toMatchObject({
       waiting: [],
-      mayDecide: false,
+      maySee: false,
+      mayAsk: false,
     })
 
     for (const plan of ["academy_free", "capstone_pro"] as const) {
       await world.setWorkspace(team.workspace, { plan })
-      expect((await shown()).sends).toBeUndefined()
+      expect((await shown()).mayAsk).toBe(false)
     }
 
     expect(await accept((await one("Missing unit")).id)).toEqual(saved)
 
     await world.setWorkspace(team.workspace, { plan: "studio_ai" })
-    expect((await shown()).sends).toHaveLength(3)
+    expect((await shown()).mayAsk).toBe(true)
 
     vi.stubEnv("VERCEL_ENV", "production")
     vi.stubEnv("ANTHROPIC_API_KEY", "")
 
     try {
-      expect((await shown()).sends).toBeUndefined()
+      expect((await shown()).mayAsk).toBe(false)
     } finally {
       vi.unstubAllEnvs()
     }
@@ -434,8 +485,8 @@ describe("accepting a change", () => {
       DESIGN_BRIEF
     )
 
-    expect(where).toBe("Gap Identified")
-    expect(place).toEqual({ field: "gapIdentified" })
+    expect(where).toBe("Gap identified")
+    expect(place).toEqual({ type: "table", field: "gapIdentified" })
     expect(await accept(id, team.kwaku, DESIGN_BRIEF)).toEqual(saved)
 
     const { payload } = await recordOf(DESIGN_BRIEF)
@@ -509,7 +560,9 @@ describe("accepting a change", () => {
       values: { specifications: [] },
     }
 
-    expect(await answerAcceptOnScreen(ctx(team.kwaku), forged)).toEqual(saved)
+    expect(
+      await answered(acceptScreenAi({ ctx: ctx(team.kwaku), input: forged }))
+    ).toEqual(saved)
     expect(await specRow("DS-007")).toMatchObject({ unit: "mm" })
     expect(tableOf((await recordOf()).payload, "specifications")).toHaveLength(
       tableOf(sampleSpec, "specifications").length
@@ -641,10 +694,10 @@ describe("who decides, and when", () => {
 
     expect(pending).toBeGreaterThan(0)
     await world.submit(team, team.kwaku)
-    expect(await shown()).toEqual({ waiting: [], mayDecide: false })
-    expect(await shown(team.lecturer)).toEqual({
+    expect(await shown()).toMatchObject({ waiting: [], mayDecide: false })
+    expect(await shown(team.lecturer)).toMatchObject({
       waiting: [],
-      mayDecide: false,
+      maySee: false,
     })
     expect(await accept(id)).toEqual(refused(NOT_OPEN))
     expect(await reject(id)).toEqual(refused(NOT_OPEN))
@@ -664,7 +717,7 @@ describe("who decides, and when", () => {
 
     await world.sendBack(team, team.lecturer)
     expect((await shown()).waiting).toEqual([])
-    expect((await shown()).sends).toHaveLength(3)
+    expect((await shown()).mayAsk).toBe(true)
   })
 
   it("putting an earlier version back lapses what waits", async () => {

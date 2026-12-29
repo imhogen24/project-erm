@@ -64,6 +64,8 @@ type ScreenAi = {
   form: Pick<RecordFormProps, "onValuesChange" | "onSaved" | "working">
   // What the sheet begins with again once a suggestion was accepted.
   accepted?: Accepted
+  // The sheet takes over what somebody else saved, and the box with it.
+  startAgain: (values: ScreenValues, updatedAt: string) => void
 }
 
 type Accepted = {
@@ -182,6 +184,13 @@ export function ScreenAiProvider({
     []
   )
 
+  const startAgain = useCallback<ScreenAi["startAgain"]>((values, at) => {
+    savedAt.current = at
+    setOpened({ values, updatedAt: at })
+    setTyped(undefined)
+    setAccepted(undefined)
+  }, [])
+
   async function acceptSaved(
     suggestionId: string,
     next: readonly string[]
@@ -249,6 +258,7 @@ export function ScreenAiProvider({
     savedAt: () => savedAt.current ?? null,
     form: { onValuesChange, onSaved, working: isAccepting },
     accepted,
+    startAgain,
   }
 
   return <ScreenAiContext value={shared}>{children}</ScreenAiContext>
@@ -256,8 +266,8 @@ export function ScreenAiProvider({
 
 // The record form, which tells the box what is typed, locks itself while an AI suggestion
 // is decided (`working`), and keeps track of the revisions this form saved itself. It
-// starts anew once a screen-AI suggestion is accepted, or when a refresh brings an
-// updatedAt this form did not save while nothing is unsaved; while edits are unsaved it
+// starts anew once a screen-AI suggestion is accepted, or, together with the box, when a
+// refresh brings an updatedAt this form did not save while nothing is unsaved; while edits are unsaved it
 // keeps passing the old updatedAt so the next save is refused as stale instead of
 // overwriting another student's edits.
 export function ScreenRecordForm(props: RecordFormProps) {
@@ -268,7 +278,8 @@ export function ScreenRecordForm(props: RecordFormProps) {
     draftScope(props.projectId, props.tool.id)
   )
 
-  const { canWrite, save, updatedAt } = props
+  const { canWrite, save, updatedAt, values } = props
+  const startAgain = ai?.startAgain
   const accepted = canWrite ? ai?.accepted : undefined
 
   const [revision, setRevision] = useState(0)
@@ -332,8 +343,9 @@ export function ScreenRecordForm(props: RecordFormProps) {
       setHeldUpdatedAt(updatedAt)
       setUseAccepted(false)
       setRevision((count) => count + 1)
+      startAgain?.(values, updatedAt)
     }
-  }, [canWrite, updatedAt])
+  }, [canWrite, startAgain, updatedAt, values])
 
   const wrappedSave = useCallback<RecordFormProps["save"]>(
     async (input) => {

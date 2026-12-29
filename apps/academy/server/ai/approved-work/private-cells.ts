@@ -31,24 +31,23 @@ export function isPrivateField(
 
 const email = /[^\s@]+@[^\s@]+\.[^\s@]+/
 
-// Unambiguous measurement units that can follow a spaced series of readings
-// (such as "Runs: 233 244 255 266 kg" or "302 298 305 rpm"). Short ordinary words
-// like "in" or "a" are never exempted.
-const measurementUnitAfter =
-  /^\s*(?:kg|g|mg|lb|lbs|rpm|cycles?|mm|cm|km|ft|ms|min|mins|hr|hrs|hz|khz|mhz|ghz|pa|kpa|mpa|gpa|bar|psi|kn|kw|mw|kj|mj|mv|ma|ml|deg|%)\b/i
+// A series of readings: three or more groups of exactly three digits with one space
+// between them, and no zero in front. "24 123 4567" and "233241234567" are none.
+const readings = /^[1-9]\d{2}(?: \d{3}){2,}$/
 
-// Everything libphonenumber-js finds is treated as a phone number unless it is clearly
-// a measurement series. Leading brackets are stripped; a number starting with 0 or + is
-// always a phone number regardless of what follows.
-const isPhoneMatch = (text: string, startsAt: number, endsAt: number) => {
-  const matched = text.slice(startsAt, endsAt).replace(/^[([{\s]+/, "")
+// The unit that follows readings, in its exact spelling: "G. Mensah" is no gram and "Ma
+// Afia" no milliampere. Pa, bar and min are left out, as they are names or words too. A
+// unit with a full stop and a word after it may be somebody's initial.
+const unitAfter =
+  /^ ?(?:(?:kg|g|mg|lbs?|rpm|cycles?|mm|cm|km|ft|ms|mins|hrs?|Hz|kHz|MHz|GHz|kPa|MPa|GPa|psi|kN|kW|MW|kJ|MJ|mV|mA|ml|mL|deg)(?![\p{L}\p{N}])|%)(?!\s*\.\s*\p{L})/u
 
-  if (matched.startsWith("0") || matched.startsWith("+")) {
-    return true
-  }
-
-  return !measurementUnitAfter.test(text.slice(endsAt))
-}
+// Whatever libphonenumber-js finds is a phone number, unless its own shape is that of
+// readings and a unit follows. What follows never decides alone.
+const isPhoneMatch = (text: string, startsAt: number, endsAt: number) =>
+  !(
+    readings.test(text.slice(startsAt, endsAt)) &&
+    unitAfter.test(text.slice(endsAt))
+  )
 
 // A national number is read as one of Ghana. A shorter run of digits is a measurement.
 const hasPhone = (text: string) =>

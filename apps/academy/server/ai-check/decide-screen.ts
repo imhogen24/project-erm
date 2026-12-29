@@ -32,7 +32,7 @@ export class StaleScreenAcceptError extends EngineError {
 
 // Removes system-filled, inherited and read-only fields before passing values back
 // through `saveScreen`, matching what `RecordForm` sends on a typed save.
-function sendablePayload(
+export function sendablePayload(
   tool: ToolDefinition,
   payload: JsonObject
 ): JsonObject {

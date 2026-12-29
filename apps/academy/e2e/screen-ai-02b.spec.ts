@@ -1,3 +1,5 @@
+import { getTool } from "@imhogen/engine/tools/registry"
+
 import { tableOf } from "@/lib/gate"
 import {
   FUNCTION_STRUCTURE,
@@ -5,8 +7,11 @@ import {
   ORGANS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
+import { sendablePayload } from "@/server/ai-check/decide-screen"
+import { saveScreen } from "@/server/phases/save-screen"
 
 import {
+  asPerson,
   joinAs,
   makePerson,
   putPhaseIn,
@@ -14,6 +19,7 @@ import {
   recordOf,
   sidewaysScroll,
   signIn,
+  withDatabase,
 } from "./support/data"
 import { makeSuggestedSolutions } from "./support/screen-ai"
 import { expect, test, type Page } from "./support/test"
@@ -429,6 +435,133 @@ test("a sheet that closes and opens again goes on from what was saved", async ({
   expect(await savedText(project.id, MORPH_MATRIX)).toContain(
     "Tumble All Tubers"
   )
+})
+
+// A teammate saves the matrix while the page of the student stays open: option B of
+// MR-03 is empty then, and the first row has another name.
+async function saveAsTeammate(projectId: string) {
+  const teammate = await makePerson("Kofi Teammate")
+
+  await joinAs(projectId, teammate.id, "TE")
+
+  const record = (await recordOf(projectId, MORPH_MATRIX))!
+
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, teammate),
+      input: {
+        projectId,
+        toolId: MORPH_MATRIX,
+        expectedUpdatedAt: record.updatedAt,
+        values: {
+          ...sendablePayload(getTool(MORPH_MATRIX)!, record.payload),
+          matrix: tableOf(record.payload, "matrix").map((row, at) =>
+            at === 0
+              ? { ...row, name: "Kofi Tumbles Tubers" }
+              : at === 2
+                ? {
+                    ...row,
+                    options: tableOf(row, "options").map((option, letter) =>
+                      letter === 1 ? { ...option, solution: "" } : option
+                    ),
+                  }
+                : row
+          ),
+        },
+      },
+    })
+  )
+}
+
+test("the box takes over what a teammate saved together with the sheet", async ({
+  page,
+}) => {
+  const { project, leader } = await makeSuggestedSolutions()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${MORPH_MATRIX}`)
+
+  const addition = entry(page, "Another way")
+
+  await expect(addition).toContainText("Option C: Hinged tray")
+
+  // What was typed and saved here is older than the teammate's.
+  await page.locator("#matrix-1-name").fill("Rinse All Tubers")
+  await expect
+    .poll(() => savedText(project.id, MORPH_MATRIX), { timeout: 15_000 })
+    .toContain("Rinse All Tubers")
+  await expect(page.getByText("✓ Saved").first()).toBeVisible()
+
+  await saveAsTeammate(project.id)
+  await button(page, "Same way twice", "Dismiss").click()
+
+  await expect(page.locator("#matrix-0-name")).toHaveValue(
+    "Kofi Tumbles Tubers"
+  )
+  await expect(addition).toContainText("Option B: Hinged tray")
+
+  await button(page, "Another way", "Accept").click()
+  await expect(addition).toHaveCount(0)
+  await expect(page.locator("#matrix-2-options-1-solution")).toHaveValue(
+    "Hinged tray that is tipped by hand"
+  )
+
+  await page.locator("#matrix-1-name").fill("Typed After Kofi")
+  await expect
+    .poll(() => savedText(project.id, MORPH_MATRIX), { timeout: 15_000 })
+    .toContain("Typed After Kofi")
+  expect(await savedText(project.id, MORPH_MATRIX)).toContain(
+    "Kofi Tumbles Tubers"
+  )
+})
+
+test("what is typed as a teammate's text arrives never replaces it", async ({
+  page,
+}) => {
+  const { project, leader } = await makeSuggestedSolutions()
+  const path = `${project.path}/tools/${MORPH_MATRIX}`
+
+  await signIn(page, leader.email)
+  await page.goto(path)
+
+  let answer = () => {}
+
+  const isHeld = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+
+  let asked = () => {}
+
+  const isAsked = new Promise<void>((resolve) => {
+    asked = resolve
+  })
+
+  await page.route(`**${path}`, async (route) => {
+    if (route.request().method() === "POST") {
+      asked()
+      await isHeld
+    }
+
+    await route.continue()
+  })
+
+  await button(page, "Same way twice", "Dismiss").click()
+  await isAsked
+  await saveAsTeammate(project.id)
+
+  // The page is read again right after the answer, before this is saved.
+  await page.locator("#matrix-1-name").fill("Typed Too Late")
+  answer()
+
+  await expect(
+    page.getByText("Someone else saved this record. Reload", { exact: false })
+  ).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator("#matrix-1-name")).toHaveValue("Typed Too Late")
+
+  const saved = await savedText(project.id, MORPH_MATRIX)
+
+  expect(saved).toContain("Kofi Tumbles Tubers")
+  expect(saved).not.toContain("Typed Too Late")
 })
 
 test("a suggestion on a row that was just added can be accepted at once", async ({

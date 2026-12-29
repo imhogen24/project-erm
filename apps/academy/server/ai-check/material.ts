@@ -14,8 +14,11 @@ import type {
 } from "@imhogen/engine/tools/define-tool"
 
 import type {
+  ContextScreenRule,
+  GridCheckRule,
   ScreenAiCheck,
   SentAnswers,
+  SentGrid,
   SentRow,
   SentScreenData,
 } from "@/lib/ai-check"
@@ -23,7 +26,8 @@ import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
 import { shownAnswer } from "@/server/phases/changed-fields"
 
-import { withoutMarks } from "./part-marks"
+import { sentGridOf } from "./grid-material"
+import { onOneLine, withoutMarks } from "./part-marks"
 import { workedPartsOf } from "./warnings"
 
 // Builds what is sent to the AI for one screen, plus the structured data the pure checks
@@ -85,7 +89,8 @@ function listLinesOf(column: ListColumn, held: JsonValue | undefined) {
 
   return {
     texts: items.map(({ text }) => text),
-    lines: items.map(({ mark, text }) => `${mark}: ${text}`),
+    // On one line and without marks, so an option adds neither a part nor another option.
+    lines: items.map(({ mark, text }) => `${mark}: ${onOneLine(text)}`),
   }
 }
 
@@ -117,17 +122,22 @@ function extractScreen(
     fieldRowLinks,
     tablesSent,
     tableRowLinks,
+    gridsSent = {},
+    onlyWhere = {},
     isContext,
   }: {
     fieldsSent: readonly string[]
     fieldRowLinks: ReadonlySet<string>
     tablesSent: Readonly<Record<string, readonly string[]>>
     tableRowLinks: Readonly<Record<string, ReadonlySet<string>>>
+    gridsSent?: Readonly<Record<string, GridCheckRule>>
+    onlyWhere?: ContextScreenRule["onlyWhere"]
     isContext: boolean
   }
 ): ExtractedScreen {
   const fields: Record<string, string> = {}
   const tables: Record<string, SentRow[]> = {}
+  const grids: Record<string, SentGrid> = {}
   const activeCells: Record<string, Map<string, Set<string>>> = {}
   const lines: string[] = []
   const sentTexts: string[] = []
@@ -233,8 +243,10 @@ function extractScreen(
             })()
           : undefined
 
+      const only = onlyWhere[tableKey]
+
       // Rows without a saved key/ID (such as waiting rows) are never sent.
-      if (!meta) {
+      if (!meta || (only && row[only.column] !== only.is)) {
         continue
       }
 
@@ -378,8 +390,43 @@ function extractScreen(
     }
   }
 
+  for (const [gridKey, sent] of Object.entries(gridsSent)) {
+    const field = tool.fields.find((each) => each.key === gridKey)
+
+    if (field?.type !== "itemGrid") {
+      continue
+    }
+
+    const found = sentGridOf(field, values, sent)
+
+    grids[gridKey] = found.grid
+
+    if (found.lines.length === 0) {
+      continue
+    }
+
+    hasContent = true
+    sentTexts.push(...found.sentTexts)
+    studentTexts.push(...found.studentTexts)
+    sentRowIds.push(...found.rowNames)
+    labels.push(field.label, ...found.labels)
+    lines.push(
+      [
+        isContext
+          ? `## screen: ${tool.id} (${tool.name}) / grid: ${gridKey}`
+          : `## grid: ${gridKey} (${field.label})`,
+        ...found.lines,
+      ].join("\n")
+    )
+  }
+
   return {
-    data: { toolId: tool.id, fields, tables },
+    data: {
+      toolId: tool.id,
+      fields,
+      tables,
+      ...(Object.keys(grids).length > 0 && { grids }),
+    },
     activeCells,
     lines,
     sentTexts,
@@ -420,6 +467,7 @@ export function materialOfScreen({
       ])
     ),
     tableRowLinks,
+    gridsSent: rule.grids,
     isContext: false,
   })
 
@@ -451,6 +499,8 @@ export function materialOfScreen({
       fieldRowLinks: new Set(),
       tablesSent: ctxRule.tables ?? {},
       tableRowLinks: {},
+      gridsSent: ctxRule.grids,
+      onlyWhere: ctxRule.onlyWhere,
       isContext: true,
     })
 
@@ -525,6 +575,7 @@ export function snapshotOfScreen({
       ])
     ),
     tableRowLinks,
+    gridsSent: rule.grids,
     isContext: false,
   })
 
@@ -547,6 +598,8 @@ export function snapshotOfScreen({
       fieldRowLinks: new Set(),
       tablesSent: ctxRule.tables ?? {},
       tableRowLinks: {},
+      gridsSent: ctxRule.grids,
+      onlyWhere: ctxRule.onlyWhere,
       isContext: true,
     })
 

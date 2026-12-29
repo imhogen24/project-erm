@@ -304,6 +304,7 @@ export const isAtWarning = (
     kind: string
     tableKey: string
     rowId: string | null
+    itemId?: string
     held: SuggestedCells
   },
   warnings: readonly ScreenWarning[]
@@ -311,7 +312,8 @@ export const isAtWarning = (
   warnings.some(
     ({ kind, place }) =>
       kind === note.kind &&
-      place.type === "rowCell" &&
+      place.type !== "table" &&
+      (place.type === "gridCell" ? place.itemId : undefined) === note.itemId &&
       place.field === note.tableKey &&
       place.rowId === note.rowId &&
       place.column in note.held

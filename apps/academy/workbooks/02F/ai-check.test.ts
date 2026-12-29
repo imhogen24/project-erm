@@ -471,6 +471,44 @@ describe("02F-P6.2 Build & Safety warnings, notes, checks, practice and privacy"
     expect(targetNotes).toHaveLength(1)
     expect(targetNotes[0]!.rowId).toBe("FIT-03")
 
+    // It rests on the Pass as well, and is still at the measured cell.
+    const [passed] = targetNotes
+
+    expect(passed).toMatchObject({ cellKey: "measured" })
+    expect(passed!.held).toMatchObject({ result: PASS })
+
+    const shownWith = (result: string) =>
+      reconcileScreenAi({
+        resolved: safetyResolved,
+        tool: buildSafety,
+        values: {
+          ...values,
+          checks: tableOf(values, "checks").map((each) =>
+            each.id === "FIT-03" ? { ...each, result } : each
+          ),
+        },
+        around: kitAround(),
+        stored: [
+          {
+            id: "note",
+            entryKind: "note",
+            title: "",
+            place: {
+              type: "rowCell",
+              field: "checks",
+              rowId: "FIT-03",
+              column: "measured",
+            },
+            why: "",
+            quote: "",
+            held: passed!.held,
+          },
+        ],
+      }).filter(({ entryKind }) => entryKind === "note")
+
+    expect(shownWith(PASS)).toHaveLength(1)
+    expect(shownWith(FAIL)).toEqual([])
+
     // DEV-05 Minor with refused word "safe" -> note with app's own sentence.
     // DEV-02 Major -> dropped.
     // FIT-02 with unknown kind -> dropped.

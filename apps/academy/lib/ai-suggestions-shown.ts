@@ -12,6 +12,7 @@ import {
 } from "@imhogen/engine/fields/list-cell"
 import { z } from "zod"
 
+import type { SuggestedCells } from "@/db/ai-lists"
 import {
   secondRowKey,
   type NotedItems,
@@ -26,6 +27,7 @@ import { tableOf } from "@/lib/gate"
 // browser and the server. Knows no workbook: what a suggestion is about comes with it
 // (server/ai-check/proposals.ts). The warnings of the app are in ai-warnings.ts.
 
+// A saved number is one, and a typed one is a text.
 const single = z.union([z.string(), z.number().transform(String)]).catch("")
 
 export const screenTextIn = (row: JsonObject, column: string) =>
@@ -52,6 +54,10 @@ export const sameWords = (one: string, other: string) => {
 export const screenSuggestionMessages = {
   rowChanged: "This row was changed since.",
   rowRemoved: "This row was removed.",
+  // A field outside a table.
+  answerChanged: "This answer was changed since.",
+  // The row a changed link would name.
+  linkGone: "The row it names was removed.",
   alreadyThere: "This is there already.",
   cannotAcceptNote: "A note cannot be accepted.",
 }
@@ -116,15 +122,33 @@ export function notedItemsIn(
   return found.toSorted((one, other) => one.index - other.index)
 }
 
+const second = secondRowKey("")
+
+// Whether the cells a suggestion is about hold what the AI read, and those of its second
+// row too. Exactly, as the checks compare it: once a note is hidden, a new one may come.
+const holdsStill = (
+  held: SuggestedCells,
+  row: JsonObject,
+  secondRow: JsonObject | undefined
+) =>
+  Object.entries(held).every(([key, was]) =>
+    key.startsWith(second)
+      ? secondRow !== undefined &&
+        screenTextIn(secondRow, key.slice(second.length)) === was
+      : screenTextIn(row, key) === was
+  )
+
 type StoredNote = Extract<StoredScreenAiEntry, { entryKind: "note" }>
 
 // Whether a waiting note still applies to its row as it is now. One about the items of a
 // list goes as soon as one of the texts does, and one about a cell once the cell changed.
+// For a field outside a table, `row` is the answers of the screen.
 export function isNoteActive(
   { place, held = {}, items }: Pick<StoredNote, "place" | "held" | "items">,
-  row: JsonObject | undefined
+  row: JsonObject | undefined,
+  secondRow?: JsonObject
 ): boolean {
-  if (place.type !== "rowCell") {
+  if (place.type === "gridCell") {
     return true
   }
 
@@ -132,15 +156,11 @@ export function isNoteActive(
     return false
   }
 
-  if (items) {
+  if (items && place.type === "rowCell") {
     return notedItemsIn(items, row[place.column]) !== undefined
   }
 
-  // Exactly, as the checks compare it: once a note is hidden, a new one may come.
-  return Object.entries(held).every(
-    ([column, was]) =>
-      column.startsWith(secondRowKey("")) || screenTextIn(row, column) === was
-  )
+  return holdsStill(held, row, secondRow)
 }
 
 const capitalised = (word: string) =>
@@ -223,30 +243,35 @@ export function whyNotAcceptScreen(
   }
 
   if (suggestion.mode === "change") {
-    if (suggestion.rowId === null) {
+    const { tableKey, rowId, secondRowId } = suggestion
+    const isField = tableKey === ""
+
+    const rowOf = (id: string | null | undefined) =>
+      id ? rowById(values, tableKey, id)?.row : undefined
+
+    const row = isField ? values : rowOf(rowId)
+    const secondRow = rowOf(secondRowId)
+
+    if (!row || (secondRowId && !secondRow)) {
       return screenSuggestionMessages.rowRemoved
     }
 
-    const found = rowById(values, suggestion.tableKey, suggestion.rowId)
-
-    if (!found) {
-      return screenSuggestionMessages.rowRemoved
+    // First, as a change may give the same letters in other capitals, such as mW for MW.
+    if (holdsStill(suggestion.held, row, secondRow)) {
+      return undefined
     }
 
     const alreadySame = Object.entries(suggestion.cells).every(
-      ([column, proposed]) =>
-        sameWords(screenTextIn(found.row, column), proposed)
+      ([column, proposed]) => sameWords(screenTextIn(row, column), proposed)
     )
 
     if (alreadySame) {
       return screenSuggestionMessages.alreadyThere
     }
 
-    const unchanged = Object.entries(suggestion.held).every(
-      ([column, was]) => screenTextIn(found.row, column) === was
-    )
-
-    return unchanged ? undefined : screenSuggestionMessages.rowChanged
+    return isField
+      ? screenSuggestionMessages.answerChanged
+      : screenSuggestionMessages.rowChanged
   }
 
   // Addition
@@ -312,7 +337,11 @@ export function whyNotAcceptScreen(
   return duplicate ? screenSuggestionMessages.alreadyThere : undefined
 }
 
-export type AppliedSuggestion = { values: JsonObject; acceptedRow: string }
+export type AppliedSuggestion = {
+  values: JsonObject
+  // None for a field outside a table.
+  acceptedRow: string | null
+}
 
 // Applies a change or addition to `values` as if a student had typed it, without mutating
 // `values`. New rows carry a `waitingId()` stand-in so `saveScreen` assigns the next ID.
@@ -320,6 +349,10 @@ export function applyScreenSuggestion(
   values: JsonObject,
   suggestion: ScreenProposal
 ): AppliedSuggestion {
+  if (suggestion.tableKey === "") {
+    return { values: { ...values, ...suggestion.cells }, acceptedRow: null }
+  }
+
   const rows = tableOf(values, suggestion.tableKey)
 
   if (suggestion.mode === "change") {

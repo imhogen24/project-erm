@@ -1,5 +1,6 @@
 import type {
   Column,
+  Field,
   TableField,
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
@@ -18,7 +19,7 @@ import {
 
 type Stored = Pick<
   AiSuggestion,
-  "mode" | "kind" | "tableKey" | "rowId" | "cells" | "held"
+  "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "cells" | "held"
 >
 
 function tableFieldOf(
@@ -37,7 +38,7 @@ export const columnKeyOf = ({
   cells,
   held,
 }: Stored): string | null =>
-  rowId === null
+  mode === "addition" && rowId === null
     ? null
     : (Object.keys(mode === "note" ? held : cells)[0] ?? null)
 
@@ -92,32 +93,38 @@ export function proposalOf(
   rule: ScreenAiCheck,
   row: Stored
 ): ScreenProposal {
-  const { mode, tableKey, rowId, cells, held } = row
-  const columns = tableFieldOf(tool, tableKey)?.columns ?? []
+  const { mode, tableKey, rowId, secondRowId, cells, held } = row
+
+  const inTable = tableFieldOf(tool, tableKey)?.columns ?? []
+
+  // Without a table, the fields of the screen itself.
+  const columns: readonly (Field | Column)[] =
+    tableKey === "" ? (tool?.fields ?? []) : inTable
+
   const columnKey = columnKeyOf(row)
 
   return {
     mode,
     tableKey,
     rowId,
+    ...(secondRowId !== null && { secondRowId }),
     columnKey,
     cells,
     held,
     addition: additionPlaceOf(
       rule,
       row,
-      columns.find(({ key }) => key === columnKey)
+      inTable.find(({ key }) => key === columnKey)
     ),
     // A new row also shows what it needs and does not get, such as a unit.
-    columns: columns
-      .filter(
-        (column) =>
-          cells[column.key] !== undefined ||
-          (mode === "addition" &&
-            column.key !== "id" &&
-            !column.systemFilled &&
-            Boolean(column.required))
-      )
-      .map(({ key, label }) => ({ key, label })),
+    columns: columns.flatMap((column) =>
+      cells[column.key] !== undefined ||
+      (mode === "addition" &&
+        column.key !== "id" &&
+        !column.systemFilled &&
+        Boolean(column.required))
+        ? [{ key: column.key, label: column.label }]
+        : []
+    ),
   }
 }

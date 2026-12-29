@@ -1,12 +1,19 @@
-import { writeAudit } from "@imhogen/engine/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { EngineError } from "@imhogen/engine/errors"
+import { picksOf } from "@imhogen/engine/fields/multi-pick"
+import { wordsOfErrors } from "@imhogen/engine/records/error-words"
 import type { ToolRecord } from "@imhogen/engine/records/record"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
-import { screenCheckMessages } from "@/lib/ai-check"
+import {
+  screenCheckMessages,
+  type ScreenAiCheck,
+  type ScreenProposal,
+} from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import {
   applyScreenSuggestion,
@@ -17,12 +24,15 @@ import {
 import { tableOf } from "@/lib/gate"
 import { decide, holdPending } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
-import { openProject } from "@/server/projects/with-project"
+import { openProject, type Project } from "@/server/projects/with-project"
 import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { assertOpenScreen, assertStudent } from "./check-screen"
+import { targetRowIdsOf } from "./checks"
 import type { DismissScreenAiInput } from "./dismiss"
+import { snapshotOfScreen } from "./material"
 import { proposalOf } from "./proposals"
+import { readScreenForCheck } from "./read-screen"
 
 export class StaleScreenAcceptError extends EngineError {
   constructor() {
@@ -72,6 +82,56 @@ function sendablePayload(
       return [[key, value]]
     })
   )
+}
+
+// Whether each row the new values name is still there, which may be on another screen.
+async function namesRowsThere(
+  transaction: Transaction,
+  {
+    actor,
+    project,
+    rule,
+  }: { actor: string; project: Project; rule: ScreenAiCheck },
+  { tableKey, cells }: ScreenProposal
+): Promise<boolean> {
+  const { rowLinks = {} } =
+    (tableKey === "" ? rule.fields : rule.tables?.[tableKey]) ?? {}
+
+  const linked = Object.entries(cells).flatMap(([cell, value]) => {
+    const sources = rowLinks[cell]
+
+    return sources ? [{ sources, value }] : []
+  })
+
+  if (linked.length === 0) {
+    return true
+  }
+
+  const { screen, otherScreens } = await readScreenForCheck(transaction, {
+    actor,
+    project,
+    rule,
+  })
+
+  const { sent } = snapshotOfScreen({ screen, otherScreens, rule })
+
+  return linked.every(({ sources, value }) => {
+    const { ids, multiple } = targetRowIdsOf(sources, sent)
+
+    return (multiple ? picksOf(value) : [value]).every((id) => ids.has(id))
+  })
+}
+
+// What a save refuses, in the words of the sheet and not by the keys of its fields.
+function inWords(error: Error, tool: ToolDefinition, values: JsonObject) {
+  if (!(error instanceof ValidationError)) {
+    return error
+  }
+
+  const [first] = error.errors
+  const [name] = wordsOfErrors(tool.fields, values, error.errors)
+
+  return new EngineError("INVALID_INPUT", `${name}: ${first?.message}`)
 }
 
 // Accepts a pending screen suggestion, applying ONLY the values stored in `ai_suggestions`
@@ -134,6 +194,15 @@ export async function acceptScreenSuggestion({
       throw new EngineError("INVALID_STATE", stop)
     }
 
+    const { project } = opened
+    const { rule } = resolved
+
+    if (
+      !(await namesRowsThere(transaction, { actor, project, rule }, proposal))
+    ) {
+      throw new EngineError("INVALID_STATE", screenSuggestionMessages.linkGone)
+    }
+
     const applied = applyScreenSuggestion(
       sendablePayload(tool, currentPayload),
       proposal
@@ -147,6 +216,8 @@ export async function acceptScreenSuggestion({
         values: applied.values,
         expectedUpdatedAt: record.updatedAt,
       },
+    }).catch((error: Error) => {
+      throw inWords(error, tool, applied.values)
     })
 
     let acceptedRow = applied.acceptedRow

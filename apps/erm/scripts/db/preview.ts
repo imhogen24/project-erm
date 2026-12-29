@@ -1816,6 +1816,13 @@ export const previews: Preview[] = [
       "At the foot of the sidebar: a rounded avatar with the person's initials, and a rounded sign-out icon at the right. Hover or tab to the avatar: a tooltip says Signed in as and the name. Buttons and badges across the app are rounded; the grid boxes and tables stay square.",
   },
   {
+    screen: "Light and dark mode button (F017)",
+    loginAs: "IT/Admin",
+    path: () => "/",
+    expect:
+      "At the foot of the sidebar, just before Sign out: a moon while the page is light, a sun while it is dark. Hover it: Light or dark mode (T). Press it and the look switches; press it or the T key and it switches back. Reload, or open Assign staff, Invite people or Delivery: the look stays. At 375px it is in the top bar between the bell and Sign out, Invite people is in the Work menu, and nothing scrolls sideways.",
+  },
+  {
     screen: "Client: start a new project",
     loginAs: "Client",
     email: client.email,

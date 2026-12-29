@@ -251,6 +251,7 @@ export function reconcileScreenAi({
         }),
         entry
       )
+
       continue
     }
 
@@ -268,16 +269,12 @@ export function reconcileScreenAi({
       continue
     }
 
-    const row =
-      place.type === "rowCell"
-        ? tableOf(values, place.field)[rowIndexOf(tool, values, place)]
-        : undefined
+    const rowAt = (at: { field: string; rowId: string }) =>
+      tableOf(values, at.field)[rowIndexOf(tool, values, at)]
 
-    const secondRow = place.secondRow
-      ? tableOf(values, place.secondRow.field)[
-          rowIndexOf(tool, values, place.secondRow)
-        ]
-      : undefined
+    // A note that is in no row may be on a field of the screen itself.
+    const row = place.type === "rowCell" ? rowAt(place) : values
+    const secondRow = place.secondRow && rowAt(place.secondRow)
 
     if (isNoteActive(entry, row, secondRow)) {
       others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })

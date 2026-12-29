@@ -139,7 +139,7 @@ function rowsByKey(
   )
 }
 
-function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
+export function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
   const ids = new Set<string>()
   let multiple = false
 

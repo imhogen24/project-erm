@@ -93,7 +93,6 @@ type Refused = {
   message: string
   // The server said no, so the page shows an older state.
   isOld: boolean
-  step: Step
 }
 
 // What a check of the screen found and nobody decided, above its form: the app's
@@ -115,7 +114,7 @@ export function ScreenAiBox() {
     return null
   }
 
-  const { entries, mayDecide, focusPlace, readAgain, takeAway } = ai
+  const { entries, mayDecide, focusPlace, takeAway } = ai
   const { dismiss, accept } = ai
 
   async function decide(id: string, step: Step) {
@@ -153,21 +152,7 @@ export function ScreenAiBox() {
       id,
       message: result.message,
       isOld: result.status === "refused",
-      step,
     })
-  }
-
-  function reload({ id, step }: Refused) {
-    // The sheet may be older than what is stored, and only a new page brings that.
-    if (step === "accept") {
-      window.location.reload()
-
-      return
-    }
-
-    setRefused(undefined)
-    readAgain(true)
-    focusSoon([headingId(id)])
   }
 
   return (
@@ -256,7 +241,9 @@ export function ScreenAiBox() {
                         <Button
                           type="button"
                           variant="secondary"
-                          onClick={() => reload(refusedHere)}
+                          // The sheet may be older than what is stored, and only a new page
+                          // brings that.
+                          onClick={() => window.location.reload()}
                         >
                           Reload
                         </Button>

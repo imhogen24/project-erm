@@ -1,12 +1,14 @@
-import type { Reader } from "@imhogen/engine/permissions"
+import type { ActionContext } from "@imhogen/engine/context"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
+import { eq } from "drizzle-orm"
 
-import type { AiSuggestion, Role } from "@/db/schema"
+import { projects, type AiSuggestion, type Role } from "@/db/schema"
 import {
   otherHeldKey,
   secondRowKey,
+  type AppFinding,
   type StoredScreenAiEntry,
   type WorkbookAiCheck,
 } from "@/lib/ai-check"
@@ -14,8 +16,21 @@ import { screenAiCheckOf, type ResolvedScreenAiCheck } from "@/lib/ai-checks"
 import { suggestionsOnRecord } from "@/server/ai/suggestions"
 
 import { screenAiRights, type ScreenAiRights } from "./access"
+import { findingNow, findingsOn, isAppNote, withoutRepeats } from "./app-notes"
 import { columnKeyOf, notedItemsOf, proposalOf } from "./proposals"
+import { readScreenForCheck } from "./read-screen"
 import { placeOf } from "./warnings"
+
+type Database = ActionContext["database"]
+
+// A field outside a table is a place of its own.
+const placeIn = (
+  row: AiSuggestion,
+  cellKey: string | null
+): StoredScreenAiEntry["place"] =>
+  row.tableKey === ""
+    ? { type: "table", field: cellKey ?? "" }
+    : placeOf({ ...row, cellKey })
 
 // A note of the AI is at the first cell it names. One the app found is on a whole table.
 function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
@@ -29,21 +44,47 @@ function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
         ) ?? null)
       : null
 
-  return row.tableKey === ""
-    ? { type: "table", field: cellKey ?? "" }
-    : placeOf({ ...row, cellKey })
+  return placeIn(row, cellKey)
+}
+
+// What the app finds now, read only while a note of its own waits.
+async function findingsNow(
+  database: Database,
+  rule: ResolvedScreenAiCheck["rule"],
+  { projectId, actor }: { projectId: string; actor: string }
+): Promise<readonly AppFinding[]> {
+  const [project] = await database
+    .select()
+    .from(projects)
+    .where(eq(projects.id, projectId))
+
+  return project
+    ? findingsOn(
+        rule,
+        await database.transaction((transaction) =>
+          readScreenForCheck(transaction, { actor, project, rule })
+        )
+      )
+    : []
 }
 
 // What waits, in the shape the browser uses.
 const waiting = (
   rows: readonly AiSuggestion[],
   { rule, kinds }: ResolvedScreenAiCheck,
-  tool: ToolDefinition | undefined
+  tool: ToolDefinition | undefined,
+  findings: readonly AppFinding[]
 ): StoredScreenAiEntry[] =>
-  rows.flatMap((row): StoredScreenAiEntry[] => {
+  withoutRepeats(rows).flatMap((row): StoredScreenAiEntry[] => {
     const { id, kind, reason, warningKey, advice, held, quote } = row
 
-    if (row.state !== "pending" || kind === null || reason === null) {
+    if (kind === null || reason === null) {
+      return []
+    }
+
+    const finding = isAppNote(row) ? findingNow(row, findings) : undefined
+
+    if (isAppNote(row) && !finding) {
       return []
     }
 
@@ -55,7 +96,7 @@ const waiting = (
           id,
           entryKind: "proposal",
           title,
-          place: placeOf({ ...row, cellKey: columnKeyOf(row) }),
+          place: placeIn(row, columnKeyOf(row)),
           why: reason,
           quote,
           proposal: proposalOf(tool, rule, row),
@@ -70,7 +111,7 @@ const waiting = (
             entryKind: "note",
             title,
             place: placeOfNote(row),
-            why: reason,
+            why: finding?.reason ?? reason,
             quote,
             ...(row.source === "ai" && {
               held,
@@ -100,7 +141,7 @@ export type ReadScreenAi = ScreenAiRights & {
 
 // The box AI suggestions of a screen, and who may do what there.
 export async function readScreenAi(
-  database: Reader,
+  database: Database,
   {
     projectId,
     toolId,
@@ -138,15 +179,19 @@ export async function readScreenAi(
 
   const recordId = await currentRecordId(database, projectId, toolId)
 
+  const pending = recordId
+    ? (await suggestionsOnRecord(database, recordId)).filter(
+        ({ state }) => state === "pending"
+      )
+    : []
+
+  const findings = pending.some(isAppNote)
+    ? await findingsNow(database, resolved.rule, { projectId, actor })
+    : []
+
   return {
     ...rights,
     sentText,
-    stored: recordId
-      ? waiting(
-          await suggestionsOnRecord(database, recordId),
-          resolved,
-          getTool(toolId)
-        )
-      : [],
+    stored: waiting(pending, resolved, getTool(toolId), findings),
   }
 }

@@ -76,11 +76,14 @@ export async function reachExperiments(
   idOf: IdOf,
   {
     requestId,
+    name,
     by,
     team,
     isDisproved = false,
   }: {
     requestId: string
+    // As handInPhases takes it: only for a project that is no sample.
+    name?: string
     by: SeedPerson
     // Who signs beside the leader, for a leader who does not hold every role.
     team?: readonly SeedPerson[]
@@ -90,6 +93,7 @@ export async function reachExperiments(
 ): Promise<void> {
   const reached = await handInPhases(database, idOf, {
     requestId,
+    name,
     serviceTrack: "AC-RD",
     leader: by,
     team,

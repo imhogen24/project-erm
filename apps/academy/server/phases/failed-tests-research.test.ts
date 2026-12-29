@@ -1,6 +1,8 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, expect, it, vi } from "vitest"
 
+import { projects } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
   POC_EVAL,
@@ -16,6 +18,7 @@ import { whyNotLinked } from "./read-road"
 import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
 import { createTestsWorld, on, TARGET, WHY } from "./testing-failed-tests"
+import { closeResearch } from "./testing-research-closing"
 
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -152,4 +155,37 @@ it("a proof of concept whose trial fails gets a thesis-only pass, and a full one
   expect((await page()).state).toBe("approved")
   expect(await listed()).toEqual([])
   expect(await linked()).toBeUndefined()
+})
+
+it("a team whose trial failed closes its project after the thesis-only pass, with every chapter", async () => {
+  await setMoisture(13.1, true)
+  await setEvaluation(sampleFailedEval)
+  await world.tickAll()
+  await world.explain("TRL-04")
+  await world.signEach()
+  await world.askPass()
+  await world.pass()
+
+  const { screens, checks } = await closeResearch(database, {
+    projectId: team.id,
+    leader: team.kwaku,
+    supervisor: team.lecturer,
+    signers: [
+      ["PL", team.kwaku],
+      ["DE", team.esi],
+      ["AN", team.abena],
+    ],
+    now: on(TARGET, 60),
+  })
+
+  // Nothing was skipped.
+  expect(screens).toHaveLength(12)
+  expect(checks[3]).toEqual(["G-8.4", "7 of 7"])
+
+  const [project] = await database
+    .select({ status: projects.status })
+    .from(projects)
+    .where(eq(projects.id, team.id))
+
+  expect(project!.status).toBe("completed")
 })

@@ -216,3 +216,5 @@ export const POC_EVAL = toolIdOf("04G", "P7.5")
 
 // The screens of 04H.
 export const RESEARCH_PARITY = toolIdOf("04H", "P8.1")
+
+export const RESEARCH_VAULT = toolIdOf("04H", "P8.3")

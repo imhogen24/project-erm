@@ -1,18 +1,25 @@
-import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 import { z } from "zod"
 
+import {
+  aboveZero,
+  anyNumber,
+  basisRows,
+  basisRules,
+  isRefused,
+  type BasisId,
+  type BasisRule,
+} from "@/lib/basis-parameters"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf } from "@/lib/gate"
 import { rounded } from "@/lib/project-limits"
 import {
-  basisRows,
   designBasisTable,
   LOCKED,
   otherParametersTable,
   YES,
-  type BasisId,
 } from "@/workbooks/03C/tables"
 import { CUSTOM, unitOperationsTable } from "@/workbooks/unit-operations"
 
@@ -24,40 +31,6 @@ export { CUSTOM }
 type Payload = JsonObject | undefined
 
 const text = z.string().catch("")
-
-const aboveZero = {
-  allowed: z.number().gt(0),
-  message: "Enter a number above 0.",
-}
-
-const percentage = {
-  allowed: z.number().min(0).lt(100),
-  message: "Enter 0 or more, and less than 100.",
-}
-
-const hoursADay = {
-  allowed: z.number().gt(0).max(24),
-  message: "Enter a number above 0, up to 24.",
-}
-
-type Rule = { allowed: z.ZodType<number>; message: string }
-
-// The temperature may be any number.
-const basisRules: Partial<Record<BasisId, Rule>> = {
-  "PDB-01": aboveZero,
-  "PDB-02": percentage,
-  "PDB-03": percentage,
-  "PDB-05": hoursADay,
-  "PDB-06": percentage,
-}
-
-const anyNumber = z.number()
-
-// An empty cell is for the rule that it must be filled in.
-const isRefused = (rule: Rule | undefined, value: JsonValue | undefined) =>
-  rule !== undefined &&
-  anyNumber.safeParse(value).success &&
-  !rule.allowed.safeParse(value).success
 
 // Its six rows are there before anything is saved.
 const basisOf = (payload: Payload): JsonObject[] => {
@@ -71,7 +44,7 @@ const unitsOf = (payload: Payload) => tableOf(payload, unitOperationsTable.key)
 // A number of the six fixed rows, nothing while it is missing or out of its range.
 export function basisValue(payload: Payload, id: BasisId): number | undefined {
   const value = basisOf(payload).find((row) => row.id === id)?.value
-  const rule: Rule | undefined = basisRules[id]
+  const rule: BasisRule | undefined = basisRules[id]
 
   return (rule?.allowed ?? anyNumber).safeParse(value).data
 }

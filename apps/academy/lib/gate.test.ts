@@ -641,7 +641,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("the gate of a finished workbook is there, and none of an unfinished one", async () => {
+  it("the gate of a finished workbook is there", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -659,6 +659,7 @@ describe("in production", () => {
       "03C",
       "04A",
       "04B",
+      "04H",
     ] as const) {
       const { checks, releases } = inProduction(workbook)
 

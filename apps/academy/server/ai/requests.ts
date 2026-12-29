@@ -1,21 +1,20 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
-import { and, count, eq, gt, lte } from "drizzle-orm"
+import { and, count, eq, gt, lte, ne, type SQL } from "drizzle-orm"
 
 import type { AiPurpose } from "@/db/ai-lists"
 import { aiRequests } from "@/db/schema"
 
 import type { AiTokens } from "./ai-error"
 
-// How often a project may ask, for every helper together: once at a time, and so many
-// times in any 24 hours, those that failed too. The caller holds the project, so two
-// people never both start one.
+// How often a project may ask: once at a time, and so many times in any 24 hours, those
+// that failed too. Drafts of a chapter are counted apart (chapter-requests.ts), and every
+// other helper together. The caller holds the project, so two people never both start one.
 
 export const MOST_IN_A_DAY = 20
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-// One that runs longer was cut off with its server.
 const LONGEST_MS = 3 * 60 * 1000
 
 export const CUT_OFF = "server_stopped"
@@ -27,31 +26,50 @@ export const aiMessages = {
   failed: "The suggestions could not be made. Try again.",
 }
 
-export async function startRequest(
+type Request = {
+  projectId: string
+  purpose: AiPurpose
+  askedBy: string
+  model: string
+  now: Date
+}
+
+export type Quota = {
+  // Which requests of the project count together, and which of those run one at a time.
+  counted: SQL
+  oneAtATime?: SQL
+  // One that runs longer was cut off with its server.
+  longest: number
+  messages: { running: string; tooMany: string }
+}
+
+const together: Quota = {
+  counted: ne(aiRequests.purpose, "chapter_draft"),
+  longest: LONGEST_MS,
+  messages: aiMessages,
+}
+
+export const startRequest = (
+  transaction: Transaction,
+  request: Request & { minutesId: string }
+): Promise<string> => startWithin(transaction, request, together)
+
+export async function startWithin(
   transaction: Transaction,
   {
     now,
     ...request
-  }: {
-    projectId: string
-    purpose: AiPurpose
-    minutesId: string
-    askedBy: string
-    model: string
-    now: Date
-  }
+  }: Request & { minutesId?: string; toolId?: string; notRead?: string[] },
+  { counted, oneAtATime, longest, messages }: Quota
 ): Promise<string> {
-  const ofProject = eq(aiRequests.projectId, request.projectId)
-  const running = and(ofProject, eq(aiRequests.state, "running"))
+  const ofProject = and(eq(aiRequests.projectId, request.projectId), counted)
+  const running = and(ofProject, oneAtATime, eq(aiRequests.state, "running"))
 
   await transaction
     .update(aiRequests)
     .set({ state: "failed", failureCode: CUT_OFF })
     .where(
-      and(
-        running,
-        lte(aiRequests.askedAt, new Date(now.getTime() - LONGEST_MS))
-      )
+      and(running, lte(aiRequests.askedAt, new Date(now.getTime() - longest)))
     )
 
   const [other] = await transaction
@@ -60,7 +78,7 @@ export async function startRequest(
     .where(running)
 
   if (other) {
-    throw new EngineError("INVALID_STATE", aiMessages.running)
+    throw new EngineError("INVALID_STATE", messages.running)
   }
 
   const [asked] = await transaction
@@ -71,7 +89,7 @@ export async function startRequest(
     )
 
   if (asked!.times >= MOST_IN_A_DAY) {
-    throw new EngineError("LIMIT_EXCEEDED", aiMessages.tooMany)
+    throw new EngineError("LIMIT_EXCEEDED", messages.tooMany)
   }
 
   const [started] = await transaction

@@ -20,7 +20,7 @@ import { sampleMcda } from "@/scripts/db/seed-mcda"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
 import { checkScreen } from "@/server/ai-check/check-screen"
-import { noted } from "@/server/ai-check/testing-rules"
+import { noteAt } from "@/server/ai-check/testing-rules"
 import { saveScreen } from "@/server/phases/save-screen"
 import { COUNTED_TWICE, NOT_COMPARABLE } from "@/workbooks/04D/ai-check"
 
@@ -177,7 +177,7 @@ test("the notes on the criteria and the options go with their cells, and the sup
 
   await check(made, CRITERIA_AND_WEIGHTS, {
     suggestions: [
-      noted(COUNTED_TWICE, ["criteria", "CRT-05", ["name"]], {
+      noteAt(COUNTED_TWICE, ["criteria", "CRT-05", "name"], {
         why: "Both are the price of the dryer.",
         quote: "Cost to Buy and Install",
         secondRow: "CRT-04",
@@ -187,7 +187,7 @@ test("the notes on the criteria and the options go with their cells, and the sup
   await check(made, TECH_REGISTRY, {
     advice: [],
     suggestions: [
-      noted(NOT_COMPARABLE, ["alternatives", "ALT-04", ["technology"]], {
+      noteAt(NOT_COMPARABLE, ["alternatives", "ALT-04", "technology"], {
         why: "BND-01 leaves out batch dryers under 200 kg/hr.",
         quote: "(Batch)",
       }),

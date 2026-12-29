@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { JsonObject } from "@/db/schema"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import {
   REQS_AND_CONSTRAINTS,
@@ -9,10 +10,11 @@ import {
 } from "@/lib/tool-id"
 import { criticalRisks, unreadySubsystems } from "@/scripts/db/seed-choice"
 import {
-  noted,
+  changedScreens,
+  noteAt,
   rulesOn,
-  savedRecords,
-  withRow,
+  savedAs,
+  type CellChange,
 } from "@/server/ai-check/testing-rules"
 
 import {
@@ -24,22 +26,24 @@ import {
   SCORE_FALLS_WITHOUT_REASON,
 } from "./ai-check"
 
-const saved = savedRecords([
-  [SUBSYSTEMS_AND_TRL, unreadySubsystems],
-  [RISK_AND_GO_NO_GO, criticalRisks],
-])
+const saved = {
+  [SUBSYSTEMS_AND_TRL]: savedAs(SUBSYSTEMS_AND_TRL, unreadySubsystems),
+  [RISK_AND_GO_NO_GO]: savedAs(RISK_AND_GO_NO_GO, criticalRisks),
+}
 
-const subsystem = (id: string) => ({
-  toolId: SUBSYSTEMS_AND_TRL,
-  table: "subsystems",
+const subsystem = (id: string, cells: JsonObject): CellChange => [
+  SUBSYSTEMS_AND_TRL,
+  "subsystems",
   id,
-})
+  cells,
+]
 
-const risk = (id: string) => ({
-  toolId: RISK_AND_GO_NO_GO,
-  table: "risks",
+const risk = (id: string, cells: JsonObject): CellChange => [
+  RISK_AND_GO_NO_GO,
+  "risks",
   id,
-})
+  cells,
+]
 
 describe("which screens of 04E have the helper", () => {
   it("has rules for two, and lets no cell be changed", () => {
@@ -61,10 +65,10 @@ describe("which screens of 04E have the helper", () => {
 })
 
 describe("Not ready, and no test planned", () => {
-  const sentences = (change: Parameters<typeof withRow>[2]) =>
+  const sentences = (change: JsonObject) =>
     rulesOn(
       SUBSYSTEMS_AND_TRL,
-      withRow(saved, subsystem("SUB-02"), change)
+      changedScreens(saved, [subsystem("SUB-02", change)])
     ).warnings.map(({ sentence }) => sentence)
 
   it("is on the path of a part at TRL 4 or less", () => {
@@ -95,10 +99,10 @@ describe("Not ready, and no test planned", () => {
 })
 
 describe("Critical risk open", () => {
-  const sentences = (change: Parameters<typeof withRow>[2]) =>
+  const sentences = (change: JsonObject) =>
     rulesOn(
       RISK_AND_GO_NO_GO,
-      withRow(saved, risk("RSK-01"), change)
+      changedScreens(saved, [risk("RSK-01", change)])
     ).warnings.map(({ sentence }) => sentence)
 
   it("says which of the two reasons it has", () => {
@@ -120,17 +124,16 @@ describe("Critical risk open", () => {
 })
 
 describe("Not an engineered plan", () => {
-  const plan = (
-    row: string,
-    quote: string,
-    ratings: Parameters<typeof withRow>[2] = {}
-  ) =>
-    rulesOn(RISK_AND_GO_NO_GO, withRow(saved, risk(row), ratings)).notes(
-      noted(NOT_ENGINEERED_PLAN, ["risks", row, ["mitigation"]], {
+  const plan = (row: string, quote: string, ratings: JsonObject = {}) =>
+    rulesOn(
+      RISK_AND_GO_NO_GO,
+      changedScreens(saved, [risk(row, ratings)])
+    ).leftOf([
+      noteAt(NOT_ENGINEERED_PLAN, ["risks", row, "mitigation"], {
         why: "Watching does not stop the mash from bridging.",
         quote,
-      })
-    )
+      }),
+    ])
 
   it("keeps one from a score of 12, and drops one under it", () => {
     expect(plan("RSK-03", "Operators will watch the hopper")).toMatchObject([
@@ -157,16 +160,16 @@ describe("Not an engineered plan", () => {
 })
 
 describe("Score falls without a reason", () => {
-  const falls = (
-    cells: readonly string[],
-    ratings: Parameters<typeof withRow>[2] = {}
-  ) =>
-    rulesOn(RISK_AND_GO_NO_GO, withRow(saved, risk("RSK-03"), ratings)).notes(
-      noted(SCORE_FALLS_WITHOUT_REASON, ["risks", "RSK-03", cells], {
+  const falls = (cells: readonly string[], ratings: JsonObject = {}) =>
+    rulesOn(
+      RISK_AND_GO_NO_GO,
+      changedScreens(saved, [risk("RSK-03", ratings)])
+    ).leftOf([
+      noteAt(SCORE_FALLS_WITHOUT_REASON, ["risks", "RSK-03", ...cells], {
         why: "Nothing in the plan acts on it.",
         quote: "Operators will watch the hopper",
-      })
-    )
+      }),
+    ])
 
   it("keeps one on a rating that is lower, also with the plan beside it", () => {
     expect(falls(["postS"])).toHaveLength(1)
@@ -187,15 +190,15 @@ describe("Score falls without a reason", () => {
 
 describe("Does not settle the gap", () => {
   it("keeps one on the activity, and never shows a winner of the AI", () => {
-    const { notes } = rulesOn(SUBSYSTEMS_AND_TRL, saved)
+    const { leftOf } = rulesOn(SUBSYSTEMS_AND_TRL, saved)
 
     const gap = (why: string, cells = ["activity"]) =>
-      notes(
-        noted(DOES_NOT_SETTLE_GAP, ["gaps", "GAP-F02", cells], {
+      leftOf([
+        noteAt(DOES_NOT_SETTLE_GAP, ["gaps", "GAP-F02", ...cells], {
           why,
           quote: "Ask the supplier for a brochure",
-        })
-      )
+        }),
+      ])
 
     expect(gap("A brochure measures nothing.")).toMatchObject([
       { reason: "A brochure measures nothing." },
@@ -223,18 +226,19 @@ describe("the advice on 04E", () => {
 
 describe("the practice answer", () => {
   it("notes each plan with the word careful", () => {
-    const { rule, material, notes } = rulesOn(
+    const { rule, sent, leftOf } = rulesOn(
       RISK_AND_GO_NO_GO,
-      withRow(
-        withRow(saved, risk("RSK-02"), {
-          mitigation: "Carefully welded and tested",
-        }),
-        risk("RSK-03"),
-        { mitigation: "We will be careful" }
+      changedScreens(
+        changedScreens(saved, [
+          risk("RSK-02", {
+            mitigation: "Carefully welded and tested",
+          }),
+        ]),
+        [risk("RSK-03", { mitigation: "We will be careful" })]
       )
     )
 
-    expect(notes(...rule.practice!(material.sent))).toMatchObject([
+    expect(leftOf(rule.practice!(sent))).toMatchObject([
       {
         kind: NOT_ENGINEERED_PLAN,
         rowId: "RSK-03",
@@ -247,7 +251,7 @@ describe("the practice answer", () => {
 describe("what is sent from 04E", () => {
   it("has the columns of the issue with the worked out scores, and no owner or verdict", () => {
     const parts = rulesOn(SUBSYSTEMS_AND_TRL, saved)
-    const { tables } = parts.material.sent.screen
+    const { tables } = parts.sent.screen
 
     expect(Object.keys(tables.subsystems![0]!.cells)).toEqual([
       "id",
@@ -266,12 +270,12 @@ describe("what is sent from 04E", () => {
       "activity",
       "status",
     ])
-    expect(parts.sentText).toContain("### SUB-02\n[TRL Gap] 2")
-    expect(parts.sentText).not.toMatch(/owner/i)
+    expect(parts.text).toContain("### SUB-02\n[TRL Gap] 2")
+    expect(parts.text).not.toMatch(/owner/i)
 
-    const { material, sentText } = rulesOn(RISK_AND_GO_NO_GO, saved)
+    const { sent, text } = rulesOn(RISK_AND_GO_NO_GO, saved)
 
-    expect(Object.keys(material.sent.screen.tables.risks![0]!.cells)).toEqual([
+    expect(Object.keys(sent.screen.tables.risks![0]!.cells)).toEqual([
       "id",
       "area",
       "subsystem",
@@ -284,16 +288,15 @@ describe("what is sent from 04E", () => {
       "status",
     ])
     expect(
-      material.sent.otherScreens[SUBSYSTEMS_AND_TRL]!.tables.subsystems![1]!
-        .cells
+      sent.otherScreens[SUBSYSTEMS_AND_TRL]!.tables.subsystems![1]!.cells
     ).toEqual({
       id: "SUB-02",
       name: "Downdraft Biomass Gasifier Burner",
       function:
         "Converts dried cassava peel & woodchips into clean producer gas",
     })
-    expect(sentText).toContain("### RSK-01\n[Init Score] 16\n[Resid Score] 6")
+    expect(text).toContain("### RSK-01\n[Init Score] 16\n[Resid Score] 6")
     // The verdict and its reasons, which this screen holds too.
-    expect(sentText).not.toMatch(/feasible|CAPEX|owner/i)
+    expect(text).not.toMatch(/feasible|CAPEX|owner/i)
   })
 })

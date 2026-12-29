@@ -1,93 +1,117 @@
-import { withGivenIds } from "@imhogen/engine/records/kept-ids"
+import { withIdsGivenBy } from "@imhogen/engine/records/kept-ids"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { JsonObject } from "@/db/schema"
-import type { AnsweredSuggestion } from "@/lib/ai-check"
+import type { ScreenWarning } from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
-import { startingLimits, type LimitsNow } from "@/lib/project-limits"
+import type { LimitsNow } from "@/lib/project-limits"
 import "@/lib/tools"
+import { withStarts } from "@/server/limits/read-limits"
 
 import { checkedScreenSuggestions } from "./checks"
 import { materialOfScreen, snapshotOfScreen } from "./material"
+import type { ScreenAiSuggested } from "./schema"
 import { askedWarnings, checkedWarnings } from "./warnings"
 
-// Runs the rules of a screen on answers, as a check does, but with no database. For the
-// tests of the rules of a workbook.
+// The rules of one screen on answers a test makes, with no database: what they find, what
+// they send, and what is left of an answer of the AI.
 
-export type Records = Record<string, JsonObject>
+const toolOf = (toolId: string): ToolDefinition => {
+  const tool = getTool(toolId)
 
-// The screens as they are saved, with the IDs the app gives.
-export const savedRecords = (
-  screens: readonly (readonly [string, JsonObject])[]
-): Records =>
-  Object.fromEntries(
-    screens.map(([toolId, values]) => [
-      toolId,
-      withGivenIds(toolId, undefined, values),
-    ])
-  )
+  if (!tool) {
+    throw new Error(`There is no tool ${toolId}.`)
+  }
 
-// The records with other answers in one row, known by its ID.
-export const withRow = (
-  records: Records,
-  { toolId, table, id }: { toolId: string; table: string; id: string },
-  change: JsonObject
-) => ({
-  ...records,
-  [toolId]: {
-    ...records[toolId],
-    [table]: tableOf(records[toolId], table).map((row) =>
-      row.id === id ? { ...row, ...change } : row
-    ),
-  },
+  return tool
+}
+
+// The answers with the IDs the app gives.
+export const savedAs = (toolId: string, values: JsonObject): JsonObject =>
+  withIdsGivenBy(toolOf(toolId), undefined, values)
+
+// The saved answers with other cells in the row with this ID.
+export const withCells = (
+  values: JsonObject,
+  table: string,
+  id: string,
+  cells: JsonObject
+): JsonObject => ({
+  ...values,
+  [table]: tableOf(values, table).map((row) =>
+    row.id === id ? { ...row, ...cells } : row
+  ),
 })
+
+// The saved answers of each screen, by its ID.
+export type SavedScreens = Readonly<Record<string, JsonObject>>
+
+export type CellChange = [
+  toolId: string,
+  table: string,
+  id: string,
+  cells: JsonObject,
+]
+
+export function changedScreens(
+  screens: SavedScreens,
+  changes: readonly CellChange[]
+): SavedScreens {
+  const next = new Map(Object.entries(screens))
+
+  for (const [toolId, table, id, cells] of changes) {
+    next.set(toolId, withCells(next.get(toolId) ?? {}, table, id, cells))
+  }
+
+  return Object.fromEntries(next)
+}
 
 export function rulesOn(
   toolId: string,
-  records: Records,
-  limits: LimitsNow = startingLimits
+  records: SavedScreens,
+  limits: Partial<LimitsNow> = {}
 ) {
   const { rule, kinds } = screenAiCheckOf(toolId)!
-  const tool = getTool(toolId)!
+  const tool = toolOf(toolId)
   const values = records[toolId]!
-  const around: Around = { records, limits }
+  const around: Around = { records, limits: withStarts(limits) }
 
-  const input = {
+  const screens = {
     screen: { tool, values },
     otherScreens: Object.fromEntries(
-      (rule.otherScreens ?? []).map(({ toolId: other }) => [
-        other,
-        { tool: getTool(other)!, values: records[other]! },
+      (rule.otherScreens ?? []).map((other) => [
+        other.toolId,
+        { tool: toolOf(other.toolId), values: records[other.toolId] ?? {} },
       ])
     ),
     rule,
   }
 
-  const material = materialOfScreen({ ...input, around })!
-  const warnings = rule.warnings?.find({ values, around }) ?? []
+  const material = materialOfScreen({ ...screens, around })!
+  const now = snapshotOfScreen(screens)
+
+  const warnings: ScreenWarning[] =
+    rule.warnings?.find({ values, around }) ?? []
+
   const asked = askedWarnings(warnings, { kinds, material, values, tool })
 
   return {
     rule,
+    kinds,
+    around,
     warnings,
-    material,
-    // Everything the AI gets of the answers.
-    sentText: [material.text, asked.text].join("\n\n"),
-    // What is left of the AI's own suggestions.
-    notes: (...suggestions: AnsweredSuggestion[]) =>
+    // By kind, as most tests compare them.
+    said: (kind: string) =>
+      warnings.flatMap((each) => (each.kind === kind ? [each.sentence] : [])),
+    text: [material.text, asked.text].filter(Boolean).join("\n\n"),
+    sent: material.sent,
+    leftOf: (suggestions: readonly ScreenAiSuggested[]) =>
       checkedScreenSuggestions(
-        { suggestions },
-        {
-          rule,
-          kinds,
-          material,
-          now: snapshotOfScreen(input),
-          findings: [],
-          earlier: [],
-          warnings,
-        }
+        { suggestions: [...suggestions] },
+        { rule, kinds, material, now, findings: [], earlier: [], warnings }
       ),
     // The advice of the AI that may be shown, by the key of its warning.
     advised: (advice: { key: string; advice: string }[]) =>
@@ -101,20 +125,21 @@ export function rulesOn(
   }
 }
 
-// One note as the AI answers it.
-export const noted = (
+export type Rules = ReturnType<typeof rulesOn>
+
+export const noteAt = (
   kind: string,
-  [table, row, cells]: readonly [string, string, readonly string[]],
+  [table, row, ...cells]: readonly [
+    table: string,
+    row: string,
+    ...cells: string[],
+  ],
   {
-    why,
     quote,
+    why = "",
     secondRow = null,
-  }: {
-    why: string
-    quote: string
-    secondRow?: string | null
-  }
-): AnsweredSuggestion => ({
+  }: { quote: string; why?: string; secondRow?: string | null }
+): ScreenAiSuggested => ({
   kind,
   mode: "note",
   table,
@@ -124,3 +149,35 @@ export const noted = (
   why,
   quote,
 })
+
+// An answer that asks for a new value in every cell that was sent, once for each kind there
+// is, and a new row in every table.
+export function changesEverywhere({ sent, kinds }: Rules): ScreenAiSuggested[] {
+  return Object.keys(kinds).flatMap((kind) =>
+    Object.entries(sent.screen.tables).flatMap(([table, rows]) => [
+      {
+        kind,
+        mode: "addition" as const,
+        table,
+        row: null,
+        secondRow: null,
+        cells: [{ cell: "name", value: "1" }],
+        why: "",
+        quote: rows[0]?.key ?? "",
+      },
+      ...rows.flatMap(({ key, cells }) =>
+        Object.entries(cells).flatMap(([cell, held]) =>
+          held === ""
+            ? []
+            : [
+                {
+                  ...noteAt(kind, [table, key, cell], { quote: held }),
+                  mode: "change" as const,
+                  cells: [{ cell, value: `${held} 1` }],
+                },
+              ]
+        )
+      ),
+    ])
+  )
+}

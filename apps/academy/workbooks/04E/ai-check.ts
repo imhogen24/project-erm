@@ -10,12 +10,13 @@ import type {
   WorkbookAiCheck,
 } from "@/lib/ai-check"
 import { isNoteOn } from "@/lib/ai-note-place"
+import { workedCellsOf } from "@/lib/ai-worked-cells"
 import { tableOf } from "@/lib/gate"
 import { textIn } from "@/lib/proto-kit"
 import { RISK_AND_GO_NO_GO, SUBSYSTEMS_AND_TRL } from "@/lib/tool-id"
 
 import { rowStates } from "../settled-tables"
-import { gapOf } from "./feasibility"
+import { subsystemValues } from "./feasibility"
 import {
   CRITICAL_SCORE,
   isCriticalRisk,
@@ -25,6 +26,7 @@ import {
   scoreOf,
 } from "./risk-tables"
 import { gaps, levelIn, subsystems } from "./subsystem-tables"
+import { riskAndDecisionValues } from "./verdict-points"
 
 // AI-04 on P5.2 and P5.4: parts that are not ready and risks nobody acts on. The verdict
 // and the five points behind it are never sent.
@@ -84,23 +86,9 @@ function subsystemWarnings({ values, around }: ScreenAnswers): ScreenWarning[] {
   })
 }
 
-const subsystemsAlsoSent = ({ values }: ScreenAnswers): AlsoSent => ({
+const subsystemsAlsoSent = ({ values, around }: ScreenAnswers): AlsoSent => ({
   results: [
-    {
-      title: subsystems.field.label,
-      rows: tableOf(values, SUBSYSTEMS).flatMap((row) => {
-        const id = textIn(row, "id")
-
-        return id === ""
-          ? []
-          : [
-              {
-                heading: id,
-                entries: [{ label: "TRL Gap", value: gapOf(row)?.toString() }],
-              },
-            ]
-      }),
-    },
+    workedCellsOf(subsystems.field, values, subsystemValues(values, around)),
   ],
 })
 
@@ -164,32 +152,9 @@ const riskWarnings = ({ values }: ScreenAnswers): ScreenWarning[] =>
     ]
   })
 
-const risksAlsoSent = ({ values }: ScreenAnswers): AlsoSent => ({
+const risksAlsoSent = ({ values, around }: ScreenAnswers): AlsoSent => ({
   results: [
-    {
-      title: risks.field.label,
-      rows: tableOf(values, RISKS).flatMap((row) => {
-        const id = textIn(row, "id")
-
-        return id === ""
-          ? []
-          : [
-              {
-                heading: id,
-                entries: [
-                  {
-                    label: "Init Score",
-                    value: scoreOf(row, "initS", "initL")?.toString(),
-                  },
-                  {
-                    label: "Resid Score",
-                    value: scoreOf(row, "postS", "postL")?.toString(),
-                  },
-                ],
-              },
-            ]
-      }),
-    },
+    workedCellsOf(risks.field, values, riskAndDecisionValues(values, around)),
   ],
 })
 

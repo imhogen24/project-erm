@@ -7,9 +7,49 @@ import { linkOf } from "@/server/linked/links"
 import type { Project } from "@/server/projects/with-project"
 
 import { hasLastPhase } from "./assert-owed"
+import type { ProjectPayment } from "./payment-owner"
 import { countedFor, paymentOf } from "./payment-rows"
 
 const RESEARCH = "AC-RD"
+
+// Whether this payment has paid for a linked design too. One that was refunded has ended.
+const paysForDesign = (payment: ProjectPayment | undefined) =>
+  payment?.bought === "research_with_design" && payment.settledHow === "paid"
+
+// The project that uses the design a payment has paid for, if one does.
+async function designUsing(database: Reader, paymentId: string) {
+  const [user] = await database
+    .select({ projectId: projects.id, code: projects.requestId })
+    .from(closingPayments)
+    .innerJoin(projects, eq(projects.id, closingPayments.projectId))
+    .where(
+      and(
+        eq(closingPayments.coveredBy, paymentId),
+        isNull(closingPayments.endedAt)
+      )
+    )
+
+  return user
+}
+
+// Whether a research project has paid for one linked design, and which project uses it.
+// Undefined for one that has not. It checks nobody's rights: the caller does.
+export async function designPaidBy(
+  database: Reader,
+  research: Pick<Project, "id" | "serviceTrack">
+): Promise<
+  { usedBy: { projectId: string; code: string } | undefined } | undefined
+> {
+  if (research.serviceTrack !== RESEARCH) {
+    return undefined
+  }
+
+  const paid = await paymentOf(database, research.id)
+
+  return paid && paysForDesign(paid)
+    ? { usedBy: await designUsing(database, paid.id) }
+    : undefined
+}
 
 export type PaidDesign = {
   // The research project's, such as IGA-2026-021.
@@ -41,17 +81,7 @@ export async function paidDesignOf(
   const paid = await paymentOf(database, link.sourceProjectId)
   const own = await paymentOf(database, project.id)
 
-  const users = paid
-    ? await database
-        .select({ id: closingPayments.id })
-        .from(closingPayments)
-        .where(
-          and(
-            eq(closingPayments.coveredBy, paid.id),
-            isNull(closingPayments.endedAt)
-          )
-        )
-    : []
+  const user = paid && (await designUsing(database, paid.id))
 
   return {
     requestId: source!.requestId,
@@ -59,9 +89,8 @@ export async function paidDesignOf(
     refused: whyNotCovered({
       isDesignOfResearch:
         source!.serviceTrack === RESEARCH && project.serviceTrack !== RESEARCH,
-      isPaid:
-        paid?.bought === "research_with_design" && paid.settledHow === "paid",
-      isPlaceFree: users.length === 0,
+      isPaid: paysForDesign(paid),
+      isPlaceFree: user === undefined,
       isLastPhaseOpen: await hasLastPhase(database, project),
       counted: own ? await countedFor(database, own.id) : 0,
     }),

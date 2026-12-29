@@ -3,7 +3,12 @@ import { EmailDraft } from "@/components/emails/email-draft"
 import { DraftView, FrozenView } from "@/components/emails/email-view"
 import { emailsPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
+// The tools, which screen PDFs need registered when an email is sent.
+import "@/lib/tools"
 import { readEmail } from "@/server/project-emails/read-emails"
+
+// Making the attached PDFs when an email is sent can take a while.
+export const maxDuration = 300
 
 // One official email: a draft that a student types in, or what was sent, as text.
 export default async function Page({

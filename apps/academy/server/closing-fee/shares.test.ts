@@ -13,6 +13,7 @@ import { closingFeePath } from "@/lib/project-paths"
 import { refused } from "@/server/phases/testing"
 import { leaveProject, removePerson } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
+import { LATER_WORK, NEW_LINE } from "@/lib/design-handoffs"
 
 import { changePayment } from "./change-payment"
 import { readClosingFee } from "./read-closing-fee"
@@ -349,6 +350,22 @@ describe("choosing what to pay for", () => {
 
     await asResearch(team)
     await world.openThesis(team)
+
+    // Nothing that a design could start from: no P8.3, no row in it, or only later work.
+    const nothingToStart = async () => {
+      expect((await read(team, team.kwaku)).questions).toEqual({ students: 3 })
+      expect(await refused(start(team, BOTH))).toBe(
+        closingFeeMessages.noLinkedDesign
+      )
+    }
+
+    await nothingToStart()
+    await world.nameHandoffs(team)
+    await nothingToStart()
+    await world.nameHandoffs(team, LATER_WORK)
+    await nothingToStart()
+
+    await world.nameHandoffs(team, LATER_WORK, NEW_LINE)
     expect((await read(team, team.kwaku)).questions).toEqual({
       bought: ["project", "research_with_design"],
       students: 3,
@@ -390,6 +407,8 @@ describe("choosing what to pay for", () => {
       isFor: "This project and one linked design project",
       fee: "GHS 320",
     })
+    // A payment that runs is not changed by what the handoffs become.
+    await world.nameHandoffs(team, LATER_WORK)
     expect(await world.paymentsOf(team.id)).toMatchObject([
       { bought: "research_with_design", amount: 32_000, isSplit: true },
     ])

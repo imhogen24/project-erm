@@ -109,6 +109,7 @@ export function createEmailWorld() {
         projectId: team.id,
         emailId,
         values: { ...COMPLETE, ...values },
+        picks: [],
         expectedSavedAt: expectedSavedAt ?? (await rowOf(emailId)).savedAt,
       },
       now: NOW,

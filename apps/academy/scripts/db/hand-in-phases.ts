@@ -189,7 +189,11 @@ export async function handInPhases(
       for (const role of roles) {
         const { version, signOffs } = await view()
 
-        if (signOffs.some(({ key, date }) => key === role && !date)) {
+        if (
+          signOffs.some(
+            ({ key, date }) => key.split("-").includes(role) && !date
+          )
+        ) {
           await signPhase({
             ctx: signerFor(role)!,
             input: { ...at, role, version, comment: "" },

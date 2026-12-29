@@ -477,14 +477,23 @@ describe("the draft minutes of a meeting that changes", () => {
 
   it("gain who is added, and lose who is taken off unless something is written of them", async () => {
     const mentor = await world.joinAs(team, "Mina", "Mentor")
-    const id = await confirmed()
+    const other = await world.joinAs(team, "Kojo", "CoSupervisor")
+
+    const id = await confirmed({
+      people: [team.kwaku, team.esi, team.abena, team.lecturer, other],
+    })
+
     const { id: minutesId } = (await draftOf(id))!
     const { values } = await world.valuesNow(team, team.esi, minutesId)
 
     await world.write(team, team.esi, minutesId, {
       // SAFETY: the attendance is a list of rows.
       attendance: (values.attendance as { name: string }[]).map((row) =>
-        row.name === team.lecturer ? { ...row, notes: "Joins late" } : row
+        row.name === team.lecturer
+          ? { ...row, notes: "Joins late" }
+          : row.name === other
+            ? { ...row, attendance: "Present" }
+            : row
       ),
     })
     await change(team.kwaku, id, { people: [team.kwaku, team.esi, mentor] })
@@ -492,9 +501,9 @@ describe("the draft minutes of a meeting that changes", () => {
     const rows = await attending(id)
 
     expect(rows.map(({ personId }) => personId).toSorted()).toEqual(
-      [team.kwaku, team.esi, team.lecturer, mentor].toSorted()
+      [team.kwaku, team.esi, team.lecturer, other, mentor].toSorted()
     )
-    expect(rows.map(({ place }) => place)).toEqual([0, 1, 2, 3])
+    expect(rows.map(({ place }) => place)).toEqual([0, 1, 2, 3, 4])
     expect(rows.find(({ personId }) => personId === mentor)).toMatchObject({
       name: "Mina",
       isFromTeam: false,
@@ -511,6 +520,30 @@ describe("the draft minutes of a meeting that changes", () => {
     expect(
       (await idsAttending(id)).filter((each) => each === team.lecturer)
     ).toHaveLength(1)
+  })
+
+  it("updates the draft when swapping two people with the same name and role", async () => {
+    const first = await world.joinAs(team, "Kofi Mensah", "Mentor")
+    const second = await world.joinAs(team, "Kofi Mensah", "Mentor")
+
+    const id = await confirmed({
+      people: [team.kwaku, team.esi, team.lecturer, first],
+    })
+
+    expect(await idsAttending(id)).toContain(first)
+
+    await change(team.kwaku, id, {
+      people: [team.kwaku, team.esi, team.lecturer, second],
+    })
+
+    const ids = await idsAttending(id)
+
+    expect(ids).toContain(second)
+    expect(ids).not.toContain(first)
+
+    // The draft is still untouched relative to the meeting, so cancelling takes it too.
+    await cancel(team.kwaku, id, { version: 3 })
+    expect(await draftOf(id)).toBeUndefined()
   })
 
   it("refuse the save of somebody who had them open", async () => {

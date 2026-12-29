@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import { AskFirst } from "@/components/ask-first"
@@ -84,9 +84,17 @@ export function CancelMeeting({ seen }: { seen: SeenMeeting }) {
   )
 }
 
-// Sends the invitations that did not go out. It is gone once all of them did. What went
-// wrong stays under the buttons until it is pressed again or the meeting has changed.
-export function SendInvitationsAgain({ seen }: { seen: SeenMeeting }) {
+// Sends the invitations that did not go out, keeping the buttons on one line and any
+// failure message strictly under them at every width. It is gone once all invitations go.
+export function SendInvitationsAgain({
+  seen,
+  before,
+  after,
+}: {
+  seen: SeenMeeting
+  before?: ReactNode
+  after?: ReactNode
+}) {
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<{ text: string; version: number }>()
   const mayBeGone = useFocusAfter(AFTER)
@@ -114,27 +122,29 @@ export function SendInvitationsAgain({ seen }: { seen: SeenMeeting }) {
   const shown = problem?.version === seen.version ? problem.text : undefined
 
   return (
-    <>
-      <Button
-        variant="secondary"
-        // Not disabled, which would lose the keyboard's place.
-        aria-disabled={sending}
-        onClick={() => {
-          if (!sending) {
-            void send()
-          }
-        }}
-      >
-        {sending ? "Sending…" : "Send again"}
-      </Button>
+    <div className="flex flex-col gap-2 @2xl:items-end">
+      <div className="flex flex-wrap gap-2 @2xl:flex-nowrap">
+        {before}
+        <Button
+          variant="secondary"
+          // Not disabled, which would lose the keyboard's place.
+          aria-disabled={sending}
+          onClick={() => {
+            if (!sending) {
+              void send()
+            }
+          }}
+        >
+          {sending ? "Sending…" : "Send again"}
+        </Button>
+        {after}
+      </div>
       <p
         role="status"
-        className={
-          shown ? "order-last basis-full text-sm text-destructive" : "sr-only"
-        }
+        className={shown ? "text-sm text-destructive" : "sr-only"}
       >
         {shown}
       </p>
-    </>
+    </div>
   )
 }

@@ -27,7 +27,7 @@ import {
 } from "../fields/score-grid"
 import { shownFields } from "../fields/skippable"
 import { isUnneededCell } from "../fields/unneeded-rows"
-import { cellLabel, isUsed } from "../fields/used-cells"
+import { cellLabel, isUsed, toneOf } from "../fields/used-cells"
 import { itemGridSections } from "./item-grid-sections"
 import type {
   Column,
@@ -87,7 +87,7 @@ export type Section =
       boldFirstWord?: boolean[]
       // How each column colours its options, such as D6.5.4's Pass in
       // green and Fail in red; left out when none does.
-      tones?: (Record<string, "good" | "bad"> | undefined)[]
+      tones?: (Record<string, "good" | "bad" | "done"> | undefined)[]
       // The pictures of a picture column, such as D6.5.2a's components:
       // each its cell, by row and column, and its upload ID, drawn as a
       // thumbnail in place of the file's name. `png` is its bytes once read
@@ -776,8 +776,18 @@ function tableSection(
     section.boldFirstWord = bold
   }
 
-  const tones = field.columns.map((column) =>
-    "tones" in column ? column.tones : undefined
+  // By the words of a cell, so each text the app works out has the tone of its start.
+  const tones = field.columns.map((column, index) =>
+    column.type === "text" && column.tones
+      ? Object.fromEntries(
+          section.rows.flatMap((cells) => {
+            const cell = cells[index]!
+            const tone = toneOf(column, cell)
+
+            return tone ? [[cell, tone] as const] : []
+          })
+        )
+      : column.tones
   )
 
   if (tones.some(Boolean)) {

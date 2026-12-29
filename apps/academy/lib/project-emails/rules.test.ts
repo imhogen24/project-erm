@@ -57,7 +57,7 @@ describe("the templates", () => {
 
 We are [Our team], working on the project "[Project title]".
 
-Please send us a quotation for [Item], quantity [Quantity]. The details are: [Details].
+Please send us a quotation for [Item], quantity [Quantity]. The attached documents give the details.
 
 Please include the price in Ghana cedis, the delivery time and how long the quotation is valid. We need it by [Date].
 
@@ -65,6 +65,9 @@ Yours sincerely,
 [Sender name]
 [Project title]`,
     })
+    expect(emailTemplates.results.message).toContain(
+      "Please find attached [What is attached]. The main result is: [Main result]."
+    )
   })
 
   it("name every marker once", () => {
@@ -86,6 +89,7 @@ Yours sincerely,
       "Sender name",
       "Start",
       "Topic",
+      "What is attached",
       "What it made possible",
       "What they did",
       "What you need to know",
@@ -159,6 +163,13 @@ describe("what is still missing", () => {
     ])
     expect(linesOf({ message: "on [Date], or [Date]" })).toEqual([
       "Replace [Date] in the message.",
+    ])
+    // Existing drafts still have [Details], which stays on the list of markers.
+    expect(linesOf({ message: "The details are: [Details]." })).toEqual([
+      "Replace [Details] in the message.",
+    ])
+    expect(linesOf({ message: "Please find attached [What is attached]." })).toEqual([
+      "Replace [What is attached] in the message.",
     ])
     expect(linesOf({ subject: "Visit to [Place]" })).toEqual([
       "Replace [Place] in the subject.",

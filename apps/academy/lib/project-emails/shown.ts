@@ -1,8 +1,11 @@
-import type { ProjectEmailState } from "@/db/project-email-lists"
+import type {
+  EmailPickKind,
+  ProjectEmailState,
+} from "@/db/project-email-lists"
 
 import type { EmailFacts, EmailShown, EmailValues } from "./rules"
 
-export type { ProjectEmailState }
+export type { EmailPickKind, ProjectEmailState }
 
 // What the pages of the official emails are given (server/project-emails/read-emails.ts).
 
@@ -11,6 +14,7 @@ export type EmailLine = {
   subject: string
   recipientName: string
   organisation: string
+  pdfCount: number
   by: string
   at: Date
   state: ProjectEmailState
@@ -23,6 +27,42 @@ export type EmailList = {
   mayWrite: boolean
 }
 
+// One thing that may be ticked in Attach PDFs.
+export type AttachableOption = {
+  kind: EmailPickKind
+  targetId: string
+  name: string
+  // Shown under the name in the dialog.
+  detail: string
+  // Shown in the draft's PDFs table.
+  from: string
+  state: string
+  href: string
+}
+
+export type AttachableGroup = {
+  heading: string
+  items: AttachableOption[]
+}
+
+// One row of the box PDFs on a draft. If the pick is no longer in the project, `href` is
+// absent and `isMissing` is true.
+export type DraftAttachment = {
+  kind: EmailPickKind
+  targetId: string
+  name: string
+  from: string
+  state: string
+  href?: string
+  isMissing: boolean
+}
+
+// One stored PDF on a sent, sending or not-sent email.
+export type FrozenAttachment = {
+  place: number
+  fileName: string
+}
+
 export type DraftEmail = {
   kind: "draft"
   id: string
@@ -30,6 +70,8 @@ export type DraftEmail = {
   values: EmailValues
   facts: EmailFacts
   hasSupervisor: boolean
+  files: DraftAttachment[]
+  attachable: AttachableGroup[]
   may: { write: boolean; send: boolean; delete: boolean }
 }
 
@@ -46,5 +88,7 @@ export type FrozenEmail = Omit<
     state: Exclude<ProjectEmailState, "draft">
     sentBy: string
     sentAt: Date | null
+    files: FrozenAttachment[]
     mayTryAgain: boolean
+    mayCopy: boolean
   }

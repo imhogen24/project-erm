@@ -1,5 +1,6 @@
 import { EngineError } from "@imhogen/engine/errors"
 
+import { attachmentMessages } from "@/lib/project-emails/attachments"
 import { emailMessages, type EmailProblem } from "@/lib/project-emails/rules"
 
 // Why an official email cannot be written, sent or read. None names an address or a text
@@ -32,6 +33,23 @@ export const createdOtherwise = () =>
 
 export const incomplete = (problems: readonly EmailProblem[]) =>
   new EngineError("INVALID_INPUT", problems.map(({ line }) => line).join(" "))
+
+export const tooManyPdfs = () =>
+  new EngineError("INVALID_INPUT", attachmentMessages.tooMany)
+
+export const pdfsTooLarge = () => invalidState(attachmentMessages.tooLarge)
+
+export const pickGone = (name: string) =>
+  invalidState(attachmentMessages.pickGone(name))
+
+export const couldNotAttach = (name: string) =>
+  invalidState(attachmentMessages.couldNotAttach(name))
+
+export const tooManyPdfsAtOnce = () =>
+  invalidState(attachmentMessages.tooManyAtOnce)
+
+export const cannotAttach = () =>
+  new EngineError("INVALID_INPUT", attachmentMessages.cannotAttach)
 
 // Somebody else saved the draft in between.
 export class StaleEmailError extends EngineError {

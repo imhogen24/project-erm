@@ -38,6 +38,8 @@ export * from "./minutes"
 
 export * from "./project-emails"
 
+export * from "./project-email-files"
+
 export * from "./reviews"
 
 export * from "./failed-tests"

@@ -18,6 +18,10 @@ export const MOST_COPIES = 5
 
 export const MOST_EMAILS_A_DAY = 10
 
+// How many copies the page remembers to have sent while no save is answered. Older ones
+// were replaced by them.
+export const MOST_UNANSWERED = 10
+
 const MINUTE = 60_000
 
 // After this an email that is still Sending was cut off.

@@ -21,6 +21,15 @@ const nextConfig = {
       "./fonts/*",
       "../../node_modules/pdf-lib/dist/pdf-lib.min.js",
     ],
+    // Making the PDFs attached to an email on send, sample pictures and PDFs included.
+    "/projects/*/emails/*": [
+      "./fonts/*",
+      "../../node_modules/pdf-lib/dist/pdf-lib.min.js",
+      "../../packages/engine/src/pdf/attached-files-helper.mjs",
+      "./public/seed-files/*",
+    ],
+    // The PDF of the sample sent email.
+    "/api/emails/*/files/*": ["./public/seed-files/*.pdf"],
     // The sample drawings, which the pictures of a portfolio page are read from.
     "/p/*/pictures/*": ["./public/seed-files/*.png"],
   },

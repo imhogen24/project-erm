@@ -34,3 +34,9 @@ export type LinkedRow = ProjectResult & {
   // For the leader, on a result that waits. Off while `refused` says why.
   start?: { refused?: string }
 }
+
+// The linked design a research project has paid for: the project that uses it, if one does,
+// with its address only for someone on it.
+export type PaidDesignShown = {
+  usedBy?: { code: string; projectId?: string }
+}

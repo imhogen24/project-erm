@@ -1,4 +1,4 @@
-import { InvoiceFile } from "@/components/invoice-file"
+import { InvoiceFile } from "@imhogen/ui/components/invoice-file"
 import type { ClientEmail } from "@/lib/client-email"
 
 // An email IMHOGEN sent the client, as the client reads it: the subject as

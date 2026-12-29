@@ -33,12 +33,15 @@ export function PickField<Values extends FieldValues>({
   label,
   hint,
   options,
+  onPicked,
 }: {
   control: Control<Values>
   name: FieldPath<Values>
   label: string
   hint?: string
   options: PickOption[]
+  // For another field that follows the pick.
+  onPicked?: (value: string) => void
 }) {
   return (
     <Controller
@@ -52,7 +55,13 @@ export function PickField<Values extends FieldValues>({
           hint={hint}
         >
           {(props) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select
+              value={field.value}
+              onValueChange={(value) => {
+                field.onChange(value)
+                onPicked?.(value)
+              }}
+            >
               <SelectTrigger ref={field.ref} onBlur={field.onBlur} {...props}>
                 <SelectValue placeholder="Choose" />
               </SelectTrigger>

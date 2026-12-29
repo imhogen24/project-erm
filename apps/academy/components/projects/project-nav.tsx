@@ -10,6 +10,7 @@ import {
   ReceiptIcon,
   SquaresFourIcon,
   UsersThreeIcon,
+  VideoCameraIcon,
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 import { Fragment } from "react"
@@ -27,6 +28,7 @@ const icons = {
   form: ClipboardTextIcon,
   team: UsersThreeIcon,
   calendar: CalendarBlankIcon,
+  meetings: VideoCameraIcon,
   limits: GaugeIcon,
   linked: LinkSimpleIcon,
   "closing-fee": ReceiptIcon,

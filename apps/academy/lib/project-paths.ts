@@ -26,6 +26,12 @@ export const teamPath = (projectId: string) => `${projectPath(projectId)}/team`
 export const calendarPath = (projectId: string) =>
   `${projectPath(projectId)}/calendar`
 
+export const meetingsPath = (projectId: string) =>
+  `${projectPath(projectId)}/meetings`
+
+export const meetingPath = (projectId: string, meetingId: string) =>
+  `${meetingsPath(projectId)}/${meetingId}`
+
 export const limitsPath = (projectId: string) =>
   `${projectPath(projectId)}/limits`
 

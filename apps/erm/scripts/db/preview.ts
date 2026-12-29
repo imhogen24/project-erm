@@ -179,6 +179,18 @@ export const previews: Preview[] = [
     expect: `Your projects starts with three for ${CURRENT_TOOL} on Tier 1 and three for ${tier3Tool} on Tier 3: 1 Fill in (${writer}) has every tool before it locked and the tool open and empty for the ${writer}, ${loginFor(writer)}. 2 Approve (${approver}) has it submitted and waiting for the ${approver}, ${loginFor(approver)}, with Approve and Send back. 3 Approved has it locked. Everyone is on every one of them, so log in as any role (om@, pm@, le@, he@, qa@ ... @imhogen.test) to see what that role reads, and as the client, ${client.email}, to see what they get. Every password is password.`,
   },
   {
+    screen: "D1.9 internal review request with added rows, as the OM (RDP-473)",
+    loginAs: "OM",
+    path: (id) => `/projects/${id}/tools/D1.9`,
+    expect: `On ${testProjectName("Tier_1", "D1.9")}, D1.9 is open and empty: 3.0 has its four fixed reviews, whose names cannot be changed or removed. Add row puts an empty row under them to name, fill in and remove; Submit for approval marks each cell of it that is still empty. On ${fillIn} it is locked, with Site Access & Safety as the fifth row, for the OM, the HE and every other reader, and in Export PDF.`,
+  },
+  {
+    screen: "D1.10 commercial alignment with added rows, as the LE (RDP-473)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D1.10`,
+    expect: `On ${testProjectName("Tier_1", "D1.10")}, D1.10 is open and empty: Commercial alignment has its five fixed criteria and Add row, which works as on D1.9. Technical capability has no Add row; section 3.0 takes its added rows. On ${fillIn} it is locked, with Import Duty on Parts as the sixth row of Commercial alignment, for the LE, the PM and every other reader, and in Export PDF.`,
+  },
+  {
     screen: "D1.16 handoff meeting minutes, as the LE",
     loginAs: "LE",
     path: (id) => `/projects/${id}/tools/D1.16`,

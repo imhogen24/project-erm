@@ -57,6 +57,8 @@ export const notificationKinds = [
   "calendar_proposed",
   "calendar_sent_back",
   "calendar_agreed",
+  // A planned meeting was confirmed (server/meetings/confirm-meeting.ts).
+  "meeting",
   "project_ready",
   "roles_changed",
   "supervision_ended",

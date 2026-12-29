@@ -3,8 +3,7 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 
 // D1.6's rules that both the server and the screens read: the sheet's agenda
-// and checks, what a saved record holds, what stops each step, and the
-// calendar file sent with the invite.
+// and checks, what a saved record holds and what stops each step.
 
 // The sheet's agenda (docs/dev_docs/WORKBOOK_01, D1.6), which the OM starts
 // from and may change.
@@ -184,106 +183,4 @@ export function missingToBeReady(saved: CalendarAgenda): string[] {
   })
 
   return missing
-}
-
-// Text inside a calendar file: backslash, semicolon, comma and line breaks are
-// escaped (RFC 5545, 3.3.11).
-function icsText(value: string): string {
-  return value
-    .replaceAll("\\", "\\\\")
-    .replaceAll(";", "\\;")
-    .replaceAll(",", "\\,")
-    .replace(/\r?\n/g, "\\n")
-}
-
-// "20261117T140000Z".
-function icsTime(at: Date): string {
-  return at
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}/, "")
-}
-
-// Lines longer than 75 octets are folded onto the next line, which starts
-// with a space (RFC 5545, 3.1). The count is in UTF-8 bytes, and a character
-// is never split.
-const encoder = new TextEncoder()
-
-function fold(line: string): string {
-  const parts: string[] = []
-  let current = ""
-  let bytes = 0
-
-  for (const character of line) {
-    const size = encoder.encode(character).length
-
-    if (bytes + size > 75) {
-      parts.push(current)
-      current = ` ${character}`
-      bytes = 1 + size
-    } else {
-      current += character
-      bytes += size
-    }
-  }
-
-  parts.push(current)
-
-  return parts.join("\r\n")
-}
-
-// A parameter such as CN is quoted, since a name may hold a comma, a colon
-// or a semicolon. A quote cannot appear inside one, so it is dropped (RFC
-// 5545, 3.2).
-function icsParameter(value: string): string {
-  return `"${value.replaceAll('"', "")}"`
-}
-
-export type InviteEvent = {
-  // The same for every version of one meeting, so a later invite updates it.
-  uid: string
-  // Goes up with each invite sent for the meeting.
-  sequence: number
-  start: Date
-  minutes: number
-  summary: string
-  description: string
-  location: string
-  link?: string
-  organizer: string
-  attendees: { name: string; email: string }[]
-  now: Date
-}
-
-// A calendar invite (.ics) that calendars add as a meeting request.
-export function calendarFile(event: InviteEvent): string {
-  const end = new Date(event.start.getTime() + event.minutes * 60_000)
-
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "PRODID:-//IMHOGEN//ERM//EN",
-    "VERSION:2.0",
-    "CALSCALE:GREGORIAN",
-    "METHOD:REQUEST",
-    "BEGIN:VEVENT",
-    `UID:${event.uid}`,
-    `SEQUENCE:${event.sequence}`,
-    `DTSTAMP:${icsTime(event.now)}`,
-    `DTSTART:${icsTime(event.start)}`,
-    `DTEND:${icsTime(end)}`,
-    `SUMMARY:${icsText(event.summary)}`,
-    `DESCRIPTION:${icsText(event.description)}`,
-    `LOCATION:${icsText(event.location)}`,
-    ...(event.link ? [`URL:${event.link}`] : []),
-    `ORGANIZER;CN=IMHOGEN:mailto:${event.organizer}`,
-    ...event.attendees.map(
-      (person) =>
-        `ATTENDEE;CN=${icsParameter(person.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${person.email}`
-    ),
-    "STATUS:CONFIRMED",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ]
-
-  return `${lines.map(fold).join("\r\n")}\r\n`
 }

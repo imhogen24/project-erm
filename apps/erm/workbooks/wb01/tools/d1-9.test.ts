@@ -2,9 +2,15 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { JsonObject, Role, ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
+import {
+  decideChange,
+  requestChange,
+} from "@imhogen/engine/change-requests/change-requests"
+import { sectionsOf } from "@imhogen/engine/pdf/record-document"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { reviewDirectives } from "@/lib/internal-review"
 import { reviewValues } from "@/server/review/internal-review"
@@ -32,6 +38,8 @@ let projectId: string
 let om: string
 
 let he: string
+
+let pm: string
 
 const complete = {
   primaryObjective: "Check the request is realistic.",
@@ -91,7 +99,7 @@ beforeEach(async () => {
   projectId = await addProject()
   om = await addPerson("Kwabena Asante", ["OM"])
   he = await addPerson("Kwesi Appiah", ["HE"])
-  await addPerson("Ama Owusu", ["PM"])
+  pm = await addPerson("Ama Owusu", ["PM"])
 })
 
 afterAll(async () => {
@@ -182,10 +190,116 @@ describe("submitting and approving D1.9", () => {
       input: { recordId: id },
     })
 
-    const pm = await addPerson("Efua Quartey", ["PM"])
-
     await expect(
       approveRecord({ ctx: { database, actor: pm }, input: { recordId: id } })
     ).rejects.toThrow(PermissionDeniedError)
+  })
+})
+
+describe("rows the OM adds to the reviews", () => {
+  const added = {
+    category: "Site Access & Safety",
+    reviewer: "Kojo Antwi",
+    focus: "Can the crane reach the mill floor?",
+    status: "Required",
+  }
+
+  const withRows = (...rows: JsonObject[]) => ({
+    ...complete,
+    reviews: [...complete.reviews, ...rows],
+  })
+
+  const save = async (values: JsonObject) => {
+    const { rows } = await database.pool.query<{ updated_at: Date }>(
+      "SELECT updated_at FROM tool_records WHERE project_id = $1 AND tool_id = 'D1.9'",
+      [projectId]
+    )
+
+    return saveDraft({
+      ctx: { database, actor: om },
+      input: {
+        projectId,
+        toolId: "D1.9",
+        cycle: 1,
+        values,
+        expectedUpdatedAt: rows[0]?.updated_at,
+      },
+    })
+  }
+
+  it("saves a draft with an added row half filled in", async () => {
+    await addRecord("D1.9", "draft", complete)
+
+    const half = { category: added.category }
+
+    expect((await save(withRows(half))).payload).toMatchObject(withRows(half))
+  })
+
+  it.each(["category", "reviewer", "focus", "status"])(
+    "refuses to submit an added row without its %s, and marks that cell",
+    async (column) => {
+      const rest = Object.fromEntries(
+        Object.entries(added).filter(([key]) => key !== column)
+      )
+
+      const id = await addRecord("D1.9", "draft", withRows(rest))
+
+      await expect(
+        submitRecord({ ctx: { database, actor: om }, input: { recordId: id } })
+      ).rejects.toMatchObject({
+        errors: [{ field: "reviews", row: 4, column, message: "Required" }],
+      })
+    }
+  )
+
+  it("refuses a fixed row that is renamed, moved or removed", async () => {
+    await addRecord("D1.9", "draft", complete)
+
+    const [first, second, ...others] = complete.reviews
+
+    for (const reviews of [
+      [{ ...first!, category: "Other" }, second!, ...others, added],
+      [second!, first!, ...others, added],
+      [second!, ...others, added],
+    ]) {
+      await expect(save({ ...complete, reviews })).rejects.toThrow(
+        ValidationError
+      )
+    }
+  })
+
+  it("prints them below the fixed ones", () => {
+    const table = sectionsOf(d19, withRows(added)).find(
+      (section) => "rows" in section && section.rows.length === 5
+    )
+
+    expect(table).toMatchObject({
+      rows: [
+        ...reviewDirectives.map((each) =>
+          expect.arrayContaining([each.category])
+        ),
+        Object.values(added),
+      ],
+    })
+  })
+
+  it("keeps them after an approved change, when another can be added", async () => {
+    const id = await addRecord("D1.9", "locked", withRows(added))
+
+    const request = await requestChange({
+      ctx: { database, actor: om },
+      input: { recordId: id, reason: "One more review" },
+    })
+
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
+
+    const another = { ...added, category: "Power supply" }
+    const saved = await save(withRows(added, another))
+
+    expect(saved.id).toBe(id)
+    expect(saved.payload.reviews).toEqual(withRows(added, another).reviews)
   })
 })

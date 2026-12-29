@@ -6,8 +6,10 @@ import type { Comparison } from "@/lib/comparison"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import {
   closingFeeRows,
+  comingSoon,
   comparePlans,
-  compareRoutes,
+  planCells,
+  routeCells,
   SUPERVISOR_HREF,
   START_HREF,
 } from "@/lib/website"
@@ -145,37 +147,102 @@ describe("the plans on the website", () => {
   })
 })
 
+describe("the short plans", () => {
+  const linesOf = (cells: ReturnType<typeof planCells>, key: string) =>
+    cells.find((plan) => plan.key === key)!.lines.map(({ text }) => text)
+
+  it("have at most five lines, and Academy Free names the closing fee", () => {
+    const cells = planCells()
+
+    for (const { name, lines } of cells) {
+      expect(lines.length, name).toBeGreaterThan(0)
+      expect(lines.length, name).toBeLessThanOrEqual(5)
+    }
+
+    expect(linesOf(cells, "academy_free")).toEqual([
+      "1 active project",
+      "Up to 4 students",
+      "Your supervisor's account is free",
+      "PDFs with a watermark",
+      "A closing fee of GHS 200 for one project",
+    ])
+    expect(linesOf(cells, "capstone_pro")).toContain("Closing fee included")
+  })
+
+  it("follow a limit that is changed", () => {
+    const changed = planCells({
+      ...plans,
+      academy_free: {
+        ...plans.academy_free,
+        limits: {
+          ...plans.academy_free.limits,
+          activeProjects: 2,
+          studentsInTeam: 6,
+          pdfWithoutWatermark: true,
+          paysClosingFee: false,
+        },
+      },
+      studio_ai: {
+        ...plans.studio_ai,
+        limits: { ...plans.studio_ai.limits, aiHelpers: false },
+      },
+    })
+
+    expect(linesOf(changed, "academy_free")).toEqual([
+      "2 active projects",
+      "Up to 6 students",
+      "Your supervisor's account is free",
+      "PDFs without a watermark",
+      "Closing fee included",
+    ])
+    expect(linesOf(planCells(), "studio_ai")).toContain("AI helpers")
+    expect(linesOf(changed, "studio_ai")).not.toContain("AI helpers")
+  })
+
+  it("mark a plan that is not sold as a whole, and else each line that is not built", () => {
+    const [free, pro, studio] = planCells(plans, {
+      capstone_pro: false,
+      studio_ai: true,
+    })
+
+    expect(free!.isComing).toBe(false)
+    expect(pro!.isComing).toBe(true)
+    expect(pro!.lines.some(({ isComing }) => isComing)).toBe(false)
+    expect(studio!.isComing).toBe(false)
+    expect(
+      studio!.lines.find(({ text }) => text === "AI helpers")!.isComing
+    ).toBe(comingSoon.aiHelpers)
+  })
+})
+
 describe("the routes on the website", () => {
   it("have 7, 5, 6 and 8 phases, named as in the code", () => {
-    const compared = compareRoutes()
+    const cells = routeCells()
 
-    expect(compared.columns.map(({ name }) => name)).toEqual([
+    expect(cells.map(({ name }) => name)).toEqual([
       "Product design",
       "Improving a process",
       "New process line",
       "Research",
     ])
-    expect(cellsOf(compared, "Phases")).toEqual(["7", "5", "6", "8"])
-    expect(cellsOf(compared, "The phases, in order")).toEqual(
+    expect(cells.map(({ phases }) => phases.length)).toEqual([7, 5, 6, 8])
+    expect(cells.map(({ phases }) => phases)).toEqual(
       Object.values(routes).map(({ phases }) => phases.map(phaseTitle))
     )
-    expect(cellsOf(compared, "Leaves out")).toEqual(
+    expect(cells.map(({ leavesOut }) => leavesOut)).toEqual(
       Object.values(routes).map(({ leavesOut }) => leavesOut)
     )
   })
 
   it("lose the mark once the data opens them", () => {
     const isComing = (isOpen: boolean) =>
-      compareRoutes({
+      routeCells({
         ...routes,
         "AC-PR-B": { ...routes["AC-PR-B"], isOpen },
-      }).columns.find(({ key }) => key === "AC-PR-B")!.isComing
+      }).find(({ track }) => track === "AC-PR-B")!.isComing
 
     expect(isComing(false)).toBe(true)
     expect(isComing(true)).toBe(false)
-    expect(compareRoutes().columns.map((each) => each.isComing)).toEqual(
-      Object.values(routes).map(({ isOpen }) => !isOpen)
-    )
   })
 })
 

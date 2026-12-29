@@ -1,4 +1,4 @@
-// A few things side by side, as the public website compares the routes and the plans.
+// A few things side by side, as the page Plans and a workspace compare the plans.
 // The table itself runs in the browser (components/website/comparison-table.tsx), so
 // what it needs is here, apart from the data it is given.
 
@@ -8,7 +8,7 @@ export const YES = "Yes"
 
 export const NO = "-"
 
-// One thing compared, such as a route or a plan.
+// One thing compared, such as a plan.
 export type ComparedColumn<Key extends string = string> = {
   key: Key
   name: string
@@ -20,8 +20,8 @@ export type ComparedColumn<Key extends string = string> = {
 export type ComparedRow = {
   name: string
   isComing?: boolean
-  // One for each column, in order. A list is steps that follow each other.
-  cells: (string | string[])[]
+  // One for each column, in order.
+  cells: string[]
 }
 
 export type Comparison<Key extends string = string> = {

@@ -9,12 +9,14 @@ import {
 import { NO, YES, type Comparison } from "@/lib/comparison"
 import { pricesText } from "@/lib/plan-passes"
 import { plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
+import { DEMO_PATH } from "@/lib/project-paths"
 import {
   phaseTitle,
   routes,
   type Route,
   type ServiceTrack,
 } from "@/lib/project-routes"
+import { PLANS_PATH } from "@/lib/website-theme"
 
 // The public website's words, marks and rows. What comes from the demo's data is in
 // website-sample.ts. How to take a mark off is in docs/ACADEMY_STUDIOS/_.md.
@@ -24,6 +26,11 @@ export const siteTitle =
 
 export const siteDescription =
   "Run your final-year engineering project from first brief to thesis, with your supervisor's approval at every phase."
+
+export const plansTitle = "Plans and prices · IMHOGEN Academy"
+
+export const plansDescription =
+  "Compare Academy Free, Capstone Pro and Studio AI row by row, and see the closing fee a team pays once per project."
 
 export const START_HREF = pathAs("/sign-up", "student")
 
@@ -55,11 +62,13 @@ export const comingSoon = {
   clientPortal: true,
 } satisfies Record<string, boolean>
 
-// The sections the top bar leads to.
-export const sectionLinks = [
-  { id: "routes", name: "Routes" },
-  { id: "plans", name: "Plans" },
-  { id: "supervisors", name: "Supervisors" },
+// The links of the top bar and the footer, the same on both pages. One with a `#` leads
+// to a section of the landing page.
+export const siteLinks = [
+  { name: "Routes", href: "/#routes" },
+  { name: "Plans", href: PLANS_PATH },
+  { name: "Supervisors", href: "/#supervisors" },
+  { name: "Sample project", href: DEMO_PATH },
 ] as const
 
 const routeFor: Record<ServiceTrack, string> = {
@@ -69,30 +78,16 @@ const routeFor: Record<ServiceTrack, string> = {
   "AC-RD": "A question to answer before anything is designed",
 }
 
-// Takes the routes as input, so a test can open one.
-export function compareRoutes(
-  compared: Record<ServiceTrack, Route> = routes
-): Comparison<ServiceTrack> {
-  const all = Object.values(compared)
-
-  return {
-    columns: all.map(({ track, name, mark, isOpen }) => ({
-      key: track,
-      name,
-      shortName: mark,
-      isComing: !isOpen,
-    })),
-    rows: [
-      { name: "For", cells: all.map(({ track }) => routeFor[track]) },
-      { name: "Phases", cells: all.map(({ phases }) => `${phases.length}`) },
-      {
-        name: "The phases, in order",
-        cells: all.map(({ phases }) => phases.map(phaseTitle)),
-      },
-      { name: "Leaves out", cells: all.map(({ leavesOut }) => leavesOut) },
-    ],
-  }
-}
+// The routes as the website shows them. Takes them as input, so a test can open one.
+export const routeCells = (shown: Record<ServiceTrack, Route> = routes) =>
+  Object.values(shown).map(({ track, name, phases, leavesOut, isOpen }) => ({
+    track,
+    name,
+    isFor: routeFor[track],
+    phases: phases.map(phaseTitle),
+    leavesOut,
+    isComing: !isOpen,
+  }))
 
 const planWords: Record<PlanKey, { isFor: string; price: string }> = {
   academy_free: {
@@ -247,6 +242,74 @@ export function comparePlans(
   }
 }
 
+type PlanLine = { text: string; isComing: boolean }
+
+// The lines a plan may show, by what its limits say. One a plan does not have is empty.
+const lineOf = {
+  projects: ({ activeProjects }) =>
+    activeProjects === null
+      ? "No limit on projects"
+      : `${activeProjects} active ${activeProjects === 1 ? "project" : "projects"}`,
+  students: ({ studentsInTeam }) =>
+    studentsInTeam === null
+      ? "No limit on students"
+      : `Up to ${studentsInTeam} students`,
+  supervisor: () => "Your supervisor's account is free",
+  supervisors: ({ severalSupervisors }) =>
+    severalSupervisors ? "Several supervisors" : "",
+  pdf: ({ pdfWithoutWatermark }) =>
+    pdfWithoutWatermark ? "PDFs without a watermark" : "PDFs with a watermark",
+  aiHelpers: ({ aiHelpers }) => (aiHelpers ? "AI helpers" : ""),
+  library: ({ ownStandardsLibrary }) =>
+    ownStandardsLibrary ? "Own standards library" : "",
+  overview: ({ teamOverview }) => (teamOverview ? "Team overview" : ""),
+  closingFee: ({ paysClosingFee }) =>
+    paysClosingFee
+      ? `A closing fee of ${ghsText(closingFees.project)} for one project`
+      : "Closing fee included",
+} satisfies Record<string, (limits: Limits) => string>
+
+type LineName = keyof typeof lineOf
+
+const isLineComing: Partial<Record<LineName, boolean>> = {
+  pdf: comingSoon.screenPdf,
+  aiHelpers: comingSoon.aiHelpers,
+  library: comingSoon.ownStandardsLibrary,
+  overview: comingSoon.teamOverview,
+}
+
+// Five at most, the ones that tell the plans apart. The rest is on the page Plans.
+const linesShown: Record<PlanKey, readonly LineName[]> = {
+  academy_free: ["projects", "students", "supervisor", "pdf", "closingFee"],
+  capstone_pro: ["projects", "students", "supervisors", "pdf", "closingFee"],
+  studio_ai: ["projects", "aiHelpers", "library", "overview", "closingFee"],
+}
+
+// The plans in short. Takes the same as comparePlans, for the same reasons. The mark on
+// a plan stands for all its lines, so they have none of their own.
+export function planCells(
+  shown: Record<PlanKey, ComparedPlan> = plans,
+  withoutMark: PlansOnSale = plansWithoutMark
+) {
+  return Object.values(shown).map(({ key, name, limits }) => {
+    const isComing = key !== "academy_free" && !withoutMark[key]
+
+    return {
+      key,
+      name,
+      ...planWords[key],
+      isComing,
+      lines: linesShown[key].flatMap((line): PlanLine[] => {
+        const text = lineOf[line](limits)
+
+        return text === ""
+          ? []
+          : [{ text, isComing: !isComing && (isLineComing[line] ?? false) }]
+      }),
+    }
+  })
+}
+
 export const closingFeeRows = [
   { isFor: "One project", fee: closingFees.project },
   {
@@ -271,12 +334,12 @@ export const closingFeeLines = [
 export const handInTiles = [
   {
     name: "Thesis",
-    text: "One report, put together from your approved work",
+    text: "One report, put together from your approved work.",
     isComing: comingSoon.thesis,
   },
   {
     name: "Portfolio",
-    text: "A page to share with employers, once your team agrees",
+    text: "A page to share with employers, once your team agrees.",
     isComing: comingSoon.portfolio,
   },
 ]

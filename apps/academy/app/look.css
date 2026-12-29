@@ -1,0 +1,420 @@
+/* Academy's look: calm type, much empty space, hairlines in place of boxes and colour
+   only where it means something. The public website has it first (components/website/);
+   its parts are in components/look/ and its rules in docs/UI_CONTEXT/_.md, "The public
+   website". Everything is made from the colours of @imhogen/ui/globals.css, so light and
+   dark follow from the one class on <html>. */
+:root {
+  /* Space. */
+  --look-width: 84rem;
+  --look-edge: 1.5rem;
+  --look-inset: 0rem;
+  --look-pad: 1.5rem;
+  --look-section: 5.5rem;
+  --look-heading-gap: 2.5rem;
+  --look-bar: 4rem;
+
+  /* Shape. */
+  --look-radius: var(--radius-control);
+  --look-window-radius: 1rem;
+
+  /* Colour. The only line, the grey of a second sentence, a small orange mark and the
+     one filled button. */
+  --look-line: color-mix(in oklab, var(--foreground) 15%, var(--background));
+  --look-line-strong: color-mix(in oklab, var(--foreground) 28%, transparent);
+  --look-quiet: color-mix(
+    in oklab,
+    var(--muted-foreground) 72%,
+    var(--foreground)
+  );
+  --look-fill: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --look-fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --look-mark: var(--primary);
+  --look-button: var(--primary);
+}
+
+/* The dark --primary is too deep for a small mark or an edge on the dark ground, so both
+   are lifted towards the theme's own amber. */
+.dark {
+  --look-line: color-mix(in oklab, var(--foreground) 10%, var(--background));
+  --look-line-strong: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --look-quiet: var(--muted-foreground);
+  --look-mark: color-mix(in oklab, var(--primary) 45%, var(--sidebar-primary));
+  --look-button: color-mix(
+    in oklab,
+    var(--primary) 78%,
+    var(--sidebar-primary)
+  );
+}
+
+@media (min-width: 768px) {
+  :root {
+    --look-edge: 2rem;
+    --look-inset: 1.5rem;
+    --look-section: 7rem;
+    --look-heading-gap: 3.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --look-edge: 3rem;
+    --look-inset: 1.875rem;
+    --look-pad: 1.875rem;
+    --look-section: 8rem;
+    --look-heading-gap: 4.5rem;
+    --look-bar: 4.5rem;
+  }
+}
+
+/* In a layer, so that a utility class on an element still wins. */
+@layer components {
+  /* ---- The page ---- */
+
+  .look {
+    --muted-foreground: var(--look-quiet);
+    /* The mark "Coming soon", in the warm grey of the page. */
+    --secondary: var(--muted);
+    min-height: 100svh;
+    background: var(--background);
+    color: var(--look-quiet);
+  }
+
+  /* As wide as the page's content, with the empty edge at each side. */
+  .look-width {
+    width: 100%;
+    max-width: calc(var(--look-width) + 2 * var(--look-edge));
+    margin-inline: auto;
+    padding-inline: var(--look-edge);
+  }
+
+  /* Text that stands on the page and not in a frame starts on the frame's text. */
+  .look-text {
+    padding-inline: var(--look-inset);
+  }
+
+  .look-section {
+    padding-block: var(--look-section);
+  }
+
+  .look-link {
+    border-radius: 0.25rem;
+    color: var(--look-quiet);
+    transition: color 120ms ease;
+  }
+
+  .look-link:hover,
+  .look-link[aria-current="page"] {
+    color: var(--foreground);
+  }
+
+  /* ---- Type ---- */
+
+  .look-title,
+  .look-heading,
+  .look-closing {
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+
+  .look-title {
+    font-size: 1.75rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .look-heading {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.018em;
+  }
+
+  /* The second sentence of a heading, on a line of its own. */
+  .look-second {
+    display: block;
+    color: var(--look-quiet);
+  }
+
+  .look-closing {
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+
+  .look-caption {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    text-wrap: pretty;
+  }
+
+  .look-name {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .look-body {
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+  }
+
+  .look-small {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .look-title {
+      font-size: 2.75rem;
+      line-height: 2.875rem;
+    }
+
+    .look-heading {
+      font-size: 2rem;
+      line-height: 2.5rem;
+    }
+
+    .look-closing {
+      font-size: 4.5rem;
+      line-height: 1;
+    }
+
+    .look-caption {
+      font-size: 1.125rem;
+      line-height: 1.75rem;
+    }
+  }
+
+  /* ---- The frame and its cells ---- */
+
+  /* One frame around everything that belongs together, its cells parted by the same
+   hairline, which each cell draws around itself. On a phone it runs from edge to edge. */
+  .look-frame {
+    display: grid;
+    gap: 1px;
+    margin-inline: calc(-1 * var(--look-edge));
+    border-block: 1px solid var(--look-line);
+    overflow: hidden;
+  }
+
+  .look-cell {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px var(--look-line);
+  }
+
+  @media (min-width: 768px) {
+    .look-frame {
+      margin-inline: 0;
+      border-inline: 1px solid var(--look-line);
+      border-radius: var(--look-radius);
+    }
+  }
+
+  /* The round arrow of a caption. The whole cell leads there. */
+  .look-arrow {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--look-line-strong);
+    border-radius: 999px;
+    color: var(--look-quiet);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .look-arrow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .look-arrow:hover {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+}
+
+/* One focus ring for every link and button, clear on both grounds. Outside the layers, as
+   a stock button takes its outline away. */
+.look-focus:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/* ---- Pictures of the app ---- */
+
+/* A piece of the app as a picture. Nothing in it moves, and its marks can be seen on
+   the dark ground. */
+.look-picture {
+  --primary: var(--look-mark);
+  --destructive: var(--destructive-text);
+  --look-piece-line: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --border: color-mix(in oklab, var(--foreground) 22%, transparent);
+  --rule: color-mix(in oklab, var(--foreground) 30%, var(--muted));
+  color: var(--text-body);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* In a cell a piece is one of several, so its lines and its hatch step back. */
+.look-cell .look-picture {
+  --look-piece-line: color-mix(in oklab, var(--foreground) 13%, transparent);
+  --hatch-line: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.look-picture .state-badge[data-state="locked"] {
+  background: var(--look-button);
+}
+
+.look-picture,
+.look-picture * {
+  animation: none !important;
+}
+
+.look-picture [role="table"] {
+  overflow: hidden;
+}
+
+/* How a piece leaves its cell: into the ground from `--look-fade` down, out of it at the
+   head, or away at the right. */
+.look-fade-foot {
+  mask-image: linear-gradient(
+    to bottom,
+    black var(--look-fade, 62%),
+    transparent 98%
+  );
+}
+
+.look-fade-head {
+  mask-image: linear-gradient(to bottom, transparent 2%, black 55%);
+}
+
+@media (min-width: 768px) {
+  .look-fade-right {
+    mask-image: linear-gradient(to right, black 72%, transparent 99%);
+  }
+}
+
+/* The app's window, with two more outlines behind it, each a little smaller. */
+.look-window {
+  position: relative;
+  isolation: isolate;
+}
+
+.look-window::before,
+.look-window::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  height: 6rem;
+  border: 1px solid var(--look-line);
+  border-bottom: 0;
+  border-radius: var(--look-window-radius) var(--look-window-radius) 0 0;
+  mask-image: linear-gradient(to bottom, black, transparent 60%);
+}
+
+.look-window::before {
+  inset: -0.5rem 1.25rem auto;
+}
+
+.look-window::after {
+  inset: -1rem 3rem auto;
+  opacity: 0.6;
+}
+
+.look-window-body {
+  overflow: hidden;
+  border: 1px solid var(--look-line-strong);
+  border-radius: var(--look-window-radius);
+  background: var(--background);
+}
+
+/* The squared paper every page of the app lies on. */
+.look-paper {
+  --look-square: 1.5rem;
+  background-color: color-mix(in oklab, var(--muted) 55%, var(--background));
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--foreground) 4.5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--foreground) 4.5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: var(--look-square) var(--look-square);
+}
+
+/* ---- Tables ---- */
+
+/* A table of the app on a page in this look: hairlines, no hatch in its header, and a
+   tick that can be seen. */
+.look-table {
+  --primary: var(--look-mark);
+}
+
+.look-table [role="table"],
+.look-table [role="row"],
+.look-table [role="cell"],
+.look-table [role="columnheader"] {
+  border-color: var(--look-line);
+}
+
+.look-table [role="table"] {
+  border: 0;
+}
+
+.look-table .column-header-row {
+  background-image: none;
+}
+
+/* The comparison of the plans fills its frame, with room for the name of a row on one
+   line. On a phone its switch stands over it. */
+.look-plans [role="table"] {
+  --template: minmax(10rem, 17rem) repeat(3, minmax(0, 1fr)) !important;
+}
+
+.look-plans [role="radiogroup"] {
+  margin: var(--look-pad) var(--look-pad) 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .look-table [role="row"] {
+    padding-inline: var(--look-pad);
+  }
+}
+
+@media (min-width: 768px) {
+  .look-table [role="cell"],
+  .look-table [role="rowheader"],
+  .look-table [role="columnheader"] {
+    padding-inline: var(--look-pad);
+  }
+}
+
+/* ---- Movement ---- */
+
+/* The one entrance: the opening comes in once. */
+@media (prefers-reduced-motion: no-preference) {
+  .look-enter {
+    animation: look-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: var(--look-after, 0ms);
+  }
+}
+
+@keyframes look-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}

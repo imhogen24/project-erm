@@ -9,12 +9,13 @@ import { env } from "@/env"
 import { personaFrom } from "@/lib/account-details"
 import { pathAs, WELCOME_PATH } from "@/lib/auth-page"
 import { PAYMENT_MESSAGES_PATH, PUBLIC_PORTFOLIOS } from "@/lib/project-paths"
+import { PLANS_PATH } from "@/lib/website-theme"
 import { isSetUp } from "@/server/accounts/is-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
-// session yet. The public website at /, and the demo at /demo and under /demo/, are
-// open to everyone; the website's page sends on whoever has a session. So is what is
+// session yet. The public website at / and /plans, and the demo at /demo and under /demo/, are
+// open to everyone; the page at / sends on whoever has a session. So is what is
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
 // Inngest calls its route with no session to list and run the scheduled jobs,
@@ -24,6 +25,7 @@ import { isSetUp } from "@/server/accounts/is-set-up"
 const open: OpenAddresses = {
   paths: [
     "/",
+    PLANS_PATH,
     "/sign-up",
     "/verify-email",
     "/api/inngest",

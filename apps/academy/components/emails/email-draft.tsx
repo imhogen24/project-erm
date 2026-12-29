@@ -115,34 +115,46 @@ function DraftSheet({
   const missingList = useRef<HTMLUListElement>(null)
   // Tracks the latest savedAt from either text autosaves or PDF attachment saves.
   const latestSavedAt = useRef(start.savedAt)
+  // Serializes text autosaves and PDF saves so each reads latestSavedAt after the prior
+  // save finishes, never clashing with an in-flight Remove or Attach save.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
+
+  function enqueue<Result>(work: () => Promise<Result>): Promise<Result> {
+    const next = saveQueue.current.then(work, work)
+
+    saveQueue.current = next.catch(() => undefined)
+
+    return next
+  }
 
   const sheet = useAutosaveOf({
     recordId: id,
     updatedAt: start.savedAt,
     staleLine: "Not saved.",
-    save: async ({ values: typed }) => {
-      const result = await saveEmailAction({
-        projectId,
-        emailId: id,
-        // SAFETY: only `change` below hands the hook values, and they are these.
-        values: typed as EmailValues,
-        expectedSavedAt: latestSavedAt.current,
-      })
+    save: ({ values: typed }) =>
+      enqueue(async () => {
+        const result = await saveEmailAction({
+          projectId,
+          emailId: id,
+          // SAFETY: only `change` below hands the hook values, and they are these.
+          values: typed as EmailValues,
+          expectedSavedAt: latestSavedAt.current,
+        })
 
-      if (result.status === "outdated") {
-        setOutdated(result.message)
+        if (result.status === "outdated") {
+          setOutdated(result.message)
 
-        return { status: "stale" }
-      }
+          return { status: "stale" as const }
+        }
 
-      if (result.status === "done") {
-        latestSavedAt.current = result.savedAt
+        if (result.status === "done") {
+          latestSavedAt.current = result.savedAt
 
-        return { status: "done", recordId: id, updatedAt: result.savedAt }
-      }
+          return { status: "done" as const, recordId: id, updatedAt: result.savedAt }
+        }
 
-      return result
-    },
+        return result
+      }),
   })
 
   const problems: EmailProblem[] = [
@@ -188,28 +200,30 @@ function DraftSheet({
       }
     }
 
-    const result = await saveEmailFilesAction({
-      projectId,
-      emailId: id,
-      picks,
-      expectedSavedAt: latestSavedAt.current,
-    })
+    return enqueue(async () => {
+      const result = await saveEmailFilesAction({
+        projectId,
+        emailId: id,
+        picks,
+        expectedSavedAt: latestSavedAt.current,
+      })
 
-    if (result.status === "outdated") {
-      setOutdated(result.message)
+      if (result.status === "outdated") {
+        setOutdated(result.message)
+
+        return result
+      }
+
+      if (result.status === "done") {
+        latestSavedAt.current = result.savedAt
+        onTyped()
+        setFiles(result.files)
+
+        return { status: "done" as const }
+      }
 
       return result
-    }
-
-    if (result.status === "done") {
-      latestSavedAt.current = result.savedAt
-      onTyped()
-      setFiles(result.files)
-
-      return { status: "done" as const }
-    }
-
-    return result
+    })
   }
 
   // Send asks only about an email that is complete and saved.
@@ -228,10 +242,20 @@ function DraftSheet({
       return false
     }
 
-    return sheet.flush()
+    const ok = await sheet.flush()
+
+    if (!ok) {
+      return false
+    }
+
+    await saveQueue.current
+
+    return true
   }
 
   async function send() {
+    await saveQueue.current
+
     const result = await sendEmailAction(projectId, id, latestSavedAt.current)
 
     if (

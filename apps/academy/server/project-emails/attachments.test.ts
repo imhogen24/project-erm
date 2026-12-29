@@ -389,9 +389,37 @@ describe("what can be attached", () => {
     })
 
     expect(after.groups.map(({ heading }) => heading)).toContain("Thesis")
-    expect(after.byKey.has(`thesis:${THESIS_TARGET_ID}`)).toBe(true)
+    expect(after.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
+      state: "Draft",
+      detail: "Draft",
+    })
     expect(after.byKey.has("screen:02G-CH-02")).toBe(true)
     expect(after.byKey.has("screen:02G-CH-08")).toBe(false)
+
+    // Thesis shows Draft even while the last phase is in review, and Approved once approved.
+    await putPhase(team.id, "02G", "in_review")
+
+    const inReview = await listAttachable({
+      ctx: world.as(team.kwaku),
+      input: { projectId: team.id },
+    })
+
+    expect(inReview.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
+      state: "Draft",
+      detail: "Draft",
+    })
+
+    await putPhase(team.id, "02G", "approved")
+
+    const approved = await listAttachable({
+      ctx: world.as(team.kwaku),
+      input: { projectId: team.id },
+    })
+
+    expect(approved.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
+      state: "Approved",
+      detail: "Approved",
+    })
   })
 })
 

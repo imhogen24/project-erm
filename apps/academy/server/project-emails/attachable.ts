@@ -231,11 +231,7 @@ export async function attachableFor(
     try {
       const thesis = await thesisIn({ ctx, input: { projectId } })
 
-      const state = isApproved(thesis.standing.state)
-        ? "Approved"
-        : thesis.standing.state === "in_review"
-          ? "In review"
-          : "Draft"
+      const state = isApproved(thesis.standing.state) ? "Approved" : "Draft"
 
       addGroup("Thesis", [
         {

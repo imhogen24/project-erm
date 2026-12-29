@@ -27,6 +27,7 @@ export function TickTiles<Value extends string>({
   firstRef,
   wrapsNames = false,
   stacksDetail = false,
+  disabled = false,
   error,
 }: {
   label: string
@@ -44,6 +45,8 @@ export function TickTiles<Value extends string>({
   wrapsNames?: boolean
   // Puts the detail line under the name, as in Attach PDFs.
   stacksDetail?: boolean
+  // Disables every tile while a save is running.
+  disabled?: boolean
   error?: { message?: string }
 }) {
   const id = useId()
@@ -80,14 +83,18 @@ export function TickTiles<Value extends string>({
               aria-label={[tile.name, tile.detail].filter(Boolean).join(" ")}
               aria-invalid={error !== undefined}
               checked={tile.isLocked || value.includes(tile.value)}
-              disabled={tile.isLocked}
-              onCheckedChange={(checked) =>
+              disabled={disabled || tile.isLocked}
+              onCheckedChange={(checked) => {
+                if (disabled) {
+                  return
+                }
+
                 onChange(
                   checked
                     ? [...value, tile.value]
                     : value.filter((each) => each !== tile.value)
                 )
-              }
+              }}
               onBlur={onBlur}
             />
             <span

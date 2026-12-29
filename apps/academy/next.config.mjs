@@ -22,6 +22,7 @@ const nextConfig = {
     "/projects/*/emails/*": [
       "./fonts/*",
       "../../node_modules/pdf-lib/dist/pdf-lib.min.js",
+      "../../packages/engine/src/pdf/attached-files-helper.mjs",
       "./public/seed-files/*",
     ],
     // The PDF of the sample sent email.

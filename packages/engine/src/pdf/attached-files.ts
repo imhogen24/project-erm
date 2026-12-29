@@ -67,11 +67,15 @@ const helperUrl = new URL("./attached-files-helper.mjs", import.meta.url)
 
 // In Node, Vitest and Next.js Route Handlers `helperUrl.href` is a `file://` URL.
 // In Next.js Turbopack SSR / Server Action chunks, `new URL(...)` is wrapped in a
-// relativeURL whose `href` is `/server/assets/...` under `.next`.
+// relativeURL pointing at `/_next/static/media/...` which is not on disk under `.next`,
+// so resolve the helper from its source path (traced via outputFileTracingIncludes).
 const scriptPath = () =>
   helperUrl.href.startsWith("file:")
     ? fileURLToPath(helperUrl.href)
-    : path.join(process.cwd(), ".next", helperUrl.href)
+    : path.join(
+        process.cwd(),
+        "../../packages/engine/src/pdf/attached-files-helper.mjs"
+      )
 
 // How much memory a process has, in bytes. Only Linux says so in a file. Elsewhere,
 // such as on a developer's Mac, the limits on its time and its heap are the ones left.

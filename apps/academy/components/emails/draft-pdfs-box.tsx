@@ -102,7 +102,7 @@ export function DraftPdfsBox({
           widths={widthsOf([
             "long",
             "text",
-            "short",
+            "standard",
             "short",
             ...(canEdit ? (["short"] as const) : []),
           ])}
@@ -116,7 +116,7 @@ export function DraftPdfsBox({
                   <Line typed>{file.name}</Line>
                 </DataCell>
                 <DataCell label="From">
-                  <Line typed>{file.from}</Line>
+                  <Line>{file.from}</Line>
                 </DataCell>
                 <DataCell label="State">
                   {file.isMissing ? (
@@ -166,6 +166,7 @@ export function DraftPdfsBox({
           <AttachPdfsDialog
             attachable={attachable}
             attached={files.map(({ kind, targetId }) => ({ kind, targetId }))}
+            disabled={removingKey !== undefined}
             onSave={async (picks) => {
               setError(undefined)
 

@@ -39,10 +39,12 @@ type SavePicksResult =
 export function AttachPdfsDialog({
   attachable,
   attached,
+  disabled = false,
   onSave,
 }: {
   attachable: readonly AttachableGroup[]
   attached: readonly EmailPick[]
+  disabled?: boolean
   onSave: (picks: EmailPick[]) => Promise<SavePicksResult>
 }) {
   const [open, setOpen] = useState(false)
@@ -105,6 +107,10 @@ export function AttachPdfsDialog({
     groupItems: readonly AttachableOption[],
     nextGroupKeys: string[]
   ) {
+    if (saving) {
+      return
+    }
+
     const pickedSet = new Set(picked)
     const groupKeys = groupItems.map(pickKey)
     const nextGroupSet = new Set(nextGroupKeys)
@@ -170,7 +176,12 @@ export function AttachPdfsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button id={ATTACH_PDFS_ID} type="button" variant="secondary">
+        <Button
+          id={ATTACH_PDFS_ID}
+          type="button"
+          variant="secondary"
+          disabled={disabled}
+        >
           Attach PDFs
         </Button>
       </DialogTrigger>
@@ -200,6 +211,7 @@ export function AttachPdfsDialog({
               placeholder="Search PDFs"
               value={search}
               autoFocus
+              disabled={saving}
               className={cn(controlClass, "text-foreground")}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -233,6 +245,7 @@ export function AttachPdfsDialog({
                   key={group.heading}
                   label={group.heading}
                   stacksDetail
+                  disabled={saving}
                   tiles={group.items.map((item) => ({
                     value: pickKey(item),
                     name: item.name,

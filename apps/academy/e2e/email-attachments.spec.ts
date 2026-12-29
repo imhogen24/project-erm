@@ -1,7 +1,11 @@
+import { randomUUID } from "node:crypto"
 import { statSync } from "node:fs"
+import { rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
-import { eq } from "drizzle-orm"
+import { readPdf } from "@imhogen/engine/testing/read-pdf"
+import { samplePdf } from "@imhogen/engine/testing/sample-files"
+import { and, eq } from "drizzle-orm"
 
 import {
   files,
@@ -15,6 +19,7 @@ import { composedOf } from "../lib/project-emails/rules"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  EDDMS_QA,
   ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
@@ -22,11 +27,13 @@ import {
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
 } from "../lib/tool-id"
+import { saveScreen } from "../server/phases/save-screen"
 import { saveEmailFiles } from "../server/project-emails/files"
 import { sendProjectEmail } from "../server/project-emails/send-email"
 import { createEmail, saveEmail } from "../server/project-emails/write-email"
 
 import {
+  addUpload,
   asPerson,
   joinProject,
   makePerson,
@@ -37,6 +44,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
+import { makeThesis } from "./support/thesis"
 
 test.use({ actionTimeout: 15_000 })
 
@@ -489,7 +497,12 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
           ],
         },
       })
-      .where(eq(toolRecords.toolId, MASTER_SPEC))
+      .where(
+        and(
+          eq(toolRecords.projectId, made.project.id),
+          eq(toolRecords.toolId, MASTER_SPEC)
+        )
+      )
   })
 
   const afterBytes = await (await page.request.get(sentFileHref!)).body()
@@ -610,4 +623,261 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
 
   expect(outsiderRes.status()).toBe(404)
   expect(await outsiderRes.text()).toBe("Page not found")
+})
+
+test("sending a thesis chapter with an attached PDF from the built app includes that file", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader } = await makeThesis()
+  const seedFolder = path.join(import.meta.dirname, "../public/seed-files")
+  const key = `test-${randomUUID().slice(0, 8)}-stands.pdf`
+  const pdfBytes = await samplePdf([{ text: "Stands in emailed chapter" }])
+
+  try {
+    await writeFile(path.join(seedFolder, key), pdfBytes)
+
+    const { id: fileId } = await addUpload(leader.id, project.id, {
+      key,
+      name: "stands.pdf",
+      contentType: "application/pdf",
+    })
+
+    const draftId = await withDatabase(async (database) => {
+      const [details] = await database
+        .select({ workspaceId: projectDetails.workspaceId })
+        .from(projectDetails)
+        .where(eq(projectDetails.projectId, project.id))
+
+      await putOnPlan(details!.workspaceId, "capstone_pro")
+
+      await database
+        .update(files)
+        .set({ storage: "seed" })
+        .where(eq(files.projectId, project.id))
+
+      await database.insert(toolRecords).values({
+        projectId: project.id,
+        toolId: EDDMS_QA,
+        state: "locked",
+        payload: {
+          drawings: [
+            {
+              id: "DWG-01",
+              title: "Stand drawing",
+              file: `file:${fileId}`,
+            },
+          ],
+        },
+      })
+
+      const ctx = asPerson(database, leader)
+
+      await saveScreen({
+        ctx,
+        input: {
+          projectId: project.id,
+          toolId: "02G-CH-10",
+          values: {
+            sections: [{ heading: "Drawings", text: "They follow." }],
+            attachments: `${EDDMS_QA}:${fileId}`,
+          },
+        },
+      })
+
+      const now = new Date()
+
+      const { id: emailId } = await createEmail({
+        ctx,
+        input: {
+          projectId: project.id,
+          dialogId: crypto.randomUUID(),
+          template: "blank",
+        },
+        now,
+      })
+
+      const saved = await saveEmail({
+        ctx,
+        input: {
+          projectId: project.id,
+          emailId,
+          values: {
+            recipientName: "Dr. Reviewer",
+            organisation: "External Lab",
+            recipientEmail: "lab@external.example",
+            copiesTo: "",
+            subject: "Appendix drawings",
+            message: "Please find the appendix attached.",
+          },
+          expectedSavedAt: now,
+        },
+        now,
+      })
+
+      await saveEmailFiles({
+        ctx,
+        input: {
+          projectId: project.id,
+          emailId,
+          picks: [{ kind: "screen", targetId: "02G-CH-10" }],
+          expectedSavedAt: saved.savedAt,
+        },
+        now,
+      })
+
+      return emailId
+    })
+
+    await signIn(page, leader.email)
+    await page.goto(`${project.path}/emails/${draftId}`)
+    await button(page, "Send").click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Send" })
+      .click()
+    await expect(page.locator("#email-state")).toHaveText("Sent")
+
+    const viewHref = await box(page, "PDFs")
+      .getByRole("link", { name: "View" })
+      .getAttribute("href")
+
+    const response = await page.request.get(viewHref!)
+
+    expect(response.status()).toBe(200)
+
+    const pages = await readPdf(await response.body())
+    const text = pages.map((each) => each.text).join("\n")
+
+    expect(text).toContain("Stands in emailed chapter")
+    expect(text).not.toContain("This file could not be attached.")
+  } finally {
+    await rm(path.join(seedFolder, key), { force: true })
+  }
+})
+
+test("typing while a PDF is being removed saves cleanly, and a missing pick keeps From words whole", async ({
+  page,
+}) => {
+  test.slow()
+
+  const made = await makeReadyProject()
+
+  const draftId = await withDatabase(async (database) => {
+    const [details] = await database
+      .select({ workspaceId: projectDetails.workspaceId })
+      .from(projectDetails)
+      .where(eq(projectDetails.projectId, made.project.id))
+
+    await putOnPlan(details!.workspaceId, "capstone_pro")
+
+    await database.insert(toolRecords).values({
+      projectId: made.project.id,
+      toolId: MASTER_SPEC,
+      cycle: 1,
+      state: "draft",
+      payload: {},
+    })
+
+    const ctx = asPerson(database, made.leader)
+    const now = new Date()
+
+    const { id: emailId } = await createEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        dialogId: crypto.randomUUID(),
+        template: "blank",
+      },
+      now,
+    })
+
+    await saveEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        emailId,
+        values: {
+          recipientName: "Ms. Akosua",
+          organisation: "",
+          recipientEmail: "a@b.example",
+          copiesTo: "",
+          subject: "Spec update",
+          message: "Initial text.",
+        },
+        expectedSavedAt: now,
+      },
+      now,
+    })
+
+    await database.insert(projectEmailFiles).values([
+      {
+        emailId,
+        place: 1,
+        kind: "screen",
+        targetId: MASTER_SPEC,
+        pickName: "P1.6 Master Design Spec",
+      },
+      {
+        emailId,
+        place: 2,
+        kind: "upload",
+        targetId: crypto.randomUUID(),
+        pickName: "shaft-drawing.pdf",
+      },
+    ])
+
+    return emailId
+  })
+
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await signIn(page, made.leader.email)
+
+  const draftUrl = `${made.project.path}/emails/${draftId}`
+
+  await page.goto(draftUrl)
+
+  // Missing pick sits beside a valid pick; From keeps whole words (no overflow-wrap:anywhere).
+  const fromCell = box(page, "PDFs").getByText("P1 Brief and specifications")
+
+  await expect(fromCell).toBeVisible()
+  expect(
+    await fromCell.evaluate((element) => getComputedStyle(element).overflowWrap)
+  ).not.toBe("anywhere")
+
+  // Delay the first POST (Remove) by 1.5s while typing in Message.
+  let delayedFirst = false
+
+  await page.route(`**/emails/${draftId}`, async (route) => {
+    if (route.request().method() === "POST" && !delayedFirst) {
+      delayedFirst = true
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+
+    await route.continue()
+  })
+
+  await box(page, "PDFs")
+    .getByRole("row", { name: /shaft-drawing\.pdf/ })
+    .getByRole("button", { name: "Remove" })
+    .click()
+
+  // Attach PDFs stays disabled while removal is running.
+  await expect(button(page, "Attach PDFs")).toBeDisabled()
+
+  // Type in Message while Remove is still in flight.
+  await field(page, "Message").fill("Typed while removing a PDF.")
+
+  await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(
+    page.getByText("Someone else changed this email. Reload to see it.")
+  ).toHaveCount(0)
+
+  // Reload confirms both the removal and the typed message were saved.
+  await page.reload()
+  await expect(field(page, "Message")).toHaveValue("Typed while removing a PDF.")
+  await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
+  await expect(box(page, "PDFs")).toContainText("P1.6 Master Design Spec")
 })

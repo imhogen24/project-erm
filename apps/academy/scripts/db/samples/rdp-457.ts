@@ -1,6 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import { PASS, PENDING } from "@/lib/phase-audit"
-import { RESEARCH_PARITY } from "@/lib/tool-id"
+import { RESEARCH_PARITY, RESEARCH_VAULT } from "@/lib/tool-id"
 import { AUDITS, type AuditId } from "@/workbooks/04H/parity-tables"
 
 import { closedResearch } from "../closed-research"
@@ -11,11 +11,12 @@ import {
   type SeedPerson,
   type SeedProject,
 } from "../seed-data"
+import { seedResearchClosing } from "../seed-research-closing"
 import { fillScreens } from "../seed-screens"
 import type { Sample } from "./sample"
 
-// Two research projects in their last phase, the samples of 04H-P8.1. The rig of the first
-// passed. The tests of the second disproved its idea, so its supervisor opened only the
+// Two research projects in their last phase, the samples of 04H. The rig of the first
+// passed, and its team is close to the final approval. The tests of the second disproved its idea, so its supervisor opened only the
 // thesis and P7 is skipped.
 
 export const closingLead: SeedPerson = {
@@ -93,6 +94,8 @@ const disproved = closedResearch({
 })
 
 const closingScreen = `/projects/<the id of ${CLOSING_PROJECT}, from its tile>/tools/${RESEARCH_PARITY}`
+
+const vaultScreen = `/projects/<the id of ${CLOSING_PROJECT}, from its tile>/tools/${RESEARCH_VAULT}`
 
 export const closingResearch: Sample = {
   people: [closingLead, closingMember, disprovedLead],
@@ -172,6 +175,12 @@ export const closingResearch: Sample = {
         },
         idOf
       )
+      await seedResearchClosing(database, idOf, {
+        projectId,
+        requestId: CLOSING_PROJECT,
+        leader: closingLead,
+        supervisor: mensahBonsu,
+      })
     }
 
     await disproved.reach(database, idOf)
@@ -189,7 +198,35 @@ export const closingResearch: Sample = {
       loginAs: closingLead.email,
       path: `/projects/<the id of ${CLOSING_PROJECT}>/phases/04H`,
       expect:
-        'P8 Thesis and closing, Open. G-8.1 Passed ("7 of 7"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), then T-1 and T-2. Once QA-05 passes, so does G-8.2.',
+        'P8 Thesis and closing, Open. G-8.1 Passed ("7 of 7"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Failed ("2 of 3", "Not confirmed: ACK-03."), G-8.4 Passed ("7 of 7"), T-1 Failed (CH-07 to CH-10) and T-2 Failed (FB-03). The release list has REL-01 to REL-04, all on No. Sign-off says what PL, DE, and TE or AN sign for. Once QA-05 passes, so does G-8.2.',
+    },
+    {
+      screen: "Vault, Hours & Handoff (RDP-458)",
+      loginAs: closingLead.email,
+      path: vaultScreen,
+      expect:
+        'P8.3 Vault, Hours & Handoff, after P8.1 in the menu. Closing checklist: ARC-04 Optional, ARC-05 Done, the others "At final approval". Limits of this research: ACK-01 and ACK-02 on Yes, ACK-03 on Pending with "SOL-01: GHS 245,000". Hours: P2 "+1.5" and "+10.7%", P3 "-1" and "-6.3%"; Estimated hours 125, Actual hours 128.5, Variance "+3.5 h" and "+2.8%". Without the actual hours of P6, ARC-05 says Open in red. What should follow has HND-01 to HND-03. Under it For offers only HND-01 in the targets and only HND-02 in the design basis. Without the two targets HND-01 says "Add a target for this design below." A second Raw Feed Rate says "This parameter is there already." Export PDF has every table. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+    },
+    {
+      screen: "The research thesis with its limits and the rig (RDP-458)",
+      loginAs: closingLead.email,
+      path: `/projects/<the id of ${CLOSING_PROJECT}>/thesis`,
+      expect:
+        'Ten chapters: CH-01 to CH-06 Approved, CH-07 to CH-10 waiting for the review. Defence feedback has FB-01 and FB-02 closed, and FB-03 with an answer. The title sheet of Export PDF has "Limits of this research" with three lines, and two pictures side by side, "Research" and "Rig as built". Another picture in Photo of the rig on CH-01 takes its approval back.',
+    },
+    {
+      screen: "Vault, Hours & Handoff with a skipped phase (RDP-458)",
+      loginAs: disprovedLead.email,
+      path: `/projects/<the id of ${DISPROVED_PROJECT}, from its tile>/tools/${RESEARCH_VAULT}`,
+      expect:
+        'Nothing is filled in. The hours of P7 say Not needed, with "-" and nothing to type in. The other six rows can be answered. The three tables of what should follow say "Nothing here yet".',
+    },
+    {
+      screen: "Vault, Hours & Handoff, as the supervisor (RDP-458)",
+      loginAs: mensahBonsu.email,
+      path: vaultScreen,
+      expect:
+        'All of it as text, with nothing to type in but a comment, which each row of the limits, the hours and the three tables under them takes. As ops@imhogen.example the address says "Page not found".',
     },
     {
       screen: "Parity & R&D Index with a skipped phase (RDP-457)",

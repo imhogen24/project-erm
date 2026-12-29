@@ -33,8 +33,14 @@ import {
   RESEARCH_AGREES,
   SKIPPED,
 } from "@/lib/research-parity"
+import { passingResearchVaultAnswers } from "@/lib/research-vault"
 import { chaptersOf } from "@/lib/thesis"
-import { DOE_PLAN, RESEARCH_AIMS, RESEARCH_PARITY } from "@/lib/tool-id"
+import {
+  DOE_PLAN,
+  RESEARCH_AIMS,
+  RESEARCH_PARITY,
+  RESEARCH_VAULT,
+} from "@/lib/tool-id"
 import { withSamples } from "@/scripts/db/all-samples"
 import {
   CLOSING_PROJECT,
@@ -48,8 +54,10 @@ import {
 import { seed } from "@/scripts/db/seed-users"
 import { screenDataOf } from "@/server/data/screen-data"
 import { screenContent } from "@/server/pdf/screen-pdf"
+import { closeFeedback } from "@/server/thesis/feedback"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
+import { readThesisReview } from "@/server/thesis/read-review"
 
 import { askForChange } from "./ask-change"
 import { approveChange } from "./decide-change"
@@ -418,9 +426,32 @@ describe("P8.1 of the sample whose idea was disproved", () => {
 })
 
 describe("saving and submitting", () => {
-  // Every chapter complete and approved, and no open feedback.
+  // P8.3 and every chapter complete and approved, and no open feedback.
   async function writeThesis(project: Project) {
     const { id, track, leader } = project
+
+    await save(
+      project,
+      passingResearchVaultAnswers(
+        await approvedWorkForLastPhase(database, { id, serviceTrack: track })
+      ),
+      RESEARCH_VAULT
+    )
+
+    const { feedback } = await readThesisReview({
+      ctx: ctx(made.supervisor),
+      input: { projectId: id },
+    })
+
+    for (const { id: feedbackId, status } of feedback) {
+      if (status !== "closed") {
+        await closeFeedback({
+          ctx: ctx(made.supervisor),
+          input: { projectId: id, feedbackId },
+        })
+      }
+    }
+
     const { screens } = await lastPhase(project)
 
     const needed = chaptersOf("04H").filter(({ toolId }) =>

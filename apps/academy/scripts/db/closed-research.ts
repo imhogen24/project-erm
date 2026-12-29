@@ -45,6 +45,8 @@ const afterPlan = (days: number) => Math.max(0, beforePlan(-days))
 
 type Team = {
   requestId: string
+  // Its title, only for a project that is no sample, such as one of a browser test.
+  name?: string
   // The leader, who fills everything in.
   by: SeedPerson
   // Who signs beside the leader.
@@ -58,10 +60,13 @@ type Team = {
 // through the app's own steps: P1 to P6 with those of IGA-2026-442, and P7 with those of
 // IGA-2026-455. `reach` leaves P8 open and gives the project's ID, or nothing when
 // somebody changed the sample by hand. For every sample whose thesis can be written.
-export function closedResearch({ requestId, by, team, disproved }: Team): Pick<
-  Sample,
-  "screens" | "reviews" | "nextScreens"
-> & {
+export function closedResearch({
+  requestId,
+  name,
+  by,
+  team,
+  disproved,
+}: Team): Pick<Sample, "screens" | "reviews" | "nextScreens"> & {
   reach: (database: Database, idOf: IdOf) => Promise<string | undefined>
 } {
   return {
@@ -93,6 +98,7 @@ export function closedResearch({ requestId, by, team, disproved }: Team): Pick<
     reach: async (database, idOf) => {
       await reachExperiments(database, idOf, {
         requestId,
+        name,
         by,
         team,
         isDisproved: disproved !== undefined,
@@ -100,6 +106,7 @@ export function closedResearch({ requestId, by, team, disproved }: Team): Pick<
 
       const reached = await handInPhases(database, idOf, {
         requestId,
+        name,
         serviceTrack: "AC-RD",
         leader: by,
         team,

@@ -2,6 +2,8 @@ import { asc, eq, inArray } from "drizzle-orm"
 import { afterAll, expect, it, vi } from "vitest"
 
 import {
+  chapterReviews,
+  defenceFeedback,
   emailLog,
   people,
   phaseSubmissions,
@@ -18,7 +20,7 @@ import {
 import "@/lib/tools"
 import { tableOf } from "@/lib/gate"
 import { mentionsId, PASS, PENDING } from "@/lib/phase-audit"
-import { RESEARCH_PARITY } from "@/lib/tool-id"
+import { RESEARCH_PARITY, RESEARCH_VAULT } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 import { readShownScreen } from "@/server/phases/shown-screen"
 
@@ -76,6 +78,16 @@ it("seeds both projects up to their last phase, and changes nothing and writes t
       .from(phaseSubmissions)
       .where(inArray(phaseSubmissions.projectId, ids))
       .orderBy(asc(phaseSubmissions.id)),
+    reviews: await database
+      .select()
+      .from(chapterReviews)
+      .where(inArray(chapterReviews.projectId, ids))
+      .orderBy(asc(chapterReviews.toolId), asc(chapterReviews.number)),
+    feedback: await database
+      .select()
+      .from(defenceFeedback)
+      .where(inArray(defenceFeedback.projectId, ids))
+      .orderBy(asc(defenceFeedback.id)),
     // Each through a transport that sends nothing.
     emails: await database.$count(emailLog),
   })
@@ -142,15 +154,33 @@ it("seeds both projects up to their last phase, and changes nothing and writes t
 
   expect(
     phase.checks
-      .slice(0, 2)
+      .slice(0, 6)
       .map(({ id, found, problem }) => [id, found, !problem])
   ).toEqual([
     ["G-8.1", "7 of 7", true],
     ["G-8.2", "4 of 5", false],
+    ["G-8.3", "2 of 3", false],
+    ["G-8.4", "7 of 7", true],
+    ["T-1", "6 / 10 approved", false],
+    ["T-2", "1 open", false],
   ])
   expect(
     phase.screens.flatMap(({ toolId, wrong }) => (wrong > 0 ? [toolId] : []))
   ).toEqual([])
+
+  expect(phase.releases.map(({ isChecked }) => isChecked)).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ])
+  expect(phase.signOffs.some(({ date }) => date)).toBe(false)
+  expect(
+    first.records.some(
+      ({ projectId, toolId }) =>
+        projectId === disproved && toolId === RESEARCH_VAULT
+    )
+  ).toBe(false)
 
   await seed(testDatabaseUrl(), all)
   expect(await everything()).toEqual(first)

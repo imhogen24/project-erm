@@ -35,8 +35,8 @@ export const comingSoon = {
   // Both follow the one switch in plan-prices.ts.
   capstonePro: !plansOnSale.capstone_pro,
   studioAi: !plansOnSale.studio_ai,
-  // Several phases have no screens yet, so no team can reach the end of a route.
-  everyPhase: true,
+  // Every route has all its screens, from the first phase to the final approval.
+  everyPhase: false,
   dataDownload: false,
   screenPdf: false,
   // The report that is put together from the approved chapters.

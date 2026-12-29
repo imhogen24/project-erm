@@ -1,5 +1,4 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { differenceText } from "@imhogen/engine/fields/computed-columns"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
@@ -7,8 +6,8 @@ import { ABOVE_ZERO } from "@/lib/calculations"
 import { rounded } from "@/lib/project-limits"
 
 // The hours a team estimated and really worked, on the closing screen of every last phase
-// (02G-P7.3, 03H-P8.3). Each gives its own rows, and by how much of the estimate the
-// total may differ.
+// (02G-P7.3, 03H-P8.3, 04H-P8.3). Each gives its own rows, and the first two by how much
+// of the estimate the total may differ.
 
 const NOTHING = "-"
 
@@ -32,17 +31,31 @@ export const hoursIn = (row: JsonObject | undefined): Hours => ({
 const percentOf = ({ estimated, actual }: ComparedHours) =>
   rounded(((actual - estimated) / estimated) * 100)
 
-function percentText(hours: ComparedHours) {
-  const shown = Number(percentOf(hours).toFixed(1))
+// Half a step goes away from zero, whichever its sign.
+const roundedTo = (value: number, decimals: number) =>
+  (Math.sign(value) * Math.round(rounded(Math.abs(value) * 10 ** decimals))) /
+  10 ** decimals
 
-  return shown === 0 ? "0%" : `${shown > 0 ? "+" : ""}${shown.toFixed(1)}%`
+const signed = (value: number, text: string) =>
+  value === 0 ? "0" : `${value > 0 ? "+" : ""}${text}`
+
+function percentText(hours: ComparedHours) {
+  const shown = roundedTo(percentOf(hours), 1)
+
+  return `${signed(shown, shown.toFixed(1))}%`
+}
+
+function differenceOf({ estimated, actual }: ComparedHours) {
+  const shown = roundedTo(actual - estimated, 2)
+
+  return signed(shown, String(shown))
 }
 
 // Actual less estimated, "+1.5" and "+12.5%", each "-" while one of the two is missing.
 export const varianceOf = (hours: Hours) =>
   isCompared(hours)
     ? {
-        variance: differenceText(hours.actual, hours.estimated, true),
+        variance: differenceOf(hours),
         variancePercent: percentText(hours),
       }
     : { variance: NOTHING, variancePercent: NOTHING }
@@ -63,14 +76,18 @@ const sumOf = (values: (number | undefined)[]) => {
     : rounded(known.reduce((total, each) => total + each, 0))
 }
 
-// Of the rows that count. The total compares only once each of them has both numbers.
-export function totalsOfHours(rows: readonly Hours[], most: number) {
+function hoursOf(rows: readonly Hours[]) {
   const hours = {
     estimated: sumOf(rows.map(({ estimated }) => estimated)),
     actual: sumOf(rows.map(({ actual }) => actual)),
   }
 
-  const isWhole = rows.every(isCompared) && isCompared(hours)
+  return { hours, isWhole: rows.every(isCompared) && isCompared(hours) }
+}
+
+// Of the rows that count. The total compares only once each of them has both numbers.
+export function sumsOfHours(rows: readonly Hours[]) {
+  const { hours, isWhole } = hoursOf(rows)
   const { variance, variancePercent } = varianceOf(isWhole ? hours : {})
 
   return {
@@ -78,9 +95,23 @@ export function totalsOfHours(rows: readonly Hours[], most: number) {
     actualHours: hours.actual?.toString() ?? "",
     varianceHours: isWhole ? `${variance} h` : NOTHING,
     variancePercent,
-    estimate: isWhole ? estimateWithin(hours, most) : NOTHING,
   }
 }
+
+// The same with whether the total is within `most` percent of the estimate.
+export function totalsOfHours(rows: readonly Hours[], most: number) {
+  const { hours, isWhole } = hoursOf(rows)
+
+  return {
+    ...sumsOfHours(rows),
+    estimate:
+      isWhole && isCompared(hours) ? estimateWithin(hours, most) : NOTHING,
+  }
+}
+
+// A total shows two decimals at most, as the variances do.
+export const shownHours = (hours: string) =>
+  hours === "" ? "" : String(roundedTo(Number(hours), 2))
 
 // The numbers of one row that are not above 0.
 export const hoursProblems = (

@@ -51,7 +51,7 @@ export const comingSoon = {
   aiHelpers: true,
   aiMinutesSuggestions: true,
   ownStandardsLibrary: false,
-  teamOverview: true,
+  teamOverview: false,
   clientPortal: true,
 } satisfies Record<string, boolean>
 

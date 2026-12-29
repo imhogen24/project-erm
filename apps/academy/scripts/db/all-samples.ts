@@ -20,9 +20,9 @@ export function withSamples(samples = ownFiles) {
     ],
     projects: [
       ...seededProjects,
-      ...samples.flatMap(({ project, alsoProject }) => [
+      ...samples.flatMap(({ project, alsoProject = [] }) => [
         project,
-        ...(alsoProject ? [alsoProject] : []),
+        ...alsoProject,
       ]),
     ],
     screens: [

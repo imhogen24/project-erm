@@ -12,8 +12,8 @@ import {
   type Role,
 } from "@/db/schema"
 import type { ProjectState } from "@/lib/project-state"
-import type { ShownPhaseState } from "@/lib/phase-state"
-import { phaseOfRoute, routeName } from "@/lib/project-routes"
+import { routeName } from "@/lib/project-routes"
+import { tilePhaseOf, type TilePhase } from "@/lib/tile-phase"
 import { phaseStatesOf } from "@/server/phases/phase-states"
 
 import { isActive, type Project } from "./with-project"
@@ -26,7 +26,7 @@ export type ListedProject = {
   roles: Role[]
   state: ProjectState
   // The phase that opened last, once the project is ready.
-  phase?: { number: number; state: ShownPhaseState }
+  phase?: TilePhase
   // Its workspace, when the person is in it.
   workspace?: { id: string; name: string }
 }
@@ -83,10 +83,6 @@ export async function listMyProjects({
   const listed = [...byId.values()].map((same): ListedProject => {
     const { project, details, workspace, memberId } = same[0]!
 
-    const newest = phases.findLast(({ projectId }) => projectId === project.id)
-
-    const phase = newest && phaseOfRoute(project.serviceTrack, newest.workbook)
-
     return {
       id: project.id,
       title: project.name,
@@ -94,7 +90,7 @@ export async function listMyProjects({
       route: routeName(details),
       roles: allRoles.filter((role) => same.some((row) => row.role === role)),
       state: stateOf(project, details),
-      phase: phase && { number: phase.number, state: newest.state },
+      phase: tilePhaseOf(project, phases),
       workspace: memberId ? workspace : undefined,
     }
   })

@@ -181,6 +181,40 @@ export async function thesisChaptersOf(
   return { chapters, limitations: await limitationsOf(database, project) }
 }
 
+// Reads the thesis of a project without checking who may read it: the caller
+// has already checked. Undefined until the last phase has opened or while its
+// chapters are not registered.
+export async function unsafeReadThesis(
+  database: Reader,
+  project: Project
+): Promise<Thesis | undefined> {
+  const phase = routes[project.serviceTrack].phases.at(-1)!
+
+  const standing = (await phaseStatesOf(database, [project.id])).find(
+    ({ workbook }) => workbook === phase.workbook
+  )
+
+  const { chapters, limitations } = await thesisChaptersOf(database, project)
+
+  if (!standing || chapters.length === 0) {
+    return undefined
+  }
+
+  return {
+    project,
+    phase,
+    standing,
+    chapters,
+    totals: thesisTotals(chapters),
+    limitations,
+    approval: isApproved(standing.state)
+      ? (await approvalsInForce(database, [project.id])).find(
+          ({ workbook }) => workbook === phase.workbook
+        )
+      : undefined,
+  }
+}
+
 // The thesis of a project: every chapter with its number, whether it is left out and
 // why, and what was written in it. The page Thesis, its review and its PDF all read it
 // here, so they never differ. Anyone with a role on the project may. It is refused as
@@ -196,33 +230,13 @@ export async function thesisIn({
 }): Promise<Thesis & { opened: OpenedProject }> {
   const { database } = ctx
   const opened = await openProject({ ctx, input: { projectId } })
-  const { project } = opened
-  const phase = routes[project.serviceTrack].phases.at(-1)!
+  const thesis = await unsafeReadThesis(database, opened.project)
 
-  const standing = (await phaseStatesOf(database, [projectId])).find(
-    ({ workbook }) => workbook === phase.workbook
-  )
-
-  const { chapters, limitations } = await thesisChaptersOf(database, project)
-
-  if (!standing || chapters.length === 0) {
+  if (!thesis) {
     throw projectNotFound()
   }
 
-  return {
-    opened,
-    project,
-    phase,
-    standing,
-    chapters,
-    totals: thesisTotals(chapters),
-    limitations,
-    approval: isApproved(standing.state)
-      ? (await approvalsInForce(database, [projectId])).find(
-          ({ workbook }) => workbook === phase.workbook
-        )
-      : undefined,
-  }
+  return { opened, ...thesis }
 }
 
 // The same, all of it at one moment, so a phase approved meanwhile is never half of

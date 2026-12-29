@@ -14,7 +14,13 @@ const nameIn = (disposition: string | null) =>
 
 // Downloads a PDF that takes a while to make, and says so meanwhile. The button keeps the
 // focus while it is busy, so it is not `disabled`.
-export function ThesisDownload({ href }: { href: string }) {
+export function ThesisDownload({
+  href,
+  label = "Export PDF",
+}: {
+  href: string
+  label?: string
+}) {
   const [isBusy, setIsBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
@@ -64,7 +70,7 @@ export function ThesisDownload({ href }: { href: string }) {
       >
         <DownloadSimpleIcon aria-hidden />
         <span aria-live="polite">
-          {isBusy ? "Making the PDF…" : "Export PDF"}
+          {isBusy ? "Making the PDF…" : label}
         </span>
       </Button>
       {message && (

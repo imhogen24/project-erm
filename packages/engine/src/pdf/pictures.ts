@@ -12,7 +12,7 @@ type Read = (id: string) => Promise<Buffer | undefined>
 // The sections with their pictures read in, so the PDF draws them. The caller has
 // checked who may read the record.
 export function readPictures(
-  database: Database,
+  database: Pick<Database, "select">,
   projectId: string,
   sections: readonly Section[],
   storage: Storages = storages

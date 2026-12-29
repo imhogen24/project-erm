@@ -23,9 +23,11 @@
 }
 
 /* The colours of the look, worked out from the theme's. A light surface on the dark page
-   works them out again from its own paper. */
+   works them out again from its own paper, and so does the dark page itself, whose <html>
+   has no class without JavaScript. */
 :root,
-.look-light {
+.look-light,
+.dark {
   --look-line: color-mix(in oklab, var(--foreground) 13%, var(--background));
   --look-line-strong: color-mix(in oklab, var(--foreground) 22%, transparent);
   --look-quiet: color-mix(

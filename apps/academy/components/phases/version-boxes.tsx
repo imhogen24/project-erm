@@ -67,16 +67,50 @@ export function EarlierVersionsBox({
   )
 }
 
-// The screens of a kept version. All of them were locked with it.
+// The screens of an approved phase or earlier version. With `hrefOf`, links go
+// to that address instead of the team's earlier-version screen; with `numbered`,
+// rows show SN and Screen without State (for the client's phase page).
 export function KeptScreensBox({
   projectId,
   version,
   screens,
+  hrefOf,
+  numbered = false,
 }: {
-  projectId: string
-  version: number
+  projectId?: string
+  version?: number
   screens: { toolId: string; name: string }[]
+  hrefOf?: (toolId: string) => string
+  numbered?: boolean
 }) {
+  const addressOf = (toolId: string) =>
+    hrefOf ? hrefOf(toolId) : keptToolPath(projectId!, toolId, version!)
+
+  if (numbered) {
+    return (
+      <TableBox title="Screens">
+        <DataTable
+          label="Screens"
+          columns={["SN", "Screen"]}
+          widths={widthsOf(["serial", "long"])}
+        >
+          {screens.map(({ toolId, name }, index) => (
+            <DataRow key={toolId}>
+              <DataCell label="SN">
+                <Line className="tabular-nums">{index + 1}</Line>
+              </DataCell>
+              <DataCell label="Screen">
+                <LineLink href={addressOf(toolId)}>
+                  {toolTitle({ toolId, name })}
+                </LineLink>
+              </DataCell>
+            </DataRow>
+          ))}
+        </DataTable>
+      </TableBox>
+    )
+  }
+
   return (
     <TableBox title="Screens">
       <DataTable
@@ -87,7 +121,7 @@ export function KeptScreensBox({
         {screens.map(({ toolId, name }) => (
           <DataRow key={toolId}>
             <DataCell label="Screen">
-              <LineLink href={keptToolPath(projectId, toolId, version)}>
+              <LineLink href={addressOf(toolId)}>
                 {toolTitle({ toolId, name })}
               </LineLink>
             </DataCell>

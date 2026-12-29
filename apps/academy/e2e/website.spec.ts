@@ -191,21 +191,40 @@ for (const path of ["/", "/plans"]) {
     const context = await browser.newContext({ colorScheme: "light" })
     const page = await context.newPage()
 
-    const paints: boolean[] = []
+    // Each look <html> had and when it got it, on the clock the paints are timed by. A
+    // class that is read when a paint is reported may have come after that paint.
+    const looks: { isDark: boolean; at: number }[] = []
 
-    await page.exposeFunction("painted", (dark: boolean) => {
-      paints.push(dark)
+    await page.exposeFunction("lookTaken", (isDark: boolean, at: number) => {
+      looks.push({ isDark, at })
     })
     await page.addInitScript(() => {
-      new PerformanceObserver(() => {
-        // @ts-expect-error -- put on the window by exposeFunction above.
-        window.painted(document.documentElement.classList.contains("dark"))
-      }).observe({ type: "paint", buffered: true })
+      new MutationObserver((changes) => {
+        const root = document.documentElement
+
+        if (changes.some(({ target }) => target === root)) {
+          // @ts-expect-error -- put on the window by exposeFunction above.
+          window.lookTaken(root.classList.contains("dark"), performance.now())
+        }
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ["class"],
+        subtree: true,
+      })
     })
 
     await page.goto(path)
-    await expect.poll(() => paints.length).toBeGreaterThan(0)
-    expect(paints).not.toContain(false)
+
+    const firstPaint = () =>
+      page.evaluate(
+        () => performance.getEntriesByName("first-paint")[0]?.startTime ?? 0
+      )
+
+    await expect.poll(firstPaint).toBeGreaterThan(0)
+
+    expect(looks.length).toBeGreaterThan(0)
+    expect(looks[0]!.at).toBeLessThan(await firstPaint())
+    expect(looks.map((each) => each.isDark)).not.toContain(false)
 
     // The key that switches the look of the app does nothing here.
     await page.keyboard.press("t")
@@ -216,14 +235,29 @@ for (const path of ["/", "/plans"]) {
     await bar(page).getByRole("link", { name: "Sign in" }).click()
     await arrivesAt(page, /\/sign-in$/)
     await expect.poll(() => isDark(page)).toBe(false)
+
+    // There the key does switch.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    await page.keyboard.press("t")
+    await expect.poll(() => isDark(page)).toBe(true)
+    await page.keyboard.press("t")
+    await expect.poll(() => isDark(page)).toBe(false)
     await page.goBack()
     await arrivesAt(page, new RegExp(`${path}$`))
     await expect.poll(() => isDark(page)).toBe(true)
 
-    // The one class taken away gives the light page.
+    // The look taken away gives the light page.
     const dark = await groundOf(page)
 
-    await page.evaluate(() => document.documentElement.classList.remove("dark"))
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll("html, .look")) {
+        element.classList.remove("dark")
+      }
+    })
     expect(await groundOf(page)).not.toBe(dark)
     await context.close()
   })
@@ -459,7 +493,7 @@ test("the opening shows the question, the answer and the hopper that lifts off, 
   expect(answer!.x + answer!.width).toBeLessThanOrEqual(WIDE.width)
 })
 
-for (const width of [320, 390]) {
+for (const width of [320, 360, 375, 390, 430]) {
   test(`at ${width}px the machine is whole and the answer under it can be read`, async ({
     page,
   }) => {
@@ -482,6 +516,85 @@ for (const width of [320, 390]) {
 
     // It lies on the foot of the machine, not on its drums.
     expect(answer!.y).toBeGreaterThan(machine!.y + machine!.height * 0.7)
+
+    // Every word stays inside the padding of the box it is typed in.
+    const { edge, words } = await page
+      .locator(".stage-answer .look-panel")
+      .evaluate((box) => ({
+        edge:
+          box.getBoundingClientRect().right -
+          parseFloat(getComputedStyle(box).paddingRight),
+        words: [...box.querySelectorAll(".stage-word")].map((word) => ({
+          word: word.textContent,
+          right: word.getBoundingClientRect().right,
+        })),
+      }))
+
+    expect(words.length).toBeGreaterThan(0)
+    expect(words.filter(({ right }) => right > edge)).toEqual([])
+  })
+}
+
+for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
+  test(`at ${width}px the button of the sample report stands clear of the thesis and of the words`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/")
+
+    const covered = await page
+      .getByRole("button", { name: "Preview a sample report" })
+      .evaluate((button) => {
+        const sheet = button.closest(".look-light")!
+
+        const paths = [
+          ...sheet.querySelectorAll<SVGPathElement>(".thesis-scene path"),
+        ]
+
+        // By the shapes and not their boxes: words may stand beside a corner.
+        const isCovered = (element: Element) => {
+          const range = document.createRange()
+
+          range.selectNodeContents(element)
+
+          const boxes =
+            element === button
+              ? [button.getBoundingClientRect()]
+              : [...range.getClientRects()]
+
+          const points = boxes.flatMap(({ left, right, top, bottom }) => {
+            const across = Math.ceil((right - left + 16) / 4)
+            const down = Math.ceil((bottom - top + 16) / 4)
+
+            return Array.from(
+              { length: across * down },
+              (_, index) =>
+                new DOMPoint(
+                  left - 8 + (index % across) * 4,
+                  top - 8 + Math.floor(index / across) * 4
+                )
+            )
+          })
+
+          return paths.some((path) => {
+            const toPath = path.getScreenCTM()!.inverse()
+
+            return points.some((point) =>
+              path.isPointInFill(point.matrixTransform(toPath))
+            )
+          })
+        }
+
+        return {
+          paths: paths.length,
+          button: isCovered(button),
+          words: isCovered(sheet.querySelector("h3")!),
+        }
+      })
+
+    expect(covered.paths).toBeGreaterThan(0)
+    expect(covered.button).toBe(false)
+    expect(covered.words).toBe(false)
   })
 }
 
@@ -779,6 +892,13 @@ test("the plans stand side by side with one button, and Plans compares every row
       name: "Studio AI, Coming soon",
     })
   ).toBeVisible()
+
+  const clientPortalRow = plansTable(page).getByRole("row", {
+    name: /^Client portal/,
+  })
+
+  await expect(clientPortalRow).toContainText("Yes")
+  await expect(clientPortalRow).not.toContainText("Coming soon")
   await expect(
     plansTable(page).getByRole("row", { name: /^Price/ })
   ).toContainText("GHS 800 for 16 weeks, GHS 1,400 for 32 weeks")
@@ -805,7 +925,9 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
 
     for (const isLight of [false, true]) {
       const { main, orange } = await page.evaluate((light) => {
-        document.documentElement.classList.toggle("dark", !light)
+        for (const element of document.querySelectorAll("html, .look")) {
+          element.classList.toggle("dark", !light)
+        }
 
         const colourOf = (value: string) => {
           const probe = document.createElement("div")
@@ -913,7 +1035,11 @@ test("Tab reaches every link and button in order with a ring, and nothing in a s
 test("without JavaScript the text and the links are there, and nothing moves for who asks", async ({
   browser,
 }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false })
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    colorScheme: "light",
+  })
+
   const page = await context.newPage()
 
   for (const [path, title, last] of [
@@ -924,6 +1050,29 @@ test("without JavaScript the text and the links are there, and nothing moves for
     await page.mainFrame().goto(path)
     await expect(page.getByRole("heading", { level: 1 })).toContainText(title)
     await expect(page.getByRole("link", { name: last }).first()).toBeVisible()
+
+    // Dark on a light device too: light words on a dark ground. Drawn, because a colour
+    // is given back in whatever form it was mixed in.
+    const { ground, ink } = await page.locator(".look").evaluate((look) => {
+      const pen = document.createElement("canvas").getContext("2d")!
+
+      const lightnessOf = (colour: string) => {
+        pen.fillStyle = colour
+        pen.fillRect(0, 0, 1, 1)
+
+        const [red, green, blue] = pen.getImageData(0, 0, 1, 1).data
+
+        return (red! + green! + blue!) / 3 / 255
+      }
+
+      return {
+        ground: lightnessOf(getComputedStyle(look).backgroundColor),
+        ink: lightnessOf(getComputedStyle(look.querySelector("h1")!).color),
+      }
+    })
+
+    expect(ground).toBeLessThan(0.1)
+    expect(ink).toBeGreaterThan(0.9)
   }
 
   await context.close()

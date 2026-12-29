@@ -812,6 +812,7 @@ describe("gate, access isolation and no leakage of internal states", () => {
       expect(Object.keys(shown).toSorted()).toEqual([
         "code",
         "finishedOn",
+        "hasThesis",
         "id",
         "leader",
         "phases",
@@ -822,10 +823,12 @@ describe("gate, access isolation and no leakage of internal states", () => {
       ])
       expect(shown.phases[0]).toEqual({
         sn: 1,
+        workbook: "02A",
         name: "P1 Brief and specifications",
         state: "approved",
         version: 1,
         approvedOn: "2027-01-11",
+        canOpen: true,
       })
       expect(shown.phases[1]?.state).toBe("not_approved")
 

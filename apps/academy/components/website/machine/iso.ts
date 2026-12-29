@@ -108,7 +108,8 @@ export const box = (
   return between(base, z, base, z + dz)
 }
 
-// The shape of a side in x and z, drawn out along y.
+// The shape of a side in x and z, drawn out along y. The points of the side run clockwise
+// with x to the right and z up, so that they run anticlockwise seen from the front.
 export function drawnOut(
   side: readonly (readonly [x: number, z: number])[],
   y0: number,
@@ -121,7 +122,7 @@ export function drawnOut(
     ...side.map((_, index) => {
       const next = (index + 1) % side.length
 
-      return [back[index]!, front[index]!, front[next]!, back[next]!]
+      return [back[index]!, back[next]!, front[next]!, front[index]!]
     }),
     front,
   ])

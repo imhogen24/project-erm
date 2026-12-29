@@ -17,17 +17,21 @@ import { dismissScreenAi } from "@/server/ai-check/dismiss"
 import { getDatabase } from "@/server/database"
 import { readShownScreen } from "@/server/phases/shown-screen"
 
-const dismissInput = z.object({
+// The browser sends which one and how old its copy is, never a value of its own.
+const decideInput = z.object({
   projectId: z.uuid(),
   toolId: z.string().min(1),
   suggestionId: z.uuid(),
+  expectedUpdatedAt: z.iso.datetime().nullable(),
 })
 
+const dateOf = (at: string | null) => (at === null ? null : new Date(at))
+
 export async function dismissScreenAiAction(
-  input: z.input<typeof dismissInput>
+  input: z.input<typeof decideInput>
 ): Promise<DismissScreenAiResult> {
   const session = await requireSession()
-  const parsed = dismissInput.safeParse(input)
+  const parsed = decideInput.safeParse(input)
 
   if (!parsed.success) {
     return { status: "refused", message: screenCheckMessages.dismissFailed }
@@ -36,7 +40,10 @@ export async function dismissScreenAiAction(
   try {
     await dismissScreenAi({
       ctx: { database: getDatabase(), actor: session.user.id },
-      input: parsed.data,
+      input: {
+        ...parsed.data,
+        expectedUpdatedAt: dateOf(parsed.data.expectedUpdatedAt),
+      },
     })
 
     revalidatePath(toolPath(parsed.data.projectId, parsed.data.toolId))
@@ -51,16 +58,11 @@ export async function dismissScreenAiAction(
   }
 }
 
-// The browser sends which one and how old its copy is, never a value of its own.
-const acceptInput = dismissInput.extend({
-  expectedUpdatedAt: z.iso.datetime().nullable(),
-})
-
 export async function acceptScreenAiAction(
-  input: z.input<typeof acceptInput>
+  input: z.input<typeof decideInput>
 ): Promise<AcceptScreenAiResult> {
   const session = await requireSession()
-  const parsed = acceptInput.safeParse(input)
+  const parsed = decideInput.safeParse(input)
 
   if (!parsed.success) {
     return { status: "refused", message: screenCheckMessages.acceptFailed }
@@ -76,9 +78,7 @@ export async function acceptScreenAiAction(
         projectId,
         toolId,
         suggestionId,
-        expectedUpdatedAt: expectedUpdatedAt
-          ? new Date(expectedUpdatedAt)
-          : null,
+        expectedUpdatedAt: dateOf(expectedUpdatedAt),
       },
     })
 

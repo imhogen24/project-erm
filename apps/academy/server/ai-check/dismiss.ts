@@ -1,13 +1,31 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
+import { EngineError } from "@imhogen/engine/errors"
 
-import { heldTexts, type WorkbookAiCheck } from "@/lib/ai-check"
+import { aiSuggestions } from "@/db/schema"
+import {
+  heldTexts,
+  screenCheckMessages,
+  type WorkbookAiCheck,
+} from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import { warningIdentity } from "@/lib/ai-warnings"
-import { decide, holdPending } from "@/server/ai/suggestions"
+import {
+  decide,
+  holdPending,
+  suggestionsOnRecord,
+} from "@/server/ai/suggestions"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { changeProject } from "@/server/projects/with-project"
+import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
+import {
+  findingNow,
+  findingsOn,
+  isAppNote,
+  isSameAppNote,
+  namesMore,
+} from "./app-notes"
 import { assertOpenScreen, assertStudent } from "./check-screen"
 import { readScreenForCheck } from "./read-screen"
 import { storedIdentity } from "./warnings"
@@ -16,13 +34,15 @@ export type DismissScreenAiInput = {
   projectId: string
   toolId: string
   suggestionId: string
+  // When what the page shows was saved. Left out, it is not compared.
+  expectedUpdatedAt?: Date | null
 }
 
 // Dismisses a waiting warning or note on a screen of an open phase, or rejects new values.
 // Nothing on the sheet changes.
 export async function dismissScreenAi({
   ctx,
-  input: { projectId, toolId, suggestionId },
+  input: { projectId, toolId, suggestionId, expectedUpdatedAt },
   checks,
   now = new Date(),
 }: {
@@ -46,10 +66,16 @@ export async function dismissScreenAi({
 
       const { rule } = resolved
 
-      const { recordId, screen, around } = await readScreenForCheck(
-        transaction,
-        { actor, project, rule }
-      )
+      // Nobody saves the screen until this is decided.
+      const held = await holdChapterRecord(transaction, projectId, toolId)
+
+      const read = await readScreenForCheck(transaction, {
+        actor,
+        project,
+        rule,
+      })
+
+      const { recordId, screen, around } = read
 
       if (!recordId) {
         throw projectNotFound()
@@ -59,6 +85,15 @@ export async function dismissScreenAi({
         id: suggestionId,
         recordId,
       })
+
+      // The page reads itself again afterwards, and a sheet older than what is stored would
+      // then look new.
+      if (
+        expectedUpdatedAt !== undefined &&
+        expectedUpdatedAt?.getTime() !== held?.updatedAt.getTime()
+      ) {
+        throw new EngineError("INVALID_STATE", screenCheckMessages.stale)
+      }
 
       const identity = storedIdentity(entry)
 
@@ -71,39 +106,66 @@ export async function dismissScreenAi({
               ?.find({ values: screen.values, around })
               .find((each) => warningIdentity(each) === identity)
 
-      // The same for a finding that follows the answers: what it names now.
-      const finding =
-        entry.source === "app" && identity === undefined
-          ? rule
-              .liveFindings?.({ values: screen.values, around })
-              .find(
-                ({ kind, findingKey }) =>
-                  kind === entry.kind && findingKey in entry.held
-              )
-          : undefined
-
-      await decide(
-        transaction,
-        { id: entry.id, by: actor, now },
-        {
-          state: "rejected",
-          sentence:
-            identity === undefined
-              ? finding && heldTexts(finding.named)
-              : (live?.sentence ?? entry.reason ?? undefined),
-        }
-      )
-      await writeAudit(
-        transaction,
-        { recordId, projectId: project.id, actor, action: "updated", at: now },
-        [
+      const log = (id: string, oldValue: "pending" | null) =>
+        writeAudit(
+          transaction,
           {
-            field: `suggestions.${entry.id}`,
-            oldValue: "pending",
-            newValue: "rejected",
+            recordId,
+            projectId: project.id,
+            actor,
+            action: "updated",
+            at: now,
           },
-        ]
+          [{ field: `suggestions.${id}`, oldValue, newValue: "rejected" }]
+        )
+
+      const reject = async (id: string, sentence?: string) => {
+        await decide(
+          transaction,
+          { id, by: actor, now },
+          { state: "rejected", sentence }
+        )
+        await log(id, "pending")
+      }
+
+      await reject(
+        entry.id,
+        identity === undefined
+          ? undefined
+          : (live?.sentence ?? entry.reason ?? undefined)
       )
+
+      if (!isAppNote(entry)) {
+        return
+      }
+
+      // The box shows one note of the app for all that say the same.
+      for (const other of await suggestionsOnRecord(transaction, recordId)) {
+        if (other.state === "pending" && isSameAppNote(other, entry)) {
+          await reject(other.id)
+        }
+      }
+
+      const finding = findingNow(entry, findingsOn(rule, read))
+
+      // The student read what the app finds now, which may name more than the note did
+      // when it was stored. That is dismissed too, so the next check does not say it again.
+      if (finding && namesMore(entry, finding)) {
+        const [added] = await transaction
+          .insert(aiSuggestions)
+          .values({
+            ...entry,
+            id: undefined,
+            reason: finding.reason,
+            held: { [finding.findingKey]: heldTexts(finding.named) },
+            state: "rejected",
+            decidedBy: actor,
+            decidedAt: now,
+          })
+          .returning({ id: aiSuggestions.id })
+
+        await log(added!.id, null)
+      }
     }
   )
 }

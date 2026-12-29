@@ -230,22 +230,7 @@ const store = (
         }
       }
 
-      const { liveFindings, appFindings } = resolved.rule
-
-      const findings =
-        liveFindings?.({ values, around: current.around }) ??
-        appFindings?.(nowSnapshot.sent) ??
-        []
-
-      // One that follows the answers is stored anew as well.
-      const renewed = earlier.filter(
-        ({ source, state }) =>
-          liveFindings !== undefined && source === "app" && state === "pending"
-      )
-
-      for (const { id } of renewed) {
-        await decide(transaction, { id, by: actor, now }, { state: "lapsed" })
-      }
+      const findings = resolved.rule.appFindings?.(nowSnapshot.sent) ?? []
 
       const checkedAi = checkedScreenSuggestions(answer, {
         rule: resolved.rule,
@@ -257,11 +242,7 @@ const store = (
         warnings: failing,
       })
 
-      const checkedApp = newAppFindings(
-        findings,
-        earlier.filter((each) => !renewed.includes(each))
-      )
-
+      const checkedApp = newAppFindings(findings, earlier)
       const all = [...warnings, ...checkedAi, ...checkedApp]
 
       if (all.length === 0) {

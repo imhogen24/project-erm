@@ -864,7 +864,9 @@ const scored = (pairs: readonly (readonly [number, number])[]) =>
   )
 
 const uncertain = (values: JsonObject) =>
-  uncertainConcepts({ values, around }).map(({ reason }) => reason)
+  uncertainConcepts(snapshotOfScreen(onChoice(values)).sent).map(
+    ({ reason }) => reason
+  )
 
 const all = (knowledge: number, confidence: number) =>
   scored(Array.from({ length: 8 }, () => [knowledge, confidence] as const))

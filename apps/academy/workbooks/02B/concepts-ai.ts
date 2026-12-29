@@ -1,4 +1,4 @@
-import { inWords, itemGridOf } from "@imhogen/engine/fields/item-grid"
+import { inWords } from "@imhogen/engine/fields/item-grid"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 
 import {
@@ -9,13 +9,12 @@ import {
   type CheckKind,
   type FurtherCheckResult,
   type ScreenAiCheck,
-  type ScreenAnswers,
   type SentAnswers,
   type SentGridRow,
 } from "@/lib/ai-check"
 import {
+  averageOf,
   believeRowsOf,
-  judge,
   meaningOf,
   NEEDS_EVIDENCE,
   scoreBelow,
@@ -343,24 +342,36 @@ function checkChoice(
   }
 }
 
+// The scores as they were sent, as the screen itself works with them.
+const scoresIn = (rows: readonly SentGridRow[], concept: string) => ({
+  own: {},
+  cells: {
+    [concept]: Object.fromEntries(
+      rows.map(({ key, cells }) => [
+        key,
+        Object.fromEntries(
+          Object.entries(cells[concept] ?? {}).flatMap(([cell, score]) =>
+            score === "" ? [] : [[cell, Number(score)]]
+          )
+        ),
+      ])
+    ),
+  },
+})
+
 // The concepts whose average Believe is under 0.60, as the screen works it out.
-export function uncertainConcepts({
-  values,
-  around,
-}: ScreenAnswers): AppFinding[] {
-  const grid = itemGridOf(values.believe)
+export function uncertainConcepts({ screen }: SentAnswers): AppFinding[] {
+  const { items = [], rows = [] } = screen.grids?.believe ?? {}
 
-  const { concepts } = judge({
-    ...around,
-    records: { ...around.records, [BELIEVE_AND_PUGH]: values },
-  })
+  return items.flatMap((id) => {
+    const scores = believeRowsOf(id, scoresIn(rows, id))
+    const believe = averageOf(scores.map((row) => row.believe))
 
-  return concepts.flatMap(({ id, believe }) => {
     if (believe === undefined || believe >= PROMISING) {
       return []
     }
 
-    const named = believeRowsOf(id, grid).flatMap((row, index) =>
+    const named = scores.flatMap((row, index) =>
       row.believe !== undefined && rounded(row.believe) < PROMISING
         ? [String(index + 1)]
         : []
@@ -441,7 +452,7 @@ export const choiceCheck: ScreenAiCheck = {
 - ${RISK_STILL_OPEN} (on believe.confidence of one concept): a risk whose status is ${OPEN} speaks against this confidence. Only where it is ${NEEDS_EVIDENCE} or more. Set secondRow to the risk's ID and secondTable to risks. Quote the risk.
 - ${SCORE_NOT_EXPLAINED} (on pugh.rationale, item null): the highest and the lowest score of the row are ${LEAST_DIFFERENCE} or more apart, and the reason does not say why.
 - In why, name no concept other than the one the note is about, and none in a note about a whole row. Never give a score, never say which concept is better and never name one that should be taken.`,
-  liveFindings: uncertainConcepts,
+  appFindings: uncertainConcepts,
   checkSuggestion: checkChoice,
   practice: practiceOnChoice,
 }

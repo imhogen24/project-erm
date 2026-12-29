@@ -333,8 +333,6 @@ export type ScreenAiCheck = {
   instructions: string
   // Pure function for what the app finds itself.
   appFindings?: (sent: SentAnswers) => AppFinding[]
-  // In its place, for findings that follow the answers as people type, as the warnings do.
-  liveFindings?: (answers: ScreenAnswers) => AppFinding[]
   // Whether a Why must give way to the kind's own sentence for more than the shared reasons.
   refusesWhy?: (
     why: string,
@@ -403,11 +401,14 @@ export type AdditionPlace =
       parents?: { table: string; nameColumn: string }
     }
 
-// New values that a student accepts or rejects.
+// New values that a student accepts or rejects. Without a table they are for a field of the
+// screen itself.
 export type ScreenProposal = {
   mode: AiSuggestionMode
   tableKey: string
   rowId: string | null
+  // Of a change about two rows. Its values are for the first.
+  secondRowId?: string
   columnKey: string | null
   cells: SuggestedCells
   held: SuggestedCells
@@ -439,8 +440,6 @@ export type StoredScreenAiEntry =
       // What the cells held that a note of the AI is about.
       held?: SuggestedCells
       items?: NotedItems
-      // Which of the screen's `liveFindings` it is.
-      finding?: { kind: string; key: string }
     }
   | {
       id: string

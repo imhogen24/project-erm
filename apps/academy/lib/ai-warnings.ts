@@ -223,7 +223,6 @@ export function reconcileScreenAi({
   stored: readonly StoredScreenAiEntry[]
 }): ShownScreenAiEntry[] {
   const liveWarnings = rule.warnings?.find({ values, around }) ?? []
-  const liveFindings = rule.liveFindings?.({ values, around }) ?? []
 
   const storedWarningsByIdentity = new Map<
     string,
@@ -260,27 +259,10 @@ export function reconcileScreenAi({
       continue
     }
 
-    if (entry.finding) {
-      const { kind, key } = entry.finding
+    const { secondRow: second } = place
 
-      const live = liveFindings.find(
-        (each) => each.kind === kind && each.findingKey === key
-      )
-
-      // It goes by itself, and says what holds now.
-      if (live) {
-        others.push({ ...shared, entryKind: "note", why: live.reason })
-      }
-
-      continue
-    }
-
-    const { secondRow } = place
-
-    if (
-      place.type === "gridCell" ||
-      (secondRow && secondRow.field !== place.field)
-    ) {
+    // In a grid, or with its second row in another table.
+    if (place.type === "gridCell" || (second && second.field !== place.field)) {
       if (isPlacedNoteActive(entry, tool, values)) {
         others.push({ ...shared, entryKind: "note" })
       }
@@ -288,12 +270,14 @@ export function reconcileScreenAi({
       continue
     }
 
-    const row =
-      place.type === "rowCell"
-        ? tableOf(values, place.field)[rowIndexOf(tool, values, place)]
-        : undefined
+    const rowAt = (at: { field: string; rowId: string }) =>
+      tableOf(values, at.field)[rowIndexOf(tool, values, at)]
 
-    if (isNoteActive(entry, row)) {
+    // A note that is in no row may be on a field of the screen itself.
+    const row = place.type === "rowCell" ? rowAt(place) : values
+    const secondRow = second && rowAt(second)
+
+    if (isNoteActive(entry, row, secondRow)) {
       others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })
     }
   }

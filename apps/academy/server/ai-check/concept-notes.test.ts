@@ -1,4 +1,3 @@
-import { getTool } from "@imhogen/engine/tools/registry"
 import { itemGridOf } from "@imhogen/engine/fields/item-grid"
 import { and, eq, ne } from "drizzle-orm"
 import { afterAll, describe, expect, it, vi } from "vitest"
@@ -13,8 +12,6 @@ import {
   type JsonObject,
 } from "@/db/schema"
 import { screenCheckMessages, type AnsweredSuggestion } from "@/lib/ai-check"
-import { screenAiCheckOf } from "@/lib/ai-checks"
-import { reconcileScreenAi } from "@/lib/ai-warnings"
 import { choiceValues } from "@/lib/concept-choice"
 import { BELIEVE_AND_PUGH, CONCEPT_SYNTHESIS } from "@/lib/tool-id"
 import {
@@ -34,7 +31,7 @@ import { NOW } from "@/server/projects/testing"
 
 import { checkScreen } from "./check-screen"
 import { dismissScreenAi } from "./dismiss"
-import { rightsOn, waitingOn } from "./testing-screens"
+import { boxOf, rightsOn, waitingOn } from "./testing-screens"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
@@ -410,7 +407,7 @@ describe("the notes on the concepts of 02B", () => {
     const silent = createFakeAi()
 
     await check(team, BELIEVE_AND_PUGH, silent.provider)
-    // Another check stores it anew, and never twice.
+    // Another check never says it twice.
     await check(team, BELIEVE_AND_PUGH, silent.provider)
     expect(await uncertain()).toHaveLength(1)
 
@@ -438,50 +435,40 @@ describe("the notes on the concepts of 02B", () => {
     ])
   })
 
-  it("show Uncertain concept as the scores are typed", async () => {
+  it("say of Uncertain concept what holds after each save", async () => {
     const team = await questioned()
 
     await check(team, BELIEVE_AND_PUGH, createFakeAi().provider)
 
-    const { payload } = await recordOf(team, BELIEVE_AND_PUGH)
+    const shown = async () => {
+      const { stored } = await boxOf(ctx(team.kwaku), {
+        projectId: team.id,
+        toolId: BELIEVE_AND_PUGH,
+      })
 
-    const around = await aroundScreen(database, {
-      projectId: team.id,
-      toolId: BELIEVE_AND_PUGH,
-    })
+      return stored.map((entry) => entry.entryKind === "note" && entry.why)
+    }
 
-    const shown = (values: JsonObject) =>
-      reconcileScreenAi({
-        resolved: screenAiCheckOf(BELIEVE_AND_PUGH)!,
-        tool: getTool(BELIEVE_AND_PUGH)!,
-        values,
-        around,
-        stored: [
-          {
-            id: "note",
-            entryKind: "note",
-            title: "Uncertain concept",
-            place: { type: "table", field: "believe" },
-            why: "What it said at the check.",
-            quote: "",
-            finding: { kind: "uncertain_concept", key: "C2" },
-          },
-        ],
-      }).map((entry) => entry.entryKind === "note" && entry.why)
+    const save = (
+      row: string,
+      scores: { knowledge: number; confidence: number }
+    ) =>
+      world.edit(team, team.kwaku, BELIEVE_AND_PUGH, (payload) =>
+        withScores(payload, "C2", row, scores)
+      )
 
-    expect(shown(payload)).toEqual([
+    expect(await shown()).toEqual([
       "C2 averages 0.575: High uncertainty. Under 0.60: criteria 1, 3, 4, 6 and 8.",
     ])
-    expect(
-      shown(
-        withScores(payload, "C2", "7", { knowledge: 0.5, confidence: 0.5 })
-      )[0]
-    ).toContain("criteria 1, 3, 4, 6, 7 and 8.")
-    expect(
-      shown(
-        withScores(payload, "C2", "4", { knowledge: 0.85, confidence: 0.8 })
-      )
-    ).toEqual([])
+
+    await save("7", { knowledge: 0.5, confidence: 0.5 })
+    expect(await shown()).toEqual([
+      expect.stringContaining("criteria 1, 3, 4, 6, 7 and 8."),
+    ])
+
+    await save("7", { knowledge: 0.78, confidence: 0.75 })
+    await save("4", { knowledge: 0.85, confidence: 0.8 })
+    expect(await shown()).toEqual([])
   })
 
   it("give one practice note for We are sure, and none again once it is dismissed", async () => {

@@ -197,7 +197,7 @@ export const meaningOf = (score: number | undefined): string =>
       "Not viable")
 
 // The average, or undefined while one is missing.
-function averageOf(
+export function averageOf(
   values: readonly (number | undefined)[]
 ): number | undefined {
   const known = values.filter((value) => value !== undefined)

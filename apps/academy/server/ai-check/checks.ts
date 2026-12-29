@@ -73,12 +73,7 @@ export type EarlierScreenSuggestion = Pick<
   | "held"
   | "state"
 > &
-  Partial<
-    Pick<
-      AiSuggestion,
-      "cells" | "itemId" | "secondTableKey" | "dismissedSentence"
-    >
-  >
+  Partial<Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey">>
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -148,7 +143,7 @@ function rowsByKey(
   )
 }
 
-function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
+export function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
   const ids = new Set<string>()
   let multiple = false
 
@@ -730,11 +725,7 @@ export function newAppFindings(
         prev.tableKey === finding.tableKey &&
         finding.findingKey in prev.held
       ) {
-        // Of one that follows the answers, also what it named as it was dismissed.
-        for (const item of [
-          ...textsHeld(prev.held[finding.findingKey]),
-          ...textsHeld(prev.dismissedSentence ?? undefined),
-        ]) {
+        for (const item of textsHeld(prev.held[finding.findingKey])) {
           seen.add(item)
         }
       }

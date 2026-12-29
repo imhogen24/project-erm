@@ -19,6 +19,7 @@ import type { ScreenInput } from "./material"
 
 export type ReadScreenResult = {
   recordId: string | undefined
+  updatedAt: Date | undefined
   screen: ScreenInput
   // What the results of the screen are worked out from.
   around: Around
@@ -39,7 +40,9 @@ async function readOneIn(
     standings: readonly PhaseStateRow[]
   }
 ): Promise<
-  | { recordId: string | undefined; input: ScreenInput; around: Around }
+  | (Pick<ReadScreenResult, "recordId" | "updatedAt" | "around"> & {
+      input: ScreenInput
+    })
   | undefined
 > {
   const defined = getTool(toolId)
@@ -74,6 +77,7 @@ async function readOneIn(
 
   return {
     recordId: screen.record?.id,
+    updatedAt: screen.record?.updatedAt,
     input: { tool: shown.tool, values: shown.values },
     around: shown.around,
   }
@@ -123,6 +127,7 @@ export async function readScreenForCheck(
 
   return {
     recordId: main.recordId,
+    updatedAt: main.updatedAt,
     screen: main.input,
     around: main.around,
     otherScreens,

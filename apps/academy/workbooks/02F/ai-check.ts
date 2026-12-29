@@ -2,10 +2,12 @@ import { picksOf } from "@imhogen/engine/fields/multi-pick"
 
 import type {
   AlsoSent,
+  AnsweredSuggestion,
   CheckKind,
   ScreenAiCheck,
   ScreenAnswers,
   ScreenWarning,
+  SentAnswers,
   WorkbookAiCheck,
 } from "@/lib/ai-check"
 import { deviationsOf, safetyChecksOf } from "@/lib/build-safety"
@@ -144,9 +146,9 @@ const protoKitAiCheck: ScreenAiCheck = {
   instructions: `Review the prototype kits against the Master BOM parts in context. Write notes only; never propose cell changes.
 - not_part_in_parts_list (on kits, cell name): flag a kit whose Subsystem / Kit Package names a different size, rating or component than the BOM parts picked in its Parts column. Name at least one BOM-xx row ID from that kit's Parts in why.
 - For kit_costs_more or kit_costs_less warnings in <warnings>, advise checking the kit quote or the BOM unit costs of its parts.`,
+  sentText:
+    "The prototype kits (without kit status or build steps) and Master BOM parts are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The prototype kits (without kit status or build steps) and Master BOM parts are sent to Anthropic, an AI service.",
     find: protoKitWarnings,
   },
   checkSuggestion(suggestion, { sent, isWhyRefused }) {
@@ -239,6 +241,37 @@ function buildSafetyWarnings({ values }: ScreenAnswers): ScreenWarning[] {
   return [...deviationWarnings, ...safetyWarnings]
 }
 
+const practiceOnBuildSafety = ({ screen }: SentAnswers): AnsweredSuggestion[] =>
+  (screen.tables[deviationsTable.key] ?? []).flatMap(({ key, cells }) => {
+    if (cells.severity !== MINOR) {
+      return []
+    }
+
+    const observation = cells.observation ?? ""
+    const type = cells.type ?? ""
+
+    const quote = /\bguard\b/i.test(observation)
+      ? observation
+      : /\bguard\b/i.test(type)
+        ? type
+        : ""
+
+    return quote === ""
+      ? []
+      : [
+          {
+            kind: LOOKS_MORE_SERIOUS,
+            mode: "note" as const,
+            table: deviationsTable.key,
+            row: key,
+            secondRow: null,
+            cells: [{ cell: "severity", value: null }],
+            why: "This touches a guard, so check whether Minor is the right severity.",
+            quote,
+          },
+        ]
+  })
+
 const buildSafetyAiCheck: ScreenAiCheck = {
   toolId: BUILD_SAFETY,
   tables: {
@@ -273,11 +306,12 @@ const buildSafetyAiCheck: ScreenAiCheck = {
 - does_not_meet_target (on checks, cell measured): flag a safety or fit check whose Result is Pass when its Observed Measurement is outside its Acceptance Target.
 - looks_more_serious (on deviations, cell severity): flag a Minor deviation that touches a guard, emergency stop, electrical wiring or enclosure, or a load-bearing part.
 - For open_deviation warnings in <warnings>, advise updating the CAD and closing the deviation.`,
+  sentText:
+    "The assembly deviations and safety checks (without owners or photos) and Master BOM part names are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The assembly deviations and safety checks (without owners or photos) and Master BOM part names are sent to Anthropic, an AI service.",
     find: buildSafetyWarnings,
   },
+  practice: practiceOnBuildSafety,
   checkSuggestion(suggestion, { sent }) {
     if (suggestion.kind === DOES_NOT_MEET_TARGET) {
       if (
@@ -482,9 +516,9 @@ const testVsSpecAiCheck: ScreenAiCheck = {
   instructions: `Review the prototype tests and change orders. Write notes only; never propose cell changes. Never state that anything is safe.
 - does_not_fix_cause (on changeOrders, cell change): flag a change order linked to a test when its Root Cause & Corrective Modification does not address why that test failed.
 - For failed_test warnings in <warnings>, advise investigating the physical cause of the failure before changing the design. For open_change_order warnings, advise completing the fix and re-test before closing.`,
+  sentText:
+    "The tests with targets and results, change orders (without owners or photos) and P6.2 deviations and safety checks are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The tests with targets and results, change orders (without owners or photos) and P6.2 deviations and safety checks are sent to Anthropic, an AI service.",
     find: testVsSpecWarnings,
   },
   checkSuggestion(suggestion, { sent }) {

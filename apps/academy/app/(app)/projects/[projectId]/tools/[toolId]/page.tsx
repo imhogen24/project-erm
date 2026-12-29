@@ -50,7 +50,7 @@ import { readChapterReview } from "@/server/thesis/read-review"
 import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
-import { dismissScreenAiAction } from "./ai-actions"
+import { acceptScreenAiAction, dismissScreenAiAction } from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
 
@@ -298,7 +298,9 @@ export default async function Page({
       stored={screenAi.stored}
       isWriting={can.write}
       mayDecide={screenAi.mayDecide}
+      updatedAt={record?.updatedAt.toISOString()}
       dismiss={dismissScreenAiAction}
+      accept={acceptScreenAiAction}
     >
       {page}
     </ScreenAiProvider>

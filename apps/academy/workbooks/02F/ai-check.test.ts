@@ -606,6 +606,10 @@ describe("02F-P6.2 Build & Safety warnings, notes, checks, practice and privacy"
       instructions: "",
       text: material.text,
       schema: warningCheckSchema,
+      practice: () => ({
+        suggestions: safetyResolved.rule.practice!(material.sent),
+        advice: [],
+      }),
     })
 
     const checked = checkedScreenSuggestions(answer, {

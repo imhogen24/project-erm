@@ -274,9 +274,9 @@ const masterBomAiCheck: ScreenAiCheck = {
 - price_has_moved (on parts, cell unitCost): flag a part whose Unit Cost differs by at least 1.5 times from the same part's Unit Cost in the Definitive Spec (02C-P5b.1-2). Name exactly one PRT-xx row ID from the Definitive Spec and its price in why.
 - change_not_in_part (on parts, cell name or material): flag a part named in Parts Changed of a simulation change row when its Part / Component Name or Material Grade still reflects the old size or material before the CAD Modification.
 - For over_budget or too_heavy warnings in <warnings>, point to the dearest or heaviest parts from the BOM.`,
+  sentText:
+    "The parts list (without files), worked totals, project limits, simulation changes, Definitive Spec parts and hotspots are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The parts list (without files), worked totals, project limits, simulation changes, Definitive Spec parts and hotspots are sent to Anthropic, an AI service.",
     find: masterBomWarnings,
   },
   checkSuggestion(suggestion, { sent, isWhyRefused }) {
@@ -397,9 +397,9 @@ const eddmsQaAiCheck: ScreenAiCheck = {
 - does_not_match_parts_list (on drawings cell title, or redlines cell item, finding or action): flag text that names a different size, material, quantity or part number than the Master BOM. Name at least one BOM-xx row ID from the Master BOM in why.
 - passed_asks_change (on redlines cell finding): flag a row whose Result is Pass when the Audit Finding / Redline Note says something must still be corrected or changed.
 - For open_redline warnings in <warnings>, advise what to update on the drawing and check again.`,
+  sentText:
+    "The drawing titles and revisions, redline checks (without owners or drawings) and Master BOM parts are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The drawing titles and revisions, redline checks (without owners or drawings) and Master BOM parts are sent to Anthropic, an AI service.",
     find: eddmsQaWarnings,
   },
   checkSuggestion(suggestion, { sent, isWhyRefused }) {

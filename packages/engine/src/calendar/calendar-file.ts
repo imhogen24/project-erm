@@ -63,7 +63,17 @@ function icsParameter(value: string): string {
 const plainOrQuoted = (value: string) =>
   /^\w+$/.test(value) ? value : icsParameter(value)
 
+// What a calendar does with the file: adds or updates the meeting, or takes it out.
+export type CalendarMethod = "REQUEST" | "CANCEL"
+
+// The type of the attachment. It names the method the file has, or a mail program may
+// leave a cancelled meeting where it is.
+export const calendarFileType = (method: CalendarMethod = "REQUEST") =>
+  `text/calendar; method=${method}; charset=UTF-8`
+
 export type InviteEvent = {
+  // Left out, it is an invite or an update of one.
+  method?: CalendarMethod
   // The same for every version of one meeting, so a later invite updates it.
   uid: string
   // Goes up with each invite sent for the meeting.
@@ -84,8 +94,10 @@ export type InviteEvent = {
   now: Date
 }
 
-// A calendar invite (.ics) that calendars add as a meeting request.
+// A calendar invite (.ics) that calendars add as a meeting request, or the file that
+// takes the meeting out again.
 export function calendarFile(event: InviteEvent): string {
+  const method = event.method ?? "REQUEST"
   const end = new Date(event.start.getTime() + event.minutes * 60_000)
 
   const lines = [
@@ -93,7 +105,7 @@ export function calendarFile(event: InviteEvent): string {
     `PRODID:-//IMHOGEN//${event.app}//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
-    "METHOD:REQUEST",
+    `METHOD:${method}`,
     "BEGIN:VEVENT",
     `UID:${event.uid}`,
     `SEQUENCE:${event.sequence}`,
@@ -109,7 +121,7 @@ export function calendarFile(event: InviteEvent): string {
       (person) =>
         `ATTENDEE;CN=${icsParameter(person.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=${event.asksReply ? "TRUE" : "FALSE"}:mailto:${person.email}`
     ),
-    "STATUS:CONFIRMED",
+    `STATUS:${method === "CANCEL" ? "CANCELLED" : "CONFIRMED"}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ]

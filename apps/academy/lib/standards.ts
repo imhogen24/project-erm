@@ -1,4 +1,5 @@
 import { holdsEveryWord, plain } from "@imhogen/ui/lib/search-options"
+import type { standardKinds } from "@/db/standard-lists"
 
 // The standards and methods that Academy's screens name, as people look them up
 // in the panel (components/standards/). How to add one, or its text, is in
@@ -7,7 +8,7 @@ import { holdsEveryWord, plain } from "@imhogen/ui/lib/search-options"
 // COPYRIGHT: published standards are protected. Every text here is IMHOGEN's own
 // words. Never copy a passage, a table or a clause of a standard into this file.
 
-export type StandardKind = "standard" | "method"
+export type StandardKind = (typeof standardKinds)[number]
 
 export type Standard = {
   // Never changes and is never used again, also when the name or code does.
@@ -20,6 +21,9 @@ export type Standard = {
   // What it says, as plain text with an empty line between paragraphs. While it is
   // left out the entry is marked Placeholder.
   text?: string
+  // The name of the workspace whose own entry it is (lib/own-standards.ts). Left out for
+  // IMHOGEN's.
+  workspace?: string
 }
 
 export const standards: readonly Standard[] = [

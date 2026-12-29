@@ -101,6 +101,10 @@ export const workspaceActions = [
   "own_limits_changed",
   "member_removed",
   "review_minutes_changed",
+  // An entry of its own standards library (server/standards/).
+  "standard_added",
+  "standard_changed",
+  "standard_removed",
   // The purchase of a plan (server/plans/): started, changed before money counted,
   // cancelled before it was settled, or refunded.
   "purchase_started",

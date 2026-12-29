@@ -337,10 +337,13 @@ export async function listWorkspacePaymentRows(
     })
 }
 
-async function finishedDatesOf(
+// When the last phase of a finished project was submitted, and when it was approved.
+type Finished = { submittedAt: Date; approvedAt: Date }
+
+async function finishedProjectsOf(
   database: Reader,
   workspaceId: string
-): Promise<Date[]> {
+): Promise<Finished[]> {
   const completed = await database
     .select({
       id: projects.id,
@@ -359,13 +362,16 @@ async function finishedDatesOf(
     return []
   }
 
-  const dates: Date[] = []
+  const finished: Finished[] = []
 
   for (const project of completed) {
     const last = routes[project.serviceTrack].phases.at(-1)!.workbook
 
     const [approved] = await database
-      .select({ decidedAt: phaseSubmissions.decidedAt })
+      .select({
+        submittedAt: phaseSubmissions.submittedAt,
+        decidedAt: phaseSubmissions.decidedAt,
+      })
       .from(phaseSubmissions)
       .where(
         and(
@@ -378,16 +384,40 @@ async function finishedDatesOf(
       .limit(1)
 
     if (approved?.decidedAt) {
-      dates.push(approved.decidedAt)
+      finished.push({
+        submittedAt: approved.submittedAt,
+        approvedAt: approved.decidedAt,
+      })
     }
   }
 
-  return dates
+  return finished
+}
+
+// Whether a project was finished on this plan: from the day it was paid until it was
+// refunded or its last day passed. One that was submitted by its last day still counts,
+// as the plan covers its closing fee.
+function finishedOn(
+  {
+    settledAt,
+    endedAt,
+    planEndsOnAfter,
+  }: Pick<PlanPayment, "settledAt" | "endedAt" | "planEndsOnAfter">,
+  { submittedAt, approvedAt }: Finished
+): boolean {
+  return (
+    settledAt !== null &&
+    approvedAt >= settledAt &&
+    (endedAt === null || approvedAt <= endedAt) &&
+    (planEndsOnAfter === null ||
+      dayOf(approvedAt) <= planEndsOnAfter ||
+      dayOf(submittedAt) <= planEndsOnAfter)
+  )
 }
 
 function shownPlanPayment(
   payment: PlanPaymentMoney,
-  finishedDates: readonly Date[]
+  finished: readonly Finished[]
 ): ShownPlanPayment {
   const sumOf = (states: readonly string[]) =>
     sumText(
@@ -410,11 +440,7 @@ function shownPlanPayment(
     : "-"
 
   const projectsFinished = payment.settledAt
-    ? finishedDates.filter(
-        (at) =>
-          at >= payment.settledAt! &&
-          (payment.endedAt === null || at <= payment.endedAt)
-      ).length
+    ? finished.filter((project) => finishedOn(payment, project)).length
     : null
 
   return {
@@ -508,6 +534,7 @@ function wholePlanOf(
   return {
     kind: "plan",
     paymentId: newestSettled.id,
+    pass: passName(passOf(newestSettled.bought)),
     amount:
       sumText(
         back.map((charge) => ({
@@ -692,7 +719,7 @@ export async function openWorkspacePayment(
 
   const isOwn = member.length > 0
   const isPractice = paymentMode().kind === "practice"
-  const finishedDates = await finishedDatesOf(database, workspaceId)
+  const finished = await finishedProjectsOf(database, workspaceId)
   const toRefund = toRefundText(money, now)
 
   return {
@@ -702,7 +729,7 @@ export async function openWorkspacePayment(
     ...(toRefund && { toRefund }),
     ...(money.owner && { owner: money.owner }),
     payments: money.payments.map((payment) =>
-      shownPlanPayment(payment, finishedDates)
+      shownPlanPayment(payment, finished)
     ),
     charges: money.payments
       .flatMap((payment) =>

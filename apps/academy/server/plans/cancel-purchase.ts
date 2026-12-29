@@ -1,17 +1,16 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { notify } from "@imhogen/engine/notifications/notifications"
 import { and, eq } from "drizzle-orm"
 
 import { plans } from "@/db/plans"
 import { closingCharges, closingPayments, workspaceLog } from "@/db/schema"
 import { closingFeeMessages } from "@/lib/closing-payment"
-import { planMessages, planPath } from "@/lib/plan-page"
+import { planMessages } from "@/lib/plan-page"
 import { passName, passOf } from "@/lib/plan-passes"
+import { broughtIn, givenBack } from "@/lib/refunds"
 import { withdrawAsks } from "@/server/closing-fee/ask-shares"
 import { recordEarlier } from "@/server/closing-fee/earlier-charges"
 import {
   belongsTo,
-  isOfPlan,
   type PlanPayment,
 } from "@/server/closing-fee/payment-owner"
 import { choiceText, unfinished } from "@/server/closing-fee/payment-rows"
@@ -19,9 +18,12 @@ import {
   currentProvider,
   type PaymentProvider,
 } from "@/server/payments/provider"
+import { lockCharges } from "@/server/refunds/refund-rows"
 import { workspaceNotFound } from "@/server/workspaces/workspace-errors"
 
 import { assertMayStart, changeWorkspace, refuse } from "./change-workspace"
+import { purchaseById } from "./purchase-rows"
+import { tellOfPlan } from "./tell-of-plan"
 
 const purchaseText = (payment: PlanPayment) =>
   `${passName(passOf(payment.bought))}, ${choiceText(payment)}`
@@ -69,14 +71,9 @@ export async function cancelPurchase({
   await changeWorkspace(
     { ctx, workspaceId, starts: true },
     async ({ transaction, actor, workspace }) => {
-      const [row] = await transaction
-        .select()
-        .from(closingPayments)
-        .where(
-          and(belongsTo({ workspaceId }), eq(closingPayments.id, purchaseId))
-        )
+      const row = await purchaseById(transaction, { workspaceId, purchaseId })
 
-      if (!row || !isOfPlan(row)) {
+      if (!row) {
         throw workspaceNotFound()
       }
 
@@ -104,29 +101,20 @@ export async function cancelPurchase({
         createdAt: now,
       })
 
-      const paid = await transaction
-        .select({ personId: closingCharges.personId })
-        .from(closingCharges)
-        .where(
-          and(
-            eq(closingCharges.paymentId, row.id),
-            eq(closingCharges.state, "paid")
-          )
-        )
+      // Whoever had everything back already is owed nothing.
+      const owed = (await lockCharges(transaction, row.id)).filter(
+        (charge) => broughtIn(charge) > givenBack(charge.refunds)
+      )
 
-      const personIds = [...new Set(paid.map(({ personId }) => personId))]
+      const planName = plans[passOf(row.bought).plan].name
 
-      if (personIds.length > 0) {
-        const planName = plans[passOf(row.bought).plan].name
-
-        await notify(transaction, {
-          personIds,
-          kind: "plan_refunded",
-          title: `The purchase of ${planName} for ${workspace.name} was cancelled`,
-          text: "IMHOGEN will refund what you paid.",
-          path: planPath(workspaceId),
-        })
-      }
+      await tellOfPlan(transaction, {
+        workspaceId,
+        personIds: owed.map(({ personId }) => personId),
+        kind: "plan_refunded",
+        title: `The purchase of ${planName} for ${workspace.name} was cancelled`,
+        text: "IMHOGEN will refund what you paid.",
+      })
     }
   )
 }

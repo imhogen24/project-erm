@@ -23,6 +23,12 @@ export const changedMeanwhile = () =>
     "Someone else changed this meeting. Reload to see it."
   )
 
+export const isCancelled = () =>
+  new EngineError("INVALID_STATE", "This meeting is cancelled.")
+
+export const meetingStarted = () =>
+  new EngineError("INVALID_STATE", "This meeting has started.")
+
 // Sent again by a dialog whose first answer was lost, with other fields than were saved.
 export const plannedOtherwise = () =>
   new EngineError(

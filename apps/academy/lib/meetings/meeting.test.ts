@@ -41,6 +41,9 @@ describe("the status", () => {
     ["confirmed", "2026-12-18T09:00:00Z", "confirmed"],
     ["confirmed", "2026-12-18T10:59:59Z", "confirmed"],
     ["confirmed", "2026-12-18T11:00:00Z", "took_place"],
+    ["cancelled", "2026-12-18T09:59:59Z", "cancelled"],
+    ["cancelled", "2026-12-18T10:30:00Z", "cancelled"],
+    ["cancelled", "2026-12-18T11:00:00Z", "cancelled"],
   ] as const)("%s at %s is %s", (state, now, status) => {
     expect(statusOf({ ...meeting, state }, new Date(now))).toBe(status)
   })

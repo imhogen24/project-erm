@@ -330,6 +330,7 @@ import {
   client,
   currentToolFor,
   NEEDS_TEAM,
+  BROKEN_TEAM_PROJECT,
   requestIdOf,
   routeOf,
   seedProjectNamed,
@@ -365,6 +366,9 @@ export type SeedRecord = {
   payload: JsonObject
   // Why an approver sent a draft back, shown to the writer on the tool page.
   sentBackReason?: string
+  // Handle of the person who submitted the record, when it is not the default
+  // writer of the tool (e.g. a PM who also held LE).
+  submittedByHandle?: string
 }
 
 export type SeedChangeRequest = {
@@ -750,16 +754,22 @@ function stageT3D18a() {
 }
 
 // Every Tier 1 tool built, in order, as each stage project has it.
-// The OM's internal review request, every review done, approved by the HE.
+// The OM's internal review request, the four fixed reviews done and one the OM
+// added, approved by the HE.
 function stageD19() {
   return payloadOf({
     primaryObjective:
       "Confirm the information is accurate and the client's demands are realistic.",
     priority: "High",
-    reviews: reviewDirectives.map((each) => ({
-      ...each,
-      status: "Passed",
-    })),
+    reviews: [
+      ...reviewDirectives.map((each) => ({ ...each, status: "Passed" })),
+      {
+        category: "Site Access & Safety",
+        reviewer: "Kojo Antwi",
+        focus: "Can the crane reach the mill floor?",
+        status: "Required",
+      },
+    ],
   })
 }
 
@@ -782,7 +792,14 @@ function stageD110() {
         justification: "The existing frame needs an engineering review.",
       },
     ],
-    commercialAlignment: answered(commercialCriteria, "Partial"),
+    commercialAlignment: [
+      ...answered(commercialCriteria, "Partial"),
+      {
+        criterion: "Import Duty on Parts",
+        status: "Partial",
+        justification: "The duty rate is not confirmed yet",
+      },
+    ],
     overallCapabilityStatus: "Partially Capable",
     primaryBottleneck: "The requested timeline against the core team's size.",
     assessorSignature: {
@@ -14460,6 +14477,30 @@ const recordsOf = new Map<string, SeedRecord[]>([
       [project.name, testRecords(project, toolId)] as const
   ),
   [NEEDS_TEAM, [{ ...unlocked(NEEDS_TEAM)[0]!, state: "locked" }]],
+  [
+    BROKEN_TEAM_PROJECT,
+    (() => {
+      const all = tier1Records(BROKEN_TEAM_PROJECT)
+      const at = all.findIndex((record) => record.toolId === "D1.11")
+      const risk = all[at]!
+
+      return [
+        ...all.slice(0, at),
+        {
+          ...risk,
+          state: "submitted" as const,
+          submittedByHandle: "pm",
+          payload: {
+            ...risk.payload,
+            assessorSignature: {
+              signedBy: "handle:pm",
+              signedAt: "2026-10-02T10:00:00.000Z",
+            },
+          },
+        },
+      ]
+    })(),
+  ],
   [`${DEV_LOCKED} (Tier 1)`, tier1Records(`${DEV_LOCKED} (Tier 1)`)],
   [ACCEPTED_AS_IS_PROJECT, tier1Records(ACCEPTED_AS_IS_PROJECT)],
   [PAPER_SIGNED_PROJECT, tier1Records(PAPER_SIGNED_PROJECT)],

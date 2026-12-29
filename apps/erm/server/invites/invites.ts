@@ -19,6 +19,7 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { attachRequestsIn } from "@/server/accounts/accounts"
 import { addCompanyRoles } from "@/server/company-roles/company-roles"
+import { assertTeamRoles } from "@/server/staff/team-rules"
 import {
   PermissionDeniedError,
   companyRolesOf,
@@ -249,6 +250,14 @@ export async function createInvite(
   // which only the inbox's owner can open.
   if (existing?.emailVerified && (await hasPassword(database, existing.id))) {
     await database.transaction(async (transaction) => {
+      if (input.projectId !== null) {
+        await assertTeamRoles(transaction, {
+          projectId: input.projectId,
+          personId: existing.id,
+          roles: held,
+        })
+      }
+
       const added = await giveRoles(
         transaction,
         existing.id,
@@ -276,6 +285,14 @@ export async function createInvite(
   const token = randomBytes(32).toString("base64url")
 
   await database.transaction(async (transaction) => {
+    if (input.projectId !== null) {
+      await assertTeamRoles(transaction, {
+        projectId: input.projectId,
+        personId: existing?.id ?? null,
+        roles: held,
+      })
+    }
+
     await transaction.insert(invitations).values({
       email: address,
       name,
@@ -474,6 +491,15 @@ export async function acceptInvite(
     )
 
     assertFitsAccount(existing, invite.roles)
+
+    if (invite.projectId !== null) {
+      await assertTeamRoles(transaction, {
+        projectId: invite.projectId,
+        personId: existing?.id ?? null,
+        roles: invite.roles,
+        onAccept: true,
+      })
+    }
 
     let personId = existing?.id
 

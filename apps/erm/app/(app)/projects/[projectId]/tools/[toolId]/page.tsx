@@ -1827,6 +1827,14 @@ export default async function Page({
     Boolean(view.record?.payload.dispatchConfirmed) &&
     !view.record?.payload.clientSignature
 
+  const soleApproverNote = view.onlyApprover ? (
+    <p key="only-approver" role="status" className="text-sm @md:mr-auto">
+      {view.onlyApprover.isActor
+        ? "You submitted this, and nobody else on this project can approve it. Ask IT/Admin to change the team."
+        : `Only ${view.onlyApprover.name} can approve this, and they submitted it. Ask IT/Admin to change the team.`}
+    </p>
+  ) : null
+
   const writerAction = !view.record ? undefined : asksForRevisions ? (
     <RequestChange
       key="request-revisions"
@@ -1840,11 +1848,14 @@ export default async function Page({
       inSheet
     />
   ) : view.can.withdraw ? (
-    <WithdrawRecord
-      key="withdraw"
-      recordId={view.record.id}
-      withdraw={withdrawRecordAction}
-    />
+    <>
+      {soleApproverNote}
+      <WithdrawRecord
+        key="withdraw"
+        recordId={view.record.id}
+        withdraw={withdrawRecordAction}
+      />
+    </>
   ) : view.can.requestChange ? (
     <RequestChange
       key="request-change"
@@ -1852,7 +1863,9 @@ export default async function Page({
       request={requestChangeAction}
       inSheet
     />
-  ) : undefined
+  ) : (
+    soleApproverNote ?? undefined
+  )
 
   // Fields only the approver fills, such as D4.2's conflict check: the
   // approver whose signature approves (or the earlier signer `reviewedBy`

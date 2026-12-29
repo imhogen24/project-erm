@@ -11,6 +11,9 @@ import {
 import { assertCompanyRole } from "@imhogen/engine/permissions"
 
 import { countedStatuses } from "./limits"
+import { type TeamProblem, teamProblemsOf } from "./team-rules"
+
+export type { TeamProblem }
 
 export type ProjectSummary = {
   id: string
@@ -19,7 +22,10 @@ export type ProjectSummary = {
   serviceTrack: ServiceTrack
 }
 
-export type TeamlessProject = ProjectSummary & { missing: Role[] }
+export type TeamlessProject = ProjectSummary & {
+  missing: Role[]
+  problems: TeamProblem[]
+}
 
 export type TeamMember = { personId: string; name: string; role: Role }
 
@@ -32,9 +38,9 @@ const listedRoles: readonly Role[] = ["PM", "OM"]
 
 const reportedRoles: readonly Role[] = ["PM", "OM", "FO"]
 
-// The projects still running that need a PM or an OM, the newest first, each
-// with the team roles it has nobody in. Only a company-wide IT/Admin may ask.
-export async function projectsNeedingTeam(
+const inspectedRoles: readonly Role[] = ["PM", "OM", "FO", "LE"]
+
+async function runningProjects(
   database: Database,
   actor: string
 ): Promise<TeamlessProject[]> {
@@ -58,6 +64,7 @@ export async function projectsNeedingTeam(
   const held = await database
     .select({
       projectId: personProjectRoles.projectId,
+      personId: personProjectRoles.personId,
       role: personProjectRoles.role,
     })
     .from(personProjectRoles)
@@ -67,24 +74,44 @@ export async function projectsNeedingTeam(
           personProjectRoles.projectId,
           running.map((project) => project.id)
         ),
-        inArray(personProjectRoles.role, [...reportedRoles])
+        inArray(personProjectRoles.role, [...inspectedRoles])
       )
     )
 
-  return running
-    .map((project) => {
-      const roles = held
-        .filter((row) => row.projectId === project.id)
-        .map((row) => row.role)
+  return running.map((project) => {
+    const projectHeld = held.filter((row) => row.projectId === project.id)
+    const roles = projectHeld.map((row) => row.role)
 
-      return {
-        ...project,
-        missing: reportedRoles.filter((role) => !roles.includes(role)),
-      }
-    })
-    .filter((project) =>
-      project.missing.some((role) => listedRoles.includes(role))
-    )
+    return {
+      ...project,
+      missing: reportedRoles.filter((role) => !roles.includes(role)),
+      problems: teamProblemsOf(projectHeld),
+    }
+  })
+}
+
+// The projects still running that need a PM or an OM, the newest first, each
+// with the team roles it has nobody in and any broken team rules. Only a
+// company-wide IT/Admin may ask.
+export async function projectsNeedingTeam(
+  database: Database,
+  actor: string
+): Promise<TeamlessProject[]> {
+  return (await runningProjects(database, actor)).filter((project) =>
+    project.missing.some((role) => listedRoles.includes(role))
+  )
+}
+
+// Every other running project (active or on hold) that already has a PM and an
+// OM, the newest first, with any missing Finance role and broken team rules.
+// Only a company-wide IT/Admin may ask.
+export async function otherRunningProjects(
+  database: Database,
+  actor: string
+): Promise<TeamlessProject[]> {
+  return (await runningProjects(database, actor)).filter(
+    (project) => !project.missing.some((role) => listedRoles.includes(role))
+  )
 }
 
 // The project and the people on it in the team roles, PM first. Nothing when

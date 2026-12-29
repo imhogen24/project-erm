@@ -32,6 +32,11 @@ function SideTree() {
     tools.some(({ toolId }) => toolId === MASTER_SPEC)
   )
 
+  // The screens of the open phase up to the one in the window, so that all seven phases
+  // stand above the fade.
+  const screensOf = ({ tools }: (typeof phases)[number]) =>
+    tools.slice(0, tools.findIndex(({ toolId }) => toolId === MASTER_SPEC) + 1)
+
   return (
     <div className={`${BOX} hidden w-68 shrink-0 md:block`}>
       <div className="nav-section border-b pb-3">
@@ -65,7 +70,7 @@ function SideTree() {
                       {phase.page.label}
                     </span>
                   )}
-                  {phase.tools.map(({ toolId, name, state }) => (
+                  {screensOf(phase).map(({ toolId, name, state }) => (
                     <span
                       key={toolId}
                       aria-current={toolId === MASTER_SPEC ? "page" : undefined}
@@ -86,32 +91,36 @@ function SideTree() {
   )
 }
 
-// The master specification of the sample, with the first of its rows.
+// The master specification of the sample, with the first of its rows. On a phone its
+// title stands over its state, and the first two columns fit, so that a row can be read.
 function SpecSheet() {
   const screen = specScreen()
 
   return (
-    <div className="flex w-[50rem] shrink-0 flex-col gap-4 xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink">
-      <div className={`${BOX} flex h-16 shrink-0 items-center gap-4 px-6`}>
+    <div className="flex w-[50rem] shrink-0 flex-col gap-3 [--id:5.5rem] [--parameter:13rem] sm:gap-4 sm:[--id:7rem] sm:[--parameter:17rem] xl:w-auto xl:min-w-0 xl:flex-1 xl:shrink">
+      <div
+        className={`${BOX} flex shrink-0 flex-col items-start gap-2 p-4 sm:h-16 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:py-0`}
+      >
         <p className="text-xl font-semibold tracking-tight text-foreground">
           {toolTitle(screen)}
         </p>
         <StateBadge state={screen.state} />
-        <span className="ml-auto text-sm text-muted-foreground">
+        <span className="ml-auto hidden text-sm text-muted-foreground sm:block">
           Sample project
         </span>
       </div>
-      <div className={`${BOX} p-6 pb-0`}>
+      <div className={`${BOX} p-3 pb-0 sm:p-6 sm:pb-0`}>
         <PictureTable
+          isGrid
           title="Master design specification"
           columns={[
-            ["Spec ID", "7rem"],
-            ["Specification Parameter", "minmax(17rem, 2fr)"],
+            ["Spec ID", "var(--id)"],
+            ["Specification Parameter", "minmax(var(--parameter), 2fr)"],
             ["Target", "minmax(10rem, 1fr)"],
             ["Unit", "6rem"],
             ["Verification Method", "minmax(14rem, 1.4fr)"],
           ]}
-          rows={reportSpecifications(12).map(
+          rows={reportSpecifications(14).map(
             ({ id, parameter, target, unit, method }) => ({
               key: id,
               cells: [
@@ -131,18 +140,16 @@ function SpecSheet() {
   )
 }
 
-// Where the phases of the sample stand, as on the project's overview.
+// Where the phases of the sample stand, as on the project's overview. Not on a phone,
+// where it would lie on the rows.
 function PhasesPanel() {
   return (
-    <div className="absolute right-4 bottom-10 left-4 overflow-hidden rounded-xl border border-(--look-line-strong) bg-popover shadow-2xl shadow-black/50 sm:left-auto sm:w-[29rem] lg:-right-5 lg:bottom-16">
-      <p className="flex justify-between border-b px-5 py-3 text-sm text-foreground">
-        Phases
-        <span className="text-muted-foreground md:hidden">Sample project</span>
-      </p>
+    <div className="absolute right-4 bottom-10 hidden w-[29rem] overflow-hidden rounded-xl border border-(--look-line-strong) bg-popover shadow-2xl shadow-black/50 sm:block lg:-right-5 lg:bottom-16">
+      <p className="border-b px-5 py-3 text-sm text-foreground">Phases</p>
       {statusLines().map(({ name, state, text }) => (
         <div
           key={name}
-          className="flex flex-col items-start justify-between gap-2 px-5 py-3 text-sm not-last:border-b sm:h-13 sm:flex-row sm:items-center sm:py-0"
+          className="flex h-13 items-center justify-between gap-2 px-5 text-sm not-last:border-b"
         >
           <span className="text-foreground">{name}</span>
           <StatusChip state={state}>{text}</StatusChip>
@@ -159,10 +166,11 @@ export function SpecWindow() {
 
   return (
     <LookPicture
+      className="[--look-fade:80%] md:[--look-fade:88.5%]"
       says={`The sample project ${DEMO_TITLE} in Academy, with its seven phases and its master specification. ${where}.`}
     >
       <LookWindow over={<PhasesPanel />}>
-        <div className="look-paper flex h-[33rem] gap-4 p-4 sm:h-[45rem]">
+        <div className="look-paper flex h-[33rem] gap-4 p-3 sm:h-[45rem] sm:p-4 md:h-[52rem]">
           <SideTree />
           <SpecSheet />
         </div>

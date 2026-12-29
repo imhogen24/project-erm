@@ -48,8 +48,8 @@ describe("the plans on the website", () => {
       [
         "Price",
         "Free until the last phase",
-        "GHS 400 for 16 weeks, GHS 700 for 32 weeks",
-        "GHS 800 for 16 weeks, GHS 1,400 for 32 weeks",
+        "GHS\u00a0400 for 16 weeks, GHS\u00a0700 for 32 weeks",
+        "GHS\u00a0800 for 16 weeks, GHS\u00a01,400 for 32 weeks",
       ],
       [
         "Closing fee, once per project",

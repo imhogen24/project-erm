@@ -36,10 +36,10 @@ describe("the prices", () => {
   it("are known for everything a workspace can buy, in words too", () => {
     expect(planPurchases).toHaveLength(4)
     expect(pricesText("capstone_pro")).toBe(
-      "GHS 400 for 16 weeks, GHS 700 for 32 weeks"
+      "GHS\u00a0400 for 16 weeks, GHS\u00a0700 for 32 weeks"
     )
     expect(pricesText("studio_ai")).toBe(
-      "GHS 800 for 16 weeks, GHS 1,400 for 32 weeks"
+      "GHS\u00a0800 for 16 weeks, GHS\u00a01,400 for 32 weeks"
     )
   })
 })

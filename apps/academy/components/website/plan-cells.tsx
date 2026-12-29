@@ -18,7 +18,7 @@ export function PlanCells({
   return (
     <LookFrame className="lg:grid-cols-3">
       {planCells(plans, onSale).map(
-        ({ key, name, isFor, price, isComing, lines }) => (
+        ({ key, name, isFor, prices, isComing, lines }) => (
           <LookCell key={key} className="p-(--look-pad)">
             <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
               <h3 className="look-name look-caption">{name}</h3>
@@ -26,7 +26,11 @@ export function PlanCells({
             </div>
             <p className="look-body">{isFor}</p>
             <p className="look-name look-caption mt-8 max-w-56 lg:min-h-14">
-              {price}
+              {prices.map((price) => (
+                <span key={price} className="block">
+                  {price}
+                </span>
+              ))}
             </p>
             <ul className="look-body mt-6 flex flex-col gap-2.5 border-t border-(--look-line) pt-6">
               {lines.map((line) => (

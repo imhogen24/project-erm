@@ -204,13 +204,41 @@ describe("the landing page", () => {
   })
 
   it("is where Routes and Supervisors lead, also from the page Plans", async () => {
-    for (const drawn of [await landing(), await plansPage()]) {
-      expect(drawn).toContain('href="/#routes"')
-      expect(drawn).toContain('href="/#supervisors"')
+    for (const [drawn, page] of [
+      [await landing(), ""],
+      [await plansPage(), "/"],
+    ] as const) {
+      // In the top bar and in the footer. On the page itself without its address.
+      for (const id of ["routes", "supervisors"]) {
+        expect(drawn.split(`href="${page}#${id}"`)).toHaveLength(3)
+      }
+
       expect(drawn).toContain('href="/plans"')
     }
 
     expect(await landing()).toMatch(/id="routes"[^]*id="supervisors"/)
+  })
+
+  it("has the app's full grid in the window alone, and quiet rows in its cells", async () => {
+    const isGrid = picturesOf(await landing()).map((picture) =>
+      picture.includes("column-header-row")
+    )
+
+    // The last picture is the paper of the thesis, which has its own printed table.
+    expect(isGrid).toEqual([true, false, false, false, false, false, true])
+  })
+
+  it("has each price of a plan on a line of its own", async () => {
+    const drawn = await landing()
+
+    for (const price of [
+      "GHS\u00a0400 for 16 weeks",
+      "GHS\u00a0700 for 32 weeks",
+      "GHS\u00a0800 for 16 weeks",
+      "GHS\u00a01,400 for 32 weeks",
+    ]) {
+      expect(drawn).toContain(`<span class="block">${price}</span>`)
+    }
   })
 })
 

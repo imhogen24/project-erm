@@ -51,10 +51,10 @@ export function RowThread({
   comment: Pictures["comment"]
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <CommentedRow row={row} />
-      <div className="mr-(--look-pad) border border-(--look-piece-line) bg-background">
-        <div className="border-b border-(--look-piece-line) px-5 py-4">
+      <div className="mr-(--look-pad) rounded-(--look-radius) bg-(--look-fill)">
+        <div className="px-5 pt-4">
           <p className="text-base font-medium">{row}</p>
           <p className="text-sm text-muted-foreground">{table}</p>
         </div>

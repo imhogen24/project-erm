@@ -264,14 +264,15 @@
   user-select: none;
 }
 
-/* In a cell a piece is one of several, so its lines and its hatch step back. */
+/* In a cell a piece is one of several, so its lines step back. */
 .look-cell .look-picture {
   --look-piece-line: color-mix(in oklab, var(--foreground) 13%, transparent);
-  --hatch-line: color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
+/* The state of a screen is not what matters most here, and the orange button is near. */
 .look-picture .state-badge[data-state="locked"] {
-  background: var(--look-button);
+  background: var(--look-fill-hover);
+  color: var(--foreground);
 }
 
 .look-picture,
@@ -283,8 +284,8 @@
   overflow: hidden;
 }
 
-/* How a piece leaves its cell: into the ground from `--look-fade` down, out of it at the
-   head, or away at the right. */
+/* How a piece leaves its cell: into the ground from `--look-fade` down, or out of it at
+   the head. */
 .look-fade-foot {
   mask-image: linear-gradient(
     to bottom,
@@ -295,12 +296,6 @@
 
 .look-fade-head {
   mask-image: linear-gradient(to bottom, transparent 2%, black 55%);
-}
-
-@media (min-width: 768px) {
-  .look-fade-right {
-    mask-image: linear-gradient(to right, black 72%, transparent 99%);
-  }
 }
 
 /* The app's window, with two more outlines behind it, each a little smaller. */

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
-// The rows of a table as the app shows them on a phone: a card for each, every answer
-// under its label.
+// The rows of a table as the app shows them on a phone, every answer under its label. As
+// quiet as a PictureTable: a hairline between two, and no box.
 export function PictureCards({
   title,
   rows,
@@ -13,14 +13,14 @@ export function PictureCards({
   }[]
 }) {
   return (
-    <div className="border border-(--look-piece-line) text-sm">
-      <p className="border-b border-(--look-piece-line) px-4 py-2.5 text-foreground">
+    <div className="text-sm">
+      <p className="border-b border-(--look-piece-line) pb-3 font-medium text-foreground">
         {title}
       </p>
       {rows.map(({ key, answers }) => (
         <div
           key={key}
-          className="flex flex-col gap-3 p-4 not-last:border-b not-last:border-(--look-piece-line)"
+          className="flex flex-col gap-3 py-5 not-last:border-b not-last:border-(--look-piece-line)"
         >
           {answers.map(([label, value]) => (
             <div key={label} className="flex flex-col gap-0.5">

@@ -37,6 +37,76 @@ const groundOf = (page: Page) =>
 const report = (page: Page) =>
   page.getByRole("dialog", { name: "Sample report" })
 
+// How far a heading stands under the bar. Less than nothing is behind it.
+async function belowBar(page: Page, heading: string) {
+  const title = page.getByRole("heading", { name: heading, level: 2 })
+  const at = (await title.boundingBox())!.y
+  const barBox = (await bar(page).boundingBox())!
+
+  return at - barBox.y - barBox.height
+}
+
+// What a visitor cannot read of these texts in the opening's window: one that something
+// lies over, that is cut off, or that is in the fade.
+const hiddenInWindow = (page: Page, texts: string[]) =>
+  page.evaluate((wanted) => {
+    const frame = document.querySelector(".look-window")!
+    const faded = frame.querySelector(".look-fade-foot")!
+    const { height, right } = faded.getBoundingClientRect()
+
+    const fade = parseFloat(
+      getComputedStyle(faded).getPropertyValue("--look-fade") || "62"
+    )
+
+    // A picture is out of reach of the pointer, and so of elementFromPoint.
+    const picture = frame.closest<HTMLElement>(".look-picture")!
+
+    picture.inert = false
+    picture.style.pointerEvents = "auto"
+
+    const hidden = wanted.filter((text) => {
+      const element = [...frame.querySelectorAll("*")].find(
+        (each) =>
+          each.childElementCount === 0 &&
+          each.textContent === text &&
+          each.getClientRects().length > 0
+      )
+
+      if (!element) {
+        return true
+      }
+
+      // The page alone: scrollIntoView would move what the window cuts off as well.
+      scrollBy({
+        top: element.getBoundingClientRect().top - innerHeight / 2,
+        behavior: "instant",
+      })
+
+      const words = document.createRange()
+
+      words.selectNodeContents(element)
+
+      const box = words.getBoundingClientRect()
+      const start = faded.getBoundingClientRect().top
+
+      const isOver = [box.left + 2, box.right - 2].some(
+        (x) =>
+          document.elementFromPoint(x, box.top + box.height / 2) !== element
+      )
+
+      return (
+        isOver ||
+        box.right > right ||
+        box.bottom > start + (height * fade) / 100
+      )
+    })
+
+    picture.inert = true
+    picture.style.pointerEvents = ""
+
+    return hidden
+  }, texts)
+
 // How often the website was drawn in this tab, also for a moment, over every page it
 // goes through.
 async function countsDrawn(page: Page) {
@@ -211,18 +281,11 @@ for (const path of ["/", "/plans"]) {
       await page.goto(path)
       await bar(page).getByRole("link", { name: link }).press("Enter")
 
-      const title = page.getByRole("heading", { name: heading, level: 2 })
-
-      await expect(title).toBeInViewport()
+      await expect(
+        page.getByRole("heading", { name: heading, level: 2 })
+      ).toBeInViewport()
       await expect(bar(page)).toBeInViewport()
-      await expect
-        .poll(async () => {
-          const at = (await title.boundingBox())!.y
-          const barBox = (await bar(page).boundingBox())!
-
-          return at - barBox.y - barBox.height
-        })
-        .toBeGreaterThan(0)
+      await expect.poll(() => belowBar(page, heading)).toBeGreaterThan(0)
     }
 
     await expect(
@@ -235,6 +298,184 @@ for (const path of ["/", "/plans"]) {
     ).toBeVisible()
   })
 }
+
+for (const [where, viewport] of [
+  ["the top bar", { width: 1440, height: 900 }],
+  ["Menu", PHONE],
+  ["the footer", { width: 1440, height: 900 }],
+] as const) {
+  test(`a link to a section in ${where} moves the page on every click, and asks the server for nothing`, async ({
+    page,
+  }) => {
+    const asked: string[] = []
+
+    await page.setViewportSize(viewport)
+    await page.goto("/")
+    await page.waitForLoadState("networkidle")
+    page.on("request", (request) => asked.push(request.url()))
+
+    for (const [link, heading] of [
+      ["Routes", "One phase at a time."],
+      ["Routes", "One phase at a time."],
+      ["Supervisors", "Supervisors never pay."],
+      ["Supervisors", "Supervisors never pay."],
+    ] as const) {
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }))
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+
+      if (where === "Menu") {
+        await bar(page).getByRole("button", { name: "Menu" }).click()
+        await page
+          .getByRole("dialog", { name: "Menu" })
+          .getByRole("link", { name: link })
+          .click()
+        await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden()
+      } else {
+        await (
+          where === "the footer" ? page.getByRole("contentinfo") : bar(page)
+        )
+          .getByRole("link", { name: link })
+          .click()
+      }
+
+      await expect(
+        page.getByRole("heading", { name: heading, level: 2 })
+      ).toBeInViewport()
+      await expect.poll(() => belowBar(page, heading)).toBeGreaterThan(0)
+    }
+
+    expect(asked.filter((url) => url.includes("_rsc="))).toEqual([])
+  })
+}
+
+test("the opening's window shows all seven phases and its first rows at 1440px, and nothing in it is orange like the button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+
+  expect(
+    await hiddenInWindow(page, [
+      "Brief and specifications",
+      "Concepts",
+      "Layout and calculations",
+      "Simulation",
+      "Parts list and drawings",
+      "Prototype and tests",
+      "Thesis and closing",
+      "DS-001",
+      "DS-005",
+      "Timed batch weigh test",
+    ])
+  ).toEqual([])
+
+  // What the panel lies on, and what is in the fade.
+  const covered = ["Stopwatch / tach coast-down", "DS-012", "DS-014"]
+
+  expect(await hiddenInWindow(page, covered)).toEqual(covered)
+
+  const orange = await page.locator(".look-window").evaluate((frame) => {
+    const probe = document.createElement("div")
+
+    probe.style.backgroundColor = "var(--look-button)"
+    document.body.append(probe)
+
+    const button = getComputedStyle(probe).backgroundColor
+
+    probe.remove()
+
+    return [...frame.querySelectorAll("*")].filter(
+      (each) => getComputedStyle(each).backgroundColor === button
+    ).length
+  })
+
+  expect(orange).toBe(0)
+})
+
+for (const width of [320, 390]) {
+  test(`at ${width}px the opening's window shows rows that can be read, with nothing over them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/")
+
+    expect(
+      await hiddenInWindow(page, [
+        "P1.6 Master Design Spec",
+        "DS-001",
+        "DS-002",
+        "DS-003",
+        ...(width === 390
+          ? [
+              "Continuous cassava peeling & grating throughput",
+              "Maximum useful tuber flesh peel loss",
+              "Grated cassava mash particle size (D90)",
+            ]
+          : []),
+      ])
+    ).toEqual([])
+
+    expect(await hiddenInWindow(page, ["DS-005", "Target"])).toEqual([
+      "DS-005",
+      "Target",
+    ])
+
+    // The chip of its state is whole.
+    const chip = page.locator(".look-window .state-badge")
+    const frame = page.locator(".look-window")
+
+    const [chipBox, frameBox] = [
+      (await chip.boundingBox())!,
+      (await frame.boundingBox())!,
+    ]
+
+    expect(chipBox.x + chipBox.width).toBeLessThan(frameBox.x + frameBox.width)
+  })
+}
+
+test("the space between the parts of each page is the same, and no cell is empty above its words", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // The opening is measured where it stands, not while it comes in.
+  await page.emulateMedia({ reducedMotion: "reduce" })
+
+  for (const path of ["/", "/plans"]) {
+    await page.goto(path)
+
+    // From the foot of the last thing of a part to the heading of the next one.
+    const spaces = await page.evaluate(() =>
+      [...document.querySelectorAll(".look-section")].map((part) => {
+        const before = part.previousElementSibling!.lastElementChild!
+        const heading = part.querySelector("h2")!
+
+        return Math.round(
+          heading.getBoundingClientRect().top -
+            before.getBoundingClientRect().bottom
+        )
+      })
+    )
+
+    expect(spaces.length).toBeGreaterThan(0)
+    expect([path, ...new Set(spaces)]).toEqual([path, 256])
+  }
+
+  await page.goto("/")
+
+  const above = await page.evaluate(() =>
+    [...document.querySelectorAll(".look-cell")].flatMap((cell) =>
+      cell.querySelector(".look-picture")
+        ? []
+        : [
+            cell.firstElementChild!.getBoundingClientRect().top -
+              cell.getBoundingClientRect().top,
+          ]
+    )
+  )
+
+  expect(above.length).toBeGreaterThan(0)
+  expect(Math.max(...above)).toBeLessThan(48)
+})
 
 test("every piece of the app leads to its own place in the demo", async ({
   page,

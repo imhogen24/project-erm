@@ -10,7 +10,7 @@ import { PLANS_PATH } from "@/lib/website-theme"
 export function PlansPage() {
   return (
     <WebsitePage current={PLANS_PATH}>
-      <div className="look-width pt-20 md:pt-32">
+      <div className="look-width pt-20 pb-(--look-section) md:pt-32">
         <div className="look-text pb-(--look-heading-gap)">
           <LookHeading as="h1" second="Start on the free one.">
             Compare the plans.

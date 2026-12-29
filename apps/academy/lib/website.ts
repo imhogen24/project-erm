@@ -7,7 +7,7 @@ import {
   shareOf,
 } from "@/lib/closing-fee"
 import { NO, YES, type Comparison } from "@/lib/comparison"
-import { pricesText } from "@/lib/plan-passes"
+import { priceLines } from "@/lib/plan-passes"
 import { plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
 import { DEMO_PATH } from "@/lib/project-paths"
 import {
@@ -89,18 +89,18 @@ export const routeCells = (shown: Record<ServiceTrack, Route> = routes) =>
     isComing: !isOpen,
   }))
 
-const planWords: Record<PlanKey, { isFor: string; price: string }> = {
+const planWords: Record<PlanKey, { isFor: string; prices: string[] }> = {
   academy_free: {
     isFor: "One team, one project",
-    price: "Free until the last phase",
+    prices: ["Free until the last phase"],
   },
   capstone_pro: {
     isFor: "Larger teams and more projects",
-    price: pricesText("capstone_pro"),
+    prices: priceLines("capstone_pro"),
   },
   studio_ai: {
     isFor: "Departments and organisations",
-    price: pricesText("studio_ai"),
+    prices: priceLines("studio_ai"),
   },
 }
 
@@ -232,7 +232,10 @@ export function comparePlans(
     })),
     rows: [
       { name: "For", cells: all.map(({ key }) => planWords[key].isFor) },
-      { name: "Price", cells: all.map(({ key }) => planWords[key].price) },
+      {
+        name: "Price",
+        cells: all.map(({ key }) => planWords[key].prices.join(", ")),
+      },
       ...planRows.map(({ name, isComing, cell }) => ({
         name,
         isComing,

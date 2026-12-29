@@ -53,7 +53,7 @@ function Opening() {
           </div>
         </div>
       </div>
-      <div className="look-width look-enter mt-14 [--look-after:120ms] md:mt-18">
+      <div className="look-width look-enter mt-14 pb-(--look-section) [--look-after:120ms] md:mt-18">
         <SpecWindow />
         <div className="look-text relative mt-8 flex items-center justify-between gap-6">
           <p className="look-caption">
@@ -72,11 +72,14 @@ function Opening() {
 // A cell of a real piece of the app over its caption.
 function PieceCell({
   piece: { name, text, link, href },
+  isWide,
   className,
   pictureClass,
   children,
 }: {
   piece: Piece
+  // As wide as the frame.
+  isWide?: boolean
   className?: string
   pictureClass?: string
   children: ReactNode
@@ -84,7 +87,7 @@ function PieceCell({
   return (
     <LookCell className={className}>
       <LookPicture className={pictureClass}>{children}</LookPicture>
-      <LookCaption name={name} link={{ href, label: link }}>
+      <LookCaption name={name} link={{ href, label: link }} isWide={isWide}>
         {text}
       </LookCaption>
     </LookCell>
@@ -159,7 +162,7 @@ export async function Website() {
   const { specification, checks, approval } = samplePieces
 
   return (
-    <WebsitePage>
+    <WebsitePage current="/">
       <Opening />
       <LookSection
         id="routes"
@@ -211,20 +214,20 @@ export async function Website() {
           </PieceCell>
           <PieceCell
             piece={approval}
-            pictureClass={`${LEFT_AND_TOP} look-fade-right overflow-hidden`}
+            isWide
+            className="xl:col-span-2"
+            pictureClass={`${LEFT_AND_TOP} overflow-hidden`}
           >
             <Approval />
           </PieceCell>
-          <LookCell className="justify-end gap-8 p-(--look-pad)">
+          <LookCell className="justify-between gap-6 p-(--look-pad) sm:flex-row sm:items-center xl:col-span-2">
             <p className="look-caption">
               <span className="look-name">Your teams.</span> Review all of them
               in one list, with one free account.
             </p>
-            <div>
-              <LookButton asChild>
-                <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
-              </LookButton>
-            </div>
+            <LookButton asChild className="self-start sm:self-auto">
+              <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
+            </LookButton>
           </LookCell>
         </LookFrame>
       </LookSection>

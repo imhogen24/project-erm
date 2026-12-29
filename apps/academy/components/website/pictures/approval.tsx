@@ -30,9 +30,9 @@ export function Approval() {
         className="mr-(--look-pad) hidden md:block"
         columns={[
           ["Role", "minmax(0, 1fr)"],
-          ["Name", "11.5rem"],
+          ["Name", "minmax(0, 1fr)"],
           ["Signs for", "minmax(0, 1.2fr)"],
-          ["Decision", "7rem"],
+          ["Decision", "minmax(0, 0.6fr)"],
           ["Date", "7.5rem"],
         ]}
         rows={signatures.map(

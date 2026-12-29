@@ -107,7 +107,11 @@ export async function resultNow(
 type Links = Awaited<ReturnType<typeof linksFrom>>
 
 // What became of a result. A project that was closed early leaves it waiting again.
-function statusOf(links: Links, workbook: Phase["workbook"], resultId: string) {
+export function statusOf(
+  links: Links,
+  workbook: Phase["workbook"],
+  resultId: string
+) {
   const found = links.find(
     ({ link, project }) =>
       link.workbook === workbook &&

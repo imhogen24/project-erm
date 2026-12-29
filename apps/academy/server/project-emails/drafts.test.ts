@@ -2,6 +2,7 @@ import { and, asc, eq, like } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { auditLog, projectEmails, projects } from "@/db/schema"
+import { emailMessages, type EmailValues } from "@/lib/project-emails/rules"
 import { refused } from "@/server/phases/testing"
 import { openProject } from "@/server/projects/with-project"
 
@@ -12,7 +13,7 @@ import {
   minutesAfter,
   type EmailTeam,
 } from "./testing"
-import { createEmail } from "./write-email"
+import { createEmail, saveEmail } from "./write-email"
 
 vi.setConfig({ testTimeout: 40_000 })
 
@@ -129,6 +130,39 @@ describe("a draft", () => {
     expect(await save(team, team.esi, emailId, { message: "" }, first)).toEqual(
       { savedAt }
     )
+  })
+
+  it("takes what was typed after a save whose answer was lost, and only over one's own copy", async () => {
+    const emailId = await create(team, team.kwaku)
+    const { savedAt } = await save(team, team.esi, emailId, {})
+    const lost = { ...COMPLETE, organisation: "Lost" }
+
+    await save(team, team.esi, emailId, lost, savedAt)
+
+    const next = (actor: string, unanswered: EmailValues[]) =>
+      saveEmail({
+        ctx: as(actor),
+        input: {
+          projectId: team.id,
+          emailId,
+          values: { ...lost, message: "Typed since" },
+          expectedSavedAt: savedAt,
+          unanswered,
+        },
+      })
+
+    // Nothing was sent before, something else was, or somebody else saved the same.
+    expect(await refused(next(team.esi, []))).toBe(emailMessages.changed)
+    expect(await refused(next(team.esi, [COMPLETE]))).toBe(
+      emailMessages.changed
+    )
+    expect(await refused(next(team.kwaku, [lost]))).toBe(emailMessages.changed)
+
+    await next(team.esi, [COMPLETE, lost])
+    expect(await rowOf(emailId)).toMatchObject({
+      organisation: "Lost",
+      message: "Typed since",
+    })
   })
 
   it("can be deleted by any student, and by nobody else", async () => {

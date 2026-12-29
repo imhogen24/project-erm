@@ -42,10 +42,7 @@ import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor
 import { withRefunds } from "@/server/refunds/refund-rows"
 import { voucherOfPayment } from "@/server/vouchers/voucher-uses"
 import { planInForce } from "@/server/workspaces/check-limit"
-import {
-  closingFeeOf,
-  closingFeeStatus,
-} from "@/server/workspaces/closing-fee"
+import { closingFeeOf, closingFeeStatus } from "@/server/workspaces/closing-fee"
 
 import { hasLastPhase } from "./assert-owed"
 import { closingQuestionsOf } from "./closing-questions"
@@ -94,7 +91,7 @@ export type ClosingFeeView = {
 
 // What a person on the project reads of its closing fee. A supervisor who is not
 // confirmed reads nothing.
-async function readsOf(
+export async function readsOf(
   database: Reader,
   actor: string,
   { project, roles }: Pick<OpenedProject, "project" | "roles">

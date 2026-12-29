@@ -24,6 +24,10 @@ type Closing = {
   // Who signs for each row.
   signers: readonly (readonly [SigningRole, string])[]
   now: Date
+  // Answers of P8.3 beside those it needs, such as what should follow.
+  vault?: JsonObject
+  // What happens while it waits for the final approval, such as paying the fee.
+  beforeApproval?: () => Promise<void>
 }
 
 // Takes a research project whose last phase is open, and that has no answers in it yet,
@@ -31,7 +35,15 @@ type Closing = {
 // approved through the app's own steps. Only the review of each chapter is put there.
 export async function closeResearch(
   database: Database,
-  { projectId, leader, supervisor, signers, now }: Closing
+  {
+    projectId,
+    leader,
+    supervisor,
+    signers,
+    now,
+    vault,
+    beforeApproval,
+  }: Closing
 ): Promise<{ screens: string[]; checks: [id: string, found: string][] }> {
   const at = { projectId, workbook: "04H" as const }
 
@@ -51,7 +63,7 @@ export async function closeResearch(
     }
 
     if (toolId === RESEARCH_VAULT) {
-      return passingResearchVaultAnswers(work)
+      return { ...passingResearchVaultAnswers(work), ...vault }
     }
 
     const offered = await offeredTo(database, projectId, toolId)
@@ -108,6 +120,7 @@ export async function closeResearch(
     now,
   })
 
+  await beforeApproval?.()
   await approvePhase({
     ctx: ctx(supervisor),
     input: { ...at, submissionId: waitingId! },

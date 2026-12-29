@@ -1,12 +1,20 @@
-import { newRow } from "@imhogen/engine/fields/fixed-rows"
+import { newRow, startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
 import type { JsonObject } from "@/db/schema"
-import type { CarriedResult } from "@/lib/carried-result"
-import { DESIGN_BRIEF, MASTER_SPEC, SYSTEM_REQS } from "@/lib/tool-id"
+import { basisRows } from "@/lib/basis-parameters"
+import type { CarriedFact, CarriedResult } from "@/lib/carried-result"
+import { numberOf } from "@/lib/cell-values"
+import {
+  DESIGN_BASIS,
+  DESIGN_BRIEF,
+  MASTER_SPEC,
+  SYSTEM_REQS,
+} from "@/lib/tool-id"
 import { briefTexts, DRAFT, statusKeyOf } from "@/workbooks/02A/fixed-rows"
 import { masterDesignSpec } from "@/workbooks/02A/master-design-spec"
 import { systemReqs } from "@/workbooks/02A/requirements"
+import { designBasisTable, otherParametersTable } from "@/workbooks/03C/tables"
 
 const isTable = (field: { type: string }): field is TableField =>
   field.type === "table"
@@ -28,13 +36,46 @@ function filledUp(
   ]
 }
 
-// What a screen of the first phase of a product design starts with, when the project was
+const isFixed = ({ key }: CarriedFact) => basisRows.some(({ id }) => id === key)
+
+// The design basis of a new line: the six parameters at their fixed rows, and every other
+// number as a parameter of the team's own. Each filled row says where it is from, and none
+// is locked.
+function designBasisFrom(facts: CarriedFact[], standard: string): JsonObject {
+  return {
+    [designBasisTable.key]: startingFixedRows(designBasisTable).map(
+      (row): JsonObject => {
+        const fact = facts.find(({ key }) => key === row.id)
+
+        return fact ? { ...row, value: fact.value, standard } : row
+      }
+    ),
+    [otherParametersTable.key]: facts.flatMap((fact): JsonObject[] => {
+      // A text, such as what it builds on, is no nominal value.
+      const value = numberOf(fact.value)
+
+      return isFixed(fact) || value === undefined
+        ? []
+        : [
+            {
+              ...newRow(otherParametersTable),
+              parameter: fact.label,
+              value,
+              ...(fact.unit && { unit: fact.unit }),
+              standard,
+            },
+          ]
+    }),
+  }
+}
+
+// What a screen of the first phase of a design starts with, when the project was
 // started from a result of `source`, a project's ID. Empty for a screen the result
 // brings nothing to. Nothing carried counts as checked, and which requirement a
 // specification answers is left to the team.
 export function startFromResult(
   toolId: string,
-  { id, background, requirements, targets }: CarriedResult,
+  { id, background, facts, requirements, targets }: CarriedResult,
   source: string
 ): JsonObject {
   switch (toolId) {
@@ -66,6 +107,8 @@ export function startFromResult(
           targets.map((target) => ({ ...target }))
         ),
       }
+    case DESIGN_BASIS:
+      return designBasisFrom(facts, `From ${source}, ${id}`)
     default:
       return {}
   }

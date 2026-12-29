@@ -17,12 +17,14 @@ import {
   screensRead,
   showsApprovedFigures,
   showsCustomMachines,
+  showsHandoffs,
   winnerLineOf,
   type Around,
 } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { DOE_PLAN } from "@/lib/tool-id"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
+import { handoffsNow } from "@/server/linked/handoffs-now"
 import { resultsOfProject } from "@/server/linked/project-results"
 import { hasTestPlan, testPlanFor } from "@/server/test-plan/plan-state"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
@@ -94,6 +96,9 @@ export async function aroundScreen(
     }),
     ...(showsCustomMachines(toolId) && {
       customMachines: await customMachinesIn(database, projectId),
+    }),
+    ...(showsHandoffs(toolId) && {
+      handoffs: await handoffsNow(database, projectId),
     }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(answers),

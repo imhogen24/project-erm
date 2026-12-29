@@ -435,7 +435,10 @@ async function approve(
       await completeChange(inside, change, { version, now })
     }
 
-    await tellResultsReady(inside, phase, change)
+    // At the final approval only once the project is finished, below.
+    if (!isFinal) {
+      await tellResultsReady(inside, phase, change)
+    }
 
     const usedChanged = change ? await markLaterPhases(inside, change, now) : []
 
@@ -495,6 +498,8 @@ async function approve(
 
     if (isFinal) {
       await finishProject(inside, { now })
+      // It takes no place of its plan any more, so its results can start now.
+      await tellResultsReady(inside, phase, change)
     }
 
     // Last, as the machine counts as finished only now.

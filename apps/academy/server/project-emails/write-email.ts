@@ -107,9 +107,11 @@ export async function createEmail({
 
 // Saves a draft as it is typed. It can be incomplete. A save over an older copy than the
 // last one is refused, unless it holds the same: then the answer to the first was lost.
+// When something was typed since, the page sends what it had tried to save as well, and
+// the last copy is this person's own when it is one of those.
 export async function saveEmail({
   ctx,
-  input: { projectId, emailId, values, expectedSavedAt },
+  input: { projectId, emailId, values, expectedSavedAt, unanswered = [] },
   now = new Date(),
 }: {
   ctx: ActionContext
@@ -119,6 +121,8 @@ export async function saveEmail({
     values: EmailValues
     // When the copy it was typed over was saved.
     expectedSavedAt: Date
+    // What the page sent since then, and never heard back about.
+    unanswered?: readonly EmailValues[]
   }
   now?: Date
 }): Promise<{ savedAt: Date }> {
@@ -139,7 +143,18 @@ export async function saveEmail({
       return { savedAt: draft.savedAt }
     }
 
-    if (draft.savedAt.getTime() !== expectedSavedAt.getTime()) {
+    const isOwnCopy =
+      draft.changedBy === actor &&
+      unanswered.some((sent) => {
+        const tried = emailValues.safeParse(sent)
+
+        return (
+          tried.success &&
+          emailFieldNames.every((field) => tried.data[field] === draft[field])
+        )
+      })
+
+    if (draft.savedAt.getTime() !== expectedSavedAt.getTime() && !isOwnCopy) {
       throw new StaleEmailError()
     }
 

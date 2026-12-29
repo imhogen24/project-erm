@@ -7,6 +7,7 @@ import {
   emailMessages,
   emailLabels,
   emailFieldNames,
+  MOST_UNANSWERED,
   type EmailValues,
 } from "@/lib/project-emails/rules"
 import { emailPath, emailsPath } from "@/lib/project-paths"
@@ -50,16 +51,25 @@ export type SavedEmail =
 
 const savedAtText = z.iso.datetime()
 
+// The server checks what is in each. A page never sends more of them.
+const unansweredCopies = z
+  .array(z.custom<EmailValues>((copy) => copy instanceof Object))
+  .max(MOST_UNANSWERED)
+  .catch([])
+
 export async function saveEmailAction({
   projectId,
   emailId,
   values,
   expectedSavedAt,
+  unanswered,
 }: {
   projectId: string
   emailId: string
   values: EmailValues
   expectedSavedAt: string
+  // Earlier copies whose save was never answered.
+  unanswered: EmailValues[]
 }): Promise<SavedEmail> {
   const ctx = await myContext()
   const expected = savedAtText.safeParse(expectedSavedAt)
@@ -76,6 +86,7 @@ export async function saveEmailAction({
         emailId,
         values,
         expectedSavedAt: new Date(expected.data),
+        unanswered: unansweredCopies.parse(unanswered),
       },
     })
 

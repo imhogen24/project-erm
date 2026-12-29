@@ -8,7 +8,10 @@ const CONTROL = "input, textarea, select, button, a[href]"
 
 const isVisible = (element: Element) => element.getClientRects().length > 0
 
-function focusOn(element: HTMLElement) {
+function focusOn(
+  element: HTMLElement,
+  inline: ScrollLogicalPosition = "nearest"
+) {
   if (!element.matches(`${CONTROL}, [tabindex]`)) {
     element.tabIndex = -1
   }
@@ -21,7 +24,7 @@ function focusOn(element: HTMLElement) {
 
   element.scrollIntoView({
     block: isTall ? "start" : "center",
-    inline: "nearest",
+    inline,
   })
 }
 
@@ -84,7 +87,8 @@ export function focusWarningPlace(
         ({ dataset }) => dataset.gridCell === at
       )
 
-      focusOn(cell?.querySelector<HTMLElement>(CONTROL) ?? holder)
+      // In the middle of a grid that scrolls sideways, clear of its faded edge.
+      focusOn(cell?.querySelector<HTMLElement>(CONTROL) ?? holder, "center")
     })
 
     return

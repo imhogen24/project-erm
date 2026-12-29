@@ -75,13 +75,40 @@ export const warningCheckSchema = screenCheckSchema.extend({
   ),
 })
 
+const gridPlace = {
+  item: z
+    .string()
+    .nullable()
+    .describe(
+      "In a grid, the ID of the item the cell belongs to, such as C2, or null for a cell of the row itself. Null in a table"
+    ),
+  secondTable: z
+    .string()
+    .nullable()
+    .describe(
+      "The key of the table or grid the second row is in, or null when it is in the same one or there is no second row"
+    ),
+}
+
+const gridSuggestions = z.array(
+  screenCheckSchema.shape.suggestions.element.extend(gridPlace)
+)
+
+// The same two for a screen with item grids. Any other screen is asked nothing about them.
+export const gridCheckSchema = z.object({ suggestions: gridSuggestions })
+
+export const gridWarningCheckSchema = warningCheckSchema.extend({
+  suggestions: gridSuggestions,
+})
+
 export type WarningAdvice = z.output<
   typeof warningCheckSchema
 >["advice"][number]
 
 export type ScreenAiAnswer = z.output<typeof screenCheckSchema>
 
-export type ScreenAiSuggested = ScreenAiAnswer["suggestions"][number]
+export type ScreenAiSuggested = ScreenAiAnswer["suggestions"][number] &
+  Partial<z.output<typeof gridSuggestions>[number]>
 
 const aboutWarnings = `Warnings:
 - The app checks the engineering results itself, and lists those that fail in <warnings>, each with a key in square brackets. Give one piece of practical advice for each key, at most 300 characters. The app's checks decide, not you.
@@ -93,6 +120,12 @@ const aboutWarnings = `Warnings:
 
 const aboutWorked =
   "<worked_results> and <project_limits> are worked out by the app or set by the supervisor. You may name their numbers. Never quote from them and never suggest changing them."
+
+const aboutGrids = `Grids:
+- A part that starts with "## grid:" is a grid. Set table to its key and row to the words after "### row:", such as "criterion 3".
+- A cell that starts with an ID, such as "[C2 | number: confidence | Confidence (C)]", belongs to that item: set item to C2. Any other cell belongs to the row itself: set item to null.
+- Name exactly one cell. In a grid every suggestion is a note: never give a value.
+- A second row may be in another table or grid of <screen>. Set secondTable to its key then.`
 
 // Where the screen lets the AI add, and nothing is ever added elsewhere.
 function additionLines({ additions = [] }: ScreenAiCheck): string {
@@ -128,6 +161,7 @@ export function instructionsForScreen(
     .join("\n")
 
   const more = [
+    ...(rule.grids ? [aboutGrids] : []),
     ...(rule.alsoSent ? [aboutWorked] : []),
     ...(rule.warnings ? [aboutWarnings] : []),
     ...(rule.refusedWords?.length

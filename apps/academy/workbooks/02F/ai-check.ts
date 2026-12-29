@@ -301,6 +301,8 @@ const buildSafetyAiCheck: ScreenAiCheck = {
     },
   ],
   kinds: [DOES_NOT_MEET_TARGET, LOOKS_MORE_SERIOUS],
+  // Only true of a check that passed.
+  restsOn: { [DOES_NOT_MEET_TARGET]: { row: ["result"] } },
   refusedWords: REFUSED_WORDS,
   instructions: `Review the assembly deviations and safety checks. Write notes only; never propose cell changes. Never state that anything is safe.
 - does_not_meet_target (on checks, cell measured): flag a safety or fit check whose Result is Pass when its Observed Measurement is outside its Acceptance Target.

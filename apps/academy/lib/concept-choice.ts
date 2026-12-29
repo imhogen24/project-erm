@@ -197,7 +197,7 @@ export const meaningOf = (score: number | undefined): string =>
       "Not viable")
 
 // The average, or undefined while one is missing.
-function averageOf(
+export function averageOf(
   values: readonly (number | undefined)[]
 ): number | undefined {
   const known = values.filter((value) => value !== undefined)
@@ -211,7 +211,10 @@ const criteriaIds = believeCriteria.map((_, index) => String(index + 1))
 
 type BelieveRow = { knowledge?: number; confidence?: number; believe?: number }
 
-function believeRowsOf(concept: string, grid: ItemGridValue): BelieveRow[] {
+export function believeRowsOf(
+  concept: string,
+  grid: ItemGridValue
+): BelieveRow[] {
   const cells = grid.cells[concept] ?? {}
 
   return criteriaIds.map((id) => {
@@ -542,7 +545,7 @@ export function synthesisProblems(
 }
 
 // From this Confidence on, a team says what it is based on.
-const NEEDS_EVIDENCE = 0.8
+export const NEEDS_EVIDENCE = 0.8
 
 const SHORTEST_RATIONALE = 6
 

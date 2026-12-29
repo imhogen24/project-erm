@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { projectInvitations } from "@/db/schema"
 import type { ReplacementEnding } from "@/db/supervisor-lists"
+import { auditClient } from "@/server/clients/audit-client"
 import {
   endReplacement,
   openReplacementOf,
@@ -48,6 +49,18 @@ export async function endWaitingOnProject(
       projectId,
       roles: rolesOfInvitation(invitation),
     })
+
+    if (invitation.kind === "client") {
+      await auditClient(
+        { transaction, actor, projectId },
+        {
+          step: "withdrawn",
+          invitationId: invitation.id,
+          email: invitation.email,
+        }
+      )
+    }
+
     await clearInvitationLines(transaction, invitation)
   }
 

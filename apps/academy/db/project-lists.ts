@@ -39,6 +39,7 @@ export const invitationKinds = [
   "co_supervisor",
   "observer",
   "mentor",
+  "client",
 ] as const
 
 export type InvitationKind = (typeof invitationKinds)[number]

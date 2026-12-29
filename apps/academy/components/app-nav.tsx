@@ -5,6 +5,7 @@ import {
   CardsThreeIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
+  FolderUserIcon,
   MoneyIcon,
   SealCheckIcon,
   SquaresFourIcon,
@@ -46,6 +47,7 @@ const workIcons = {
   invitations: EnvelopeSimpleIcon,
   standards: BooksIcon,
   teams: SquaresFourIcon,
+  shared: FolderUserIcon,
   plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
@@ -56,6 +58,7 @@ const counted = {
   invitations: { one: "invitation to answer", many: "invitations to answer" },
   standards: undefined,
   teams: undefined,
+  shared: undefined,
   plan: undefined,
 } satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
 

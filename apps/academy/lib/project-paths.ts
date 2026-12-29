@@ -13,6 +13,14 @@ export const DEMO_PATH = "/demo"
 
 export const INVITATIONS_PATH = "/invitations"
 
+// Projects shared with an outside client, and one of them.
+export const SHARED_PATH = "/shared"
+
+export const SHARED_API_PREFIX = "/api/shared/"
+
+export const sharedProjectPath = (projectId: string) =>
+  `${SHARED_PATH}/${projectId}`
+
 export const projectPath = (projectId: string) =>
   projectId === DEMO_PROJECT_ID ? DEMO_PATH : `${PROJECTS_PATH}/${projectId}`
 

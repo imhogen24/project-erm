@@ -8,6 +8,7 @@ import {
   emailMessages,
   emailLabels,
   emailFieldNames,
+  MOST_UNANSWERED,
   type EmailValues,
 } from "@/lib/project-emails/rules"
 import type { DraftAttachment } from "@/lib/project-emails/shown"
@@ -53,6 +54,12 @@ export type SavedEmail =
 
 const savedAtText = z.iso.datetime()
 
+// The server checks what is in each. A page never sends more of them.
+const unansweredCopies = z
+  .array(z.custom<EmailValues>((copy) => copy instanceof Object))
+  .max(MOST_UNANSWERED)
+  .catch([])
+
 // Saves the whole draft (text and attached PDF picks together).
 export async function saveEmailAction({
   projectId,
@@ -60,12 +67,15 @@ export async function saveEmailAction({
   values,
   picks,
   expectedSavedAt,
+  unanswered,
 }: {
   projectId: string
   emailId: string
   values: EmailValues
   picks: EmailPick[]
   expectedSavedAt: string
+  // Earlier copies whose save was never answered.
+  unanswered: EmailValues[]
 }): Promise<SavedEmail> {
   const ctx = await myContext()
   const expected = savedAtText.safeParse(expectedSavedAt)
@@ -83,6 +93,7 @@ export async function saveEmailAction({
         values,
         picks,
         expectedSavedAt: new Date(expected.data),
+        unanswered: unansweredCopies.parse(unanswered),
       },
     })
 

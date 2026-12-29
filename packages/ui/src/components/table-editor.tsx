@@ -90,6 +90,7 @@ import {
   isSystemCell,
   isUsed,
   isWarningText,
+  toneOf,
 } from "@imhogen/engine/fields/used-cells"
 import { isUnneededCell } from "@imhogen/engine/fields/unneeded-rows"
 import {
@@ -1438,13 +1439,10 @@ export function TableEditor({
                             // needs, read out as it changes.
                             <output
                               id={id}
-                              data-tone={
-                                column.type === "select"
-                                  ? column.tones?.[
-                                      textOf(row[column.key]) ?? ""
-                                    ]
-                                  : undefined
-                              }
+                              data-tone={toneOf(
+                                column,
+                                textOf(row[column.key]) ?? ""
+                              )}
                               className={`flex min-h-12 items-center px-1 text-base [overflow-wrap:anywhere] ${isWarningText(column, textOf(row[column.key]) ?? "") ? "text-destructive" : "fixed-cell"}`}
                             >
                               {textOf(row[column.key]) || "-"}
@@ -1799,16 +1797,14 @@ function ShownCell({
   }
 
   if (column.type !== "fileLink") {
-    // A bad result of the app is in red here too, as in a table that is typed in.
-    const isBad =
-      column.type === "select" &&
-      column.wraps === true &&
-      column.tones?.[text] === "bad"
+    // A result of the app has its colour here too, as in a table that is typed in.
+    const tone = column.wraps === true ? toneOf(column, text) : undefined
+    const isToned = tone === "bad" || tone === "done"
 
     return (
       <span
-        data-tone={isBad ? "bad" : undefined}
-        className={`text-base break-words ${isBad ? "fixed-cell" : ""}`}
+        data-tone={isToned ? tone : undefined}
+        className={`text-base break-words ${isToned ? "fixed-cell" : ""}`}
       >
         {text}
       </span>

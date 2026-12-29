@@ -7,6 +7,7 @@ import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 import { takePaidDesign } from "@/server/closing-fee/take-paid-design"
 import { refused } from "@/server/phases/testing"
 import { hasThesisWatermark } from "@/server/workspaces/clean-copy"
+import { PRODUCT } from "@/lib/design-handoffs"
 
 import { createRefundWorld, minutes } from "./testing"
 
@@ -50,6 +51,7 @@ async function linked() {
 
   const research = { id, kwaku: team.kwaku }
 
+  await world.nameHandoffs(research, PRODUCT)
   await world.start(research, { bought: "research_with_design", how: "one" })
   await world.arrive(research, team.kwaku, 32_000)
 

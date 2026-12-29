@@ -55,6 +55,13 @@ export const observerInvite = z.object({
 
 export type ObserverInvite = z.input<typeof observerInvite>
 
+export const clientInvite = z.object({
+  name: invitedName,
+  email: emailField,
+})
+
+export type ClientInvite = z.input<typeof clientInvite>
+
 // The roles of a student. The leader keeps Project Lead, so may have no other.
 export const rolesFields = (isLeader: boolean) =>
   z.object({ roles: isLeader ? z.array(z.enum(teamRoles)) : someRoles })
@@ -93,6 +100,7 @@ export const kindNames = {
   co_supervisor: "Co-supervisor",
   observer: "Observer",
   mentor: "Association mentor",
+  client: "Client",
 } as const satisfies Record<InvitationKind, string>
 
 // "As supervisor".
@@ -102,6 +110,7 @@ export const asKind = {
   co_supervisor: "a co-supervisor",
   observer: "an observer",
   mentor: "an association mentor",
+  client: "a client",
 } as const satisfies Record<InvitationKind, string>
 
 export const statusNames = {

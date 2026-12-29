@@ -1,5 +1,5 @@
 {
-  "id": "7939c034-84e1-41fa-a1be-ff44a403bb52",
+  "id": "a5794869-b683-4c71-ba50-d2a5fa66bc91",
   "prevId": "ef510d22-4870-4658-b2aa-978288387b65",
   "version": "7",
   "dialect": "postgresql",
@@ -4897,6 +4897,163 @@
       },
       "isRLSEnabled": false
     },
+    "public.project_clients": {
+      "name": "project_clients",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "removed_by": {
+          "name": "removed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "project_clients_active_unique": {
+          "name": "project_clients_active_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"project_clients\".\"removed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "project_clients_person_id_idx": {
+          "name": "project_clients_person_id_idx",
+          "columns": [
+            {
+              "expression": "person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "project_clients_project_id_idx": {
+          "name": "project_clients_project_id_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_clients_project_id_projects_id_fk": {
+          "name": "project_clients_project_id_projects_id_fk",
+          "tableFrom": "project_clients",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "project_clients_person_id_people_id_fk": {
+          "name": "project_clients_person_id_people_id_fk",
+          "tableFrom": "project_clients",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "project_clients_removed_by_people_id_fk": {
+          "name": "project_clients_removed_by_people_id_fk",
+          "tableFrom": "project_clients",
+          "tableTo": "people",
+          "columnsFrom": [
+            "removed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "project_clients_not_system": {
+          "name": "project_clients_not_system",
+          "value": "\"project_clients\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
+        },
+        "project_clients_removed_by_not_system": {
+          "name": "project_clients_removed_by_not_system",
+          "value": "\"project_clients\".\"removed_by\" IS NULL OR \"project_clients\".\"removed_by\" <> '00000000-0000-4000-8000-000000000001'"
+        },
+        "project_clients_removed": {
+          "name": "project_clients_removed",
+          "value": "(\"project_clients\".\"removed_by\" IS NULL) = (\"project_clients\".\"removed_at\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.portfolio_names": {
       "name": "portfolio_names",
       "schema": "",
@@ -7813,116 +7970,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.project_email_files": {
-      "name": "project_email_files",
-      "schema": "",
-      "columns": {
-        "email_id": {
-          "name": "email_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "place": {
-          "name": "place",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "project_email_file_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_id": {
-          "name": "target_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pick_name": {
-          "name": "pick_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_id": {
-          "name": "file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "project_email_files_email_id_project_emails_id_fk": {
-          "name": "project_email_files_email_id_project_emails_id_fk",
-          "tableFrom": "project_email_files",
-          "tableTo": "project_emails",
-          "columnsFrom": [
-            "email_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_email_files_file_id_files_id_fk": {
-          "name": "project_email_files_file_id_files_id_fk",
-          "tableFrom": "project_email_files",
-          "tableTo": "files",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "project_email_files_email_id_place_pk": {
-          "name": "project_email_files_email_id_place_pk",
-          "columns": [
-            "email_id",
-            "place"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "project_email_files_pick_unique": {
-          "name": "project_email_files_pick_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "email_id",
-            "kind",
-            "target_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "project_email_files_place": {
-          "name": "project_email_files_place",
-          "value": "\"project_email_files\".\"place\" BETWEEN 1 AND 10"
-        },
-        "project_email_files_stored": {
-          "name": "project_email_files_stored",
-          "value": "(\"project_email_files\".\"file_name\" IS NULL) = (\"project_email_files\".\"file_id\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.phase_releases": {
       "name": "phase_releases",
       "schema": "",
@@ -10823,7 +10870,8 @@
         "supervisor",
         "co_supervisor",
         "observer",
-        "mentor"
+        "mentor",
+        "client"
       ]
     },
     "public.project_invitation_status": {
@@ -11049,16 +11097,6 @@
         "results",
         "thanks",
         "blank"
-      ]
-    },
-    "public.project_email_file_kind": {
-      "name": "project_email_file_kind",
-      "schema": "public",
-      "values": [
-        "screen",
-        "upload",
-        "thesis",
-        "minutes"
       ]
     },
     "public.phase_result": {

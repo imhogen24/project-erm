@@ -1,5 +1,9 @@
 import type { Database } from "@/db"
+import type { JsonObject } from "@/db/schema"
+import { AT_LEAST } from "@/lib/spec-lists"
+import { RESEARCH_VAULT } from "@/lib/tool-id"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { PRODUCT } from "@/workbooks/04H/vault-tables"
 
 import {
   atKnust,
@@ -9,6 +13,7 @@ import {
 } from "../seed-data"
 import { daysSince } from "../seed-product-phases"
 import { passEarlier } from "../seed-research"
+import { fillScreens } from "../seed-screens"
 import { sampleProject, type IdOf } from "../seed-supervisors"
 import type { Sample } from "./sample"
 
@@ -62,6 +67,32 @@ const project: SeedProject = {
   askedDaysAgo: daysSince("2026-09-16"),
 }
 
+// One handoff to a product design, with a target. The rest of P8.3 is still to do.
+const handedOn: JsonObject = {
+  handoffs: [
+    {
+      name: "Solar Tunnel Dryer for 200 kg",
+      becomes: PRODUCT,
+      scope: "A tunnel dryer that takes a batch of 200 kg of cassava chips",
+      shown: "A small tunnel brought chips to 12% moisture within one day",
+      open: "An even flow of air over trays of full size",
+      priority: "High",
+      owner: "DE",
+    },
+  ],
+  designTargets: [
+    {
+      for: "HND-01",
+      property: "Pr1 Function",
+      parameter: "Batch size",
+      priority: "F",
+      comparison: AT_LEAST,
+      target: 200,
+      unit: "kg",
+    },
+  ],
+}
+
 // Opens the last phase, every earlier one approved with no submission. No payment is
 // started. Safe to run again: only a phase that is still open moves on.
 async function reachThesis(database: Database, idOf: IdOf): Promise<void> {
@@ -84,6 +115,16 @@ async function reachThesis(database: Database, idOf: IdOf): Promise<void> {
       phase: "04H",
       approvedDaysAgo: daysSince("2026-12-16"),
     })
+    // Without a handoff to a design there is nothing to pay GHS 320 for.
+    await fillScreens(
+      database,
+      {
+        projectId: made.id,
+        requestId: LINKED_FEE_PROJECT,
+        records: [{ by: yaw, toolId: RESEARCH_VAULT, values: handedOn }],
+      },
+      idOf
+    )
   }
 }
 
@@ -105,7 +146,7 @@ export const linkedFeeSample: Sample = {
       loginAs: yaw.email,
       path: `/projects/<the id of ${LINKED_FEE_PROJECT}, from its tile>/closing-fee`,
       expect:
-        'The chip says Not paid. Start payment asks What do you pay for?, with This project, GHS 200 and This project and one linked design project, GHS 320, then How do you pay?, with One person pays it all and Split equally. Continue with nothing picked marks both, and each message goes with a pick. With GHS 320 picked, Split equally says "2 students, GHS 160 each". After Continue the focus is on Pay my share, GHS 160, Fee has For "This project and one linked design project", and Shares says "0 of 2 shares paid". fee.partner@university.example has a line in the bell, "Your share of the closing fee of Tunnel Dryer for Cassava Chips is GHS 160". Change opens the same dialog with the answers, and is gone once one of them has paid. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'The chip says Not paid. Start payment asks What do you pay for?, as P8.3 has a handoff to a product design, with This project, GHS 200 and This project and one linked design project, GHS 320, then How do you pay?, with One person pays it all and Split equally. Continue with nothing picked marks both, and each message goes with a pick. With GHS 320 picked, Split equally says "2 students, GHS 160 each". After Continue the focus is on Pay my share, GHS 160, Fee has For "This project and one linked design project", and Shares says "0 of 2 shares paid". fee.partner@university.example has a line in the bell, "Your share of the closing fee of Tunnel Dryer for Cassava Chips is GHS 160". Change opens the same dialog with the answers, and is gone once one of them has paid. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
   ],
 }

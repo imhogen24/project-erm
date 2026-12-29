@@ -120,12 +120,20 @@ export async function createEmail({
 }
 
 // Saves a whole draft (both its text fields and its attached PDF picks) in one atomic
-// transaction. Only when text AND picks are all identical to what is stored does it return
-// the stored savedAt without checking expectedSavedAt (so a retry after a lost answer
-// passes). If anything differs and expectedSavedAt is older, it refuses with StaleEmailError.
+// transaction. It can be incomplete. A save over an older copy than the last one is
+// refused, unless text AND picks hold the same: then the answer to the first was lost.
+// When something was typed since, the page sends the texts it had tried to save as well,
+// and the last copy is this person's own when its text is one of those.
 export async function saveEmail({
   ctx,
-  input: { projectId, emailId, values, picks, expectedSavedAt },
+  input: {
+    projectId,
+    emailId,
+    values,
+    picks,
+    expectedSavedAt,
+    unanswered = [],
+  },
   now = new Date(),
 }: {
   ctx: ActionContext
@@ -137,6 +145,8 @@ export async function saveEmail({
     picks: EmailPick[]
     // When the copy it was typed or picked over was saved.
     expectedSavedAt: Date
+    // What the page sent since then, and never heard back about.
+    unanswered?: readonly EmailValues[]
   }
   now?: Date
 }): Promise<{ savedAt: Date; files: DraftAttachment[] }> {
@@ -206,7 +216,18 @@ export async function saveEmail({
       return { savedAt: draft.savedAt, files }
     }
 
-    if (draft.savedAt.getTime() !== expectedSavedAt.getTime()) {
+    const isOwnCopy =
+      draft.changedBy === actor &&
+      unanswered.some((sent) => {
+        const tried = emailValues.safeParse(sent)
+
+        return (
+          tried.success &&
+          emailFieldNames.every((field) => tried.data[field] === draft[field])
+        )
+      })
+
+    if (draft.savedAt.getTime() !== expectedSavedAt.getTime() && !isOwnCopy) {
       throw new StaleEmailError()
     }
 

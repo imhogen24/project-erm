@@ -1,4 +1,5 @@
 import type { ActionContext } from "@imhogen/engine/context"
+import { EngineError } from "@imhogen/engine/errors"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Transaction } from "@imhogen/engine/audit"
 import { and, eq } from "drizzle-orm"
@@ -7,12 +8,16 @@ import {
   people,
   personProfiles,
   personProjectRoles,
+  projectClients,
   projectDetails,
   projectInvitations,
   projects,
   type ProjectInvitation,
 } from "@/db/schema"
 import { teamPath } from "@/lib/project-paths"
+import { isSetUp } from "@/server/accounts/is-set-up"
+import { auditClient } from "@/server/clients/audit-client"
+import { isActiveClient } from "@/server/clients/open-as-client"
 import { askNewcomer } from "@/server/closing-fee/ask-shares"
 import { askNewMember } from "@/server/plans/ask-new-member"
 import { linkTo, sendQueued } from "@/server/email/queued-email"
@@ -166,7 +171,7 @@ async function assertHoldsNothing({ transaction, actor, project }: Answering) {
     )
     .limit(1)
 
-  if (held) {
+  if (held || (await isActiveClient(transaction, project.id, actor))) {
     throw onProjectAlready()
   }
 }
@@ -255,7 +260,11 @@ export async function acceptInvitation({
   ctx,
   input: { invitationId },
   now = new Date(),
-}: Input): Promise<{ projectId: string; hasReview: boolean }> {
+}: Input): Promise<{
+  projectId: string
+  hasReview: boolean
+  isClient?: true
+}> {
   const { projectId, kind, isRefused, emails } = await ctx.database.transaction(
     async (transaction) => {
       const answering = await lockMine(transaction, {
@@ -267,6 +276,53 @@ export async function acceptInvitation({
       const { actor, project, invitation } = answering
 
       await assertHoldsNothing(answering)
+
+      if (invitation.kind === "client") {
+        const { workspaceId } = await detailsOf(answering)
+
+        await assertPlanIncludes(transaction, workspaceId, "clientPortal")
+
+        const { name, email } = await personOf(transaction, actor)
+
+        await answer(answering, "accepted")
+        await transaction.insert(projectClients).values({
+          projectId: project.id,
+          personId: actor,
+          addedAt: now,
+        })
+        await auditClient(
+          { transaction, actor, projectId: project.id },
+          {
+            step: "accepted",
+            invitationId: invitation.id,
+            personId: actor,
+            email,
+          }
+        )
+
+        const leader = await leaderOf(transaction, project.id)
+
+        await tellPeople(
+          { transaction, actor, projectId: project.id },
+          {
+            to: leader ? [leader] : [],
+            kind: "invitation_answered",
+            title: `${name} accepted your invitation to ${project.name}`,
+            path: teamPath(project.id),
+          }
+        )
+
+        return {
+          projectId: project.id,
+          kind: invitation.kind,
+          isRefused: false,
+          emails: [],
+        }
+      }
+
+      if (!(await isSetUp({ ctx: { database: transaction, actor } }))) {
+        throw new EngineError("FORBIDDEN", "Set up your account first.")
+      }
 
       if (invitation.kind === "student") {
         await joinTeam(answering)
@@ -370,6 +426,7 @@ export async function acceptInvitation({
     hasReview:
       kind === "supervisor" &&
       (await phaseWaits(ctx.database, [projectId], now)).has(projectId),
+    ...(kind === "client" && { isClient: true as const }),
   }
 }
 
@@ -401,6 +458,17 @@ export async function declineInvitation({
       projectId: project.id,
       roles: rolesOfInvitation(invitation),
     })
+
+    if (invitation.kind === "client") {
+      await auditClient(
+        { transaction, actor, projectId: project.id },
+        {
+          step: "declined",
+          invitationId: invitation.id,
+          email: invitation.email,
+        }
+      )
+    }
 
     const request = isSupervisor
       ? await requestOn(transaction, project.id)

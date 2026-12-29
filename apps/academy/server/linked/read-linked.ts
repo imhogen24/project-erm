@@ -3,15 +3,17 @@ import { rolesOn, type Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { projects, type ServiceTrack } from "@/db/schema"
-import type { LinkedRow } from "@/lib/linked-rows"
+import type { LinkedRow, PaidDesignShown } from "@/lib/linked-rows"
 import type { ProjectForm } from "@/lib/project-fields"
 import { designOutputs } from "@/lib/project-routes"
 import { hasLinkedPage } from "@/lib/results"
 import type { Role } from "@/lib/role-names"
+import { designPaidBy } from "@/server/closing-fee/paid-design"
+import { readsOf } from "@/server/closing-fee/read-closing-fee"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole, studentsOn } from "@/server/projects/project-people"
 import { groupShown } from "@/server/projects/team-group"
-import { openProject } from "@/server/projects/with-project"
+import { openProject, type OpenedProject } from "@/server/projects/with-project"
 
 import { supervisorToCarry } from "./carry-supervisor"
 import { sendsMachinesTo } from "./finished-machines"
@@ -26,6 +28,9 @@ export type LinkedView = {
   started: number
   // Why nothing can start, when that is the same for every result that waits.
   whyNone?: string
+  // For a research project that has paid for one linked design, and only for the students
+  // and the confirmed supervisor.
+  paidDesign?: PaidDesignShown
 }
 
 type Input = {
@@ -50,6 +55,27 @@ async function sentBackBy(
   return made && sendsMachinesTo(source, made.serviceTrack)
     ? { refused: await rules.whyNotLinked(database, made) }
     : undefined
+}
+
+// An observer and a mentor hear nothing of the fee.
+async function paidDesignFor(
+  { database, actor }: ActionContext,
+  opened: OpenedProject
+): Promise<PaidDesignShown | undefined> {
+  if ((await readsOf(database, actor, opened)) !== "everything") {
+    return undefined
+  }
+
+  const paid = await designPaidBy(database, opened.project)
+
+  if (!paid?.usedBy) {
+    return paid && {}
+  }
+
+  const { projectId, code } = paid.usedBy
+  const mayOpen = (await rolesOn(database, actor, projectId)).length > 0
+
+  return { usedBy: { code, ...(mayOpen && { projectId }) } }
 }
 
 // The results of a project for whoever is on it. A project whose route gives none has
@@ -117,6 +143,7 @@ export async function readLinked({
     })),
     started: read.filter(({ isWaiting }) => !isWaiting).length,
     whyNone,
+    paidDesign: await paidDesignFor(ctx, opened),
   }
 }
 

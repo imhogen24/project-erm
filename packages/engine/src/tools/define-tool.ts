@@ -759,8 +759,13 @@ const columnRequired = {
   // its row after that.
   loggedBy: z.literal("initials").optional(),
   // How the PDF colours a select's options in a table, such as D6.5.4's
-  // Pass in green and Fail in red.
-  tones: z.record(z.string().min(1), z.enum(["good", "bad"])).optional(),
+  // Pass in green and Fail in red. `done` is a good one that is green on the page too,
+  // such as Done in Academy's closing checklist. On a system text cell that wraps, a key
+  // is the text or its start before a comma, such as Started for "Started, IGA-2026-460"
+  // (toneOf in fields/used-cells.ts).
+  tones: z
+    .record(z.string().min(1), z.enum(["good", "bad", "done"]))
+    .optional(),
   // A date cell that follows the `column` date of the row above, plus
   // `plusDays`, as it is picked, until the person picks a date of their own,
   // such as D4.8's phase starting the day after the phase before ends.
@@ -2225,6 +2230,7 @@ const table = z
       if (
         "tones" in entry &&
         entry.tones &&
+        !(entry.type === "text" && entry.systemFilled && entry.wraps) &&
         (entry.type !== "select" ||
           Object.keys(entry.tones).some(
             (option) => !entry.options.includes(option)
@@ -2233,7 +2239,8 @@ const table = z
         context.addIssue({
           code: "custom",
           path: ["columns", index, "tones"],
-          message: "Only a select's own options take a tone",
+          message:
+            "Only a select's own options, or a system text that wraps, take a tone",
         })
       }
 

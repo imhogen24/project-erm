@@ -22,6 +22,7 @@ import {
   type LastPhaseApproved,
 } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
+import { handoffStatus, type HandoffsNow } from "@/lib/handoff-status"
 import { isNeededOn } from "@/lib/needed-rows"
 import { numberText } from "@/lib/project-limits"
 import { upperProblems } from "@/lib/spec-targets"
@@ -57,7 +58,9 @@ import {
 
 type Work = LastPhaseApproved | undefined
 
-type VaultAround = Pick<GateWork, "approvedWork">
+type VaultAround = Pick<GateWork, "approvedWork"> & {
+  handoffs?: HandoffsNow
+}
 
 // The earlier screens it reads from their approved version in force.
 export const researchVaultApprovedScreens: readonly string[] = [
@@ -181,8 +184,11 @@ const notConfirmed = (values: JsonObject | undefined): string[] => {
 
 // ---- Live values ----
 
-// It says where the project stands today, and no answer.
-export const researchVaultStanding: readonly string[] = [checklistTable.key]
+// They say where the project stands today, and no answer.
+export const researchVaultStanding: readonly string[] = [
+  checklistTable.key,
+  handoffsTable.key,
+]
 
 const unitOf = new Map<string, string>(
   basisRows.map(({ parameter, unit }) => [parameter, unit])
@@ -190,7 +196,7 @@ const unitOf = new Map<string, string>(
 
 export function researchVaultValues(
   values: JsonObject,
-  { approvedWork }: VaultAround
+  { approvedWork, handoffs }: VaultAround
 ): JsonObject {
   const cost = primaryCost(approvedWork)
 
@@ -212,6 +218,9 @@ export function researchVaultValues(
             }
     ),
     ...researchHoursTotals(values, approvedWork),
+    [handoffsTable.key]: tableOf(values, handoffsTable.key).map((row) => ({
+      status: handoffStatus(row, handoffs, approvedWork?.isFinished === true),
+    })),
     [lineBasisTable.key]: tableOf(values, lineBasisTable.key).map(
       ({ parameter }): JsonObject => {
         const unit = unitOf.get(textOf(parameter) ?? "")

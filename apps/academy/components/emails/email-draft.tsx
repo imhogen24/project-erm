@@ -36,6 +36,7 @@ import {
   emailLabels,
   emailMessages,
   longest,
+  MOST_UNANSWERED,
   problemsOf,
   recipientText,
   subjectText,
@@ -165,6 +166,8 @@ function DraftSheet({
   const [asked, setAsked] = useState(false)
   // Somebody else saved it, or sent it, meanwhile.
   const [outdated, setOutdated] = useState<string>()
+  // What was sent and never answered, since the last answer.
+  const unanswered = useRef<EmailValues[]>([])
   const sheetBox = useRef<HTMLDivElement>(null)
   const missingList = useRef<HTMLUListElement>(null)
   const latestSavedAt = useRef(start.savedAt)
@@ -175,6 +178,10 @@ function DraftSheet({
     staleLine: "Not saved.",
     save: async ({ values: payload, expectedUpdatedAt }) => {
       const sent = fromFormValues(payload)
+      const earlier = unanswered.current
+
+      // Forgotten once an answer comes. When none does, this copy may be saved or not.
+      unanswered.current = [...earlier, sent.values].slice(-MOST_UNANSWERED)
 
       const result = await saveEmailAction({
         projectId,
@@ -182,7 +189,10 @@ function DraftSheet({
         values: sent.values,
         picks: sent.picks,
         expectedSavedAt: expectedUpdatedAt ?? latestSavedAt.current,
+        unanswered: earlier,
       })
+
+      unanswered.current = []
 
       if (result.status === "outdated") {
         setOutdated(result.message)

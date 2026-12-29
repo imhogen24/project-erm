@@ -10,15 +10,24 @@ import {
   meetingFields,
   meetingMessages,
   peopleProblem,
+  SETUP,
   type MeetingAnswers,
   type MeetingValues,
 } from "@/lib/meetings/fields"
+import { hasStarted } from "@/lib/meetings/meeting"
 import type { SeenMeeting } from "@/lib/meetings/shown"
+import { sendQueued } from "@/server/email/queued-email"
 import { whyNoneNew, type InMinutes } from "@/server/minutes/access"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { changeMeetings, holdPlanned } from "./access"
-import { meetingNotThere, plannedOtherwise, wrongField } from "./meeting-errors"
+import { changeMeetings, holdMeeting, holdPlanned } from "./access"
+import { followChange } from "./follow-change"
+import {
+  meetingNotThere,
+  meetingStarted,
+  plannedOtherwise,
+  wrongField,
+} from "./meeting-errors"
 import {
   asInvitable,
   invitedTo,
@@ -81,9 +90,10 @@ function checked(values: MeetingValues, now: Date): MeetingAnswers {
 async function allowed(
   inside: InMinutes,
   { people: picked, ...answers }: MeetingAnswers,
-  plannerId: string
+  // `hasMinutes` once its minutes have started, so it needs no phase that takes new ones.
+  { plannerId, hasMinutes }: { plannerId: string; hasMinutes: boolean }
 ) {
-  if (whyNoneNew(inside, answers.workbook)) {
+  if (!hasMinutes && whyNoneNew(inside, answers.workbook)) {
     throw wrongField("belongsTo", meetingMessages.noNewMinutes)
   }
 
@@ -132,7 +142,7 @@ export async function planMeeting({
     const { answers, people } = await allowed(
       inside,
       checked(values, made?.plannedAt ?? now),
-      actor
+      { plannerId: actor, hasMinutes: false }
     )
 
     if (made) {
@@ -193,7 +203,9 @@ async function sameMeeting(
   return { id: made.id }
 }
 
-// Changes a meeting that is only planned, also once its start has passed.
+// Changes a meeting: a planned one also once its start has passed, and a confirmed one
+// until then. Whoever is invited to a confirmed one is told after the change is saved, and
+// an email that fails undoes nothing.
 export async function changeMeeting({
   ctx,
   input: { values, ...seen },
@@ -205,38 +217,71 @@ export async function changeMeeting({
 }): Promise<void> {
   const { projectId } = seen
 
-  await changeMeetings({ ctx, projectId }, async (inside) => {
+  const emails = await changeMeetings({ ctx, projectId }, async (inside) => {
     const { transaction, actor } = inside
-    const meeting = await holdPlanned(transaction, seen)
+    const meeting = await holdMeeting(transaction, seen)
+    const isConfirmed = meeting.state === "confirmed"
+
+    if (isConfirmed && hasStarted(meeting, now)) {
+      throw meetingStarted()
+    }
 
     const { answers, people } = await allowed(
       inside,
-      checked(values, now),
-      meeting.plannedBy
+      checked(
+        // Its minutes have started, in the phase and the form it has.
+        isConfirmed
+          ? {
+              ...values,
+              belongsTo: meeting.workbook ?? SETUP,
+              form: meeting.form,
+            }
+          : values,
+        now
+      ),
+      { plannerId: meeting.plannedBy, hasMinutes: isConfirmed }
     )
 
-    const before = auditedMeeting(
-      meeting,
-      await invitedTo(transaction, meeting.id)
-    )
-
+    const were = await invitedTo(transaction, meeting.id)
+    const before = auditedMeeting(meeting, were)
     const after = auditedMeeting({ ...meeting, ...answers }, people)
 
     if (isDeepStrictEqual(before, after)) {
-      return
+      return []
     }
 
-    await transaction
+    const [changed] = await transaction
       .update(meetings)
-      .set({ ...answers, version: meeting.version + 1 })
+      .set({
+        ...answers,
+        version: meeting.version + 1,
+        sequence: meeting.sequence + (isConfirmed ? 1 : 0),
+      })
       .where(eq(meetings.id, meeting.id))
-    await setInvited(transaction, meeting.id, people)
+      .returning()
+
     await writeAudit(
       transaction,
       { recordId: null, projectId, actor, action: "updated" },
       [meetingChange(meeting.id, before, after)]
     )
+
+    if (isConfirmed) {
+      return followChange(inside, {
+        before: meeting,
+        after: changed!,
+        were,
+        are: people,
+        now,
+      })
+    }
+
+    await setInvited(transaction, meeting.id, people)
+
+    return []
   })
+
+  await sendQueued(ctx, emails)
 }
 
 // Deletes a meeting that is only planned. Nobody is told, as nobody was invited yet. It

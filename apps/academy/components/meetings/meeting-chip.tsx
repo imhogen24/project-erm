@@ -1,6 +1,7 @@
 import { meetingStatusNames, type MeetingStatus } from "@/lib/meetings/meeting"
 
-// Orange while somebody has to confirm the meeting or change it, grey otherwise.
+// Orange while somebody has to confirm the meeting or change it, grey otherwise, also
+// once it is cancelled.
 export function MeetingChip({
   status,
   id,

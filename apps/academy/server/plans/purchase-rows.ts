@@ -39,7 +39,7 @@ export async function openPurchaseOf(
 
 // One purchase of this workspace, whatever became of it. The ID comes from the browser, so
 // it can be any text.
-async function purchaseById(
+export async function purchaseById(
   database: Reader,
   { workspaceId, purchaseId }: { workspaceId: string; purchaseId: string }
 ): Promise<PlanPayment | undefined> {

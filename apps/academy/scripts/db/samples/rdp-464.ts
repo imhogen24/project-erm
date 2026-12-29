@@ -5,6 +5,7 @@ import type { Database } from "@/db"
 import { meetings, projectInvitations } from "@/db/schema"
 import type { MeetingValues } from "@/lib/meetings/fields"
 import { dayIn, DEFAULT_ZONE } from "@/lib/minutes/meeting-time"
+import { saveCancellation } from "@/server/meetings/cancel-meeting"
 import { saveConfirmation } from "@/server/meetings/confirm-meeting"
 import { planMeeting } from "@/server/meetings/save-meeting"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
@@ -15,8 +16,8 @@ import { atKnust, mensahBonsu, type SeedPerson } from "../seed-data"
 import { sampleProject, type IdOf } from "../seed-supervisors"
 import type { Sample } from "./sample"
 
-// A team on Capstone Pro with three meetings: one that took place, one that is confirmed
-// and one that is only planned. Their days count from the day of seeding.
+// A team on Capstone Pro with four meetings: one that took place, one that is confirmed,
+// one that is cancelled and one that is only planned. Their days count from the day of seeding.
 
 const person = (
   name: string,
@@ -53,6 +54,22 @@ type SampleMeeting = {
   inDays: number
   isConfirmed: boolean
   values: Omit<MeetingValues, "date" | "belongsTo" | "timeZone" | "people">
+}
+
+// Confirmed and then cancelled by the leader, whose untouched minutes went with it.
+const cancelledMeeting: SampleMeeting = {
+  inDays: 10,
+  isConfirmed: true,
+  values: {
+    title: "Drum bearing check",
+    form: "MIN_TEAM_SYNC",
+    start: "15:00",
+    end: "15:30",
+    where: "in_person",
+    link: "",
+    place: "Mechanical lab 2",
+    agenda: "Fit the new bearings and turn the drum by hand.",
+  },
 }
 
 const sampleMeetings: SampleMeeting[] = [
@@ -150,50 +167,69 @@ async function joinObserver({ database, projectId, idOf }: At) {
   }
 }
 
-// Planned and confirmed as the leader would, a day before the first took place. A project
-// with a meeting is left alone, so another day of seeding adds none.
-async function holdMeetings({ database, projectId, idOf }: At) {
-  const [existing] = await database
-    .select({ id: meetings.id })
-    .from(meetings)
-    .where(eq(meetings.projectId, projectId))
-    .limit(1)
-
-  if (existing) {
-    return
-  }
-
+// Planned and confirmed as the leader would, a day before the first took place. Gives how
+// to go on with it.
+async function holdMeeting(
+  { database, projectId, idOf }: At,
+  { inDays, isConfirmed, values }: SampleMeeting
+) {
   const ctx = { database, actor: await idOf(selasi.email) }
   const today = Date.now()
+  const now = new Date(today + Math.min(inDays - 1, 0) * DAY_MS)
   const { team } = await minutesPeople(database, projectId)
 
-  for (const { inDays, isConfirmed, values } of sampleMeetings) {
-    const now = new Date(today + Math.min(inDays - 1, 0) * DAY_MS)
-
-    const { id: meetingId } = await planMeeting({
-      ctx,
-      input: {
-        projectId,
-        dialogId: crypto.randomUUID(),
-        values: {
-          ...values,
-          belongsTo: "02A",
-          date: dayIn(new Date(today + inDays * DAY_MS), DEFAULT_ZONE),
-          timeZone: DEFAULT_ZONE,
-          people: team.map(({ id }) => id),
-        },
+  const { id: meetingId } = await planMeeting({
+    ctx,
+    input: {
+      projectId,
+      dialogId: crypto.randomUUID(),
+      values: {
+        ...values,
+        belongsTo: "02A",
+        date: dayIn(new Date(today + inDays * DAY_MS), DEFAULT_ZONE),
+        timeZone: DEFAULT_ZONE,
+        people: team.map(({ id }) => id),
       },
+    },
+    now,
+  })
+
+  if (isConfirmed) {
+    // The invitations it gives are left out: seeding sends no email.
+    await saveConfirmation({
+      ctx,
+      input: { projectId, meetingId, version: 1 },
       now,
     })
+  }
 
-    if (isConfirmed) {
-      // The invitations it gives are left out: seeding sends no email.
-      await saveConfirmation({
-        ctx,
-        input: { projectId, meetingId, version: 1 },
-        now,
-      })
+  return { ctx, input: { projectId, meetingId, version: 2 }, now }
+}
+
+// A project with a meeting is left alone, so another day of seeding adds none. The
+// cancelled one is found by its title, which can no longer change, so a project that was
+// seeded before it was here gets it too.
+async function holdMeetings(at: At) {
+  const existing = await at.database
+    .select({ title: meetings.title })
+    .from(meetings)
+    .where(eq(meetings.projectId, at.projectId))
+
+  if (existing.length === 0) {
+    for (const meeting of sampleMeetings) {
+      await holdMeeting(at, meeting)
     }
+  }
+
+  if (existing.every(({ title }) => title !== cancelledMeeting.values.title)) {
+    const { ctx, input, now } = await holdMeeting(at, cancelledMeeting)
+
+    // Nor does anybody get the cancellations.
+    await saveCancellation({
+      ctx,
+      input: { ...input, reason: "The bearings have not arrived" },
+      now,
+    })
   }
 }
 
@@ -257,28 +293,35 @@ export const meetingSample: Sample = {
       loginAs: selasi.email,
       path: "/projects",
       expect:
-        'Open Cassava Peeler with Drum Feed, then Meetings, right after Calendar in the menu. Upcoming has "P1 specification review", Confirmed, 7 days after seeding, then "Lab visit, feed trials", Planned in orange, a week later. Past has "Weekly huddle, drum feed", Took place. Plan a meeting starts on P1 and Stakeholder & Problem Discovery, with the three students and Dr. K. Mensah-Bonsu ticked; Selasi cannot be unticked, and Sprint Cycle & Team Kick-Off locks every student. An end before the start, a start in the past, a link without https:// and fewer than two people each say so under their field. As student.lead@university.example, whose workspace is on Academy Free, the menu has no Meetings and the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+        'Open Cassava Peeler with Drum Feed, then Meetings, right after Calendar in the menu. Upcoming has "P1 specification review", Confirmed, 7 days after seeding, then "Drum bearing check", Cancelled, then "Lab visit, feed trials", Planned in orange, 14 days after it. Past has "Weekly huddle, drum feed", Took place. Plan a meeting starts on P1 and Stakeholder & Problem Discovery, with the three students and Dr. K. Mensah-Bonsu ticked; Selasi cannot be unticked, and Sprint Cycle & Team Kick-Off locks every student. An end before the start, a start in the past, a link without https:// and fewer than two people each say so under their field. As student.lead@university.example, whose workspace is on Academy Free, the menu has no Meetings and the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
     },
     {
       screen: "One meeting (RDP-464)",
       loginAs: selasi.email,
       path: "/projects",
       expect:
-        'Open Cassava Peeler with Drum Feed, Meetings, then "Lab visit, feed trials": Delete, Change and Confirm meeting. Confirm meeting asks first, "4 people get an invitation, and draft minutes start." Then the state is Confirmed, the buttons are gone, and the box Minutes has a draft that opens in the panel with the same title, date, times and zone, and the four people in its attendance. Reset the database afterwards.',
+        'Open Cassava Peeler with Drum Feed, Meetings, then "Lab visit, feed trials": Delete, Change and Confirm meeting. Confirm meeting asks first, "4 people get an invitation, and draft minutes start." Then the state is Confirmed, the box People says Sent beside everyone, the buttons are Cancel meeting and Change, and the box Minutes has a draft that opens in the panel with the same title, date, times and zone, and the four people in its attendance. Reset the database afterwards.',
+    },
+    {
+      screen: "A confirmed meeting that changes (RDP-465)",
+      loginAs: selasi.email,
+      path: "/projects",
+      expect:
+        'Open Cassava Peeler with Drum Feed, Meetings, then "P1 specification review". Everyone reads Not sent under Invitation, as seeding sends no email. Send again changes them to Sent and is gone. Change shows Belongs to and Kind of meeting as text; moved by an hour, the list and the draft minutes have the new start, but a title somebody typed in the minutes stays. Cancel meeting without a reason says "Give a reason." With one, the state is Cancelled, no button is left and the untouched minutes are gone. "Drum bearing check" is cancelled already: Details has the reason "The bearings have not arrived", Selasi Agbeko and the day, and Minutes says "No minutes". Check light, dark and 375px. Reset the database afterwards.',
     },
     {
       screen: "Meetings, as a student who only reads them (RDP-464)",
       loginAs: kwaku.email,
       path: "/projects",
       expect:
-        "The same three meetings of Cassava Peeler with Drum Feed, also the planned one, the link of the online one and the draft minutes, and no button.",
+        "The same four meetings of Cassava Peeler with Drum Feed, also the planned one, the link of the online one and the draft minutes, and no button and no column Invitation.",
     },
     {
       screen: "Meetings, as an observer (RDP-464)",
       loginAs: observer.email,
       path: "/projects",
       expect:
-        'Only the two confirmed meetings of Cassava Peeler with Drum Feed. "P1 specification review" says Online with no link, and has no box Minutes. The address of the planned one says "Page not found".',
+        'The two confirmed meetings of Cassava Peeler with Drum Feed and the cancelled one, not the planned one. "P1 specification review" says Online with no link, and has no box Minutes. The address of the planned one says "Page not found".',
     },
   ],
 }

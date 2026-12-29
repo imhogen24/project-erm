@@ -107,7 +107,7 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",

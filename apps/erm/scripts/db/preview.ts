@@ -132,6 +132,7 @@ import {
   OVERDUE_HALTED_PROJECT,
   PAPER_SIGNED_PROJECT,
   NEEDS_TEAM,
+  BROKEN_TEAM_PROJECT,
   TRIGGER_APPROVED_PROJECT,
   TRIGGER_WAITING_PROJECT,
   currentToolFor,
@@ -177,6 +178,18 @@ export const previews: Preview[] = [
     loginAs: writer,
     path: () => "/",
     expect: `Your projects starts with three for ${CURRENT_TOOL} on Tier 1 and three for ${tier3Tool} on Tier 3: 1 Fill in (${writer}) has every tool before it locked and the tool open and empty for the ${writer}, ${loginFor(writer)}. 2 Approve (${approver}) has it submitted and waiting for the ${approver}, ${loginFor(approver)}, with Approve and Send back. 3 Approved has it locked. Everyone is on every one of them, so log in as any role (om@, pm@, le@, he@, qa@ ... @imhogen.test) to see what that role reads, and as the client, ${client.email}, to see what they get. Every password is password.`,
+  },
+  {
+    screen: "D1.9 internal review request with added rows, as the OM (RDP-473)",
+    loginAs: "OM",
+    path: (id) => `/projects/${id}/tools/D1.9`,
+    expect: `On ${testProjectName("Tier_1", "D1.9")}, D1.9 is open and empty: 3.0 has its four fixed reviews, whose names cannot be changed or removed. Add row puts an empty row under them to name, fill in and remove; Submit for approval marks each cell of it that is still empty. On ${fillIn} it is locked, with Site Access & Safety as the fifth row, for the OM, the HE and every other reader, and in Export PDF.`,
+  },
+  {
+    screen: "D1.10 commercial alignment with added rows, as the LE (RDP-473)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D1.10`,
+    expect: `On ${testProjectName("Tier_1", "D1.10")}, D1.10 is open and empty: Commercial alignment has its five fixed criteria and Add row, which works as on D1.9. Technical capability has no Add row; section 3.0 takes its added rows. On ${fillIn} it is locked, with Import Duty on Parts as the sixth row of Commercial alignment, for the LE, the PM and every other reader, and in Export PDF.`,
   },
   {
     screen: "D1.16 handoff meeting minutes, as the LE",
@@ -1758,7 +1771,13 @@ export const previews: Preview[] = [
     screen: "Projects that need a team (IT/Admin)",
     loginAs: "IT/Admin",
     path: () => "/admin/team",
-    expect: `${NEEDS_TEAM} is the one running project with nobody on it. Open it to assign people: one of each role is free to take it, since the test projects take up nobody's workload slot. Assign staff in the sidebar has an orange count of 1.`,
+    expect: `${NEEDS_TEAM} is the one running project with nobody on it. Open it to assign people: one of each role is free to take it, since the test projects take up nobody's workload slot. Assign staff in the sidebar has an orange count of 1. Below it, Other running projects lists every other active or on-hold project with Open team, and ${BROKEN_TEAM_PROJECT} shows both orange chips: More than one Lead Engineer and PM is also Lead Engineer.`,
+  },
+  {
+    screen: "Team conflict and stuck D1.11 approval (F019)",
+    loginAs: "IT/Admin",
+    path: () => "/admin/team",
+    expect: `Under Other running projects, open ${BROKEN_TEAM_PROJECT}: Lead engineer shows "2 assigned" in orange with both ${staffWith("PM").name} and ${staffWith("LE").name} and no pick list. On D1.11 of that project, ${loginFor("PM")} (${staffWith("PM").name}) sees "You submitted this, and nobody else on this project can approve it. Ask IT/Admin to change the team." beside Withdraw, and another reader such as ${loginFor("LE")} or ${loginFor("IT/Admin")} sees "Only ${staffWith("PM").name} can approve this, and they submitted it. Ask IT/Admin to change the team." Removing ${staffWith("PM").name} from Lead engineer lets ${loginFor("PM")} withdraw D1.11 (clearing its signature), ${loginFor("LE")} sign and submit it, and ${loginFor("PM")} approve it.`,
   },
   {
     screen: "Every project as IT/Admin",
@@ -1802,6 +1821,13 @@ export const previews: Preview[] = [
     path: (id) => `/projects/${id}`,
     expect:
       "At the foot of the sidebar: a rounded avatar with the person's initials, and a rounded sign-out icon at the right. Hover or tab to the avatar: a tooltip says Signed in as and the name. Buttons and badges across the app are rounded; the grid boxes and tables stay square.",
+  },
+  {
+    screen: "Light and dark mode button (F017)",
+    loginAs: "IT/Admin",
+    path: () => "/",
+    expect:
+      "At the foot of the sidebar, just before Sign out: a moon while the page is light, a sun while it is dark. Hover it: Light or dark mode (T). Press it and the look switches; press it or the T key and it switches back. Reload, or open Assign staff, Invite people or Delivery: the look stays. At 375px it is in the top bar between the bell and Sign out, Invite people is in the Work menu, and nothing scrolls sideways.",
   },
   {
     screen: "Client: start a new project",

@@ -45,9 +45,16 @@ const choices: {
     button: "Assign",
   },
   {
-    title: "Engineers",
-    hint: `Lead and assigned engineers, up to ${limitOf("LE")} projects each.`,
-    roles: ["LE", "AE"],
+    title: "Lead engineer",
+    hint: `One per project. LE and AE share a limit of ${limitOf("LE")} projects.`,
+    roles: ["LE"],
+    single: true,
+    button: "Assign",
+  },
+  {
+    title: "Assigned engineers",
+    hint: `Several per project. LE and AE share a limit of ${limitOf("AE")} projects.`,
+    roles: ["AE"],
     single: false,
     button: "Add engineer",
   },
@@ -131,7 +138,7 @@ export default async function Page({
               </>
             }
           >
-            <div className="relative grid gap-3 lg:grid-cols-2">
+            <div className="relative grid grid-cols-1 gap-3 lg:grid-cols-2">
               {lists.map((list) => (
                 <StaffChoice
                   key={list.title}

@@ -79,7 +79,7 @@ test("submitting the form shows the invite link, and Copy copies it", async ({
   await page.getByLabel("Project", { exact: true }).click()
   await page.getByRole("option", { name: project.name }).click()
   await page.getByRole("checkbox", { name: "PM", exact: true }).click()
-  await page.getByRole("checkbox", { name: "LE", exact: true }).click()
+  await page.getByRole("checkbox", { name: "AE", exact: true }).click()
   await page.getByRole("button", { name: "Create invite" }).click()
 
   const link = page.getByRole("textbox", { name: "Invite link" })
@@ -261,6 +261,11 @@ test("on a phone an IT/Admin reaches the invite page from the top bar", async ({
 
   await page.setViewportSize({ width: 375, height: 812 })
   await signIn(page, admin.email)
+  // Every IT/Admin has the Work menu, for the Delivery page.
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Work", exact: true })
+    .click()
   await page.getByRole("link", { name: "Invite people" }).click()
 
   await expect(page).toHaveURL(/\/admin\/invites$/)

@@ -94,6 +94,11 @@ describe("the shared frames say only what their app passes in", () => {
       expect(frame).toContain("the bell")
       expect(frame).toContain("the links")
       expect(frame).toContain('aria-label="Sign out"')
+      // One name for both looks, and just before Sign out.
+      expect(frame.match(/title="Light or dark mode \(T\)"/g)).toHaveLength(1)
+      expect(frame.indexOf('aria-label="Light or dark mode (T)"')).toBeLessThan(
+        frame.indexOf('aria-label="Sign out"')
+      )
       expect(frame).not.toMatch(/IMHO|ERM/)
     }
 
@@ -104,7 +109,10 @@ describe("the shared frames say only what their app passes in", () => {
 
   it("replaces the signed-in foot and Sign out when given a custom footer or end", () => {
     const sidebar = html(
-      <SidebarFrame logoAlt="Another App" footer={<a href="/sign-in">Sign in</a>}>
+      <SidebarFrame
+        logoAlt="Another App"
+        footer={<a href="/sign-in">Sign in</a>}
+      >
         the links
       </SidebarFrame>
     )
@@ -114,6 +122,10 @@ describe("the shared frames say only what their app passes in", () => {
         the links
       </MobileBarFrame>
     )
+
+    for (const frame of [sidebar, bar]) {
+      expect(frame).not.toContain("Light or dark mode")
+    }
 
     expect(sidebar).toContain('href="/sign-in"')
     expect(sidebar).not.toContain('aria-label="Sign out"')

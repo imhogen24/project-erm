@@ -54,7 +54,11 @@ test("the sidebar's Assign staff shows how many projects wait, matching the list
   await expect(link).toBeVisible()
 
   const shown = await numberIn(link)
-  const listed = await page.getByRole("main").getByRole("listitem").count()
+
+  const listed = await page
+    .getByRole("region", { name: "Projects that need a team" })
+    .getByRole("listitem")
+    .count()
 
   expect(shown).toBeGreaterThanOrEqual(3)
   expect(shown).toBe(listed)

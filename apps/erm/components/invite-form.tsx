@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { roleInfo } from "@/lib/role-titles"
+import { showRefusal } from "@/lib/show-refusal"
 
 const schema = z
   .object({
@@ -114,8 +115,26 @@ export function InviteForm({ projects, roles, create }: Props) {
     },
   })
 
+  // A refusal is about the answers as they were sent, so it goes once one of
+  // them changes.
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ name }) => {
+          if (name) {
+            setResult((shown) =>
+              shown?.status === "error" ? undefined : shown
+            )
+          }
+        },
+      }),
+    [form]
+  )
+
   async function onSubmit(values: Values) {
     setCopied(false)
+    setResult(undefined)
     setResult(
       await create({
         email: values.email,
@@ -131,10 +150,17 @@ export function InviteForm({ projects, roles, create }: Props) {
     name: ["name", "access", "projectId", "roles"],
   })
 
+  function clearError() {
+    setResult((previous) =>
+      previous?.status === "error" ? undefined : previous
+    )
+  }
+
   const everyProject = access === "all"
 
   // Client is only ever given on one project, so it cannot stay ticked.
   function chooseAccess(access: Values["access"]) {
+    clearError()
     form.setValue("access", access)
     form.setValue("projectId", "")
 
@@ -178,12 +204,18 @@ export function InviteForm({ projects, roles, create }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+      <form
+        noValidate
+        onChange={clearError}
+        onSubmit={form.handleSubmit(onSubmit)}
+      >
         {result?.status === "error" && (
           <FieldError
+            ref={showRefusal}
+            tabIndex={-1}
             role="alert"
             data-tone="error"
-            className="note-panel mb-6"
+            className="note-panel mb-6 outline-none"
           >
             {result.message}
           </FieldError>
@@ -293,7 +325,13 @@ export function InviteForm({ projects, roles, create }: Props) {
                   <FieldLabel htmlFor="project" className="text-sm">
                     Project
                   </FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      clearError()
+                      field.onChange(value)
+                    }}
+                  >
                     <SelectTrigger
                       id="project"
                       aria-invalid={fieldState.invalid}
@@ -345,13 +383,14 @@ export function InviteForm({ projects, roles, create }: Props) {
                             aria-label={role}
                             disabled={everyProject && role === "Client"}
                             checked={field.value.includes(role)}
-                            onCheckedChange={(checked) =>
+                            onCheckedChange={(checked) => {
+                              clearError()
                               field.onChange(
                                 checked
                                   ? [...field.value, role]
                                   : field.value.filter((held) => held !== role)
                               )
-                            }
+                            }}
                           />
                           <span className="flex min-w-0 flex-col gap-0.5">
                             <span className="text-sm font-semibold">

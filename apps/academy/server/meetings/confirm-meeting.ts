@@ -1,30 +1,29 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { and, eq, inArray, isNull, lt, or } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
-import { emailLog, meetingPeople, meetings } from "@/db/schema"
+import { meetings } from "@/db/schema"
 import { peopleProblem } from "@/lib/meetings/fields"
 import { hasStarted } from "@/lib/meetings/meeting"
 import { minutesRolesOf } from "@/lib/meetings/minutes-roles"
 import { meetingPath } from "@/lib/project-paths"
-import {
-  linkTo,
-  sendQueued,
-  type QueuedEmail,
-} from "@/server/email/queued-email"
-import { meetingInvitation } from "@/server/email/templates/meeting-invitation"
+import { sendQueued, type QueuedEmail } from "@/server/email/queued-email"
 import type { SeenMeeting } from "@/lib/meetings/shown"
 import { whyNoneNew } from "@/server/minutes/access"
 import { startDraft } from "@/server/minutes/create-minutes"
-import { emailsOf, isStudentRole } from "@/server/projects/project-people"
-import { emailAbout, tellPeople } from "@/server/projects/tell-people"
+import { isStudentRole } from "@/server/projects/project-people"
+import { tellPeople } from "@/server/projects/tell-people"
 
 import { changeMeetings, holdPlanned } from "./access"
 import { noNewMinutes, startPassed, wrongPeople } from "./meeting-errors"
-import { asInvitable, invitedTo, readInvitable } from "./meeting-people"
+import { requestTo, withAddresses } from "./meeting-emails"
+import {
+  asInvitable,
+  invitedTo,
+  noteSequence,
+  readInvitable,
+} from "./meeting-people"
 import { auditedMeeting, meetingChange } from "./save-meeting"
-
-type Invitation = { personId: string; sequence: number; email: QueuedEmail }
 
 type Confirm = { ctx: ActionContext; input: SeenMeeting; now?: Date }
 
@@ -35,7 +34,7 @@ export async function saveConfirmation({
   ctx,
   input: seen,
   now = new Date(),
-}: Confirm): Promise<Invitation[]> {
+}: Confirm): Promise<QueuedEmail[]> {
   const { projectId, meetingId } = seen
 
   return changeMeetings({ ctx, projectId }, async (inside) => {
@@ -128,36 +127,27 @@ export async function saveConfirmation({
       ]
     )
 
-    const addresses = await emailsOf(transaction, invitedIds)
     const people = invited.map(({ name }) => name)
 
-    return invited.map(({ id, name }) => {
-      const person = {
-        id,
-        name,
-        email: addresses.find((each) => each.id === id)!.email,
-      }
-
-      return {
-        personId: id,
-        sequence,
-        email: emailAbout(
-          projectId,
-          person,
-          "meeting",
-          `${meetingId}-${sequence}`,
-          () =>
-            meetingInvitation({
-              meeting: confirmed!,
-              project: project.name,
-              to: person,
-              people,
-              link: linkTo(path),
-              now,
-            })
-        ),
-      }
+    await noteSequence(transaction, meetingId, invitedIds, {
+      lastSequence: sequence,
+      invitedSequence: sequence,
     })
+
+    const about = {
+      projectId,
+      meeting: confirmed!,
+      project: project.name,
+      people,
+      now,
+    }
+
+    return (
+      await withAddresses(
+        transaction,
+        invited.map(({ id }) => id)
+      )
+    ).map((person) => requestTo(about, person, false))
   })
 }
 
@@ -168,50 +158,5 @@ export async function confirmMeeting({
   input,
   now,
 }: Confirm): Promise<void> {
-  const invitations = await saveConfirmation({ ctx, input, now })
-
-  await sendQueued(
-    ctx,
-    invitations.map(({ email }) => email)
-  )
-  await noteSent(ctx, input.meetingId, invitations)
-}
-
-// Keeps which version of the meeting each person's calendar has: only of the invitations
-// that went out.
-async function noteSent(
-  { database }: Pick<ActionContext, "database">,
-  meetingId: string,
-  invitations: readonly Invitation[]
-): Promise<void> {
-  const sent = await database
-    .select({ key: emailLog.key })
-    .from(emailLog)
-    .where(
-      and(
-        eq(emailLog.status, "sent"),
-        inArray(
-          emailLog.key,
-          invitations.map(({ email }) => email.key)
-        )
-      )
-    )
-
-  for (const { personId, sequence, email } of invitations) {
-    if (sent.some(({ key }) => key === email.key)) {
-      await database
-        .update(meetingPeople)
-        .set({ lastSequence: sequence })
-        .where(
-          and(
-            eq(meetingPeople.meetingId, meetingId),
-            eq(meetingPeople.personId, personId),
-            or(
-              isNull(meetingPeople.lastSequence),
-              lt(meetingPeople.lastSequence, sequence)
-            )
-          )
-        )
-    }
-  }
+  await sendQueued(ctx, await saveConfirmation({ ctx, input, now }))
 }

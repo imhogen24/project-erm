@@ -13,6 +13,7 @@ import { workloadOf } from "@/server/staff/staff"
 
 import { emailOf, loginFor, staff } from "./seed-data/people"
 import {
+  BROKEN_TEAM_PROJECT,
   CURRENT_TOOL,
   INVOICE_SENT_BACK_PROJECT,
   NEEDS_TEAM,
@@ -623,6 +624,31 @@ describe("what the IT/Admin sees", () => {
     const needing = await projectsNeedingTeam(database, await idOf(ADMIN))
 
     expect(needing.map((project) => project.name)).toEqual([NEEDS_TEAM])
+  })
+
+  it("seeds the broken-team project with PM also LE, a second LE, and D1.11 submitted by PM", async () => {
+    const projectId = await projectIdOf(BROKEN_TEAM_PROJECT)
+    const pmId = await idOf(loginFor("PM"))
+    const leId = await idOf(loginFor("LE"))
+
+    const { rows: leads } = await database.pool.query<{ person_id: string }>(
+      "SELECT person_id FROM person_project_roles WHERE project_id = $1 AND role = 'LE'",
+      [projectId]
+    )
+
+    expect(leads.map((row) => row.person_id).sort()).toEqual(
+      [pmId, leId].sort()
+    )
+
+    const { rows: risk } = await database.pool.query<{
+      state: string
+      submitted_by: string | null
+    }>(
+      "SELECT state, submitted_by FROM tool_records WHERE project_id = $1 AND tool_id = 'D1.11'",
+      [projectId]
+    )
+
+    expect(risk).toEqual([{ state: "submitted", submitted_by: pmId }])
   })
 
   it("keeps everyone free to take the project that needs a team", async () => {

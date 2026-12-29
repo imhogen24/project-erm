@@ -26,6 +26,7 @@
     "decrypt": "dotenvx decrypt -f .env.development -fk ../erm/.env.keys"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "catalog:",
     "@dotenvx/dotenvx": "catalog:",
     "@dotenvx/next-env": "catalog:",
     "@hookform/resolvers": "catalog:",

@@ -22,6 +22,7 @@ import {
   staysOpen,
 } from "@/components/minutes/minutes-controls"
 import { PLACE_ID } from "@/components/minutes/minutes-list"
+import { SuggestionsBox } from "@/components/minutes/suggestions-box"
 import type { SaveFirst } from "@/components/minutes/minutes-panel"
 import { finalizeMinutesAction } from "@/lib/final-minutes-actions"
 import {
@@ -44,9 +45,14 @@ import {
   withoutSignOffs,
 } from "@/lib/minutes/sign-off"
 import { tableOf } from "@/lib/gate"
+import { suggestionMessages, whyNotAccept } from "@/lib/minutes/suggestions"
 import { minutesStateNames } from "@/lib/minutes/words"
 import type { ShownMinutes } from "@/lib/minutes/shown"
 import type { SaveResult } from "@/lib/run-change"
+import {
+  acceptSuggestionAction,
+  rejectSuggestionAction,
+} from "@/lib/suggestion-actions"
 
 const STALE = "Someone else saved these minutes. Reload to see their changes."
 
@@ -156,6 +162,22 @@ function sendable(
   ) as FormValues
 }
 
+// Why each suggestion that no longer fits the rows cannot be accepted, by its ID.
+const stopsOf = (
+  suggestions: ShownMinutes["suggestions"],
+  values: ShownMinutes["values"]
+): Record<string, string> =>
+  Object.fromEntries(
+    suggestions.flatMap((suggestion) => {
+      const why = whyNotAccept(suggestion, values)
+
+      return why === undefined ? [] : [[suggestion.id, why]]
+    })
+  )
+
+const isSame = (one: Record<string, string>, other: Record<string, string>) =>
+  JSON.stringify(one) === JSON.stringify(other)
+
 function MinutesSheet({
   minutes,
   saveFirstRef,
@@ -219,17 +241,34 @@ function MinutesSheet({
 
   const { flush, footLine } = sheet
 
+  // They follow what is typed, so a row changed by hand says so at once.
+  const { suggestions } = minutes
+
+  const [stops, setStops] = useState(() => stopsOf(suggestions, minutes.values))
+
+  // While a suggestion is decided, and until the minutes are read again after it.
+  const [isDeciding, setIsDeciding] = useState(false)
+
+  // When the copy on the screen was saved.
+  async function saveFirst() {
+    return (await flush())
+      ? (sheet.latest.current.updatedAt ?? minutes.savedAt)
+      : undefined
+  }
+
   // Saves what is typed first, then names the copy that is on the screen.
   async function finalize(): Promise<SaveResult> {
     marked.current = false
 
-    if (!(await flush())) {
+    const expectedSavedAt = await saveFirst()
+
+    if (expectedSavedAt === undefined) {
       // The reason is beside the way back, and in the cells.
       marked.current = true
 
       return {
         status: "refused",
-        message: "Your latest changes are not saved yet.",
+        message: suggestionMessages.notSaved,
         errors: {},
       }
     }
@@ -237,7 +276,7 @@ function MinutesSheet({
     const result = await finalizeMinutesAction({
       projectId,
       minutesId: id,
-      expectedSavedAt: sheet.latest.current.updatedAt ?? minutes.savedAt,
+      expectedSavedAt,
     })
 
     if (result.status === "saved") {
@@ -341,6 +380,7 @@ function MinutesSheet({
           minutes={minutes}
           noteTakerId={noteTakerId}
           finalize={finalize}
+          saveFirst={saveFirst}
           onRefusedFinal={afterRefusal}
           onReload={onReload}
         />
@@ -356,33 +396,72 @@ function MinutesSheet({
           </Button>
         </div>
       )}
-      <RecordAppProvider app={app}>
-        <ToolForm
-          tool={definition}
-          values={values}
-          errors={sheet.errors}
-          given={sheet.given}
-          readOnly={!canWrite}
-          idPrefix="minutes-"
-          submits={false}
-          onSave={(typed) => {
-            // A status of final minutes is saved by its own list.
-            if (!canWrite) {
-              return
-            }
+      {suggestions.length > 0 && (
+        <SuggestionsBox
+          suggestions={suggestions}
+          stops={stops}
+          mayDecide={canWrite && minutes.me.isStudent}
+          onAccept={async (suggestionId) => {
+            const expectedSavedAt = await saveFirst()
 
-            // SAFETY: a form's values are plain data.
-            const now = typed as ShownMinutes["values"]
-
-            typedNow.current = now
-            setTitle(textIn(now, "title"))
-            setNoteTakerId(textIn(now, "noteTaker"))
-            sheet.changed(sendable(minutes, typed))
+            return expectedSavedAt === undefined
+              ? undefined
+              : acceptSuggestionAction({
+                  projectId,
+                  minutesId: id,
+                  suggestionId,
+                  expectedSavedAt,
+                })
           }}
-          // Enter in a field sends the form too. What is typed saves by itself.
-          onSubmit={() => undefined}
+          onReject={async (suggestionId) =>
+            // The form is read again after it, so nothing typed may be left behind.
+            (await flush())
+              ? rejectSuggestionAction({
+                  projectId,
+                  minutesId: id,
+                  suggestionId,
+                })
+              : undefined
+          }
+          onWorking={setIsDeciding}
+          onReload={(focusId = STATE_ID) => onReload(focusId)}
         />
-      </RecordAppProvider>
+      )}
+      <div inert={isDeciding} className="contents">
+        <RecordAppProvider app={app}>
+          <ToolForm
+            tool={definition}
+            values={values}
+            errors={sheet.errors}
+            given={sheet.given}
+            readOnly={!canWrite}
+            idPrefix="minutes-"
+            submits={false}
+            onSave={(typed) => {
+              // A status of final minutes is saved by its own list.
+              if (!canWrite) {
+                return
+              }
+
+              // SAFETY: a form's values are plain data.
+              const now = typed as ShownMinutes["values"]
+
+              typedNow.current = now
+              setTitle(textIn(now, "title"))
+              setNoteTakerId(textIn(now, "noteTaker"))
+              setStops((was) => {
+                const next = stopsOf(suggestions, now)
+
+                // The same one, so typing draws nothing again.
+                return isSame(was, next) ? was : next
+              })
+              sheet.changed(sendable(minutes, typed))
+            }}
+            // Enter in a field sends the form too. What is typed saves by itself.
+            onSubmit={() => undefined}
+          />
+        </RecordAppProvider>
+      </div>
       {final && <FinalBoxes final={final} />}
       {minutes.canDelete && (
         <div className="border-t border-foreground/20 pt-6">

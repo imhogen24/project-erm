@@ -17,6 +17,7 @@ import { textIn, typedRows } from "@/lib/minutes/rows"
 import { whyNotFinalize } from "@/lib/minutes/steps"
 
 import { changeFinal, type InFinal, type OneMinutes } from "./change-final"
+import { lapseSuggestions } from "./decide-suggestion"
 import { linkTargets } from "./link-targets"
 import { assertMay, StaleMinutesError } from "./minutes-errors"
 import {
@@ -245,6 +246,7 @@ export async function finalizeMinutes({
       })
       .where(eq(meetingMinutes.id, minutes.id))
 
+    await lapseSuggestions(inside, minutes.id, now)
     await tellFinal({ ...inside, people }, next.items)
     await writeAudit(
       transaction,

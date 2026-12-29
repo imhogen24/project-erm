@@ -9,6 +9,7 @@
       "packages/*"
     ],
     "catalog": {
+      "@anthropic-ai/sdk": "^1.24.0",
       "@dotenvx/dotenvx": "^2.33.0",
       "@dotenvx/next-env": "^2.4.3",
       "@excalidraw/excalidraw": "^0.18.1",

@@ -12,7 +12,7 @@ import { linkColumns } from "@/lib/minutes/form"
 import { formOf } from "@/lib/minutes/forms"
 import { textIn } from "@/lib/minutes/rows"
 
-import { changeMinutes, minutesOf } from "./access"
+import { changeMinutes, minutesOf, type InMinutes } from "./access"
 import { checkedMinutes } from "./checked-minutes"
 import { linkTargets } from "./link-targets"
 import { NoDraftError, StaleMinutesError } from "./minutes-errors"
@@ -32,114 +32,121 @@ export type SavedMinutes = {
   givenIds: Record<string, string[]>
 }
 
+type SaveInput = {
+  projectId: string
+  minutesId: string
+  values: JsonObject
+  // When the copy it was typed over was saved.
+  expectedSavedAt: Date
+}
+
 // Saves a draft as it is typed. It can be incomplete. A save on an older copy than the
 // last one is refused. Nothing here reads or writes the phase's records or signatures.
-export async function saveMinutes({
+export const saveMinutes = ({
   ctx,
-  input: { projectId, minutesId, values, expectedSavedAt },
+  input: { projectId, ...input },
   now = new Date(),
 }: {
   ctx: ActionContext
-  input: {
-    projectId: string
-    minutesId: string
-    values: JsonObject
-    // When the copy it was typed over was saved.
-    expectedSavedAt: Date
-  }
+  input: SaveInput
   now?: Date
-}): Promise<SavedMinutes> {
-  return changeMinutes({ ctx, projectId }, async (inside) => {
-    const { transaction, actor, phases } = inside
+}): Promise<SavedMinutes> =>
+  changeMinutes({ ctx, projectId }, (inside) => saveInside(inside, input, now))
 
-    const minutes = await minutesOf(transaction, inside, minutesId, {
-      hold: true,
-    })
+// The same inside a transaction that is open already and holds the project and its
+// phases, as changeMinutes does. Whatever writes in a draft goes through here.
+export async function saveInside(
+  inside: InMinutes,
+  { minutesId, values, expectedSavedAt }: Omit<SaveInput, "projectId">,
+  now: Date
+): Promise<SavedMinutes> {
+  const projectId = inside.project.id
+  const { transaction, actor, phases } = inside
 
-    if (minutes.state !== "draft") {
-      throw new NoDraftError()
-    }
+  const minutes = await minutesOf(transaction, inside, minutesId, {
+    hold: true,
+  })
 
-    if (minutes.savedAt.getTime() !== expectedSavedAt.getTime()) {
-      throw new StaleMinutesError()
-    }
+  if (minutes.state !== "draft") {
+    throw new NoDraftError()
+  }
 
-    const form = formOf(minutes.form)
+  if (minutes.savedAt.getTime() !== expectedSavedAt.getTime()) {
+    throw new StaleMinutesError()
+  }
 
-    const stored = await withRows(transaction, minutes)
-    const linked = new Set(Object.keys(linkNamesOf(stored)))
+  const form = formOf(minutes.form)
 
-    // What can be picked is only looked up for a link that is new.
-    const picksNew = linkColumns(form)
-      .flatMap((table) => tableOf(values, table))
-      .map((row) => textIn(row, "link"))
-      .some((link) => link !== "" && !linked.has(link))
+  const stored = await withRows(transaction, minutes)
+  const linked = new Set(Object.keys(linkNamesOf(stored)))
 
-    const signing = await readSigning(inside, form, values)
+  // What can be picked is only looked up for a link that is new.
+  const picksNew = linkColumns(form)
+    .flatMap((table) => tableOf(values, table))
+    .map((row) => textIn(row, "link"))
+    .some((link) => link !== "" && !linked.has(link))
 
-    const next = checkedMinutes(form, signing?.values ?? values, {
-      stored,
-      track: inside.project.serviceTrack,
-      people: await minutesPeople(transaction, projectId),
-      targets: picksNew
-        ? await linkTargets(transaction, projectId, phases)
-        : [],
+  const signing = await readSigning(inside, form, values)
+
+  const next = checkedMinutes(form, signing?.values ?? values, {
+    stored,
+    track: inside.project.serviceTrack,
+    people: await minutesPeople(transaction, projectId),
+    targets: picksNew ? await linkTargets(transaction, projectId, phases) : [],
+    by: actor,
+    now,
+  })
+
+  if (signing) {
+    next.minutes.signOffs = signOffsAfter(signing, {
+      kept: minutes.signOffs,
+      before: minutes.answers,
+      after: next.minutes.answers,
       by: actor,
       now,
     })
+  }
 
-    if (signing) {
-      next.minutes.signOffs = signOffsAfter(signing, {
-        kept: minutes.signOffs,
-        before: minutes.answers,
-        after: next.minutes.answers,
-        by: actor,
-        now,
-      })
-    }
+  const givenIds = idsGivenBy(form.definition, valuesOf(next)) ?? {}
 
-    const givenIds = idsGivenBy(form.definition, valuesOf(next)) ?? {}
+  if (isDeepStrictEqual(next, stored)) {
+    return { id: minutes.id, savedAt: minutes.savedAt, givenIds }
+  }
 
-    if (isDeepStrictEqual(next, stored)) {
-      return { id: minutes.id, savedAt: minutes.savedAt, givenIds }
-    }
+  // Always later than the last save, so a save made over it can be told apart.
+  const savedAt = new Date(
+    Math.max(now.getTime(), minutes.savedAt.getTime() + 1)
+  )
 
-    // Always later than the last save, so a save made over it can be told apart.
-    const savedAt = new Date(
-      Math.max(now.getTime(), minutes.savedAt.getTime() + 1)
-    )
+  const { id, ...columns } = next.minutes
 
-    const { id, ...columns } = next.minutes
+  await transaction
+    .update(meetingMinutes)
+    .set({ ...columns, savedAt })
+    .where(eq(meetingMinutes.id, id))
+  await transaction
+    .delete(minutesAttendees)
+    .where(eq(minutesAttendees.minutesId, id))
+  await transaction.delete(minutesItems).where(eq(minutesItems.minutesId, id))
 
-    await transaction
-      .update(meetingMinutes)
-      .set({ ...columns, savedAt })
-      .where(eq(meetingMinutes.id, id))
-    await transaction
-      .delete(minutesAttendees)
-      .where(eq(minutesAttendees.minutesId, id))
-    await transaction.delete(minutesItems).where(eq(minutesItems.minutesId, id))
+  if (next.attendees.length > 0) {
+    await transaction.insert(minutesAttendees).values(next.attendees)
+  }
 
-    if (next.attendees.length > 0) {
-      await transaction.insert(minutesAttendees).values(next.attendees)
-    }
+  if (next.items.length > 0) {
+    await transaction.insert(minutesItems).values(next.items)
+  }
 
-    if (next.items.length > 0) {
-      await transaction.insert(minutesItems).values(next.items)
-    }
-
-    await writeAudit(
-      transaction,
-      { recordId: null, projectId, actor, action: "updated" },
-      payloadChanges(
-        auditedValues(form, stored),
-        auditedValues(form, next)
-      ).map((change) => ({
+  await writeAudit(
+    transaction,
+    { recordId: null, projectId, actor, action: "updated" },
+    payloadChanges(auditedValues(form, stored), auditedValues(form, next)).map(
+      (change) => ({
         ...change,
         field: change.field.replace(/^payload/, `minutes.${id}`),
-      }))
+      })
     )
+  )
 
-    return { id, savedAt, givenIds }
-  })
+  return { id, savedAt, givenIds }
 }

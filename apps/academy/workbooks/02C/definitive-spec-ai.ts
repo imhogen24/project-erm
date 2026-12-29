@@ -17,6 +17,7 @@ import { tableOf } from "@/lib/gate"
 import { limitOf, NOT_SET, withUnit } from "@/lib/project-limits"
 import { CAD_CLASH_DFMA, DEFINITIVE_SPEC, MATH_GROUPS } from "@/lib/tool-id"
 import { BUDGET_NOT_SET, leftText, withinLimit } from "@/lib/total-within"
+import { hasWholeWord } from "@/lib/whole-words"
 
 import { NOTHING } from "./lists"
 
@@ -216,7 +217,7 @@ function definitiveSpecAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
 const practiceOnParts = ({ screen }: SentAnswers): AnsweredSuggestion[] =>
   (screen.tables.parts ?? []).flatMap(({ key, cells: { material = "" } }) =>
-    /\bmild\b/i.test(material)
+    hasWholeWord(material, ["Mild"])
       ? [
           {
             kind: NOT_FOR_FOOD,

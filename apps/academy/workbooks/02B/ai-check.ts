@@ -13,6 +13,8 @@ import { plainText } from "@/lib/ai-suggestions-shown"
 import { LEAST_OPTIONS, VERB_NOUN_OK, verbNounOf } from "@/lib/concept-work"
 import { FUNCTION_STRUCTURE, MORPH_MATRIX, TRANSFORMATION } from "@/lib/tool-id"
 
+import { choiceCheck, conceptKinds, synthesisCheck } from "./concepts-ai"
+
 import { organsAiCheck, organsKinds } from "./organs-ai"
 
 // What the AI looks for in Concept Synthesis. Each screen has rules of its own.
@@ -22,6 +24,7 @@ const MOST_EVOKED_ADDITIONS = 5
 const MOST_MATRIX_OPTIONS = 4
 
 const kinds = {
+  ...conceptKinds,
   not_a_function: {
     name: "Not a function",
     fallback: "Say what must be done, with a verb and a noun.",
@@ -267,6 +270,8 @@ export const aiCheck: WorkbookAiCheck = {
   screens: {
     [FUNCTION_STRUCTURE]: functionStructure,
     [MORPH_MATRIX]: morphMatrix,
+    [synthesisCheck.toolId]: synthesisCheck,
+    [choiceCheck.toolId]: choiceCheck,
     [organsAiCheck.toolId]: organsAiCheck,
   },
 }

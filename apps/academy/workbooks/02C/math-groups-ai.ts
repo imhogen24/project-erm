@@ -5,6 +5,7 @@ import type {
   ScreenAnswers,
   ScreenWarning,
 } from "@/lib/ai-check"
+import { workedCellsOf } from "@/lib/ai-worked-cells"
 import {
   designLoadFromSent,
   designLoadsAlsoSent,
@@ -12,18 +13,13 @@ import {
   namedLoadsRestedOn,
   numericCell,
 } from "@/lib/ai-load-helpers"
-import {
-  calculationsOf,
-  factorText,
-  passes,
-  resultText,
-} from "@/lib/calculations"
+import { calculationsOf, mathValues, passes } from "@/lib/calculations"
 import { limitOf, NOT_SET, rounded, withUnit } from "@/lib/project-limits"
 import { CONSTR_REQS, MATH_GROUPS } from "@/lib/tool-id"
 
 import { inputCells, ownCells, SAFETY_FACTOR } from "./equations"
 import { whyNot } from "./gate"
-import { FAIL, NOTHING, PASS } from "./lists"
+import { mathGroups } from "./math-groups"
 
 // AI-04 rules for P5a.3-4 Math & Constr Groups (02C-P5a.3-4).
 // Pure functions: calls calculationsOf, passes and whyNot (G-3.4) so warnings always
@@ -36,6 +32,10 @@ export const OUTSIDE_ITS_LIMIT = "outside_its_limit"
 export const LOAD_LEFT_OUT = "load_left_out"
 
 export const NUMBERS_DO_NOT_AGREE = "numbers_do_not_agree"
+
+const calculationsTables = mathGroups.fields.flatMap((field) =>
+  field.type === "table" && field.key === "calculations" ? [field] : []
+)
 
 const inputKeys = inputCells.map(({ key }) => key)
 
@@ -114,50 +114,9 @@ function mathGroupsAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
   return {
     results: [
-      {
-        title: "Calculations",
-        rows: calculationsOf(values).flatMap((calc) => {
-          if (calc.id === "") {
-            return []
-          }
-
-          const passed = passes(calc, minimum)
-
-          return [
-            {
-              heading: calc.id,
-              entries: [
-                {
-                  label: "Limit",
-                  value:
-                    calc.limit === undefined
-                      ? undefined
-                      : resultText(calc.limit),
-                },
-                {
-                  label: "Result",
-                  value:
-                    calc.result === undefined
-                      ? NOTHING
-                      : `${calc.isFactor ? factorText(calc.result) : resultText(calc.result)} ${calc.unit}`.trim(),
-                },
-                {
-                  label: "Safety Factor / Ratio",
-                  value:
-                    calc.factor === undefined
-                      ? NOTHING
-                      : factorText(calc.factor),
-                },
-                {
-                  label: "Pass?",
-                  value:
-                    passed === undefined ? NOTHING : passed ? PASS : FAIL,
-                },
-              ],
-            },
-          ]
-        }),
-      },
+      ...calculationsTables.map((table) =>
+        workedCellsOf(table, values, mathValues(values, around))
+      ),
       designLoadsAlsoSent(around.records[CONSTR_REQS]),
     ],
     limits: [
@@ -324,8 +283,11 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
 
     return "drop"
   },
-  restsOn: ({ kind, reason }, sent) =>
-    kind === LOAD_LEFT_OUT ? namedLoadsRestedOn(reason, sent) : {},
+  restsOn: {
+    [LOAD_LEFT_OUT]: {
+      elsewhere: ({ reason }, sent) => namedLoadsRestedOn(reason, sent),
+    },
+  },
   warnings: {
     find: mathGroupsWarnings,
   },

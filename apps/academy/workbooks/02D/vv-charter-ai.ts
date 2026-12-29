@@ -1,5 +1,4 @@
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
-import { z } from "zod"
 
 import type {
   AlsoSent,
@@ -12,10 +11,9 @@ import {
   namedIdsIn,
   namedLoadsRestedOn,
 } from "@/lib/ai-load-helpers"
-import { resultText } from "@/lib/calculations"
-import { tableOf } from "@/lib/gate"
+import { workedCellsOf } from "@/lib/ai-worked-cells"
 import { limitOf, NOT_SET, withUnit } from "@/lib/project-limits"
-import { allowableOf } from "@/lib/simulation"
+import { charterValues } from "@/lib/simulation"
 import { CONSTR_REQS, DEFINITIVE_SPEC, VV_CHARTER } from "@/lib/tool-id"
 
 import { loadCasesTable, materialsTable } from "./tables"
@@ -33,8 +31,6 @@ export const HELD_TOO_FIRMLY = "held_too_firmly"
 const propertyCells = new Set(["elastic", "poisson", "yield"])
 
 const factorLimitMeta = limitOf("min_safety_factor")
-
-const text = z.string().catch("")
 
 export const vvCharterKinds = {
   [PROPERTY_LOOKS_WRONG]: {
@@ -61,27 +57,7 @@ function vvCharterAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
   return {
     results: [
-      {
-        title: materialsTable.label,
-        rows: tableOf(values, materialsTable.key).flatMap((row) => {
-          const id = text.parse(row.id).trim()
-          const allowable = allowableOf(row)
-
-          return id === "" || allowable === undefined
-            ? []
-            : [
-                {
-                  heading: id,
-                  entries: [
-                    {
-                      label: "Allowable (MPa)",
-                      value: resultText(allowable),
-                    },
-                  ],
-                },
-              ]
-        }),
-      },
+      workedCellsOf(materialsTable, values, charterValues(values, around)),
       designLoadsAlsoSent(around.records[CONSTR_REQS]),
     ],
     limits: [
@@ -229,21 +205,21 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
 
     return "drop"
   },
-  restsOn: ({ kind, rowId, reason }, sent) => {
-    if (kind !== LOAD_NOT_APPLIED || rowId === null) {
-      return {}
-    }
+  restsOn: {
+    [LOAD_NOT_APPLIED]: {
+      elsewhere: ({ rowId, reason }, sent) => {
+        const caseRow = (sent.screen.tables[loadCasesTable.key] ?? []).find(
+          ({ key }) => key === rowId
+        )
 
-    const caseRow = (sent.screen.tables[loadCasesTable.key] ?? []).find(
-      ({ key }) => key === rowId
-    )
-
-    if (!caseRow) {
-      return {}
-    }
-
-    const covered = new Set(picksOf(caseRow.cells.loads ?? ""))
-
-    return namedLoadsRestedOn(reason, sent, covered)
+        return caseRow
+          ? namedLoadsRestedOn(
+              reason,
+              sent,
+              new Set(picksOf(caseRow.cells.loads ?? ""))
+            )
+          : {}
+      },
+    },
   },
 }

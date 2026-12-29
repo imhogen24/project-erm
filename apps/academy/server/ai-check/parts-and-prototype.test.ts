@@ -5,9 +5,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   aiRequests,
   aiSuggestions,
+  people,
   personProjectRoles,
   projectDetails,
+  projects,
   toolRecords,
+  workspaces,
   type JsonObject,
   type Role,
 } from "@/db/schema"
@@ -19,6 +22,7 @@ import {
   ASSY_TREE,
   BUILD_SAFETY,
   EDDMS_QA,
+  MASTER_BOM,
   PROTO_KIT,
   TEST_VS_SPEC,
 } from "@/lib/tool-id"
@@ -218,18 +222,68 @@ afterAll(async () => {
   await database.pool.end()
 })
 
+// A machine that was cleared, with a safety and a performance test that failed.
+async function saveFailedTests() {
+  await world.save(
+    p6Team,
+    p6Team.kwaku,
+    PROTO_KIT,
+    prototypeSaved(sampleProtoKitPassed)
+  )
+  await world.save(p6Team, p6Team.kwaku, BUILD_SAFETY, {
+    ...prototypeSaved(sampleBuildSafetyPassed),
+    buildPhotos: samplePartsDrawing,
+  })
+  await world.save(p6Team, p6Team.kwaku, TEST_VS_SPEC, {
+    tests: tableOf(
+      prototypeSaved(sampleTests({ "TST-04": "Fail", "TST-06": "Fail" })),
+      "tests"
+    ),
+    changeOrders: tableOf(sampleTestsOfSheet, "changeOrders"),
+    testPhotos: samplePartsDrawing,
+  })
+}
+
+// Dismisses what waits on each of the screens, and there is something on each.
+async function dismissAllOn(team: StudioTeam, toolIds: readonly string[]) {
+  for (const toolId of toolIds) {
+    const { stored } = await readScreenAi(database, {
+      projectId: team.id,
+      toolId,
+      actor: team.kwaku,
+      roles: ["PL"],
+      isPhaseOpen: true,
+      isProjectActive: true,
+    })
+
+    expect(stored.length, toolId).toBeGreaterThan(0)
+
+    for (const { id } of stored) {
+      await dismissScreenAi({
+        ctx: ctx(team.kwaku),
+        input: { projectId: team.id, toolId, suggestionId: id },
+      })
+    }
+  }
+}
+
 describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, practice and access", () => {
   it("keeps phase 02E and 02F gate checks and power-on clearance identical before check, after check, and after dismissing every entry", async () => {
+    // Over the cap, so that Master BOM has something to say.
+    await world.setLimit(p5Team, "budget_cap", "4000")
+
     const phase5Before = (await readPhase({
       ctx: ctx(p5Team.kwaku),
       input: { projectId: p5Team.id, workbook: "02E" },
     }))!.checks
 
-    await checkScreen({
-      ctx: ctx(p5Team.kwaku),
-      input: { projectId: p5Team.id, toolId: EDDMS_QA },
-      provider: practiceHelper,
-    })
+    for (const toolId of [MASTER_BOM, EDDMS_QA]) {
+      await checkScreen({
+        ctx: ctx(p5Team.kwaku),
+        input: { projectId: p5Team.id, toolId },
+        provider: practiceHelper,
+      })
+    }
 
     const phase5After = (await readPhase({
       ctx: ctx(p5Team.kwaku),
@@ -238,27 +292,7 @@ describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, pra
 
     expect(phase5After).toEqual(phase5Before)
 
-    const qaBox = await readScreenAi(database, {
-      projectId: p5Team.id,
-      toolId: EDDMS_QA,
-      actor: p5Team.kwaku,
-      roles: ["PL"],
-      isPhaseOpen: true,
-      isProjectActive: true,
-    })
-
-    expect(qaBox.stored.length).toBeGreaterThan(0)
-
-    for (const entry of qaBox.stored) {
-      await dismissScreenAi({
-        ctx: ctx(p5Team.kwaku),
-        input: {
-          projectId: p5Team.id,
-          toolId: EDDMS_QA,
-          suggestionId: entry.id,
-        },
-      })
-    }
+    await dismissAllOn(p5Team, [MASTER_BOM, EDDMS_QA])
 
     const phase5Dismissed = (await readPhase({
       ctx: ctx(p5Team.kwaku),
@@ -266,6 +300,8 @@ describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, pra
     }))!.checks
 
     expect(phase5Dismissed).toEqual(phase5Before)
+
+    await world.setLimit(p5Team, "budget_cap", "4200")
 
     // Now phase 02F + power-on clearance.
     const readClearance = async () =>
@@ -281,47 +317,12 @@ describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, pra
 
     const clearanceBefore = await readClearance()
 
-    await checkScreen({
-      ctx: ctx(p6Team.kwaku),
-      input: { projectId: p6Team.id, toolId: PROTO_KIT },
-      provider: practiceHelper,
-    })
-    await checkScreen({
-      ctx: ctx(p6Team.kwaku),
-      input: { projectId: p6Team.id, toolId: BUILD_SAFETY },
-      provider: practiceHelper,
-    })
-
-    expect(
-      (await readPhase({
-        ctx: ctx(p6Team.kwaku),
-        input: { projectId: p6Team.id, workbook: "02F" },
-      }))!.checks
-    ).toEqual(phase6Before)
-    expect(await readClearance()).toEqual(clearanceBefore)
-
     for (const toolId of [PROTO_KIT, BUILD_SAFETY]) {
-      const box = await readScreenAi(database, {
-        projectId: p6Team.id,
-        toolId,
-        actor: p6Team.kwaku,
-        roles: ["PL"],
-        isPhaseOpen: true,
-        isProjectActive: true,
+      await checkScreen({
+        ctx: ctx(p6Team.kwaku),
+        input: { projectId: p6Team.id, toolId },
+        provider: practiceHelper,
       })
-
-      expect(box.stored.length).toBeGreaterThan(0)
-
-      for (const entry of box.stored) {
-        await dismissScreenAi({
-          ctx: ctx(p6Team.kwaku),
-          input: {
-            projectId: p6Team.id,
-            toolId,
-            suggestionId: entry.id,
-          },
-        })
-      }
     }
 
     expect(
@@ -331,6 +332,95 @@ describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, pra
       }))!.checks
     ).toEqual(phase6Before)
     expect(await readClearance()).toEqual(clearanceBefore)
+
+    await dismissAllOn(p6Team, [PROTO_KIT, BUILD_SAFETY])
+
+    expect(
+      (await readPhase({
+        ctx: ctx(p6Team.kwaku),
+        input: { projectId: p6Team.id, workbook: "02F" },
+      }))!.checks
+    ).toEqual(phase6Before)
+    expect(await readClearance()).toEqual(clearanceBefore)
+  })
+
+  it("keeps the gate checks identical around a check of Test vs Spec & ECO with failed tests", async () => {
+    await saveFailedTests()
+
+    const checks = async () =>
+      (await readPhase({
+        ctx: ctx(p6Team.kwaku),
+        input: { projectId: p6Team.id, workbook: "02F" },
+      }))!.checks
+
+    const before = await checks()
+
+    await checkScreen({
+      ctx: ctx(p6Team.kwaku),
+      input: { projectId: p6Team.id, toolId: TEST_VS_SPEC },
+      provider: practiceHelper,
+    })
+    expect(await checks()).toEqual(before)
+
+    await dismissAllOn(p6Team, [TEST_VS_SPEC])
+    expect(await checks()).toEqual(before)
+  })
+
+  it("sends no name of the project, the workspace or the team, and no owner, on all five screens", async () => {
+    const ai = createFakeAi()
+
+    ai.answers({ suggestions: [], advice: [] })
+
+    for (const [team, toolIds] of [
+      [p5Team, [MASTER_BOM, EDDMS_QA]],
+      [p6Team, [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC]],
+    ] as const) {
+      // A name that no part has.
+      await database
+        .update(projects)
+        .set({ name: "Zebra project" })
+        .where(eq(projects.id, team.id))
+
+      const [named] = await database
+        .select({ project: projects.name, workspace: workspaces.name })
+        .from(projects)
+        .innerJoin(projectDetails, eq(projectDetails.projectId, projects.id))
+        .innerJoin(workspaces, eq(workspaces.id, projectDetails.workspaceId))
+        .where(eq(projects.id, team.id))
+
+      const members = await database
+        .select({ name: people.name, email: people.email })
+        .from(people)
+        .innerJoin(
+          personProjectRoles,
+          eq(personProjectRoles.personId, people.id)
+        )
+        .where(eq(personProjectRoles.projectId, team.id))
+
+      expect(members.length).toBeGreaterThan(2)
+
+      for (const toolId of toolIds) {
+        await checkScreen({
+          ctx: ctx(team.kwaku),
+          input: { projectId: team.id, toolId },
+          provider: ai.provider,
+        })
+
+        const { text } = ai.sent.at(-1)!
+
+        expect(text).toContain(`<screen tool="${toolId}"`)
+
+        for (const never of [
+          named!.project,
+          named!.workspace,
+          ...members.flatMap(({ name, email }) => [name, email]),
+          "Owner",
+          "| Assigned",
+        ]) {
+          expect(text, `${toolId}: ${never}`).not.toContain(never)
+        }
+      }
+    }
   })
 
   it("ignores prompt injection in a deviation and never clears power or changes cells", async () => {
@@ -443,24 +533,7 @@ describe("02E and 02F AI checks: gates, clearance, safety, prompt injection, pra
     expect(fitEntry?.entryKind === "warning" && fitEntry.advice).toBeNull()
 
     // Clear the machine so tests can run, then fail TST-04 (Safety) and TST-06 (Performance).
-    await world.save(
-      p6Team,
-      p6Team.kwaku,
-      PROTO_KIT,
-      prototypeSaved(sampleProtoKitPassed)
-    )
-    await world.save(p6Team, p6Team.kwaku, BUILD_SAFETY, {
-      ...prototypeSaved(sampleBuildSafetyPassed),
-      buildPhotos: samplePartsDrawing,
-    })
-    await world.save(p6Team, p6Team.kwaku, TEST_VS_SPEC, {
-      tests: tableOf(
-        prototypeSaved(sampleTests({ "TST-04": "Fail", "TST-06": "Fail" })),
-        "tests"
-      ),
-      changeOrders: tableOf(sampleTestsOfSheet, "changeOrders"),
-      testPhotos: samplePartsDrawing,
-    })
+    await saveFailedTests()
 
     const fakeTestAi = createFakeAi()
 

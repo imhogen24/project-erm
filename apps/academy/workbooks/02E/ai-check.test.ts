@@ -38,7 +38,7 @@ import {
   PRICE_HAS_MOVED,
   TOO_HEAVY,
 } from "./ai-check"
-import { CLOSED, PASS, PENDING_FIX } from "./drawing-tables"
+import { CLOSED, FAIL, PASS, PENDING_FIX } from "./drawing-tables"
 import { eddmsQa } from "./eddms-qa"
 import { masterBom } from "./master-bom"
 
@@ -563,6 +563,44 @@ describe("02E-P6.3 EDDMS 7-Gate & QA warnings, notes, checks and privacy", () =>
 
     expect(keptPassed).toHaveLength(1)
     expect(keptPassed[0]!.rowId).toBe("QA-02")
+
+    // It rests on the Pass as well, and is still at the finding cell.
+    const [passed] = keptPassed
+
+    expect(passed).toMatchObject({ cellKey: "finding" })
+    expect(passed!.held).toMatchObject({ result: PASS })
+
+    const shownWith = (result: string) =>
+      reconcileScreenAi({
+        resolved: qaResolved,
+        tool: eddmsQa,
+        values: {
+          ...values,
+          redlines: tableOf(values, "redlines").map((each) =>
+            each.id === "QA-02" ? { ...each, result } : each
+          ),
+        },
+        around: baseAround(),
+        stored: [
+          {
+            id: "note",
+            entryKind: "note",
+            title: "",
+            place: {
+              type: "rowCell",
+              field: "redlines",
+              rowId: "QA-02",
+              column: "finding",
+            },
+            why: "",
+            quote: "",
+            held: passed!.held,
+          },
+        ],
+      }).filter(({ entryKind }) => entryKind === "note")
+
+    expect(shownWith(PASS)).toHaveLength(1)
+    expect(shownWith(FAIL)).toEqual([])
 
     // Refused word in Passed, but asks for a change falls back to kind's own sentence.
     const fallbackNote = runQaSuggestions(values, [

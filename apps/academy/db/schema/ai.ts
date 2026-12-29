@@ -137,8 +137,9 @@ export const aiSuggestions = pgTable(
     secondRowId: text("second_row_id"),
     // Its table, for a warning whose second row is in another one.
     secondTableKey: text("second_table_key"),
-    // The rest of a warning's place (`WarningPlace`): the column of its cell, or none for a
-    // whole table, and in a grid the item, "" for a cell of the row's own.
+    // The rest of the place of a warning, or of a note whose `held` does not say it
+    // (`WarningPlace`): the column of its cell, or none for a whole table, and in a grid the
+    // item, "" for a cell of the row's own.
     cellKey: text("cell_key"),
     itemId: text("item_id"),
     // Stored as text so a workbook's own kind needs no migration. Empty for minutes and drafts.
@@ -155,7 +156,8 @@ export const aiSuggestions = pgTable(
     // What the AI says to try about a warning, once checked. None where the app's own shows.
     advice: text("advice"),
     // What a warning said as it was dismissed, which may be newer than its reason. It stays
-    // away while it says the same.
+    // away while it says the same. For a note of the app that follows the answers, what it
+    // named then, as a list.
     dismissedSentence: text("dismissed_sentence"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
@@ -197,7 +199,10 @@ export const aiSuggestions = pgTable(
     check(
       "ai_suggestions_warning",
       sql`CASE WHEN ${table.warningKey} IS NULL
-        THEN num_nonnulls(${table.advice}, ${table.dismissedSentence}, ${table.cellKey}, ${table.itemId}, ${table.secondTableKey}) = 0
+        THEN ${table.advice} IS NULL
+          AND (${table.dismissedSentence} IS NULL OR ${table.source} = 'app')
+          AND (num_nonnulls(${table.cellKey}, ${table.itemId}, ${table.secondTableKey}) = 0
+            OR (${table.mode} = 'note' AND ${table.recordId} IS NOT NULL))
         ELSE ${table.source} = 'app' AND ${table.recordId} IS NOT NULL END`
     ),
     check(

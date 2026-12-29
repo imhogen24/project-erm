@@ -38,6 +38,8 @@ import {
 } from "./material"
 import { readScreenForCheck } from "./read-screen"
 import {
+  gridCheckSchema,
+  gridWarningCheckSchema,
   instructionsForScreen,
   screenCheckSchema,
   warningCheckSchema,
@@ -260,16 +262,11 @@ const store = (
             )
           )
 
-          const currentOther = restsOn(
-            {
-              kind: entry.kind,
-              tableKey: entry.tableKey,
-              rowId: entry.rowId,
-              secondRowId: entry.secondRowId,
-              reason: entry.reason,
-            },
-            nowSnapshot.sent
-          )
+          const currentOther =
+            restsOn[entry.kind]?.elsewhere?.(
+              { rowId: entry.rowId, reason: entry.reason },
+              nowSnapshot.sent
+            ) ?? {}
 
           if (!isDeepStrictEqual(storedOther, currentOther)) {
             await decide(
@@ -334,6 +331,8 @@ const store = (
                   tableKey,
                   rowId,
                   secondRowId,
+                  secondTableKey,
+                  itemId,
                   cells,
                   warningKey,
                   reason,
@@ -351,6 +350,14 @@ const store = (
 
                   if (secondRowId !== null) {
                     entry.secondRow = secondRowId
+                  }
+
+                  if (warningKey === null && itemId !== null) {
+                    entry.item = itemId
+                  }
+
+                  if (warningKey === null && secondTableKey !== null) {
+                    entry.secondTable = secondTableKey
                   }
 
                   if (warningKey !== null) {
@@ -399,7 +406,7 @@ async function askFor(
   if (rule.warnings) {
     return provider.ask({
       ...asked,
-      schema: warningCheckSchema,
+      schema: rule.grids ? gridWarningCheckSchema : warningCheckSchema,
       ...(practice && {
         practice: () => ({
           suggestions: practice(material.sent),
@@ -414,7 +421,7 @@ async function askFor(
 
   return provider.ask({
     ...asked,
-    schema: screenCheckSchema,
+    schema: rule.grids ? gridCheckSchema : screenCheckSchema,
     ...(practice && {
       practice: () => ({ suggestions: practice(material.sent) }),
     }),

@@ -7,7 +7,7 @@ import type {
   ScreenAnswers,
   ScreenWarning,
 } from "@/lib/ai-check"
-import { factorText } from "@/lib/calculations"
+import { workedCellsOf } from "@/lib/ai-worked-cells"
 import {
   drivingFrequenciesIn,
   nearDrivingFrequency,
@@ -17,11 +17,11 @@ import { limitOf, NOT_SET, rounded, withUnit } from "@/lib/project-limits"
 import {
   caseResultsOf,
   hotspotsOf,
+  resultValues,
   type SimulationWork,
 } from "@/lib/simulation"
 import { FEA_RESULTS, VV_CHARTER } from "@/lib/tool-id"
 
-import { FAIL, NOTHING, PASS } from "./lists"
 import {
   hotspotsTable,
   loadCasesTable,
@@ -157,86 +157,14 @@ function feaResultsWarnings(input: ScreenAnswers): ScreenWarning[] {
   return warnings
 }
 
-function feaResultsAlsoSent(input: ScreenAnswers): AlsoSent {
-  const work = workOf(input)
-  const { min_safety_factor, min_first_mode } = input.around.limits
+function feaResultsAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
+  const { min_safety_factor, min_first_mode } = around.limits
+  const worked = resultValues(values, around)
 
   return {
     results: [
-      {
-        title: resultsTable.label,
-        rows: caseResultsOf(work).flatMap((item) =>
-          item.id === ""
-            ? []
-            : [
-                {
-                  heading: item.id,
-                  entries: [
-                    {
-                      label: "Target Part / Sub-Assembly",
-                      value: item.part || NOTHING,
-                    },
-                    {
-                      label: "Yield Sy (MPa)",
-                      value:
-                        item.yield === undefined ? NOTHING : asTyped(item.yield),
-                    },
-                    {
-                      label: "Actual FoS",
-                      value:
-                        item.factor === undefined
-                          ? NOTHING
-                          : factorText(item.factor),
-                    },
-                    {
-                      label: "Allowed Defl (mm)",
-                      value:
-                        item.allowedDeflection === undefined
-                          ? NOTHING
-                          : asTyped(item.allowedDeflection),
-                    },
-                    {
-                      label: "Result",
-                      value:
-                        item.passed === undefined
-                          ? NOTHING
-                          : item.passed
-                            ? PASS
-                            : FAIL,
-                    },
-                  ],
-                },
-              ]
-        ),
-      },
-      {
-        title: hotspotsTable.label,
-        rows: hotspotsOf(work).flatMap((hotspot) =>
-          hotspot.id === ""
-            ? []
-            : [
-                {
-                  heading: hotspot.id,
-                  entries: [
-                    {
-                      label: "Post-Mod FoS",
-                      value:
-                        hotspot.factorAfter === undefined
-                          ? NOTHING
-                          : factorText(hotspot.factorAfter),
-                    },
-                    {
-                      label: "Post Mode (Hz)",
-                      value:
-                        hotspot.modeAfter === undefined
-                          ? NOTHING
-                          : asTyped(hotspot.modeAfter),
-                    },
-                  ],
-                },
-              ]
-        ),
-      },
+      workedCellsOf(resultsTable, values, worked),
+      workedCellsOf(hotspotsTable, values, worked),
     ],
     limits: [
       {

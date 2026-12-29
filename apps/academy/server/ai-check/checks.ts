@@ -10,6 +10,7 @@ import type {
 import type { AiSuggestion } from "@/db/schema"
 import {
   heldTexts,
+  itemRowKey,
   otherHeldKey,
   secondRowKey,
   textsHeld,
@@ -31,6 +32,7 @@ import {
 } from "@/server/ai/approved-work/tokens"
 
 import { additionOf, notedItemsOf } from "./additions"
+import { placedInGrid, withFurtherCells } from "./grid-places"
 import type { ActiveCellsByTable, ScreenMaterial } from "./material"
 import { hasRefusedWord } from "./refused-words"
 import type { ScreenAiAnswer, ScreenAiSuggested } from "./schema"
@@ -52,6 +54,9 @@ export type CheckedScreenSuggestion = {
   tableKey: string
   rowId: string | null
   secondRowId: string | null
+  itemId?: string
+  cellKey?: string
+  secondTableKey?: string
   cells: SuggestedCells
   held: SuggestedCells
   reason: string
@@ -69,7 +74,7 @@ export type EarlierScreenSuggestion = Pick<
   | "held"
   | "state"
 > &
-  Partial<Pick<AiSuggestion, "cells">>
+  Partial<Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey">>
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -163,16 +168,25 @@ export function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnsw
 
 type Comparable = Pick<
   EarlierScreenSuggestion,
-  "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "held"
+  | "mode"
+  | "kind"
+  | "tableKey"
+  | "rowId"
+  | "secondRowId"
+  | "held"
+  | "itemId"
+  | "secondTableKey"
 >
 
 // A note about two rows says the same whichever is named first. A change does not: its new
 // value is for the first row.
 function inOneOrder(suggestion: Comparable): Comparable {
-  const { mode, rowId, secondRowId, held } = suggestion
+  const { mode, rowId, secondRowId, secondTableKey, held } = suggestion
 
+  // Two rows of different tables are never named the other way round.
   if (
     mode !== "note" ||
+    secondTableKey ||
     rowId === null ||
     secondRowId === null ||
     rowId < secondRowId
@@ -181,21 +195,23 @@ function inOneOrder(suggestion: Comparable): Comparable {
   }
 
   const second = secondRowKey("")
+  const item = itemRowKey("")
   const other = otherHeldKey("")
+
+  const turned = (key: string) => {
+    if (key.startsWith(item) || key.startsWith(other)) {
+      return key
+    }
+
+    return key.startsWith(second) ? key.slice(second.length) : secondRowKey(key)
+  }
 
   return {
     ...suggestion,
     rowId: secondRowId,
     secondRowId: rowId,
     held: Object.fromEntries(
-      Object.entries(held).map(([key, value]) => [
-        key.startsWith(other)
-          ? key
-          : key.startsWith(second)
-            ? key.slice(second.length)
-            : secondRowKey(key),
-        value,
-      ])
+      Object.entries(held).map(([key, value]) => [turned(key), value])
     ),
   }
 }
@@ -243,6 +259,8 @@ function isSameSuggestion(one: Comparable, two: Comparable): boolean {
     candidate.tableKey === other.tableKey &&
     candidate.rowId === other.rowId &&
     candidate.secondRowId === other.secondRowId &&
+    (candidate.itemId ?? null) === (other.itemId ?? null) &&
+    (candidate.secondTableKey ?? null) === (other.secondTableKey ?? null) &&
     isSameHeld(candidate.held, other.held)
   )
 }
@@ -417,7 +435,7 @@ function checkOne(
 
   const placed = addition
     ? additionOf(raw, addition, context)
-    : (notedItemsOf(raw, context) ?? placedCells(raw, kindDef, context))
+    : (notedItemsOf(raw, context) ?? placedAnywhere(raw, kindDef, context))
 
   if (!placed) {
     return undefined
@@ -435,7 +453,8 @@ function checkOne(
     rawWhy === "" ||
     rawWhy.length > LONGEST_WHY ||
     whyInventsNumber ||
-    hasRefusedWord(rawWhy, rule.refusedWords ?? [])
+    hasRefusedWord(rawWhy, rule.refusedWords ?? []) ||
+    (rule.refusesWhy?.(rawWhy, placed, material.sent) ?? false)
 
   const reason = isWhyRefused ? kindDef.fallback : rawWhy
 
@@ -465,9 +484,11 @@ function checkOne(
   }
 
   // 7. Optional values on other screens that this note rests on.
-  if (rule.restsOn && candidate.mode === "note") {
-    const readOther = rule.restsOn(candidate, material.sent)
-    const nowOther = rule.restsOn(candidate, context.now.sent)
+  const elsewhere = rule.restsOn?.[candidate.kind]?.elsewhere
+
+  if (elsewhere && candidate.mode === "note") {
+    const readOther = elsewhere(candidate, material.sent)
+    const nowOther = elsewhere(candidate, context.now.sent)
 
     if (!isDeepStrictEqual(readOther, nowOther)) {
       return undefined
@@ -489,6 +510,21 @@ function checkOne(
   }
 
   return candidate
+}
+
+// A cell of a grid, or one or more of a table's row or the screen's own fields.
+function placedAnywhere(
+  raw: ScreenAiSuggested,
+  kindDef: CheckKind,
+  context: InternalContext
+): Placed | undefined {
+  if (raw.table !== null && context.rule.grids?.[raw.table]) {
+    return placedInGrid(raw, context)
+  }
+
+  const placed = placedCells(raw, kindDef, context)
+
+  return placed && withFurtherCells(placed, raw, context)
 }
 
 function placedCells(
@@ -563,7 +599,11 @@ function placedCells(
 
     let checkedSecondRow: string | null = null
 
-    if (raw.secondRow !== null) {
+    // One in another table is looked at after the cells (withFurtherCells).
+    if (
+      raw.secondRow !== null &&
+      (raw.secondTable?.trim() || raw.table) === raw.table
+    ) {
       const trimmedSecond = raw.secondRow.trim()
 
       if (

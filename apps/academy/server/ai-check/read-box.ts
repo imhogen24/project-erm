@@ -32,16 +32,19 @@ const placeIn = (
     ? { type: "table", field: cellKey ?? "" }
     : placeOf({ ...row, cellKey })
 
-// A note of the AI is at the first cell it names. One the app found is on a whole table.
+// A note of the AI is at the cell stored with it, or else at the first it names. One the
+// app found is on a whole table.
 function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
   const second = secondRowKey("")
   const other = otherHeldKey("")
 
   const cellKey =
     row.source === "ai"
-      ? (Object.keys(row.held).find(
+      ? (row.cellKey ??
+        Object.keys(row.held).find(
           (key) => !key.startsWith(second) && !key.startsWith(other)
-        ) ?? null)
+        ) ??
+        null)
       : null
 
   return placeIn(row, cellKey)

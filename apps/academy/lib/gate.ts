@@ -33,6 +33,9 @@ export type ApprovedPhaseWork = {
   state?: ShownPhaseState
   isThesisOnly: boolean
   hasOpenMark: boolean
+  // Only for one that is left out: the phase that ended the road, the name of its result
+  // and the supervisor's reason.
+  skipped?: { by: string; result: string; why?: string }
   // The limits kept with the approval of its version in force, if any.
   limits?: LimitsNow
 }

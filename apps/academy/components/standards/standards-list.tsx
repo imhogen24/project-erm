@@ -9,6 +9,8 @@ import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
+import { OwnBox } from "@/components/standards/own-box"
+import type { OwnStandards } from "@/lib/own-standards"
 import {
   findStandards,
   isPlaceholder,
@@ -23,6 +25,27 @@ const boxes = [
   { title: "Standards", kind: "standard" },
   { title: "Methods", kind: "method" },
 ] as const
+
+function Rows({
+  entries,
+  onOpen,
+}: {
+  entries: readonly Standard[]
+  onOpen: (key: string) => void
+}) {
+  return (
+    <ul>
+      {entries.map((entry) => (
+        <li
+          key={entry.key}
+          className="not-last:border-b not-last:border-foreground/20"
+        >
+          <Row entry={entry} onOpen={() => onOpen(entry.key)} />
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 function Row({ entry, onOpen }: { entry: Standard; onOpen: () => void }) {
   return (
@@ -46,6 +69,7 @@ function Row({ entry, onOpen }: { entry: Standard; onOpen: () => void }) {
 // The search, what to show and the entries found. Only the entries scroll.
 export function StandardsList({
   entries,
+  own,
   search,
   show,
   focusKey,
@@ -53,8 +77,11 @@ export function StandardsList({
   onSearch,
   onShow,
   onOpen,
+  onTryAgain,
 }: {
   entries: readonly Standard[]
+  // Those of the open page's workspace, in a box above the others.
+  own?: OwnStandards
   search: string
   show: Show
   // The entry the person comes back from. Left out, the search has the focus.
@@ -64,10 +91,15 @@ export function StandardsList({
   onSearch: (search: string) => void
   onShow: (show: Show) => void
   onOpen: (key: string) => void
+  onTryAgain?: () => void
 }) {
   const box = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const found = findStandards(entries, search, show)
+  const foundOwn = findStandards(own?.entries ?? [], search, show)
+  const count = found.length + foundOwn.length
+  // Nothing was read yet, so nobody can say that nothing fits.
+  const isLoading = own?.state === "reading" && own.entries.length === 0
 
   // As it opens: where it was scrolled to, then the row or the search.
   const opened = useRef({ focusKey, scrollRef })
@@ -130,7 +162,7 @@ export function StandardsList({
           />
         </div>
         <p role="status" className="text-sm text-muted-foreground">
-          {found.length === 1 ? "1 entry" : `${found.length} entries`}
+          {count === 1 ? "1 entry" : `${count} entries`}
         </p>
       </div>
       <div
@@ -141,27 +173,27 @@ export function StandardsList({
         }}
         className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6"
       >
+        {own && (
+          <OwnBox
+            name={own.name}
+            state={isLoading ? "loading" : own.state}
+            onTryAgain={onTryAgain}
+          >
+            {foundOwn.length > 0 && <Rows entries={foundOwn} onOpen={onOpen} />}
+          </OwnBox>
+        )}
         {boxes.map(({ title, kind }) => {
           const rows = found.filter((entry) => entry.kind === kind)
 
           return (
             rows.length > 0 && (
               <TableBox key={kind} title={title} className="shrink-0">
-                <ul>
-                  {rows.map((entry) => (
-                    <li
-                      key={entry.key}
-                      className="not-last:border-b not-last:border-foreground/20"
-                    >
-                      <Row entry={entry} onOpen={() => onOpen(entry.key)} />
-                    </li>
-                  ))}
-                </ul>
+                <Rows entries={rows} onOpen={onOpen} />
               </TableBox>
             )
           )
         })}
-        {found.length === 0 && (
+        {count === 0 && !isLoading && (
           <EmptyState
             drawing="bracket"
             title="Nothing fits this search"

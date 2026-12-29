@@ -3,7 +3,10 @@ import { eq } from "drizzle-orm"
 
 import { projects, type ServiceTrack } from "@/db/schema"
 import type { ApprovedPhaseWork, LastPhaseApproved } from "@/lib/gate"
+import { approvalsInForce } from "@/server/phases/approvals"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { skipOf } from "@/server/phases/read-road"
+import { phasesOf } from "@/server/phases/read-phases"
 import { openMarksOf } from "@/server/phases/read-marks"
 
 import { answersInForce, wordsOf, type ProjectOnRoute } from "./approved-work"
@@ -50,10 +53,20 @@ export async function approvedWorkForLastPhase(
 
   const phases: ApprovedPhaseWork[] = []
 
+  // Nothing is asked again on the usual road, where no phase is left out.
+  const road = inForce.some(({ isSkipped }) => isSkipped)
+    ? {
+        track: found.serviceTrack,
+        phases: await phasesOf(database, found.id),
+        approvals: await approvalsInForce(database, [found.id]),
+      }
+    : undefined
+
   for (const entry of inForce) {
     const { workbook, name, gate } = entry.phase
     const standing = states.find((each) => each.workbook === workbook)
     const state = standing?.state
+    const skip = road && skipOf(road, workbook)
 
     phases.push({
       workbook,
@@ -63,6 +76,13 @@ export async function approvedWorkForLastPhase(
       state,
       isThesisOnly: state === "approved_thesis_only",
       hasOpenMark: marks.some((mark) => mark.workbook === workbook),
+      ...(skip && {
+        skipped: {
+          by: `P${skip.phase.number}`,
+          result: skip.result,
+          why: skip.why,
+        },
+      }),
       ...(entry.limits && { limits: await entry.limits() }),
     })
   }

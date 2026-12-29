@@ -12,6 +12,24 @@ import { dayOf } from "@/lib/project-calendar"
 import { phasePath, toolPath } from "@/lib/project-paths"
 import { phaseTitle, type Phase } from "@/lib/project-routes"
 
+// The supervisor's reason, who decided and when, the same in both boxes.
+function DecidedItems({ why, at, by }: { why?: string; at: Date; by: string }) {
+  return (
+    <>
+      {why && (
+        <FieldItem label="Why" wide>
+          <Line typed>{why}</Line>
+        </FieldItem>
+      )}
+      <FieldItem label="Decided">
+        <Line>
+          {shownDay(dayOf(at))}, by {by}
+        </Line>
+      </FieldItem>
+    </>
+  )
+}
+
 // The bad result of a phase, first on its page: what the screens found, and once it
 // is approved what the supervisor decided and what follows from it.
 export function ResultBox({
@@ -58,17 +76,8 @@ export function ResultBox({
             </Line>
           </FieldItem>
         )}
-        {decided?.why && (
-          <FieldItem label="Why" wide>
-            <Line typed>{decided.why}</Line>
-          </FieldItem>
-        )}
         {decided && (
-          <FieldItem label="Decided">
-            <Line>
-              {shownDay(dayOf(decided.at))}, by {decided.by}
-            </Line>
-          </FieldItem>
+          <DecidedItems why={decided.why} at={decided.at} by={decided.by} />
         )}
         {linkedRefusal && (
           <FieldItem label="Linked projects">
@@ -81,13 +90,14 @@ export function ResultBox({
   )
 }
 
-// Why a phase is left out: the result of an earlier one, and the link to it.
+// Why a phase is left out: the result of an earlier one, the link to it, and what the
+// supervisor decided. For the project only: the public portfolio says "Skipped" alone.
 export function SkippedBox({
   projectId,
-  by: { phase, result },
+  by: { phase, result, why, at, by },
 }: {
   projectId: string
-  by: { phase: Phase; result: string }
+  by: { phase: Phase; result: string; why?: string; at: Date; by: string }
 }) {
   return (
     <TableBox title="Skipped">
@@ -100,6 +110,7 @@ export function SkippedBox({
             {phaseTitle(phase)}
           </LineLink>
         </FieldItem>
+        <DecidedItems why={why} at={at} by={by} />
       </FieldGrid>
     </TableBox>
   )

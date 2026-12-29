@@ -359,7 +359,7 @@ type Outcome = typeof SUPPORTED | typeof REFUTED
 // The final moisture of RUN-08 over the 12% of EXP-01, which disproves the idea.
 const REFUTING_MOISTURE = 12.3
 
-const refutingTestData: JsonObject = {
+export const refutingTestData: JsonObject = {
   ...sampleTestData,
   measured: gridOf(
     "VAR-",
@@ -419,6 +419,12 @@ export const sampleAnalysis: JsonObject = {
 const REFUTED_CONCLUSION =
   "One of the four runs at 150°C left the flour at 12.3% moisture, over the 12% it must stay under. The dryer does not hold the target at the highest feed rate, so the idea does not work as it was planned."
 
+// P6.4 when the tests disprove the idea, without its plots.
+export const refutingAnalysis: JsonObject = {
+  ...sampleAnalysis,
+  conclusion: REFUTED_CONCLUSION,
+}
+
 // What the team fills in on each screen of the phase, for its outcome.
 export const experimentAnswers = (
   outcome: Outcome
@@ -435,8 +441,7 @@ export const experimentAnswers = (
   {
     toolId: ANALYSIS_AND_NCR,
     values: {
-      ...sampleAnalysis,
-      ...(outcome === REFUTED && { conclusion: REFUTED_CONCLUSION }),
+      ...(outcome === REFUTED ? refutingAnalysis : sampleAnalysis),
       plots: samplePartsDrawing,
     },
   },

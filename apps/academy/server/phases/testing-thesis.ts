@@ -11,11 +11,13 @@ import type { Workbook } from "@/db/workbook-list"
 import type { LastPhaseApproved } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { passingParityAnswers } from "@/lib/parity-index"
+import { passingResearchAnswers } from "@/lib/research-parity"
 import { passingTagAnswers } from "@/lib/tag-parity"
 import { chaptersOf, isChapter } from "@/lib/thesis"
 import {
   PARITY_INDEX,
   PORTFOLIO_LOCK,
+  RESEARCH_PARITY,
   TAG_PARITY,
   VAULT_LOCK,
 } from "@/lib/tool-id"
@@ -34,6 +36,7 @@ const passingAnswers = new Map<
 >([
   [PARITY_INDEX, passingParityAnswers],
   [TAG_PARITY, passingTagAnswers],
+  [RESEARCH_PARITY, passingResearchAnswers],
   [VAULT_LOCK, passingVaultAnswers],
 ])
 

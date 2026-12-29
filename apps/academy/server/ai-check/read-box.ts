@@ -5,6 +5,7 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { AiSuggestion, Role } from "@/db/schema"
 import {
+  otherHeldKey,
   secondRowKey,
   type StoredScreenAiEntry,
   type WorkbookAiCheck,
@@ -19,10 +20,13 @@ import { placeOf } from "./warnings"
 // A note of the AI is at the first cell it names. One the app found is on a whole table.
 function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
   const second = secondRowKey("")
+  const other = otherHeldKey("")
 
   const cellKey =
     row.source === "ai"
-      ? (Object.keys(row.held).find((key) => !key.startsWith(second)) ?? null)
+      ? (Object.keys(row.held).find(
+          (key) => !key.startsWith(second) && !key.startsWith(other)
+        ) ?? null)
       : null
 
   return row.tableKey === ""

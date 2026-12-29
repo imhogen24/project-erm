@@ -10,6 +10,7 @@ import type {
 import type { AiSuggestion } from "@/db/schema"
 import {
   heldTexts,
+  otherHeldKey,
   secondRowKey,
   textsHeld,
   type AppFinding,
@@ -180,6 +181,7 @@ function inOneOrder(suggestion: Comparable): Comparable {
   }
 
   const second = secondRowKey("")
+  const other = otherHeldKey("")
 
   return {
     ...suggestion,
@@ -187,11 +189,48 @@ function inOneOrder(suggestion: Comparable): Comparable {
     secondRowId: rowId,
     held: Object.fromEntries(
       Object.entries(held).map(([key, value]) => [
-        key.startsWith(second) ? key.slice(second.length) : secondRowKey(key),
+        key.startsWith(other)
+          ? key
+          : key.startsWith(second)
+            ? key.slice(second.length)
+            : secondRowKey(key),
         value,
       ])
     ),
   }
+}
+
+// What a note rests on, its own cells apart from the values of other screens.
+function partsOfHeld(held: Comparable["held"]) {
+  const prefix = otherHeldKey("")
+  const entries = Object.entries(held)
+
+  return {
+    own: Object.fromEntries(entries.filter(([key]) => !key.startsWith(prefix))),
+    others: new Map(entries.filter(([key]) => key.startsWith(prefix))),
+  }
+}
+
+// A Why in other words may name one load more, so of the other screens only what both name
+// is compared: a new value there makes it another note, and so does nothing in common.
+function isSameHeld(one: Comparable["held"], two: Comparable["held"]) {
+  const first = partsOfHeld(one)
+  const second = partsOfHeld(two)
+
+  if (!isDeepStrictEqual(first.own, second.own)) {
+    return false
+  }
+
+  if (first.others.size === 0 && second.others.size === 0) {
+    return true
+  }
+
+  const shared = [...first.others].filter(([key]) => second.others.has(key))
+
+  return (
+    shared.length > 0 &&
+    shared.every(([key, value]) => second.others.get(key) === value)
+  )
 }
 
 function isSameSuggestion(one: Comparable, two: Comparable): boolean {
@@ -204,7 +243,7 @@ function isSameSuggestion(one: Comparable, two: Comparable): boolean {
     candidate.tableKey === other.tableKey &&
     candidate.rowId === other.rowId &&
     candidate.secondRowId === other.secondRowId &&
-    isDeepStrictEqual(candidate.held, other.held)
+    isSameHeld(candidate.held, other.held)
   )
 }
 
@@ -422,6 +461,30 @@ function checkOne(
 
     if (verdict === "note") {
       candidate = { ...candidate, mode: "note", cells: {} }
+    }
+  }
+
+  // 7. Optional values on other screens that this note rests on.
+  if (rule.restsOn && candidate.mode === "note") {
+    const readOther = rule.restsOn(candidate, material.sent)
+    const nowOther = rule.restsOn(candidate, context.now.sent)
+
+    if (!isDeepStrictEqual(readOther, nowOther)) {
+      return undefined
+    }
+
+    const extra = Object.entries(readOther)
+
+    if (extra.length > 0) {
+      candidate = {
+        ...candidate,
+        held: {
+          ...candidate.held,
+          ...Object.fromEntries(
+            extra.map(([key, value]) => [otherHeldKey(key), value])
+          ),
+        },
+      }
     }
   }
 

@@ -233,11 +233,19 @@ describe("02C-P5a.1-2 Constr Reqs & Loads AI rules", () => {
   })
 
   it("drops Factor does not fit the duty at 1.5 or more (LD-03 at 2.5) and keeps below 1.5", () => {
-    // LD-03 has factor 2.5 -> dropped; LD-02 has factor 1.5 -> dropped; custom 1.49 -> kept.
+    // LD-03 has factor 2.5 -> dropped; LD-02 has factor 1.5 -> dropped; empty factor -> dropped; 1.49 -> kept.
     const data = makeConstrData({
-      loads: tableOf(sampleConstrReqs, "loads").map((row, index) =>
-        index === 2 ? row : index === 0 ? { ...row, factor: 1.49, basis: "Shock" } : row
-      ),
+      loads: tableOf(sampleConstrReqs, "loads").map((row, index) => {
+        if (index === 0) {
+          return { ...row, factor: 1.49, basis: "Shock" }
+        }
+
+        if (index === 3) {
+          return { ...row, factor: "", basis: "Shock" }
+        }
+
+        return row
+      }),
     })
 
     const { kept } = run(data, {
@@ -261,6 +269,16 @@ describe("02C-P5a.1-2 Constr Reqs & Loads AI rules", () => {
           cells: [{ cell: "factor", value: null }],
           why: "Fatigue load needs a higher factor.",
           quote: "Fatigue",
+        },
+        {
+          kind: FACTOR_DOES_NOT_FIT_DUTY,
+          mode: "note",
+          table: "loads",
+          row: "LD-04",
+          secondRow: null,
+          cells: [{ cell: "factor", value: null }],
+          why: "Shock load has no factor yet.",
+          quote: "Manual Hopper Lid & Guard Latch Force",
         },
         {
           kind: FACTOR_DOES_NOT_FIT_DUTY,
@@ -561,6 +579,30 @@ describe("02C-P5a.3-4 Math & Constr Groups AI rules", () => {
     })
 
     expect(afterFix.kept).toEqual([])
+
+    // When the named load has no factor (no design load) -> dropped!
+    const noFactorLoad = makeMathData({
+      loads: tableOf(sampleConstrReqs, "loads").map((row, i) =>
+        i === 2 ? { ...row, factor: "" } : row
+      ),
+    })
+
+    const afterNoFactor = run(noFactorLoad, {
+      suggestions: [
+        {
+          kind: LOAD_LEFT_OUT,
+          mode: "note",
+          table: "calculations",
+          row: "MM-3",
+          secondRow: null,
+          cells: [{ cell: "torque", value: null }],
+          why: "LD-03 has no dynamic factor applied here.",
+          quote: "Shaft torsional shear stress",
+        },
+      ],
+    })
+
+    expect(afterNoFactor.kept).toEqual([])
   })
 
   it("checks Numbers do not agree: drops missing secondRow, missing shared input, or equal numbers; keeps differing shared input", () => {

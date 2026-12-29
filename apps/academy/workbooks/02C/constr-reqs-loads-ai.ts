@@ -4,7 +4,7 @@ import type {
   ScreenAiCheck,
   ScreenAnswers,
 } from "@/lib/ai-check"
-import { designLoadsAlsoSent } from "@/lib/ai-load-helpers"
+import { designLoadsAlsoSent, numericCell } from "@/lib/ai-load-helpers"
 import { rounded } from "@/lib/project-limits"
 import { CONSTR_REQS } from "@/lib/tool-id"
 
@@ -101,11 +101,11 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
         ({ key }) => key === suggestion.rowId
       )
 
-      const factor = Number(row?.cells.factor)
+      const factor = numericCell(row?.cells.factor)
 
       if (
         !row ||
-        !Number.isFinite(factor) ||
+        factor === undefined ||
         rounded(factor) >= MINIMUM_DYNAMIC_FACTOR
       ) {
         return "drop"

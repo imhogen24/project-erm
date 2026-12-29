@@ -311,9 +311,11 @@ type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
   totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
-  // The other screens it reads, by their IDs, all of its own phase. A screen that names
-  // itself gets its answers as they were saved, with what it copies from an earlier
-  // phase and never shows.
+  // The other screens it reads, by their IDs. Sums read screens of the same phase; a
+  // screen may also name one of an earlier phase only for the AI helper, getting its
+  // answers as they are now (an earlier version has none). A screen that names itself
+  // gets its answers as they were saved, with what it copies from an earlier phase and
+  // never shows.
   reads?: readonly string[]
   // Earlier screens this screen reads from their approved version in force, never from
   // a draft. Only for screens of a last phase. An empty list still gives the phases of

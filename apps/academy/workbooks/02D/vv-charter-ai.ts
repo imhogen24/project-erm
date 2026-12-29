@@ -7,7 +7,11 @@ import type {
   ScreenAiCheck,
   ScreenAnswers,
 } from "@/lib/ai-check"
-import { designLoadsAlsoSent, namedIdsIn } from "@/lib/ai-load-helpers"
+import {
+  designLoadsAlsoSent,
+  namedIdsIn,
+  namedLoadsRestedOn,
+} from "@/lib/ai-load-helpers"
 import { resultText } from "@/lib/calculations"
 import { tableOf } from "@/lib/gate"
 import { limitOf, NOT_SET, withUnit } from "@/lib/project-limits"
@@ -224,5 +228,22 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
     }
 
     return "drop"
+  },
+  restsOn: ({ kind, rowId, reason }, sent) => {
+    if (kind !== LOAD_NOT_APPLIED || rowId === null) {
+      return {}
+    }
+
+    const caseRow = (sent.screen.tables[loadCasesTable.key] ?? []).find(
+      ({ key }) => key === rowId
+    )
+
+    if (!caseRow) {
+      return {}
+    }
+
+    const covered = new Set(picksOf(caseRow.cells.loads ?? ""))
+
+    return namedLoadsRestedOn(reason, sent, covered)
   },
 }

@@ -13,6 +13,7 @@ import {
 import { z } from "zod"
 
 import {
+  otherHeldKey,
   secondRowKey,
   type NotedItems,
   type ScreenProposal,
@@ -152,9 +153,15 @@ export function isNoteActive(
   }
 
   const secondPrefix = secondRowKey("")
+  const otherPrefix = otherHeldKey("")
 
   // Exactly, as the checks compare it: once a note is hidden, a new one may come.
+  // Keys for other screens (`other:`) are judged on the server at the next check.
   return Object.entries(held).every(([column, was]) => {
+    if (column.startsWith(otherPrefix)) {
+      return true
+    }
+
     if (column.startsWith(secondPrefix)) {
       const target = column.slice(secondPrefix.length)
 

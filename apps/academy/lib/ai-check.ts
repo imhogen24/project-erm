@@ -171,6 +171,10 @@ export type AppFinding = {
 // The key in `held` for what the second row had in a cell. No column's key has a colon.
 export const secondRowKey = (cell: string) => `second:${cell}`
 
+// The key in `held` for a value on another screen that a note rests on (such as a load's
+// design load). Checked on the server at the next check, and ignored in the browser.
+export const otherHeldKey = (key: string) => `other:${key}`
+
 const textList = z.array(z.string()).catch([])
 
 // Several texts in one value of `held`: the items of a list a note is about, or what a
@@ -283,6 +287,16 @@ export type ScreenAiCheck = {
       isWhyRefused: boolean
     }
   ) => FurtherCheckResult
+  // Pure function returning values on other screens that a note rests on (such as a load's
+  // design load). Stored in `held` under `otherHeldKey` so a change on another screen
+  // lapses a waiting note and lets a fresh check replace it.
+  restsOn?: (
+    suggestion: Pick<
+      CandidateSuggestion,
+      "kind" | "tableKey" | "rowId" | "secondRowId" | "reason"
+    >,
+    sent: SentAnswers
+  ) => SuggestedCells
   // What the practice helper answers where no key is set. Left out, it looks for a few
   // vague words (server/ai/practice.ts).
   practice?: (sent: SentAnswers) => AnsweredSuggestion[]

@@ -4,16 +4,20 @@ import type {
   ScreenAiCheck,
   ScreenAnswers,
   ScreenWarning,
-  SentRow,
 } from "@/lib/ai-check"
-import { designLoadsAlsoSent, namedIdsIn } from "@/lib/ai-load-helpers"
+import {
+  designLoadFromSent,
+  designLoadsAlsoSent,
+  namedIdsIn,
+  namedLoadsRestedOn,
+  numericCell,
+} from "@/lib/ai-load-helpers"
 import {
   calculationsOf,
   factorText,
   passes,
   resultText,
 } from "@/lib/calculations"
-import { designLoadOf } from "@/lib/design-loads"
 import { limitOf, NOT_SET, rounded, withUnit } from "@/lib/project-limits"
 import { CONSTR_REQS, MATH_GROUPS } from "@/lib/tool-id"
 
@@ -38,25 +42,6 @@ const inputKeys = inputCells.map(({ key }) => key)
 const inputKeySet = new Set<string>(inputKeys)
 
 const factorLimitMeta = limitOf("min_safety_factor")
-
-const numericCell = (raw: string | undefined): number | undefined => {
-  if (raw === undefined || raw.trim() === "") {
-    return undefined
-  }
-
-  const parsed = Number(raw)
-
-  return Number.isFinite(parsed) ? parsed : undefined
-}
-
-const designLoadFromSent = (row: SentRow): number | undefined => {
-  const nominal = numericCell(row.cells.nominal)
-  const factor = numericCell(row.cells.factor)
-
-  return nominal === undefined || factor === undefined
-    ? undefined
-    : designLoadOf({ nominal, factor })
-}
 
 export const mathGroupsKinds = {
   [WEAK_SAFETY_FACTOR]: {
@@ -286,18 +271,25 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
         return "drop"
       }
 
+      let hasDesignLoad = false
+
       for (const id of named) {
         const designLoad = designLoadFromSent(byId.get(id)!)
 
+        if (designLoad === undefined) {
+          continue
+        }
+
+        hasDesignLoad = true
+
         if (
-          designLoad !== undefined &&
           inputNumbers.some((input) => rounded(input) === rounded(designLoad))
         ) {
           return "drop"
         }
       }
 
-      return "note"
+      return hasDesignLoad ? "note" : "drop"
     }
 
     if (suggestion.kind === NUMBERS_DO_NOT_AGREE) {
@@ -332,6 +324,8 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
 
     return "drop"
   },
+  restsOn: ({ kind, reason }, sent) =>
+    kind === LOAD_LEFT_OUT ? namedLoadsRestedOn(reason, sent) : {},
   warnings: {
     find: mathGroupsWarnings,
   },

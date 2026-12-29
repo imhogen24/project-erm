@@ -1,6 +1,6 @@
 import { LookFrame, LookCell } from "@/components/look/frame"
 import { LookHeading, LookSection } from "@/components/look/section"
-import { ClosingFeeBox } from "@/components/website/closing-fee-box"
+import { ClosingFees } from "@/components/website/closing-fees"
 import { PlansTable } from "@/components/website/plans-table"
 import { WebsitePage } from "@/components/website/website-page"
 import { PLANS_PATH } from "@/lib/website-theme"
@@ -27,7 +27,7 @@ export function PlansPage() {
         heading="The closing fee."
         second="Paid once per project, at the end."
       >
-        <ClosingFeeBox />
+        <ClosingFees />
       </LookSection>
     </WebsitePage>
   )

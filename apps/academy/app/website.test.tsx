@@ -39,8 +39,8 @@ const pages = [
 const wordsOf = (drawn: string) =>
   drawn.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
 
-// Every picture of the app, whole: what lies between its opening tag and its own end.
-function picturesOf(drawn: string): string[] {
+// Every scene, whole: what lies between its opening tag and its own end.
+function scenesOf(drawn: string): string[] {
   return [...drawn.matchAll(/<div aria-hidden="true" inert=""[^>]*>/g)].map(
     ({ index }) => {
       let depth = 0
@@ -55,7 +55,7 @@ function picturesOf(drawn: string): string[] {
         }
       }
 
-      throw new Error("A picture has no end")
+      throw new Error("A scene has no end")
     }
   )
 }
@@ -147,28 +147,32 @@ describe("the landing page", () => {
     )
   })
 
-  it("has no table outside its pictures, and seven pictures that nobody can reach", async () => {
+  it("has no table and no picture file but the logo, and nobody can reach a scene", async () => {
     const drawn = await landing()
-    const pictures = picturesOf(drawn)
+    const scenes = scenesOf(drawn)
 
-    const beside = pictures.reduce(
-      (rest, each) => rest.replace(each, ""),
-      drawn
-    )
+    expect(drawn).not.toMatch(/role="table"|<table|column-header-row/)
 
-    expect(/role="table"|<table/.test(beside)).toBe(false)
-    // The window, and one for each piece of the app.
-    expect(pictures).toHaveLength(7)
+    for (const [image] of drawn.matchAll(/<img[^>]*>/g)) {
+      expect(image).toContain("logo.png")
+    }
 
-    for (const picture of pictures) {
-      expect(picture).not.toMatch(/<(a|button|h[1-6]|main|nav|header)\b|<img/)
+    // The opening, a drawing for each phase, five pieces of the app, a thesis and a page.
+    expect(scenes).toHaveLength(1 + 7 + 5 + 2)
+
+    for (const scene of scenes) {
+      expect(scene).not.toMatch(
+        /<(a|button|h[1-6]|main|nav|header|input|select)\b|<img|role=/
+      )
     }
   })
 
-  it("shows the sample's own answers in its pictures", async () => {
-    const shown = picturesOf(await landing()).map(wordsOf)
+  it("shows the sample's own answers in its scenes", async () => {
+    const shown = scenesOf(await landing()).map((scene) =>
+      wordsOf(scene).replaceAll("&amp;", "&")
+    )
 
-    const pictureWith = (text: string) => {
+    const sceneWith = (text: string) => {
       const found = shown.find((words) => words.includes(text))
 
       expect(found, text).toBeDefined()
@@ -176,29 +180,47 @@ describe("the landing page", () => {
       return found!
     }
 
-    const opening = pictureWith("P1.6 Master Design Spec")
+    const opening = sceneWith("Master Design Spec")
 
-    expect(opening).toContain("Continuous cassava peeling &amp; grating")
-    expect(opening).toContain("At least 150 kg/hr Timed batch weigh test")
-    expect(opening).toContain("Thesis and closing")
-    expect(opening).toContain("Open, 6 of 7 checks passed")
+    expect(opening).toMatch(
+      /DS-001 Continuous cassava peeling & grating throughput At least 150 kg\/hr/
+    )
+    expect(opening).toMatch(/DS-014 Maximum machine length At most 1200 mm/)
+    expect(opening).toMatch(
+      /Dr\. K\. Mensah-Bonsu on DS-014 @Abena Darkoa will this fit through a workshop door with the hopper on\?/
+    )
+    expect(opening).toMatch(
+      /The hopper lifts off, and the body is 800 mm wide\. AD Abena Darkoa/
+    )
+    // The width on the drawing is the one of the answer.
+    expect(opening).toMatch(/^ ?800 mm /)
 
-    // The totals lead, the winner first, and what each criterion gave follows.
-    expect(pictureWith("Weighted Pugh matrix")).toMatch(
-      /4\.79 C1 Modular[^.]* Winner 3\.82 C2 .* 3\.59 C3 .*Weighted Pugh matrix C1 C2 C3 Peel Efficiency &amp; Mash Fineness 25 % 1\.2 0\.8 1\.175/
+    // The winner first, each with its total.
+    expect(sceneWith("Winner")).toMatch(
+      /C1 Winner 4\.79 Modular Dual-Drum .* C2 3\.82 .* C3 3\.59 /
     )
-    expect(shown[2]).toMatch(
-      /^\s*DS-001 Continuous cassava peeling &amp; grating throughput At least 150 kg\/hr Timed batch weigh test DS-002/
+    expect(sceneWith("Timed batch weigh test")).toMatch(
+      /DS-001 .* At least 150 kg\/hr At least At most Exactly Between Is /
     )
-    expect(pictureWith("Zero open concept risks")).toMatch(
-      /Every organ frozen 8 of 8 Passed Zero open concept risks Found 1, needed 0\. Still open: RSK-C4\. Failed\s*$/
+
+    const checks = sceneWith("checks passed")
+
+    expect(checks).toMatch(/6 of 7 checks passed/)
+    expect(checks).toMatch(
+      /Every organ frozen Zero open concept risks Found 1, needed 0\. Still open: RSK-C4\. $/
     )
-    expect(pictureWith("workshop door")).toMatch(
-      /DS-014.*Dr\. K\. Mensah-Bonsu.*Abena Darkoa.*The hopper lifts off/
+    expect(sceneWith("students signed")).toMatch(
+      /Kwaku Boateng Project Lead 14 Jan 2027.*Dr\. K\. Mensah-Bonsu Supervisor P1 Brief and specifications 3 of 3 students signed Send back Approve 15 Jan 2027 P2 Concepts Open $/
     )
-    expect(pictureWith("Esi Mansah Design Lead")).toMatch(
-      /Kwaku Boateng Project Lead Approved 14 Jan 2027.*Dr\. K\. Mensah-Bonsu Supervisor Approved 15 Jan 2027\s*$/
+    expect(sceneWith("@Abe ")).toMatch(
+      /Kwaku Boateng Project Lead .*Abena Darkoa CAD & Drafting Specialist $/
     )
+  })
+
+  it("names nobody on the thesis and the portfolio, which the sample does not have", async () => {
+    for (const scene of scenesOf(await landing()).slice(-2)) {
+      expect(scene).not.toMatch(/Cassava|Boateng|Mensah|Frimpong|Darkoa/)
+    }
   })
 
   it("says between every two phases that the supervisor approves", async () => {
@@ -221,15 +243,6 @@ describe("the landing page", () => {
     }
 
     expect(await landing()).toMatch(/id="routes"[^]*id="supervisors"/)
-  })
-
-  it("has the app's table in the window alone, and no table in a cell", async () => {
-    const isGrid = picturesOf(await landing()).map((picture) =>
-      picture.includes("column-header-row")
-    )
-
-    // The last picture is the paper of the thesis, which has its own printed table.
-    expect(isGrid).toEqual([true, false, false, false, false, false, true])
   })
 
   it("has each price of a plan on a line of its own", async () => {

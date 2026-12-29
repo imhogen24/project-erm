@@ -45,7 +45,10 @@ export function PlanCells({
             </ul>
             {!isComing && (
               <div className="mt-auto pt-8">
-                <PlanButton plan={key} />
+                <PlanButton
+                  plan={key}
+                  tone={key === "academy_free" ? "first" : "quiet"}
+                />
               </div>
             )}
           </LookCell>

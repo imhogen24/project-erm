@@ -11,8 +11,9 @@ import {
 import { liveValues } from "@/lib/live-values"
 import { roleNames } from "@/lib/role-names"
 import { BELIEVE_AND_PUGH, MASTER_SPEC } from "@/lib/tool-id"
+import { reportSpecifications } from "@/lib/website-sample"
 
-// What the pictures of the public website show, read from the sample project of the demo
+// What the scenes of the public website show, read from the sample project of the demo
 // (demo-project.ts) and worked out as the app does. None of it is from a database.
 
 const day = new Intl.DateTimeFormat("en-GB", {
@@ -108,7 +109,37 @@ export async function conceptScores() {
   }
 }
 
-const COMMENTED_ROW = "DS-014"
+export const COMMENTED_ROW = "DS-014"
+
+const specification = z.object({
+  specifications: z.array(z.object({ id: z.string(), priority: z.string() })),
+})
+
+// The specification as a list in groups by how binding a requirement is, the most binding
+// first, with the first of each group. The row with the comment is always among them.
+export async function specificationGroups(most: number) {
+  const { values } = await screenOf(MASTER_SPEC)
+  const { specifications } = specification.parse(values)
+  const rows = reportSpecifications(specifications.length)
+
+  return Object.entries({ Fixed: "F", Strong: "S" }).map(([name, priority]) => {
+    const all = rows.filter((_, index) =>
+      specifications[index]!.priority.startsWith(priority)
+    )
+
+    const first = all.slice(0, most)
+    const commented = all.find(({ id }) => id === COMMENTED_ROW)
+
+    return {
+      name,
+      count: all.length,
+      rows:
+        commented && !first.includes(commented)
+          ? [...first.slice(0, -1), commented]
+          : first,
+    }
+  })
+}
 
 // The supervisor's question on a row of the specification, and the team's answer.
 export async function rowComment() {
@@ -145,12 +176,21 @@ export const phaseApproval = () =>
     name: names.join(", "),
     decision,
     date: date ? day.format(date) : "-",
+    isSupervisor: key === "SUP",
   }))
 
-// What the pictures need that must be waited for.
+// Everyone who can be mentioned in a comment, with what they do.
+export const teamMembers = () =>
+  DEMO_TEAM.filter(({ roles }) => !roles.includes("SUP")).map(({ name }) => ({
+    name,
+    role: roleOf(name),
+  }))
+
+// What the scenes need that must be waited for.
 export const readPictures = async () => ({
   scores: await conceptScores(),
   comment: await rowComment(),
+  groups: await specificationGroups(4),
 })
 
 export type Pictures = Awaited<ReturnType<typeof readPictures>>

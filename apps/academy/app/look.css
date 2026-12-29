@@ -1,26 +1,33 @@
-/* Academy's look: calm type, much empty space, hairlines in place of boxes and colour
-   only where it means something. The public website has it first (components/website/);
-   its parts are in components/look/ and its rules in docs/UI_CONTEXT/_.md, "The public
-   website". Everything is made from the colours of @imhogen/ui/globals.css, so light and
-   dark follow from the one class on <html>. */
+/* Academy's look: a quiet near-black page, panels that lie on panels, small dense type and
+   colour only as light. The public website has it first (components/website/); its parts
+   are in components/look/ and its rules in docs/UI_CONTEXT/_.md, "The public website".
+   Everything is made from the colours of @imhogen/ui/globals.css, so light and dark follow
+   from the one class on <html>. */
 :root {
   /* Space. */
   --look-width: 84rem;
   --look-edge: 1.5rem;
   --look-inset: 0rem;
   --look-pad: 1.5rem;
-  --look-section: 5.5rem;
+  --look-section: 5rem;
   --look-heading-gap: 2.5rem;
   --look-bar: 4rem;
+  /* A row of a list in a scene. */
+  --look-row: 1.875rem;
 
-  /* Shape. */
-  --look-radius: var(--radius-control);
-  --look-window-radius: 1rem;
+  /* Shape: the page's frames, a window, a panel in it, and what lies in a panel. */
+  --look-radius: 0.5rem;
+  --look-window-radius: 1.25rem;
+  --look-panel-radius: 0.875rem;
+  --look-row-radius: 0.5rem;
+}
 
-  /* Colour. The only line, the grey of a second sentence, a small orange mark and the
-     one filled button. */
-  --look-line: color-mix(in oklab, var(--foreground) 15%, var(--background));
-  --look-line-strong: color-mix(in oklab, var(--foreground) 28%, transparent);
+/* The colours of the look, worked out from the theme's. A light surface on the dark page
+   works them out again from its own paper. */
+:root,
+.look-light {
+  --look-line: color-mix(in oklab, var(--foreground) 13%, var(--background));
+  --look-line-strong: color-mix(in oklab, var(--foreground) 22%, transparent);
   --look-quiet: color-mix(
     in oklab,
     var(--muted-foreground) 72%,
@@ -28,22 +35,43 @@
   );
   --look-fill: color-mix(in oklab, var(--foreground) 7%, transparent);
   --look-fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+  /* Orange, only as light: a ring, a tick, a line that has been passed, a glow. */
   --look-mark: var(--primary);
-  --look-button: var(--primary);
+  --look-glow: color-mix(in oklab, var(--look-mark) 12%, transparent);
+  /* Three steps of panels, each lighter than the one it lies on. */
+  --look-panel-1: color-mix(in oklab, var(--card) 45%, var(--background));
+  --look-panel-2: color-mix(in oklab, var(--card) 75%, var(--background));
+  --look-panel-3: var(--card);
+  --look-panel-line: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --look-glint: var(--card);
+  --look-shade: color-mix(in oklab, var(--foreground) 16%, transparent);
+  /* A drawing: its three sides by the light that falls on them, and its line. */
+  --draw-top: var(--card);
+  --draw-left: color-mix(in oklab, var(--foreground) 7%, var(--card));
+  --draw-right: color-mix(in oklab, var(--foreground) 17%, var(--card));
+  --draw-inside: color-mix(in oklab, var(--foreground) 26%, var(--card));
+  --draw-line: color-mix(in oklab, var(--foreground) 72%, var(--card));
 }
 
-/* The dark --primary is too deep for a small mark or an edge on the dark ground, so both
-   are lifted towards the theme's own amber. */
 .dark {
-  --look-line: color-mix(in oklab, var(--foreground) 10%, var(--background));
-  --look-line-strong: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --look-line: color-mix(in oklab, var(--foreground) 9%, var(--background));
+  --look-line-strong: color-mix(in oklab, var(--foreground) 16%, transparent);
   --look-quiet: var(--muted-foreground);
-  --look-mark: color-mix(in oklab, var(--primary) 45%, var(--sidebar-primary));
-  --look-button: color-mix(
-    in oklab,
-    var(--primary) 78%,
-    var(--sidebar-primary)
-  );
+  /* The dark --primary is too deep for a small mark, so it is lifted towards the theme's
+     own amber. */
+  --look-mark: color-mix(in oklab, var(--primary) 40%, var(--sidebar-primary));
+  --look-glow: color-mix(in oklab, var(--look-mark) 15%, transparent);
+  --look-panel-1: color-mix(in oklab, var(--foreground) 3%, var(--background));
+  --look-panel-2: color-mix(in oklab, var(--foreground) 7%, var(--background));
+  --look-panel-3: color-mix(in oklab, var(--foreground) 11%, var(--background));
+  --look-panel-line: color-mix(in oklab, var(--foreground) 11%, transparent);
+  --look-glint: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --look-shade: color-mix(in oklab, var(--background) 85%, transparent);
+  --draw-top: color-mix(in oklab, var(--foreground) 23%, var(--background));
+  --draw-left: color-mix(in oklab, var(--foreground) 14%, var(--background));
+  --draw-right: color-mix(in oklab, var(--foreground) 6%, var(--background));
+  --draw-inside: color-mix(in oklab, var(--foreground) 1%, var(--background));
+  --draw-line: color-mix(in oklab, var(--foreground) 62%, var(--background));
 }
 
 @media (min-width: 768px) {
@@ -61,7 +89,7 @@
     --look-inset: 1.875rem;
     --look-pad: 1.875rem;
     --look-section: 8rem;
-    --look-heading-gap: 4.5rem;
+    --look-heading-gap: 5rem;
     --look-bar: 4.5rem;
   }
 }
@@ -75,6 +103,16 @@
     /* The mark "Coming soon", in the warm grey of the page. */
     --secondary: var(--muted);
     min-height: 100svh;
+    background: var(--background);
+    color: var(--look-quiet);
+  }
+
+  /* The one light surface: paper in either theme. */
+  .look-light {
+    --background: white;
+    --card: white;
+    --foreground: oklch(0.147 0.004 49.25);
+    --muted-foreground: oklch(0.45 0.013 58.071);
     background: var(--background);
     color: var(--look-quiet);
   }
@@ -111,7 +149,8 @@
 
   .look-title,
   .look-heading,
-  .look-closing {
+  .look-closing,
+  .look-statement {
     color: var(--foreground);
     text-wrap: balance;
   }
@@ -120,14 +159,14 @@
     font-size: 1.75rem;
     line-height: 2rem;
     font-weight: 600;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
 
   .look-heading {
     font-size: 1.375rem;
     line-height: 1.75rem;
     font-weight: 600;
-    letter-spacing: -0.018em;
+    letter-spacing: -0.02em;
   }
 
   /* The second sentence of a heading, on a line of its own. */
@@ -137,10 +176,18 @@
   }
 
   .look-closing {
-    font-size: 2rem;
-    line-height: 1.1;
+    font-size: 2.25rem;
+    line-height: 1.08;
     font-weight: 500;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.04em;
+  }
+
+  /* The large words on the light surface. */
+  .look-statement {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 400;
+    letter-spacing: -0.03em;
   }
 
   .look-caption {
@@ -180,6 +227,10 @@
       line-height: 1;
     }
 
+    .look-statement {
+      font-size: 2rem;
+    }
+
     .look-caption {
       font-size: 1.125rem;
       line-height: 1.75rem;
@@ -189,7 +240,7 @@
   /* ---- The frame and its cells ---- */
 
   /* One frame around everything that belongs together, its cells parted by the same
-   hairline, which each cell draws around itself. On a phone it runs from edge to edge. */
+     hairline, which each cell draws around itself. On a phone it runs from edge to edge. */
   .look-frame {
     display: grid;
     gap: 1px;
@@ -226,21 +277,6 @@
     gap: 1.5rem;
   }
 
-  /* Of two pieces side by side one has its own height. The other fills the cell beside
-     it, cut off at its foot, or at its head with `.look-fills-foot`, so no cell has a
-     hole. */
-  .look-fills {
-    flex: 1 1 0;
-    min-height: 20rem;
-    overflow: hidden;
-  }
-
-  .look-fills-foot {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-
   @media (min-width: 768px) {
     .look-caption-row {
       min-height: 3.5rem;
@@ -273,6 +309,97 @@
     background: var(--look-fill);
     color: var(--foreground);
   }
+
+  /* ---- Panels, and what lies on them ---- */
+
+  /* A panel catches light along its upper edge and is a little lighter there. */
+  .look-panel {
+    --panel: var(--look-panel-2);
+    border: 1px solid var(--look-panel-line);
+    border-radius: var(--look-panel-radius);
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--foreground) 3%, var(--panel)),
+      var(--panel) 55%
+    );
+    box-shadow: inset 0 1px 0 var(--look-glint);
+  }
+
+  .look-panel[data-step="1"] {
+    --panel: var(--look-panel-1);
+    border-radius: var(--look-window-radius);
+  }
+
+  /* One that lies over another casts a shadow on it. */
+  .look-panel[data-step="3"] {
+    --panel: var(--look-panel-3);
+    box-shadow:
+      inset 0 1px 0 var(--look-glint),
+      0 1.5rem 3.5rem -0.5rem var(--look-shade);
+  }
+
+  /* A row of a list: small, and filled when it is the chosen one. */
+  .look-row {
+    display: flex;
+    min-height: var(--look-row);
+    align-items: center;
+    gap: 0.625rem;
+    border-radius: var(--look-row-radius);
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .look-row[data-chosen="true"] {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+
+  .look-row > svg,
+  .look-chip > svg {
+    flex-shrink: 0;
+  }
+
+  /* An icon and a word, fully round. */
+  .look-chip {
+    display: inline-flex;
+    height: 1.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.4375rem;
+    border: 1px solid var(--look-panel-line);
+    border-radius: 999px;
+    background: var(--look-fill);
+    padding-inline: 0.625rem;
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* A person, by their initials. */
+  .look-face {
+    display: inline-flex;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--face, var(--look-panel-3));
+    box-shadow: 0 0 0 1px var(--look-panel-line);
+    color: var(--foreground);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .look-face[data-size="large"] {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.75rem;
+  }
 }
 
 /* One focus ring for every link and button, clear on both grounds. Outside the layers, as
@@ -282,53 +409,30 @@
   outline-offset: 3px;
 }
 
-/* ---- Pictures of the app ---- */
+/* ---- Scenes ---- */
 
-/* A piece of the app as a picture. Nothing in it moves, and its marks can be seen on
-   the dark ground. */
-.look-picture {
-  --primary: var(--look-mark);
-  --destructive: var(--destructive-text);
-  --look-piece-line: color-mix(in oklab, var(--foreground) 20%, transparent);
-  --border: color-mix(in oklab, var(--foreground) 22%, transparent);
-  --rule: color-mix(in oklab, var(--foreground) 30%, var(--muted));
-  color: var(--text-body);
+/* A drawing of the app or of what a project makes. Out of reach of pointer and keyboard. */
+.look-scene {
+  color: var(--look-quiet);
   pointer-events: none;
   user-select: none;
 }
 
-/* In a cell a piece is one of several, so its lines step back. */
-.look-cell .look-picture {
-  --look-piece-line: color-mix(in oklab, var(--foreground) 13%, transparent);
+/* Light has a direction: a scene is clear where it begins and sinks into the ground at
+   its right and its foot. */
+.look-sink {
+  mask-image:
+    linear-gradient(to right, black var(--sink-right, 55%), transparent 98%),
+    linear-gradient(to bottom, black var(--sink-foot, 60%), transparent 98%);
+  mask-composite: intersect;
 }
 
-/* The state of a screen is not what matters most here, and the orange button is near. */
-.look-picture .state-badge[data-state="locked"] {
-  background: var(--look-fill-hover);
-  color: var(--foreground);
-}
-
-.look-picture,
-.look-picture * {
-  animation: none !important;
-}
-
-.look-picture [role="table"] {
-  overflow: hidden;
-}
-
-/* How a piece leaves its cell: into the ground from `--look-fade` down, or out of it at
-   the head. */
-.look-fade-foot {
+.look-sink-foot {
   mask-image: linear-gradient(
     to bottom,
-    black var(--look-fade, 62%),
+    black var(--sink-foot, 60%),
     transparent 98%
   );
-}
-
-.look-fade-head {
-  mask-image: linear-gradient(to bottom, transparent 2%, black 55%);
 }
 
 /* The app's window, with two more outlines behind it, each a little smaller. */
@@ -343,7 +447,7 @@
   position: absolute;
   z-index: -1;
   height: 6rem;
-  border: 1px solid var(--look-line);
+  border: 1px solid var(--look-panel-line);
   border-bottom: 0;
   border-radius: var(--look-window-radius) var(--look-window-radius) 0 0;
   mask-image: linear-gradient(to bottom, black, transparent 60%);
@@ -355,40 +459,15 @@
 
 .look-window::after {
   inset: -1rem 3rem auto;
-  opacity: 0.6;
-}
-
-.look-window-body {
-  overflow: hidden;
-  border: 1px solid var(--look-line-strong);
-  border-radius: var(--look-window-radius);
-  background: var(--background);
-}
-
-/* The squared paper every page of the app lies on. */
-.look-paper {
-  --look-square: 1.5rem;
-  background-color: color-mix(in oklab, var(--muted) 55%, var(--background));
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklab, var(--foreground) 4.5%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--foreground) 4.5%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: var(--look-square) var(--look-square);
+  opacity: 0.55;
 }
 
 /* ---- Tables ---- */
 
-/* A table of the app on a page in this look: hairlines, no hatch in its header, and a
-   tick that can be seen. */
+/* A table of the app on a page in this look: hairlines between its rows alone, no hatch in
+   its header, and ticks in ink, as there are too many for a colour. */
 .look-table {
-  --primary: var(--look-mark);
+  --primary: var(--foreground);
 }
 
 .look-table [role="table"],
@@ -400,6 +479,11 @@
 
 .look-table [role="table"] {
   border: 0;
+}
+
+.look-table [role="cell"],
+.look-table [role="columnheader"] {
+  border-inline-width: 0;
 }
 
 .look-table .column-header-row {
@@ -427,24 +511,5 @@
   .look-table [role="rowheader"],
   .look-table [role="columnheader"] {
     padding-inline: var(--look-pad);
-  }
-}
-
-/* ---- Movement ---- */
-
-/* The one entrance: the opening comes in once, by a fade alone. Nothing on these pages
-   moves or changes size while a page loads: the browser puts a visitor who comes Back
-   where they were by measuring the page as it loads, and a part that is still rising
-   puts them somewhere else. */
-@media (prefers-reduced-motion: no-preference) {
-  .look-enter {
-    animation: look-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-    animation-delay: var(--look-after, 0ms);
-  }
-}
-
-@keyframes look-enter {
-  from {
-    opacity: 0;
   }
 }

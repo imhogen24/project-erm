@@ -76,67 +76,6 @@ async function follow(page: Page, where: Place, name: string) {
     .click()
 }
 
-// What a visitor cannot read of these texts in the opening's window: one that something
-// lies over, that is cut off, or that is in the fade.
-const hiddenInWindow = (page: Page, texts: string[]) =>
-  page.evaluate((wanted) => {
-    const frame = document.querySelector(".look-window")!
-    const faded = frame.querySelector(".look-fade-foot")!
-    const { height, right } = faded.getBoundingClientRect()
-
-    const fade = parseFloat(
-      getComputedStyle(faded).getPropertyValue("--look-fade") || "62"
-    )
-
-    // A picture is out of reach of the pointer, and so of elementFromPoint.
-    const picture = frame.closest<HTMLElement>(".look-picture")!
-
-    picture.inert = false
-    picture.style.pointerEvents = "auto"
-
-    const hidden = wanted.filter((text) => {
-      const element = [...frame.querySelectorAll("*")].find(
-        (each) =>
-          each.childElementCount === 0 &&
-          each.textContent === text &&
-          each.getClientRects().length > 0
-      )
-
-      if (!element) {
-        return true
-      }
-
-      // The page alone: scrollIntoView would move what the window cuts off as well.
-      scrollBy({
-        top: element.getBoundingClientRect().top - innerHeight / 2,
-        behavior: "instant",
-      })
-
-      const words = document.createRange()
-
-      words.selectNodeContents(element)
-
-      const box = words.getBoundingClientRect()
-      const start = faded.getBoundingClientRect().top
-
-      const isOver = [box.left + 2, box.right - 2].some(
-        (x) =>
-          document.elementFromPoint(x, box.top + box.height / 2) !== element
-      )
-
-      return (
-        isOver ||
-        box.right > right ||
-        box.bottom > start + (height * fade) / 100
-      )
-    })
-
-    picture.inert = true
-    picture.style.pointerEvents = ""
-
-    return hidden
-  }, texts)
-
 // How often the website was drawn in this tab, also for a moment, over every page it
 // goes through.
 async function countsDrawn(page: Page) {
@@ -202,7 +141,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "Supervisors never pay.",
         "Hand in a thesis.",
         "Start free.",
-        "Start your project.",
+        "Start with a brief.",
       ]) {
         await expect(
           page.getByRole("heading", { name, level: 2 })
@@ -467,125 +406,82 @@ for (const width of [1440, 390]) {
   })
 }
 
-test("outside the window no piece of the app is a ruled table, and none leaves a hole", async ({
-  page,
-}) => {
+test("no scene leaves a hole above its caption", async ({ page }) => {
   await page.setViewportSize(WIDE)
   await page.goto("/")
 
-  const pieces = await page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        "#sample .look-picture, #supervisors .look-picture"
-      ),
-    ].map((picture) => ({
-      // The lines drawn across it.
-      rules: [...picture.querySelectorAll("*")].filter((each) => {
-        const { borderTopWidth, borderBottomWidth } = getComputedStyle(each)
-
-        return (
-          each.getBoundingClientRect().width > 200 &&
-          parseFloat(borderTopWidth) + parseFloat(borderBottomWidth) > 0
+  const holes = await page
+    .locator("#sample .look-scene, #supervisors .look-scene")
+    .evaluateAll((scenes) =>
+      scenes.map((scene) =>
+        Math.round(
+          scene.nextElementSibling!.getBoundingClientRect().top -
+            scene.getBoundingClientRect().bottom
         )
-      }).length,
-      // The empty space between it and its caption.
-      hole: Math.round(
-        picture.nextElementSibling!.getBoundingClientRect().top -
-          picture.lastElementChild!.getBoundingClientRect().bottom
-      ),
-    }))
-  )
+      )
+    )
 
-  expect(pieces).toHaveLength(5)
-
-  for (const { rules, hole } of pieces) {
-    expect(rules).toBeLessThanOrEqual(1)
-    expect(hole).toBeLessThanOrEqual(0)
-  }
+  expect(holes).toEqual([0, 0, 0, 0, 0])
 })
 
-test("the opening's window shows all seven phases and its first rows at 1440px, and nothing in it is orange like the button", async ({
+test("the opening shows the question, the answer and the hopper that lifts off, all in the first screen", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.setViewportSize(WIDE)
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
 
+  const [frame, hopper, answer] = await Promise.all(
+    [".look-window", ".stage-hopper", ".stage-answer"].map(
+      async (part) => (await page.locator(part).boundingBox())!
+    )
+  )
+
+  // It stands out of the window, under the top bar and beside the headline.
+  expect(hopper!.y).toBeLessThan(frame!.y - 100)
+  expect(hopper!.y).toBeGreaterThan((await bar(page).boundingBox())!.height)
+
+  const title = (await opening(page).boundingBox())!
+
+  expect(hopper!.x).toBeGreaterThan(title.x + title.width)
+
+  // For someone who asks for less motion it is already lifted.
   expect(
-    await hiddenInWindow(page, [
-      "Brief and specifications",
-      "Concepts",
-      "Layout and calculations",
-      "Simulation",
-      "Parts list and drawings",
-      "Prototype and tests",
-      "Thesis and closing",
-      "DS-001",
-      "DS-005",
-      "Timed batch weigh test",
-    ])
-  ).toEqual([])
+    await page
+      .locator(".stage-hopper")
+      .evaluate((part) => new DOMMatrix(getComputedStyle(part).transform).f)
+  ).toBe(-27)
 
-  // What the panel lies on, and what is in the fade.
-  const covered = ["Stopwatch / tach coast-down", "DS-012", "DS-014"]
+  const last = page.locator(".stage-word").last()
 
-  expect(await hiddenInWindow(page, covered)).toEqual(covered)
-
-  const orange = await page.locator(".look-window").evaluate((frame) => {
-    const probe = document.createElement("div")
-
-    probe.style.backgroundColor = "var(--look-button)"
-    document.body.append(probe)
-
-    const button = getComputedStyle(probe).backgroundColor
-
-    probe.remove()
-
-    return [...frame.querySelectorAll("*")].filter(
-      (each) => getComputedStyle(each).backgroundColor === button
-    ).length
-  })
-
-  expect(orange).toBe(0)
+  await expect(last).toHaveText("wide.")
+  expect((await last.boundingBox())!.y).toBeLessThan(WIDE.height)
+  expect(answer!.x + answer!.width).toBeLessThanOrEqual(WIDE.width)
 })
 
 for (const width of [320, 390]) {
-  test(`at ${width}px the opening's window shows rows that can be read, with nothing over them`, async ({
+  test(`at ${width}px the machine is whole and the answer under it can be read`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/")
 
-    expect(
-      await hiddenInWindow(page, [
-        "P1.6 Master Design Spec",
-        "DS-001",
-        "DS-002",
-        "DS-003",
-        ...(width === 390
-          ? [
-              "Continuous cassava peeling & grating throughput",
-              "Maximum useful tuber flesh peel loss",
-              "Grated cassava mash particle size (D90)",
-            ]
-          : []),
-      ])
-    ).toEqual([])
+    for (const part of [".stage-machine svg", ".stage-answer"]) {
+      const box = (await page.locator(part).boundingBox())!
 
-    expect(await hiddenInWindow(page, ["DS-005", "Target"])).toEqual([
-      "DS-005",
-      "Target",
-    ])
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+    }
 
-    // The chip of its state is whole.
-    const chip = page.locator(".look-window .state-badge")
-    const frame = page.locator(".look-window")
+    const [machine, answer] = await Promise.all(
+      [".stage-machine", ".stage-answer"].map(
+        async (part) => (await page.locator(part).boundingBox())!
+      )
+    )
 
-    const [chipBox, frameBox] = [
-      (await chip.boundingBox())!,
-      (await frame.boundingBox())!,
-    ]
-
-    expect(chipBox.x + chipBox.width).toBeLessThan(frameBox.x + frameBox.width)
+    // It lies on the foot of the machine, not on its drums.
+    expect(answer!.y).toBeGreaterThan(machine!.y + machine!.height * 0.7)
   })
 }
 
@@ -593,7 +489,6 @@ test("the space between the parts of each page is the same, and no cell is empty
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  // The opening is measured where it stands, not while it comes in.
   await page.emulateMedia({ reducedMotion: "reduce" })
 
   for (const path of ["/", "/plans"]) {
@@ -620,7 +515,7 @@ test("the space between the parts of each page is the same, and no cell is empty
 
   const above = await page.evaluate(() =>
     [...document.querySelectorAll(".look-cell")].flatMap((cell) =>
-      cell.querySelector(".look-picture")
+      cell.querySelector(".look-scene")
         ? []
         : [
             cell.firstElementChild!.getBoundingClientRect().top -
@@ -812,34 +707,46 @@ test("the routes have 7, 5, 6 and 8 phases, and the supervisor approves between 
   }
 })
 
-test("the phases of a route stand under each other in its column, and follow each other in lines on a phone", async ({
+test("the routes share one scale of phase numbers, and run downwards on a phone", async ({
   page,
 }) => {
-  const LINE = 20
+  // Where the ring of each phase stands, by the number of the phase.
+  const placesOf = () =>
+    page.getByRole("list", { name: /^Phases of / }).evaluateAll((lists) =>
+      lists.map((list) =>
+        Object.fromEntries(
+          [...list.children].map((phase) => {
+            const { left, top } = phase
+              .querySelector(".route-ring")!
+              .getBoundingClientRect()
 
-  const heights = () =>
-    page
-      .getByRole("list", { name: /^Phases of / })
-      .evaluateAll((lists) =>
-        lists.map((list) => list.getBoundingClientRect().height)
+            return [phase.textContent!.trim().slice(0, 2), { left, top }]
+          })
+        )
       )
+    )
 
   await page.setViewportSize(WIDE)
   await page.goto("/")
 
-  for (const [index, height] of (await heights()).entries()) {
-    expect(height).toBeGreaterThanOrEqual([7, 5, 6, 8][index]! * LINE)
-  }
+  const [product, improving, line, research] = await placesOf()
+
+  // Two routes have a P2, and all four a P7: each under the other.
+  expect(improving!.P2!.left).toBe(product!.P2!.left)
+  expect(
+    new Set([product, improving, line, research].map((each) => each!.P7!.left))
+      .size
+  ).toBe(1)
+  // The place of what a route leaves out stays empty.
+  expect(improving!.P6!.left).toBe(research!.P6!.left)
+  expect(line!.P3!.left).toBe(research!.P3!.left)
 
   await page.setViewportSize({ width: 390, height: 844 })
 
-  const onPhone = await heights()
+  const onPhone = (await placesOf())[3]!
 
-  expect(onPhone).toHaveLength(4)
-  // Fewer lines than phases, in the four of them together.
-  expect(onPhone.reduce((sum, height) => sum + height, 0)).toBeLessThan(
-    (7 + 5 + 6 + 8) * LINE * 0.8
-  )
+  expect(onPhone.P2!.left).toBe(onPhone.P1!.left)
+  expect(onPhone.P2!.top).toBeGreaterThan(onPhone.P1!.top)
   expect(await sidewaysScroll(page)).toBe(0)
 })
 
@@ -880,61 +787,81 @@ test("the plans stand side by side with one button, and Plans compares every row
     plansTable(page).getByRole("link", { name: "Start free" })
   ).toHaveAttribute("href", "/sign-up?as=student")
 
-  const fee = page.getByRole("table", { name: "The closing fee" })
+  const fees = page
+    .getByRole("list", { name: "The closing fees" })
+    .getByRole("listitem")
 
-  await expect(fee.getByRole("row")).toHaveCount(4)
-  await expect(fee.getByRole("row", { name: /each team/ })).toContainText(
+  await expect(fees).toHaveCount(3)
+  await expect(fees.filter({ hasText: "each team" })).toContainText(
     /GHS 150.*GHS 37\.50/
   )
 })
 
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-]) {
-  test(`at ${viewport.width}px no two orange buttons are ever in view`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport)
+test("the main buttons are ink on the ground turned round, in dark and in light, and none is orange", async ({
+  page,
+}) => {
+  for (const path of ["/", "/plans"]) {
+    await page.goto(path)
 
-    for (const path of ["/", "/plans"]) {
-      await page.goto(path)
+    for (const isLight of [false, true]) {
+      const { main, orange } = await page.evaluate((light) => {
+        document.documentElement.classList.toggle("dark", !light)
 
-      // Where each orange button stands, those of the bar counted at every height.
-      const heights = await page.evaluate(() => {
-        const probe = document.createElement("div")
+        const colourOf = (value: string) => {
+          const probe = document.createElement("div")
 
-        probe.style.backgroundColor = "var(--look-button)"
-        document.body.append(probe)
+          probe.style.transition = "none"
+          probe.style.backgroundColor = value
+          document.body.append(probe)
 
-        const orange = getComputedStyle(probe).backgroundColor
+          const colour = getComputedStyle(probe).backgroundColor
 
-        return [...document.querySelectorAll("a, button")].flatMap((each) =>
-          getComputedStyle(each).backgroundColor === orange &&
-          each.getClientRects().length > 0
-            ? [
-                {
-                  top: each.getBoundingClientRect().top + scrollY,
-                  isInBar: each.closest("header") !== null,
-                },
-              ]
-            : []
-        )
-      })
+          probe.remove()
 
-      expect(heights.length).toBeGreaterThan(0)
-      expect(heights.filter(({ isInBar }) => isInBar)).toEqual([])
-
-      for (const [index, { top }] of heights.entries()) {
-        if (index > 0) {
-          expect(top - heights[index - 1]!.top).toBeGreaterThan(viewport.height)
+          return colour
         }
-      }
-    }
-  })
-}
 
-test("Tab reaches every link and button in order with a ring, and nothing in a picture", async ({
+        const ink = colourOf("var(--foreground)")
+        const ground = colourOf("var(--background)")
+
+        const oranges = ["--primary", "--look-mark"].map((name) =>
+          colourOf(`var(${name})`)
+        )
+
+        const buttons = [
+          ...document.querySelectorAll<HTMLElement>("a, button"),
+        ].map((each) => {
+          each.style.transition = "none"
+
+          return {
+            name: each.textContent,
+            filled: getComputedStyle(each).backgroundColor,
+            text: getComputedStyle(each).color,
+          }
+        })
+
+        return {
+          // The same words are plain links in the footer, with no ground.
+          main: buttons.flatMap(({ name, filled, text }) =>
+            ["Start", "Start free", "Start a design project"].includes(name) &&
+            filled !== "rgba(0, 0, 0, 0)"
+              ? [filled === ink && text === ground]
+              : []
+          ),
+          orange: buttons.filter(({ filled }) => oranges.includes(filled)),
+        }
+      }, isLight)
+
+      // Two in the bar, for a wide and a narrow screen, then the page's own.
+      expect(main).toEqual(
+        Array.from({ length: path === "/" ? 5 : 3 }, () => true)
+      )
+      expect(orange).toEqual([])
+    }
+  }
+})
+
+test("Tab reaches every link and button in order with a ring, and nothing in a scene", async ({
   page,
 }) => {
   await page.goto("/")
@@ -956,7 +883,7 @@ test("Tab reaches every link and button in order with a ring, and nothing in a p
       const { activeElement } = document
 
       return {
-        isPicture: activeElement?.closest("[inert]") !== null,
+        isScene: activeElement?.closest("[inert]") !== null,
         isControl: activeElement?.matches("a[href], button") ?? false,
         ring: activeElement ? getComputedStyle(activeElement).outlineStyle : "",
         isInBar: activeElement?.closest("header") !== null,
@@ -965,7 +892,7 @@ test("Tab reaches every link and button in order with a ring, and nothing in a p
     })
 
     expect(at).toMatchObject({
-      isPicture: false,
+      isScene: false,
       isControl: true,
       ring: "solid",
     })

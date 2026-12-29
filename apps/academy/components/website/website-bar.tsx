@@ -38,7 +38,7 @@ function BarLinks({
 }
 
 // The top bar of both public pages. It stays in view, and the page blurs behind it. Its
-// button is quiet, so the orange one of the page stands alone.
+// button is the page's main one, always at hand.
 export function WebsiteBar({ current }: { current?: string }) {
   return (
     <header className="sticky top-0 z-30 border-b border-(--look-line) bg-background/85 backdrop-blur-xl">
@@ -62,12 +62,12 @@ export function WebsiteBar({ current }: { current?: string }) {
               current={current}
               className="look-link look-small look-focus"
             />
-            <LookButton asChild size="small">
+            <LookButton asChild tone="first" size="small">
               <LookLink href={START_HREF}>Start a design project</LookLink>
             </LookButton>
           </nav>
           <div className="flex items-center gap-2 lg:hidden">
-            <LookButton asChild size="small">
+            <LookButton asChild tone="first" size="small">
               <LookLink href={START_HREF}>Start</LookLink>
             </LookButton>
             <NavMenu>

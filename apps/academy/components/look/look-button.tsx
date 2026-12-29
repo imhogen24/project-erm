@@ -4,11 +4,12 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { cn } from "@imhogen/ui/lib/utils"
 
 const tones = {
-  // Orange. At most one is in view at any scroll position, the top bar's included.
+  // The main button: the ink as its ground and the ground as its ink, so it is white on a
+  // dark page and turns round on a light one. Never orange.
   first:
-    "bg-(--look-button) text-primary-foreground hover:bg-(--look-button)/85",
+    "bg-foreground text-background hover:bg-foreground/85 hover:text-background dark:hover:bg-foreground/85",
   quiet:
-    "bg-(--look-fill) text-foreground hover:bg-(--look-fill-hover) hover:text-foreground",
+    "bg-(--look-fill) text-foreground hover:bg-(--look-fill-hover) hover:text-foreground dark:hover:bg-(--look-fill-hover)",
 }
 
 const sizes = {
@@ -30,9 +31,8 @@ export function LookButton({
     <Button
       variant="ghost"
       className={cn(
-        "look-focus rounded-full border-0 leading-none focus-visible:ring-0 dark:hover:bg-(--look-fill-hover)",
+        "look-focus rounded-full border-0 leading-none focus-visible:ring-0",
         tones[tone],
-        tone === "first" && "dark:hover:bg-(--look-button)/85",
         sizes[size],
         className
       )}

@@ -4,26 +4,22 @@ import type { ReactNode } from "react"
 import { LookCaption, LookCell, LookFrame } from "@/components/look/frame"
 import { LookButton } from "@/components/look/look-button"
 import { LookLink } from "@/components/look/look-link"
-import { PhaseLine } from "@/components/look/phase-line"
-import { LookPicture } from "@/components/look/picture"
 import { LookHeading, LookSection } from "@/components/look/section"
-import { ComingSoon } from "@/components/website/coming-soon"
-import { Approval } from "@/components/website/pictures/approval"
-import { ConceptScores } from "@/components/website/pictures/concept-scores"
-import { OpenChecks } from "@/components/website/pictures/open-checks"
-import { RequirementCards } from "@/components/website/pictures/requirement-cards"
-import { RowThread } from "@/components/website/pictures/row-thread"
-import { SpecWindow } from "@/components/website/pictures/spec-window"
-import { ThesisPages } from "@/components/website/pictures/thesis-pages"
+import { MachineParts } from "@/components/website/machine/machine"
+import { HandIn } from "@/components/website/hand-in"
 import { PlanCells } from "@/components/website/plan-cells"
-import { reportPages } from "@/components/website/report-pages"
-import { RouteCells } from "@/components/website/route-cells"
-import { SampleReport } from "@/components/website/sample-report"
+import { RouteLanes } from "@/components/website/route-lanes"
+import { ApprovalScene } from "@/components/website/scenes/approval-scene"
+import { ChecksScene } from "@/components/website/scenes/checks-scene"
+import { ConceptsScene } from "@/components/website/scenes/concepts-scene"
+import { MentionScene } from "@/components/website/scenes/mention-scene"
+import { OpeningScene } from "@/components/website/scenes/opening-scene"
+import { PhaseStrip } from "@/components/website/scenes/phase-strip"
+import { RequirementScene } from "@/components/website/scenes/requirement-scene"
 import { WebsitePage } from "@/components/website/website-page"
-import { DEMO_PHASES } from "@/lib/demo-project"
 import { DEMO_PATH } from "@/lib/project-paths"
-import { handInTiles, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
-import { phaseApproval, readPictures } from "@/lib/website-pictures"
+import { START_HREF, SUPERVISOR_HREF } from "@/lib/website"
+import { readPictures, type Pictures } from "@/lib/website-pictures"
 import {
   sampleName,
   samplePieces,
@@ -31,31 +27,27 @@ import {
   type Piece,
 } from "@/lib/website-sample"
 
-function Opening() {
+function Opening(pictures: Pictures) {
   return (
-    <>
-      <div className="look-width pt-20 md:pt-32">
-        <div className="look-text look-enter">
-          <LookHeading as="h1" className="max-w-[46rem]">
-            Your final-year engineering project, from first brief to thesis
-          </LookHeading>
-          <p className="look-caption mt-5 max-w-[48rem]">
-            Academy takes your team through it phase by phase, and your
-            supervisor approves each one.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
-            <LookButton asChild tone="first">
-              <LookLink href={START_HREF}>Start a design project</LookLink>
-            </LookButton>
-            <LookButton asChild>
-              <LookLink href={DEMO_PATH}>Explore the sample project</LookLink>
-            </LookButton>
-          </div>
+    <div className="look-width overflow-x-clip pt-16 pb-(--look-section) md:pt-24">
+      <div className="look-text relative z-2">
+        <LookHeading as="h1" className="max-w-[42rem]">
+          Your final-year engineering project, from first brief to thesis
+        </LookHeading>
+        <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
+          <LookButton asChild tone="first">
+            <LookLink href={START_HREF}>Start a design project</LookLink>
+          </LookButton>
+          <LookButton asChild>
+            <LookLink href={DEMO_PATH}>Explore the sample project</LookLink>
+          </LookButton>
         </div>
       </div>
-      <div className="look-width look-enter mt-14 pb-(--look-section) [--look-after:120ms] md:mt-18">
-        <SpecWindow />
-        <div className="look-text look-caption-row relative mt-8">
+      <div className="mt-6 lg:mt-24">
+        <OpeningScene {...pictures} />
+      </div>
+      <div className="look-text">
+        <div className="look-caption-row relative">
           <p className="look-caption">
             <span className="look-name">Sample project.</span> {sampleName}
           </p>
@@ -65,28 +57,25 @@ function Opening() {
           </LookLink>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
-// A cell of a real piece of the app over its caption.
-function PieceCell({
+// A scene over its caption, which leads to the same thing in the sample project.
+function SceneCell({
   piece: { name, text, link, href },
   isWide,
   className,
-  pictureClass,
   children,
 }: {
   piece: Piece
-  // As wide as the frame.
   isWide?: boolean
   className?: string
-  pictureClass?: string
   children: ReactNode
 }) {
   return (
     <LookCell className={className}>
-      <LookPicture className={pictureClass}>{children}</LookPicture>
+      {children}
       <LookCaption name={name} link={{ href, label: link }} isWide={isWide}>
         {text}
       </LookCaption>
@@ -94,84 +83,24 @@ function PieceCell({
   )
 }
 
-const LEFT_AND_TOP = "pt-10 pl-(--look-pad)"
-
-// The phases of the sample, whose first gate its supervisor has opened.
-function SampleLine() {
-  const supervisor = phaseApproval().at(-1)!
-
-  return (
-    <PhaseLine
-      label="The phases of a project"
-      phases={DEMO_PHASES.map(({ phase: { number, name }, state }) => ({
-        number,
-        name,
-        state:
-          state === "approved"
-            ? "approved"
-            : state === "open"
-              ? "open"
-              : "shut",
-      }))}
-      notes={[
-        `In the sample, ${supervisor.name} approved P1 on ${supervisor.date}.`,
-        "P3 opens when your supervisor approves P2.",
-      ]}
-    />
-  )
-}
-
-function HandIn() {
-  const [thesis, portfolio] = handInTiles
-  const pages = reportPages()
-
-  return (
-    <LookFrame>
-      <LookCell>
-        <LookPicture>
-          <ThesisPages pages={pages.slice(0, 3)} />
-        </LookPicture>
-        <LookCaption
-          isWide
-          name={thesis!.name}
-          mark={thesis!.isComing && <ComingSoon />}
-          className="flex-col items-start border-t border-(--look-line) sm:flex-row sm:items-center"
-          end={<SampleReport pages={pages} />}
-        >
-          {thesis!.text}
-        </LookCaption>
-      </LookCell>
-      <LookCell>
-        <LookCaption
-          isWide
-          name={portfolio!.name}
-          mark={portfolio!.isComing && <ComingSoon />}
-        >
-          {portfolio!.text}
-        </LookCaption>
-      </LookCell>
-    </LookFrame>
-  )
-}
-
 // The public website at /: no database read, no form and no cookie. The top level waits
 // for the sample's data, so everything under it is drawn at once.
 export async function Website() {
-  const { scores, comment } = await readPictures()
-
-  const { specification, checks, approval } = samplePieces
+  const pictures = await readPictures()
+  const { specification, scores, checks, comment, approval } = samplePieces
 
   return (
     <WebsitePage>
-      <Opening />
+      <MachineParts />
+      <Opening {...pictures} />
       <LookSection
         id="routes"
         heading="One phase at a time."
         second="The next one opens when your supervisor approves."
       >
-        <SampleLine />
-        <div className="mt-16">
-          <RouteCells />
+        <PhaseStrip />
+        <div className="mt-20 lg:mt-28">
+          <RouteLanes />
         </div>
       </LookSection>
       <LookSection
@@ -179,16 +108,13 @@ export async function Website() {
         heading="Decide with numbers."
         second="Your supervisor can check every one."
       >
-        <LookFrame className="xl:grid-cols-[2fr_1fr]">
-          <PieceCell piece={samplePieces.scores} pictureClass={LEFT_AND_TOP}>
-            <ConceptScores scores={scores} />
-          </PieceCell>
-          <PieceCell
-            piece={specification}
-            pictureClass={`${LEFT_AND_TOP} look-fills look-fade-foot pr-(--look-pad)`}
-          >
-            <RequirementCards />
-          </PieceCell>
+        <LookFrame className="lg:grid-cols-[2fr_1fr]">
+          <SceneCell piece={scores}>
+            <ConceptsScene scores={pictures.scores} />
+          </SceneCell>
+          <SceneCell piece={specification}>
+            <RequirementScene />
+          </SceneCell>
         </LookFrame>
       </LookSection>
       <LookSection
@@ -196,25 +122,17 @@ export async function Website() {
         heading="Supervisors never pay."
         second="Check, comment and approve in one place."
       >
-        <LookFrame className="xl:grid-cols-[2fr_1fr]">
-          <PieceCell
-            piece={checks}
-            pictureClass="look-fills look-fills-foot look-fade-head pl-(--look-pad)"
-          >
-            <OpenChecks />
-          </PieceCell>
-          <PieceCell piece={samplePieces.comment} pictureClass={LEFT_AND_TOP}>
-            <RowThread comment={comment} />
-          </PieceCell>
-          <PieceCell
-            piece={approval}
-            isWide
-            className="xl:col-span-2"
-            pictureClass={LEFT_AND_TOP}
-          >
-            <Approval />
-          </PieceCell>
-          <LookCell className="justify-between gap-6 p-(--look-pad) sm:flex-row sm:items-center xl:col-span-2">
+        <LookFrame className="lg:grid-cols-2">
+          <SceneCell piece={checks}>
+            <ChecksScene />
+          </SceneCell>
+          <SceneCell piece={comment}>
+            <MentionScene comment={pictures.comment} />
+          </SceneCell>
+          <SceneCell piece={approval} isWide className="lg:col-span-2">
+            <ApprovalScene />
+          </SceneCell>
+          <LookCell className="justify-between gap-6 p-(--look-pad) sm:flex-row sm:items-center lg:col-span-2">
             <p className="look-caption">
               <span className="look-name">Your teams.</span> Review all of them
               in one list, with one free account.
@@ -235,17 +153,17 @@ export async function Website() {
       <LookSection
         id="plans"
         heading="Start free."
-        second="Pay once, at the end."
+        second="The closing fee comes once, with the last phase."
       >
         <PlanCells />
       </LookSection>
       <section
         aria-labelledby="start-heading"
-        className="look-width flex flex-col items-center py-28 text-center md:py-52"
+        className="look-width flex flex-col items-center py-32 text-center md:py-56"
       >
         <h2 id="start-heading" className="look-closing">
-          Start your project.
-          <br /> Bring your supervisor.
+          Start with a brief.
+          <br /> Finish with a thesis.
         </h2>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <LookButton asChild tone="first">

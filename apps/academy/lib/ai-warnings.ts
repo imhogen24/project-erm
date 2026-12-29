@@ -13,12 +13,13 @@ import type {
   CheckKind,
   ScreenWarning,
   ShownScreenAiEntry,
-  ShownScreenChange,
   ShownScreenNote,
+  ShownScreenProposal,
   ShownScreenWarning,
   StoredScreenAiEntry,
 } from "./ai-check"
 import type { ResolvedScreenAiCheck } from "./ai-checks"
+import { isNoteActive, shownItems, shownProposal } from "./ai-suggestions-shown"
 
 // Which warning is which, where it is, and what the box shows for the answers as they are
 // typed. Pure functions the server and the browser share.
@@ -217,7 +218,7 @@ export function placeLabel(
 }
 
 // Reconciles stored pending entries against what the app finds on the screen right now.
-// Warnings always stand above notes and changes, in the order of the rows.
+// Warnings always stand above the rest, in the order of the rows.
 export function reconcileScreenAi({
   resolved: { rule, kinds },
   tool,
@@ -238,7 +239,7 @@ export function reconcileScreenAi({
     Extract<StoredScreenAiEntry, { entryKind: "warning" }>
   >()
 
-  const others: (ShownScreenNote | ShownScreenChange)[] = []
+  const others: (ShownScreenNote | ShownScreenProposal)[] = []
 
   for (const entry of stored) {
     if (entry.entryKind === "warning") {
@@ -250,21 +251,33 @@ export function reconcileScreenAi({
         }),
         entry
       )
-    } else if (entry.entryKind === "change") {
+
+      continue
+    }
+
+    const { id, title, place, why, quote } = entry
+    const whereLabel = placeLabel(place, tool, values)
+    const shared = { id, title, place, whereLabel, why, quote }
+
+    if (entry.entryKind === "proposal") {
       others.push({
-        ...entry,
-        whereLabel: placeLabel(entry.place, tool, values),
+        ...shared,
+        entryKind: "proposal",
+        ...shownProposal(entry.proposal, values),
       })
-    } else {
-      others.push({
-        id: entry.id,
-        entryKind: "note",
-        title: entry.title,
-        place: entry.place,
-        whereLabel: placeLabel(entry.place, tool, values),
-        why: entry.why,
-        quote: entry.quote,
-      })
+
+      continue
+    }
+
+    const rowAt = (at: { field: string; rowId: string }) =>
+      tableOf(values, at.field)[rowIndexOf(tool, values, at)]
+
+    // A note that is in no row may be on a field of the screen itself.
+    const row = place.type === "rowCell" ? rowAt(place) : values
+    const secondRow = place.secondRow && rowAt(place.secondRow)
+
+    if (isNoteActive(entry, row, secondRow)) {
+      others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })
     }
   }
 

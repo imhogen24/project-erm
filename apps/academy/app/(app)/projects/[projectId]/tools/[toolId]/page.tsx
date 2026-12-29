@@ -260,10 +260,6 @@ export default async function Page({
                 // The supervisor's words when they sent the whole phase back.
                 sentBack={sentBack || undefined}
                 openForChange={shown.standing.changeReason}
-                // Notes and changes are compared with what is saved.
-                readsAgain={screenAi.stored.some(
-                  ({ entryKind }) => entryKind !== "warning"
-                )}
                 notes={
                   <>
                     {marks.map((mark) => (
@@ -302,8 +298,9 @@ export default async function Page({
       stored={screenAi.stored}
       isWriting={can.write}
       mayDecide={screenAi.mayDecide}
-      accept={acceptScreenAiAction}
+      updatedAt={record?.updatedAt.toISOString()}
       dismiss={dismissScreenAiAction}
+      accept={acceptScreenAiAction}
     >
       {page}
     </ScreenAiProvider>

@@ -71,13 +71,14 @@ it("has four suggestions on its specification", async () => {
     {
       title: "Missing unit",
       place: { rowId: "DS-007", column: "unit" },
-      cells: [{ label: "Unit", now: "mm", was: "" }],
+      entryKind: "proposal",
+      proposal: { cells: { unit: "mm" }, held: { unit: "" } },
       why: "The requirement it comes from gives this height in mm.",
       quote: "<=1,150 mm",
     },
     {
       title: "Does not fit its source",
-      cells: [{ now: "SR-009", was: "SR-012" }],
+      proposal: { cells: { sources: "SR-009" }, held: { sources: "SR-012" } },
     },
     { title: "Not traced", entryKind: "note" },
   ])
@@ -91,9 +92,13 @@ it("has one on each of three other screens", async () => {
     {
       title: "Solution, not problem",
       place: { type: "table", field: "gapIdentified" },
-      cells: [
-        { now: "Hand grating is too slow for the cooperative's harvest." },
-      ],
+      proposal: {
+        cells: {
+          gapIdentified:
+            "Hand grating is too slow for the cooperative's harvest.",
+        },
+        columns: [{ key: "gapIdentified" }],
+      },
     },
   ])
   expect((await seen(LIFE_PHASE_REQS)).stored).toMatchObject([

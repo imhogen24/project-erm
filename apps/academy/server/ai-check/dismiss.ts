@@ -1,9 +1,8 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { EngineError } from "@imhogen/engine/errors"
 
 import { aiSuggestions } from "@/db/schema"
-import type { WorkbookAiCheck } from "@/lib/ai-check"
+import { heldTexts, type WorkbookAiCheck } from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import { warningIdentity } from "@/lib/ai-warnings"
 import {
@@ -14,14 +13,15 @@ import {
 import { projectNotFound } from "@/server/projects/project-errors"
 import { changeProject } from "@/server/projects/with-project"
 
-import { assertOpenScreen, assertStudent } from "./check-screen"
-import { readScreenForCheck } from "./read-screen"
 import {
   findingNow,
-  isSameFinding,
+  findingsOn,
+  isAppNote,
+  isSameAppNote,
   namesMore,
-  screenNow,
-} from "./suggestion-now"
+} from "./app-notes"
+import { assertOpenScreen, assertStudent } from "./check-screen"
+import { readScreenForCheck } from "./read-screen"
 import { storedIdentity } from "./warnings"
 
 export type DismissScreenAiInput = {
@@ -30,7 +30,7 @@ export type DismissScreenAiInput = {
   suggestionId: string
 }
 
-// Dismisses a waiting warning or note on a screen of an open phase, or rejects a change.
+// Dismisses a waiting warning or note on a screen of an open phase, or rejects new values.
 // Nothing on the sheet changes.
 export async function dismissScreenAi({
   ctx,
@@ -75,11 +75,6 @@ export async function dismissScreenAi({
         recordId,
       })
 
-      // A draft of a chapter waits on a record too, and is not decided here.
-      if (entry.kind === null) {
-        throw new EngineError("NOT_FOUND", "This suggestion is not there.")
-      }
-
       const identity = storedIdentity(entry)
 
       // Its numbers may have changed since the check, and the person dismissed what the box
@@ -123,18 +118,18 @@ export async function dismissScreenAi({
           : (live?.sentence ?? entry.reason ?? undefined)
       )
 
-      if (entry.source !== "app" || identity !== undefined) {
+      if (!isAppNote(entry)) {
         return
       }
 
       // The box shows one note of the app for all that say the same.
       for (const other of await suggestionsOnRecord(transaction, recordId)) {
-        if (other.state === "pending" && isSameFinding(other, entry)) {
+        if (other.state === "pending" && isSameAppNote(other, entry)) {
           await reject(other.id)
         }
       }
 
-      const finding = findingNow(entry, screenNow(resolved, read))
+      const finding = findingNow(entry, findingsOn(rule, read))
 
       // The student read what the app finds now, which may name more than the note did
       // when it was stored. That is dismissed too, so the next check does not say it again.
@@ -143,7 +138,7 @@ export async function dismissScreenAi({
           ...entry,
           id: undefined,
           reason: finding.reason,
-          held: { [finding.findingKey]: JSON.stringify(finding.named) },
+          held: { [finding.findingKey]: heldTexts(finding.named) },
           state: "rejected",
           decidedBy: actor,
           decidedAt: now,

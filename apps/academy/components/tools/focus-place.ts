@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
-import type { WarningPlace } from "@/lib/ai-check"
+import type { ItemAt, WarningPlace } from "@/lib/ai-check"
 import { rowIndexOf } from "@/lib/ai-warnings"
 import type { ScreenValues } from "@/lib/typed-values"
 
@@ -14,7 +14,15 @@ function focusOn(element: HTMLElement) {
   }
 
   element.focus({ preventScroll: true })
-  element.scrollIntoView({ block: "center", inline: "nearest" })
+
+  // The middle of something taller than the window, such as a table on a phone, shows
+  // neither its title nor the focus around it. Its start does.
+  const isTall = element.offsetHeight > window.innerHeight * 0.6
+
+  element.scrollIntoView({
+    block: isTall ? "start" : "center",
+    inline: "nearest",
+  })
 }
 
 const shown = (selector: string, holder: ParentNode = document) =>
@@ -47,11 +55,13 @@ export function focusSoon(ids: readonly string[]) {
 }
 
 // Puts the keyboard in the cell a warning or a note is about, at every width. A cell with
-// nothing to type in gives way to its row, and a row to its table.
+// nothing to type in gives way to its row, and a row to its table. In a list it goes to the
+// item, or to the button that adds one.
 export function focusWarningPlace(
   place: WarningPlace,
   tool: ToolDefinition,
-  values: ScreenValues
+  values: ScreenValues,
+  item?: ItemAt
 ) {
   const label = tool.fields.find(({ key }) => key === place.field)?.label
 
@@ -84,6 +94,21 @@ export function focusWarningPlace(
     place.type === "rowCell"
       ? `${place.field}-${rowIndexOf(tool, values, place)}-`
       : undefined
+
+  if (item && row && place.type === "rowCell") {
+    const cell = CSS.escape(`${row}${place.column}`)
+
+    const [target] = [
+      ...shown(`#${cell}-${item.index}-${CSS.escape(item.part)}`),
+      ...shown(`#${cell} [data-add-item]`),
+    ]
+
+    if (target) {
+      focusOn(target)
+
+      return
+    }
+  }
 
   const inRow = row ? shown(`[id^="${CSS.escape(row)}"]`) : []
 

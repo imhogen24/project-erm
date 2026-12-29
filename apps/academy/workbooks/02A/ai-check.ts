@@ -1,10 +1,6 @@
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 
-import type {
-  AppFinding,
-  SentAnswers,
-  WorkbookAiCheck,
-} from "@/lib/ai-check"
+import type { AppFinding, SentAnswers, WorkbookAiCheck } from "@/lib/ai-check"
 import { namedProblem } from "@/lib/named-problem"
 import {
   DESIGN_BRIEF,
@@ -16,11 +12,7 @@ import {
 
 import { briefTexts } from "./fixed-rows"
 
-const requirementScreens = [
-  LIFE_PHASE_REQS,
-  SYSTEM_REQS,
-  ENV_REG_REQS,
-] as const
+const requirementScreens = [LIFE_PHASE_REQS, SYSTEM_REQS, ENV_REG_REQS] as const
 
 const systemCoverages: readonly {
   name: string
@@ -73,9 +65,7 @@ function masterSpecFindings(sent: SentAnswers): AppFinding[] {
     (row) => (row.cells.parameter ?? "").trim() !== ""
   )
 
-  const traced = new Set(
-    specs.flatMap((row) => picksOf(row.cells.sources))
-  )
+  const traced = new Set(specs.flatMap((row) => picksOf(row.cells.sources)))
 
   const untraced = requirementScreens.flatMap((toolId) =>
     (sent.otherScreens[toolId]?.tables.requirements ?? []).flatMap((row) =>
@@ -119,6 +109,8 @@ function masterSpecFindings(sent: SentAnswers): AppFinding[] {
   return findings
 }
 
+const onlyThisScreen = "This screen is sent to Anthropic, an AI service."
+
 const requirementInstructions = `Check each requirement row for:
 - vague_word: unmeasurable words such as strong, fast, cheap, uniform, suitable, easy.
 - missing_number: a measurable need without a value or range.
@@ -143,6 +135,7 @@ export const aiCheck: WorkbookAiCheck = {
   screens: {
     [DESIGN_BRIEF]: {
       toolId: DESIGN_BRIEF,
+      sentText: onlyThisScreen,
       fields: {
         sent: briefTexts.map(({ key }) => key),
         editable: [
@@ -163,6 +156,7 @@ You may propose a change only for problemStatement, gapIdentified, primaryObject
     },
     [LIFE_PHASE_REQS]: {
       toolId: LIFE_PHASE_REQS,
+      sentText: onlyThisScreen,
       tables: {
         requirements: {
           sent: ["id", "lifePhase", "statement", "priority", "rationale"],
@@ -179,6 +173,7 @@ You may propose a change only for problemStatement, gapIdentified, primaryObject
     },
     [SYSTEM_REQS]: {
       toolId: SYSTEM_REQS,
+      sentText: onlyThisScreen,
       tables: {
         requirements: {
           sent: ["id", "systemElement", "statement", "priority", "rationale"],
@@ -196,6 +191,7 @@ You may propose a change only for problemStatement, gapIdentified, primaryObject
     },
     [ENV_REG_REQS]: {
       toolId: ENV_REG_REQS,
+      sentText: onlyThisScreen,
       tables: {
         requirements: {
           sent: ["id", "domain", "statement", "priority", "rationale"],
@@ -212,6 +208,8 @@ You may propose a change only for problemStatement, gapIdentified, primaryObject
     },
     [MASTER_SPEC]: {
       toolId: MASTER_SPEC,
+      sentText:
+        "This screen, Life Phase Reqs, System Reqs and Env & Reg Reqs are sent to Anthropic, an AI service.",
       otherScreens: requirementScreens.map((toolId) => ({
         toolId,
         tables: { requirements: ["id", "statement"] },

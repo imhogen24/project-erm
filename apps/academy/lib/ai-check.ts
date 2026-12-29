@@ -1,4 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { ListColumn } from "@imhogen/engine/fields/list-cell"
+import { z } from "zod"
 
 import type {
   AiSuggestionMode,
@@ -62,17 +64,11 @@ export const screenCheckMessages = {
   failed: "The screen could not be checked. Try again.",
   phaseNotOpen: "This phase is not open.",
   onlyStudents: "Only a student on the project can do this.",
+  stale: "Someone else saved this screen. Reload to see their changes.",
   nothingToPointOut: "Nothing to point out.",
   dismissFailed: "This could not be dismissed. Try again.",
-  notSaved: "Your latest changes are not saved yet.",
   acceptFailed: "This could not be accepted. Try again.",
-  rowChanged: "This row was changed since.",
-  rowRemoved: "This row was removed.",
-  // A field outside a table.
-  answerChanged: "This answer was changed since.",
-  // The row a changed link would name.
-  linkGone: "The row it names was removed.",
-  onlyNote: "There is nothing to accept here.",
+  notSaved: "Your latest changes are not saved yet.",
 } as const
 
 export type RowLinkSource = {
@@ -111,10 +107,42 @@ export type ContextScreenRule = {
   tables?: Readonly<Record<string, readonly string[]>>
 }
 
+// A list or a table the AI may add to. A kind that adds does nothing else.
+export type ListAddition = {
+  to: "list"
+  kind: string
+  table: string
+  // The column that holds the list. In `cells` the new item is under its key.
+  column: string
+  // Columns of the row whose change makes the addition outdated.
+  tracked: readonly string[]
+  // No more once the row has so many filled items, those that wait counted too.
+  fullAt?: number
+}
+
+export type TableAddition = {
+  to: "table"
+  kind: string
+  table: string
+  // The only columns the AI may fill. Any other stays empty.
+  columns: readonly string[]
+  // The one it must fill, and by which a row that is there already is known.
+  firstColumn: string
+  // The column that picks rows of another table on this screen: one at least, and each
+  // there. When the name of one changes, the addition is outdated.
+  parents?: { column: string; table: string; nameColumn: string }
+  // How many in one answer.
+  most?: number
+}
+
+export type AdditionRule = ListAddition | TableAddition
+
 // One row as sent to the AI or read by appFindings / checkSuggestion.
 export type SentRow = {
   key: string
   cells: Readonly<Record<string, string>>
+  // The filled items of each list column, as texts without their letters.
+  items?: Readonly<Record<string, readonly string[]>>
 }
 
 export type SentScreenData = {
@@ -143,6 +171,20 @@ export type AppFinding = {
 // The key in `held` for what the second row had in a cell. No column's key has a colon.
 export const secondRowKey = (cell: string) => `second:${cell}`
 
+const textList = z.array(z.string()).catch([])
+
+// Several texts in one value of `held`: the items of a list a note is about, or what a
+// finding of the app names.
+export const heldTexts = (texts: readonly string[]) => JSON.stringify(texts)
+
+export function textsHeld(held: string | undefined): string[] {
+  try {
+    return textList.parse(JSON.parse(held ?? "[]"))
+  } catch {
+    return []
+  }
+}
+
 export type CandidateSuggestion = {
   kind: string
   mode: AiSuggestionMode
@@ -150,13 +192,27 @@ export type CandidateSuggestion = {
   rowId: string | null
   secondRowId: string | null
   cells: SuggestedCells
-  // What the cells held when they were read, and the second row's under `secondRowKey`.
+  // What the cells held when they were read, and the second row's under `secondRowKey`. For
+  // a note on items of a list, their texts (`textsHeld`). For an addition, what it rests on:
+  // the tracked columns of its row, or the name of each parent by its ID.
   held: SuggestedCells
   reason: string
   quote: string
 }
 
 export type FurtherCheckResult = "keep" | "note" | "drop"
+
+// What the AI answers for one suggestion (server/ai-check/schema.ts).
+export type AnsweredSuggestion = {
+  kind: string
+  mode: AiSuggestionMode
+  table: string | null
+  row: string | null
+  secondRow: string | null
+  cells: { cell: string; value: string | null }[]
+  why: string
+  quote: string
+}
 
 // What the results of a screen are worked out from.
 export type ScreenAnswers = {
@@ -197,17 +253,20 @@ export type AlsoSent = {
 }
 
 export type WarningRules = {
-  // What the dialog says is sent, and to whom.
-  sentText: string
   // Pure function for the warnings of the screen now. The browser runs it as people type.
   find: (answers: ScreenAnswers) => ScreenWarning[]
 }
 
 export type ScreenAiCheck = {
   toolId: string
+  // What the dialog says is sent, and to whom. Only a screen with one has the button Check
+  // with AI and the box AI suggestions.
+  sentText?: string
   otherScreens?: readonly ContextScreenRule[]
   fields?: FieldCheckRule
   tables?: Readonly<Record<string, TableCheckRule>>
+  // Where the AI may add something. Left out, nowhere.
+  additions?: readonly AdditionRule[]
   // Kinds the AI looks for on this screen.
   kinds: readonly string[]
   // Instructions specific to this screen.
@@ -224,6 +283,9 @@ export type ScreenAiCheck = {
       isWhyRefused: boolean
     }
   ) => FurtherCheckResult
+  // What the practice helper answers where no key is set. Left out, it looks for a few
+  // vague words (server/ai/practice.ts).
+  practice?: (sent: SentAnswers) => AnsweredSuggestion[]
   // Pure function for the results and limits sent as well.
   alsoSent?: (answers: ScreenAnswers) => AlsoSent
   // Whole words this screen refuses in a Why and in advice.
@@ -243,32 +305,50 @@ export const screenCheckPath = (projectId: string, toolId: string) =>
 export type AskedForScreenCheck =
   { status: "done"; count: number } | { status: "refused"; message: string }
 
-// Of a dismissal, a rejection and an accept.
+// An accepted suggestion comes with the screen as it is saved then.
+export type AcceptScreenAiResult =
+  | { status: "saved"; updatedAt: string; values: JsonObject }
+  | { status: "refused"; message: string }
+
 export type DismissScreenAiResult =
   { status: "saved" } | { status: "refused"; message: string }
 
-// What the dialog says is sent, for a screen whose rule has no words of its own: "This
-// screen, Life Phase Reqs and System Reqs are sent to Anthropic, an AI service."
-export function sentLine(otherScreens: readonly string[]): string {
-  const names = ["This screen", ...otherScreens]
-
-  return `${new Intl.ListFormat("en-GB").format(names)} ${
-    names.length === 1 ? "is" : "are"
-  } sent to Anthropic, an AI service.`
+// The items of a list a note is about, known by their texts, as their letters move.
+export type NotedItems = {
+  texts: string[]
+  // The text part of an item.
+  part: string
+  itemName: string
+  labels: ListColumn["labels"]
 }
 
-// New values the AI proposes, which a student accepts or rejects.
-export type StoredScreenChange = {
-  id: string
-  entryKind: "change"
-  title: string
-  place: WarningPlace
-  // Each new value with the present one.
-  cells: { label: string; now: string; was: string }[]
-  why: string
-  quote: string
-  // Why it cannot be accepted any more.
-  stop?: string
+export type AdditionPlace =
+  | {
+      to: "list"
+      part: string
+      itemName: string
+      labels: ListColumn["labels"]
+    }
+  | {
+      to: "table"
+      firstColumn: string
+      parents?: { table: string; nameColumn: string }
+    }
+
+// New values that a student accepts or rejects. Without a table they are for a field of the
+// screen itself.
+export type ScreenProposal = {
+  mode: AiSuggestionMode
+  tableKey: string
+  rowId: string | null
+  // Of a change about two rows. Its values are for the first.
+  secondRowId?: string
+  columnKey: string | null
+  cells: SuggestedCells
+  held: SuggestedCells
+  addition?: AdditionPlace
+  // The columns the box shows, in the order of the table.
+  columns: { key: string; label: string }[]
 }
 
 // What waits on a screen, as the page hands it to the browser.
@@ -291,8 +371,19 @@ export type StoredScreenAiEntry =
       why: string
       // "" for a note the app found.
       quote: string
+      // What the cells held that a note of the AI is about.
+      held?: SuggestedCells
+      items?: NotedItems
     }
-  | StoredScreenChange
+  | {
+      id: string
+      entryKind: "proposal"
+      title: string
+      place: WarningPlace
+      why: string
+      quote: string
+      proposal: ScreenProposal
+    }
 
 // What the box AI suggestions shows.
 export type ShownScreenWarning = {
@@ -315,9 +406,29 @@ export type ShownScreenNote = {
   whereLabel: string
   why: string
   quote: string
+  // The items it is about, each with its letter of now.
+  about?: { label: string; texts: string[] }
+  item?: ItemAt
 }
 
-export type ShownScreenChange = StoredScreenChange & { whereLabel: string }
+// Where an item of a list is, in the cell of the place.
+export type ItemAt = { index: number; part: string }
+
+export type ShownScreenProposal = {
+  id: string
+  entryKind: "proposal"
+  title: string
+  place: WarningPlace
+  whereLabel: string
+  why: string
+  quote: string
+  // What it gives, with what is there now for a change. "" for an empty cell.
+  gives: { label: string; text: string; was?: string }[]
+  // Why it can only be rejected.
+  stop?: string
+  // Where a new item would go.
+  item?: ItemAt
+}
 
 export type ShownScreenAiEntry =
-  ShownScreenWarning | ShownScreenNote | ShownScreenChange
+  ShownScreenWarning | ShownScreenNote | ShownScreenProposal

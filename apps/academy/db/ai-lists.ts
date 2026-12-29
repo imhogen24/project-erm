@@ -18,8 +18,9 @@ export const aiSuggestionStates = [
 
 export type AiSuggestionState = (typeof aiSuggestionStates)[number]
 
-// Whether a suggestion proposes new cell values or points out something only a person can fix.
-export const aiSuggestionModes = ["change", "note"] as const
+// Whether a suggestion proposes new cell values, points out something only a person can fix, or
+// adds a row to a table or an item to a list.
+export const aiSuggestionModes = ["change", "note", "addition"] as const
 
 export type AiSuggestionMode = (typeof aiSuggestionModes)[number]
 

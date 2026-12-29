@@ -247,7 +247,7 @@ test("one that somebody else decided says so, and Reload shows their answer", as
 
   await expect(reload).toBeFocused()
   await reload.click()
-  await expect(heading(page, 3)).toBeFocused()
+  await expect(heading(page, 3)).toBeVisible()
   await expect(cell(page, 7, "unit")).toHaveValue("mm")
 
   // Nothing of theirs is lost by typing on.

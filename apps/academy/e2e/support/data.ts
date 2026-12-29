@@ -32,6 +32,7 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
+import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import { proposedDates } from "@/lib/project-calendar"
 import type { ProjectForm } from "@/lib/project-fields"
@@ -1052,13 +1053,22 @@ export async function writeOnScreen(
   )
 }
 
-// Puts the phase in a state without what leads there.
-export async function putPhaseIn(projectId: string, state: PhaseState) {
+// Puts the phase in a state without what leads there: every phase the project has, or one.
+export async function putPhaseIn(
+  projectId: string,
+  state: PhaseState,
+  workbook?: Workbook
+) {
   await withDatabase((database) =>
     database
       .update(projectPhases)
       .set({ state, approvedAt: state === "approved" ? new Date() : null })
-      .where(eq(projectPhases.projectId, projectId))
+      .where(
+        and(
+          eq(projectPhases.projectId, projectId),
+          workbook ? eq(projectPhases.workbook, workbook) : undefined
+        )
+      )
   )
 }
 

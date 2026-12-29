@@ -6,7 +6,8 @@ import { and, asc, eq, like } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { aiSuggestions, auditLog, toolRecords } from "@/db/schema"
-import { placeLabel } from "@/lib/ai-warnings"
+import { screenAiCheckOf } from "@/lib/ai-checks"
+import { reconcileScreenAi } from "@/lib/ai-warnings"
 import { tableOf } from "@/lib/gate"
 import { DESIGN_BRIEF, LIFE_PHASE_REQS, MASTER_SPEC } from "@/lib/tool-id"
 import { sampleBrief } from "@/samples/brief"
@@ -14,15 +15,14 @@ import { sampleSpec } from "@/samples/spec"
 import { createFakeAi } from "@/server/ai/fake"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { createMinutesWorld } from "@/server/minutes/testing"
-import { phaseOfTool } from "@/server/phases/read-phases"
 import type { Team } from "@/server/phases/testing"
-import { openProject } from "@/server/projects/with-project"
+import { readShownScreen } from "@/server/phases/shown-screen"
 
-import { acceptScreenAi } from "./accept"
 import { checkScreen } from "./check-screen"
+import { acceptScreenSuggestion } from "./decide-screen"
 import { dismissScreenAi } from "./dismiss"
-import { readScreenAi } from "./read-box"
 import type { ScreenAiAnswer } from "./schema"
+import { boxOf } from "./testing-screens"
 
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -116,36 +116,29 @@ afterAll(async () => {
   await database.pool.end()
 })
 
+// The box as the browser shows it for the saved answers.
 async function shown(actor = team.kwaku, toolId: string = MASTER_SPEC) {
-  const { roles } = await openProject({
-    ctx: ctx(actor),
-    input: { projectId: team.id },
-  })
-
-  const phase = await phaseOfTool(database, team.id, toolId)
-
-  const { stored, ...rights } = await readScreenAi(database, {
-    projectId: team.id,
-    toolId,
-    actor,
-    roles,
-    isPhaseOpen: phase?.state === "open",
-    isProjectActive: true,
-  })
+  const screen = { projectId: team.id, toolId }
+  const { stored, ...rights } = await boxOf(ctx(actor), screen)
+  const read = await readShownScreen({ ctx: ctx(actor), input: screen })
+  const resolved = screenAiCheckOf(toolId)
 
   return {
     ...rights,
-    waiting: stored.flatMap((entry) =>
-      entry.entryKind === "warning"
-        ? []
-        : [
-            {
-              ...entry,
-              where: placeLabel(entry.place, getTool(toolId)!, {}),
-              stop: entry.entryKind === "change" ? entry.stop : undefined,
-            },
-          ]
-    ),
+    waiting:
+      read && resolved
+        ? reconcileScreenAi({
+            resolved,
+            tool: getTool(toolId)!,
+            values: read.values,
+            around: read.around,
+            stored,
+          }).map((entry) => ({
+            ...entry,
+            stop: entry.entryKind === "proposal" ? entry.stop : undefined,
+            why: entry.entryKind === "warning" ? "" : entry.why,
+          }))
+        : [],
   }
 }
 
@@ -183,7 +176,7 @@ const at = (suggestionId: string, toolId: string = MASTER_SPEC) => ({
 })
 
 // What the box says after a decision.
-const answered = (decided: Promise<void>) =>
+const answered = (decided: Promise<unknown>) =>
   decided.then(
     () => saved,
     (error: Error) => {
@@ -195,8 +188,16 @@ const answered = (decided: Promise<void>) =>
     }
   )
 
-const accept = (id: string, actor = team.kwaku, toolId?: string) =>
-  answered(acceptScreenAi({ ctx: ctx(actor), input: at(id, toolId) }))
+const accept = async (id: string, actor = team.kwaku, toolId?: string) =>
+  answered(
+    acceptScreenSuggestion({
+      ctx: ctx(actor),
+      input: {
+        ...at(id, toolId),
+        expectedUpdatedAt: (await recordOf(toolId)).updatedAt,
+      },
+    })
+  )
 
 const reject = (id: string, actor = team.kwaku, toolId?: string) =>
   answered(dismissScreenAi({ ctx: ctx(actor), input: at(id, toolId) }))
@@ -259,7 +260,7 @@ describe("what waits on a screen", () => {
       {
         title: "Missing tolerance",
         entryKind: "note",
-        where: "DS-006, Comparison",
+        whereLabel: "DS-006, Comparison",
         place: {
           type: "rowCell",
           field: "specifications",
@@ -271,19 +272,19 @@ describe("what waits on a screen", () => {
       },
       {
         title: "Missing unit",
-        entryKind: "change",
-        where: "DS-007, Unit",
-        cells: [{ label: "Unit", now: "mm", was: "" }],
+        entryKind: "proposal",
+        whereLabel: "DS-007, Unit",
+        gives: [{ label: "Unit", text: "mm", was: "" }],
       },
       {
         title: "Does not fit its source",
-        where: "DS-012, Source Req",
-        cells: [{ label: "Source Req", now: "SR-009", was: "SR-012" }],
+        whereLabel: "DS-012, Source Req",
+        gives: [{ label: "Source Req", text: "SR-009", was: "SR-012" }],
       },
       {
         title: "Not traced",
         entryKind: "note",
-        where: "Master design specification",
+        whereLabel: "Master design specification",
         place: { type: "table", field: "specifications" },
         quote: "",
       },
@@ -300,9 +301,9 @@ describe("what waits on a screen", () => {
   it("names both rows of one about two", async () => {
     await check([{ ...tolerance, secondRow: "DS-007" }])
 
-    const { where, place } = await one("Missing tolerance")
+    const { whereLabel, place } = await one("Missing tolerance")
 
-    expect(where).toBe("DS-006, Comparison, DS-007")
+    expect(whereLabel).toBe("DS-006, Comparison, DS-007")
     expect(place).toMatchObject({ type: "rowCell", rowId: "DS-006" })
 
     // Changing the second row takes the note away too.
@@ -444,7 +445,13 @@ describe("accepting a change", () => {
         action: "updated",
         actorId: team.esi,
         oldValue: "pending",
-        newValue: { state: "accepted", row: "DS-007" },
+        newValue: {
+          state: "accepted",
+          row: "DS-007",
+          mode: "change",
+          kind: "missing_unit",
+          suggestedBy: "ai",
+        },
       },
     ])
     expect(await titles()).toEqual(["Does not fit its source", "Not traced"])
@@ -480,12 +487,12 @@ describe("accepting a change", () => {
       DESIGN_BRIEF
     )
 
-    const { id, where, place } = await one(
+    const { id, whereLabel, place } = await one(
       "Solution, not problem",
       DESIGN_BRIEF
     )
 
-    expect(where).toBe("Gap identified")
+    expect(whereLabel).toBe("Gap identified")
     expect(place).toEqual({ type: "table", field: "gapIdentified" })
     expect(await accept(id, team.kwaku, DESIGN_BRIEF)).toEqual(saved)
 
@@ -523,6 +530,17 @@ describe("accepting a change", () => {
     expect(await titles()).toEqual(["Not traced"])
   })
 
+  it("keeps a change about two rows, for the first", async () => {
+    await check([{ ...unit, secondRow: "DS-008" }])
+
+    const { id, whereLabel, stop } = await one("Missing unit")
+
+    expect(whereLabel).toBe("DS-007, Unit, DS-008")
+    expect(stop).toBeUndefined()
+    expect(await accept(id)).toEqual(saved)
+    expect(await specRow("DS-007")).toMatchObject({ unit: "mm" })
+  })
+
   it("is refused once the row it names is gone", async () => {
     await check([source])
     await edit(team, team.kwaku, "02A-P1.4", (payload) => ({
@@ -555,13 +573,16 @@ describe("accepting a change", () => {
 
     const forged = {
       ...at(id),
+      expectedUpdatedAt: (await recordOf()).updatedAt,
       cells: { unit: "furlong" },
       value: "furlong",
       values: { specifications: [] },
     }
 
     expect(
-      await answered(acceptScreenAi({ ctx: ctx(team.kwaku), input: forged }))
+      await answered(
+        acceptScreenSuggestion({ ctx: ctx(team.kwaku), input: forged })
+      )
     ).toEqual(saved)
     expect(await specRow("DS-007")).toMatchObject({ unit: "mm" })
     expect(tableOf((await recordOf()).payload, "specifications")).toHaveLength(

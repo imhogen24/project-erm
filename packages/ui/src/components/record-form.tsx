@@ -134,9 +134,6 @@ type Props = {
   openForChange?: string
   // What else the app says above the sheet, after those two.
   notes?: ReactNode
-  // Whether the page is read again after each save, for what the app shows beside the
-  // sheet about its saved answers, such as the suggestions that wait in Academy.
-  readsAgain?: boolean
   // The writer's button once the record is out of their hands: Withdraw while
   // it waits for approval, Request a change once it is locked.
   writerAction?: ReactNode
@@ -155,6 +152,11 @@ type Props = {
     values: FormValues,
     given: ReadonlyMap<string, string>
   ) => void
+  // Called once autosave finishes with the record's latest ID and timestamp.
+  onSaved?: (record: { recordId: string; updatedAt: string }) => void
+  // While something beside the form runs that replaces what it shows, such as accepting a
+  // suggestion, nothing can be typed or pressed in it: that would be lost.
+  working?: boolean
 }
 
 // Typed text that is empty is left out, since the server refuses an empty date
@@ -237,12 +239,13 @@ export function RecordForm({
   sentBack,
   openForChange,
   notes,
-  readsAgain = false,
   writerAction,
   heldBack = [],
   reviewing = false,
   conceptOptions,
   onValuesChange,
+  onSaved,
+  working = false,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -317,7 +320,14 @@ export function RecordForm({
     grids: itemGridsOf(tool.fields),
     picks: ownIdPicksOf(tool.fields),
     onSaved: () => {
-      if (readsAgain || signedRows || commentedRowsChanged()) {
+      if (sheet.latest.current.recordId && sheet.latest.current.updatedAt) {
+        onSaved?.({
+          recordId: sheet.latest.current.recordId,
+          updatedAt: sheet.latest.current.updatedAt,
+        })
+      }
+
+      if (signedRows || commentedRowsChanged()) {
         router.refresh()
       }
     },
@@ -449,7 +459,8 @@ export function RecordForm({
           errors={sheet.errors}
           given={sheet.given}
           readOnly={!canWrite}
-          pending={pending}
+          pending={pending || working}
+          inert={working}
           recordId={recordId}
           signable={signable}
           signableRows={signRow ? signableRows : []}

@@ -10,7 +10,7 @@ import {
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
-import type { CSSProperties } from "react"
+import { Fragment, type CSSProperties } from "react"
 
 import { LookFace } from "@/components/look/face"
 import { LookChip, LookPanel, LookRow } from "@/components/look/panel"
@@ -291,9 +291,10 @@ function Answer({ comment }: { comment: Pictures["comment"] }) {
       >
         <p className="min-h-12 text-[0.9375rem] leading-6 text-foreground">
           {words.map((word, index) => (
-            <span key={`${index}-${word}`} className="whitespace-nowrap">
+            // The space stands outside the word, or the line has no place to break.
+            <Fragment key={`${index}-${word}`}>
               <span
-                className="stage-word"
+                className="stage-word whitespace-nowrap"
                 // SAFETY: React hands a custom property to the DOM untouched.
                 style={{ "--at": index } as CSSProperties}
               >
@@ -302,7 +303,7 @@ function Answer({ comment }: { comment: Pictures["comment"] }) {
                   <span className="stage-caret ml-0.5 inline-block h-4.5 w-px translate-y-0.75 bg-foreground" />
                 )}
               </span>{" "}
-            </span>
+            </Fragment>
           ))}
         </p>
         <div className="mt-2 flex items-center gap-3">

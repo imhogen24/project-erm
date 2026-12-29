@@ -71,9 +71,10 @@ function Sheet({ index, z }: { index: number; z: number }) {
 }
 
 // Where a project leads: the approved work of every phase, put together between two
-// covers. The sample has no thesis yet, so the cover has no name on it.
+// covers. The sample has no thesis yet, so the cover has no name on it. It stands over the
+// button at the sheet's foot, and beside it only where the sheet is wide enough.
 export const ThesisScene = () => (
-  <LookScene className="absolute -right-24 bottom-4 w-[25rem] sm:right-0 lg:right-0 lg:bottom-6 lg:w-[34rem] [&_text]:text-[5.8px]">
+  <LookScene className="thesis-scene absolute -right-24 bottom-22 w-[25rem] sm:right-0 xl:bottom-6 xl:w-[34rem] [&_text]:text-[7.5px] xl:[&_text]:text-[5.8px]">
     <MachineSheet box={[-88, -124, 240, 212]} className="w-full">
       <Surfaces surfaces={box([-3, -3, -3], [WIDTH + 6, DEPTH + 6, 3])} />
       {PHASES.map(({ number, name }, index) => {

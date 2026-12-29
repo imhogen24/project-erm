@@ -117,7 +117,9 @@ export function focusWarningPlace(
       ({ id }) => place.type === "rowCell" && id === `${row}${place.column}`
     ) ??
     inRow[0] ??
-    whole
+    whole ??
+    // A field outside a table.
+    document.getElementById(place.field)
 
   if (target) {
     focusOn(target)

@@ -335,11 +335,14 @@ export type AdditionPlace =
       parents?: { table: string; nameColumn: string }
     }
 
-// New values that a student accepts or rejects.
+// New values that a student accepts or rejects. Without a table they are for a field of the
+// screen itself.
 export type ScreenProposal = {
   mode: AiSuggestionMode
   tableKey: string
   rowId: string | null
+  // Of a change about two rows. Its values are for the first.
+  secondRowId?: string
   columnKey: string | null
   cells: SuggestedCells
   held: SuggestedCells

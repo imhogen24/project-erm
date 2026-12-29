@@ -16,12 +16,16 @@ export function LookPlace({ place }: { place?: Place }) {
 
   return (
     <nav aria-label="Where you are" className="look-place">
-      <div className="contents">
+      <div className="look-place-line contents">
         <SidebarToggle action="open" />
         {place?.phase && (
           <>
             <PhaseRing state={place.phase.state} />
-            <Link href={place.phase.href} title={place.phase.stateName}>
+            <Link
+              href={place.phase.href}
+              title={place.phase.stateName}
+              className="look-place-link"
+            >
               {place.phase.title}
             </Link>
             <CaretRightIcon aria-hidden className="size-3 shrink-0" />
@@ -31,7 +35,9 @@ export function LookPlace({ place }: { place?: Place }) {
           (pathname === place.page.href ? (
             <span className="text-foreground">{place.page.label}</span>
           ) : (
-            <Link href={place.page.href}>{place.page.label}</Link>
+            <Link href={place.page.href} className="look-place-link">
+              {place.page.label}
+            </Link>
           ))}
       </div>
     </nav>

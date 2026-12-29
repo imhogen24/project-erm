@@ -258,7 +258,7 @@ body:not(:has(.look)) {
     white-space: nowrap;
   }
 
-  & .look-place a {
+  & .look-place-link {
     display: flex;
     min-height: 2.75rem;
     align-items: center;
@@ -266,11 +266,11 @@ body:not(:has(.look)) {
     border-radius: 0.375rem;
   }
 
-  & .look-place a:is(:hover, [data-going]) {
+  & .look-place-link:is(:hover, [data-going]) {
     color: var(--foreground);
   }
 
-  & .look-place a:focus-visible {
+  & .look-place-link:focus-visible {
     outline-offset: -0.5rem;
   }
 
@@ -673,21 +673,6 @@ body:not(:has(.look)) {
     background: var(--look-mark);
   }
 
-  /* ---- The shape of a page that is still being read ---- */
-
-  /* It comes only when the wait can be felt. */
-  & .look-skeleton {
-    animation: look-skeleton-in 200ms 120ms ease both;
-  }
-
-  & .look-bar {
-    display: block;
-    height: 0.75rem;
-    flex-shrink: 0;
-    border-radius: 0.375rem;
-    background: var(--look-fill);
-  }
-
   /* ---- The menu, in the sidebar and in the phone's Menu ---- */
 
   & .nav-section {
@@ -705,8 +690,11 @@ body:not(:has(.look)) {
     color: var(--look-quiet);
   }
 
-  & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase) {
+  & .look-tree-phase {
     display: flex;
+  }
+
+  & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase) {
     width: 100%;
     min-width: 0;
     min-height: 2.75rem;
@@ -892,7 +880,6 @@ body:not(:has(.look)) {
   /* ---- A screen of a phase ---- */
 
   & [data-slot="tool-sheet"] {
-    display: flex;
     flex: 1;
     flex-direction: column;
     gap: 0;
@@ -1461,7 +1448,6 @@ body:not(:has(.look)) {
      every choice in view. */
   @media (max-width: 639px) {
     & .look-choices .segmented {
-      display: flex;
       width: 100%;
       flex-wrap: wrap;
       border-radius: 0.75rem;
@@ -1655,7 +1641,7 @@ body:not(:has(.look)) {
       background: var(--look-ground);
     }
 
-    & .look-place > div {
+    & .look-place-line {
       display: flex;
       width: 100%;
       height: 100%;
@@ -1786,11 +1772,11 @@ body:not(:has(.look)) {
       min-height: 2rem;
     }
 
-    & .look-place a {
+    & .look-place-link {
       min-height: 2rem;
     }
 
-    & .look-place a:focus-visible {
+    & .look-place-link:focus-visible {
       outline-offset: -2px;
     }
   }
@@ -1857,20 +1843,24 @@ body:not(:has(.look)) {
       padding: 0.875rem var(--look-row-inset);
     }
 
+    /* The cell keeps the display the page gave it, so one that a page hides stays hidden. */
     & > [role="row"] > [role="cell"] {
-      display: grid;
-      grid-template-columns: 6.5rem minmax(0, 1fr);
+      flex-flow: row wrap;
       align-items: baseline;
       gap: 0 0.75rem;
     }
 
     & > [role="row"] > [role="cell"] > :first-child {
-      grid-column: 1;
-      grid-row: 1;
+      flex: 0 0 6.5rem;
     }
 
     & > [role="row"] > [role="cell"] > :not(:first-child) {
-      grid-column: 2;
+      flex: 0 0 calc(100% - 7.25rem);
+      min-width: 0;
+    }
+
+    & > [role="row"] > [role="cell"] > :nth-child(n + 3) {
+      margin-inline-start: 7.25rem;
     }
   }
 }
@@ -1887,12 +1877,6 @@ body:not(:has(.look)) {
 @media (prefers-reduced-motion: reduce) {
   body:not(:has(.look)) * {
     transition-duration: 1ms !important;
-  }
-}
-
-@keyframes look-skeleton-in {
-  from {
-    opacity: 0;
   }
 }
 

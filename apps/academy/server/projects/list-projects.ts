@@ -49,8 +49,21 @@ export function stateOf(
   return readyAt ? "ready" : "setting_up"
 }
 
+// Those of `workspaceId` first, and finished and closed ones last. The rest of the order
+// stays as it was given.
+export function workspaceFirst<
+  Listed extends Pick<ListedProject, "state" | "workspace">,
+>(listed: readonly Listed[], workspaceId?: string): Listed[] {
+  const place = ({ state, workspace }: Listed) =>
+    (state === "closed" || state === "completed" ? 2 : 0) +
+    (workspaceId !== undefined && workspace?.id === workspaceId ? 0 : 1)
+
+  return listed.toSorted((one, other) => place(one) - place(other))
+}
+
 // Every project the actor holds a role on, and no other: IMHOGEN's staff see no
-// more than anyone. Those of `workspaceId` come first, and finished and closed ones last.
+// more than anyone, by name. Those of `workspaceId` come first, and finished and closed
+// ones last.
 export async function listMyProjects({
   ctx: { database, actor },
   input: { workspaceId },
@@ -102,10 +115,5 @@ export async function listMyProjects({
     }
   })
 
-  const place = ({ state, workspace }: ListedProject) =>
-    (state === "closed" || state === "completed" ? 2 : 0) +
-    (workspaceId !== undefined && workspace?.id === workspaceId ? 0 : 1)
-
-  // Stable, so the names stay in order.
-  return listed.toSorted((one, other) => place(one) - place(other))
+  return workspaceFirst(listed, workspaceId)
 }

@@ -1,13 +1,11 @@
 import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
-import type { ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { LookDial, type DialPart } from "@/components/look/dial"
 import { LookPanel } from "@/components/look/panel"
-import { LookBar, LookSkeleton } from "@/components/look/skeleton"
 import { PhaseChip } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import { WorkspaceForm } from "@/components/workspace-form"
@@ -134,26 +132,22 @@ function ToReview({ count }: { count: number }) {
   )
 }
 
-// The page around the person's projects: its head, what waits for a supervisor and, with no
-// project, what to do first. All of it is known before the list is read, so nothing moves
-// when the rows come. Someone in no workspace and on no project, such as a contact who was
+// The person's projects with what waits for a supervisor above them and, with no project,
+// what to do first. Someone in no workspace and on no project, such as a contact who was
 // removed, makes a workspace here first.
 export function YourProjects({
-  count,
+  projects,
   start,
   toReview = 0,
   needsWorkspace = false,
-  children,
 }: {
-  // How many projects the person is on.
-  count: number
+  projects: readonly ProjectTile[]
   start?: StartProject
   // How many phases, changes and answers wait for this supervisor.
   toReview?: number
   needsWorkspace?: boolean
-  // The rows, in a `Suspense` with their shape.
-  children: ReactNode
 }) {
+  const count = projects.length
   const isEmpty = count === 0
 
   return (
@@ -169,7 +163,11 @@ export function YourProjects({
       <div className="flex flex-1 flex-col gap-6">
         {toReview > 0 && <ToReview count={toReview} />}
         {!isEmpty ? (
-          children
+          <ul aria-label="Your projects" className="look-projects">
+            {projects.map((project) => (
+              <Row key={project.id} project={project} />
+            ))}
+          </ul>
         ) : needsWorkspace ? (
           <WorkspaceForm />
         ) : (
@@ -180,35 +178,5 @@ export function YourProjects({
         )}
       </div>
     </PageSheet>
-  )
-}
-
-export function ProjectRows({
-  projects,
-}: {
-  projects: readonly ProjectTile[]
-}) {
-  return (
-    <ul aria-label="Your projects" className="look-projects">
-      {projects.map((project) => (
-        <Row key={project.id} project={project} />
-      ))}
-    </ul>
-  )
-}
-
-// As many rows as will come, while they are read.
-export function ProjectRowsSkeleton({ count }: { count: number }) {
-  return (
-    <LookSkeleton className="look-projects">
-      {Array.from({ length: count }, (_, row) => (
-        <div key={row} className="look-item look-project">
-          <LookBar className="look-project-dial size-8 rounded-full" />
-          <LookBar className="look-project-name my-[0.3125rem] w-56 max-w-full" />
-          <LookBar className="look-project-facts my-1 w-40" />
-          <LookBar className="look-project-state h-6 w-24 rounded-full" />
-        </div>
-      ))}
-    </LookSkeleton>
   )
 }

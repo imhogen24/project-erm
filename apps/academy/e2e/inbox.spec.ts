@@ -268,6 +268,37 @@ test("a supervisor has what waits on Phases to review, and the minutes", async (
   ).toContainText(TITLE)
 })
 
+test("on a phone a card has no label for an action that is not there", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/inbox")
+
+  const card = row(page, "P1 is ready for review")
+
+  // Every fact has its label, and the place of the action is left out.
+  await expect(card.getByText("Since", { exact: true })).toBeVisible()
+  await expect(card.getByText("Action", { exact: true })).toBeHidden()
+  // By its attribute: a role is not asked of what is hidden.
+  await expect(card.locator('[role="cell"]').last()).toBeHidden()
+
+  // Each label stands beside what it says.
+  for (const cell of await card
+    .getByRole("cell")
+    .filter({ visible: true })
+    .all()) {
+    const [label, said] = await Promise.all(
+      [0, 1].map((index) => cell.locator(":scope > *").nth(index).boundingBox())
+    )
+
+    expect(said!.x).toBeGreaterThan(label!.x + label!.width)
+    expect(Math.abs(said!.y - label!.y)).toBeLessThanOrEqual(8)
+  }
+})
+
 test("staff on no project have no link, and nothing in it", async ({
   page,
 }) => {

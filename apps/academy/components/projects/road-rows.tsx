@@ -4,7 +4,6 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { PhaseRing } from "@/components/look/phase-ring"
 import { LookRing } from "@/components/look/ring"
 import { LookFact, LookGroup, LookItem, LookRows } from "@/components/look/rows"
-import { LookBar } from "@/components/look/skeleton"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import type { NamedPart } from "@/lib/next-step"
 import type { ShownPhaseState } from "@/lib/phase-state"
@@ -23,14 +22,8 @@ export type RoadPhase = {
 }
 
 // The phases of a project's route, each with its ring, its state in words, its gate and its
-// target date. While the dates are still read, a bar as high as a date stands for each.
-export function PhaseRows({
-  phases,
-  areDatesRead = true,
-}: {
-  phases: readonly RoadPhase[]
-  areDatesRead?: boolean
-}) {
+// target date.
+export function PhaseRows({ phases }: { phases: readonly RoadPhase[] }) {
   return (
     <LookGroup title="Phases" count={phases.length}>
       <LookRows
@@ -85,9 +78,7 @@ export function PhaseRows({
                 </LookFact>
                 <LookFact className="look-phase-gate">{phase.gate}</LookFact>
                 <LookFact className="look-phase-date">
-                  {!areDatesRead ? (
-                    <LookBar className="my-1 w-20" />
-                  ) : targetDate ? (
+                  {targetDate ? (
                     shownDay(targetDate)
                   ) : (
                     <span className="sr-only">-</span>

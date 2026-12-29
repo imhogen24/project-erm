@@ -1,5 +1,3 @@
-import { Suspense } from "react"
-
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
@@ -45,32 +43,16 @@ import {
 import { projectSetup } from "@/server/projects/project-setup"
 import { isActive } from "@/server/projects/with-project"
 
-// The phases with their target dates in the agreed calendar.
-async function DatedPhases({
-  projectId,
-  phases,
-}: {
-  projectId: string
-  phases: readonly RoadPhase[]
-}) {
+async function agreedDates(projectId: string) {
   const { database } = await myContext()
   const { agreed } = await calendarsOf(database, projectId)
-  const dates = agreed && (await datesOf(database, agreed.id))
 
-  return (
-    <PhaseRows
-      phases={phases.map((each) => ({
-        ...each,
-        targetDate: dates?.get(each.phase.number),
-      }))}
-    />
-  )
+  return agreed ? datesOf(database, agreed.id) : new Map<number, string>()
 }
 
 // One project: what is next, for whoever reads it and for the project, then the phases of
-// its route and the parts of its set-up. How high the head and What is next are depends on
-// their words, so nothing is sent before they are read. The dates follow, each in a place
-// kept for it.
+// its route and the parts of its set-up. All of it is read before any of it is sent, so
+// nothing moves afterwards.
 async function Overview({ entered }: { entered: EnteredProject }) {
   const { project, details, roles, isLeader } = entered
   const { id: projectId, serviceTrack: track } = project
@@ -78,6 +60,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
 
   const [
     setup,
+    dates,
     states,
     marks,
     road,
@@ -89,6 +72,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
     inbox,
   ] = await Promise.all([
     projectSetup(database, projectId),
+    agreedDates(projectId),
     phaseStatesOf(database, [projectId]),
     openMarksOf(database, projectId),
     thesisOnlyPassesOf(database, project),
@@ -123,6 +107,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
           : next.after
             ? `Opens when P${next.after.number} is approved`
             : "Opens when the setup is done",
+      targetDate: dates.get(phase.number),
     }
   })
 
@@ -130,13 +115,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
 
   const setupRows = <SetupRows parts={parts} isActive={isActive(project)} />
 
-  const phaseRows = setup.calendar.isDone ? (
-    <Suspense fallback={<PhaseRows phases={phases} areDatesRead={false} />}>
-      <DatedPhases projectId={projectId} phases={phases} />
-    </Suspense>
-  ) : (
-    <PhaseRows phases={phases} />
-  )
+  const phaseRows = <PhaseRows phases={phases} />
 
   return (
     <PageSheet

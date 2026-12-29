@@ -461,16 +461,50 @@ test("any link shows that it was pressed, in a table and in a line of words", as
   }
 })
 
-test("nothing moves when what is read last comes", async ({ browser }) => {
+test("Your projects and Overview are sent whole, so nothing moves afterwards", async ({
+  browser,
+}) => {
   test.slow()
 
-  const [reviewed, starting, finished] = await Promise.all([
+  const [reviewed, many, finished] = await Promise.all([
     makeSubmittedPhase(),
-    makePerson("Akosua Frimpong"),
+    makePerson("Akosua Agyeiwaa Frimpong-Mensah"),
     makeReadyProject(),
   ])
 
-  const early = await makeProject(starting)
+  // Five projects in five workspaces, with names of every length and one to four roles,
+  // so that no two rows are as high as each other on a phone.
+  const theirs = []
+
+  for (const [index, name] of [
+    LONG,
+    "Peeler",
+    `${LONG} for the second season`,
+    "Solar cabinet dryer for cassava chips",
+    LONG.slice(0, 70),
+  ].entries()) {
+    const made = await makeProject(many)
+
+    await withDatabase(async (database) => {
+      await database
+        .update(projects)
+        .set({ name })
+        .where(eq(projects.id, made.id))
+
+      const more = (["DE", "AN", "CA"] as const).slice(0, index % 4)
+
+      if (more.length > 0) {
+        await database.insert(personProjectRoles).values(
+          more.map((role) => ({
+            projectId: made.id,
+            personId: many.id,
+            role,
+          }))
+        )
+      }
+    })
+    theirs.push(made)
+  }
 
   await withDatabase((database) =>
     database
@@ -479,10 +513,14 @@ test("nothing moves when what is read last comes", async ({ browser }) => {
       .where(eq(projects.id, finished.project.id))
   )
 
-  for (const { who, paths } of [
-    // At the plan's limit, and still being set up.
-    { who: starting, paths: [early.workspace.path, early.path] },
-    // One project that waits for them and is under way.
+  for (const { who, paths, rows } of [
+    // At the plan's limit, with rows of five heights, and a project still being set up.
+    {
+      who: many,
+      paths: ["/projects", theirs[2]!.workspace.path, theirs[0]!.path],
+      rows: theirs.length,
+    },
+    // A strip above the list, and a project under way.
     { who: reviewed.supervisor, paths: ["/projects", reviewed.project.path] },
     { who: reviewed.leader, paths: [reviewed.project.path] },
     // No panel at all.
@@ -496,7 +534,7 @@ test("nothing moves when what is read last comes", async ({ browser }) => {
 
     await signed.close()
 
-    // Without JavaScript the shape stays, as it was sent before the rest was read.
+    // Without JavaScript a page stays as it was sent: what would come later never comes.
     const [sent, whole] = await Promise.all(
       [false, true].map(async (javaScriptEnabled) => {
         const context = await browser.newContext({
@@ -505,33 +543,23 @@ test("nothing moves when what is read last comes", async ({ browser }) => {
         })
 
         const page = await context.newPage()
-        const found: Record<string, (number | undefined)[]> = {}
+        const found: Record<string, number[]> = {}
 
         for (const path of paths) {
           for (const width of [390, 1024, 1440]) {
             await page.setViewportSize({ width, height: 900 })
 
-            if (javaScriptEnabled) {
-              await page.goto(path)
-              await expect(page.locator(".look-bar")).toHaveCount(0)
-            } else {
-              // Not through page.goto, which waits for hydration.
-              await page.mainFrame().goto(path)
-            }
-
+            // Not through page.goto, which waits for hydration.
+            await (javaScriptEnabled ? page : page.mainFrame()).goto(path)
             await expect(page.locator("main .look-item").first()).toBeVisible()
 
-            found[`${path} at ${width}px`] = await Promise.all(
-              ["main h1", "main .look-next", "main .look-item"].map(
-                async (part) => {
-                  const first = page.locator(part).first()
-
-                  return (await first.count()) > 0
-                    ? (await first.boundingBox())?.y
-                    : undefined
-                }
+            // The title, what is next, and every row.
+            found[`${path} at ${width}px`] = await page
+              .locator("main")
+              .locator("h1, .look-next, .look-item")
+              .evaluateAll((parts) =>
+                parts.map((part) => part.getBoundingClientRect().top)
               )
-            )
           }
         }
 
@@ -542,14 +570,17 @@ test("nothing moves when what is read last comes", async ({ browser }) => {
     )
 
     for (const [at, tops] of Object.entries(whole!)) {
-      for (const [index, top] of tops.entries()) {
-        const before = sent![at]![index]
+      const before = sent![at]!
 
-        if (top === undefined) {
-          expect(before, at).toBeUndefined()
-        } else {
-          expect(Math.abs(top - before!), at).toBeLessThanOrEqual(2)
-        }
+      expect(before.length, at).toBe(tops.length)
+
+      for (const [index, top] of tops.entries()) {
+        expect(Math.abs(top - before[index]!), at).toBeLessThanOrEqual(2)
+      }
+
+      if (rows && !at.startsWith(theirs[0]!.path)) {
+        // The title and each project.
+        expect(tops.length, at).toBe(rows + 1)
       }
     }
   }

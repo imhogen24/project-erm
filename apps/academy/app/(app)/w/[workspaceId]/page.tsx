@@ -1,39 +1,15 @@
-import { Suspense } from "react"
-
 import { AppFrame } from "@/components/app-frame"
-import {
-  ProjectRows,
-  ProjectRowsSkeleton,
-  YourProjects,
-} from "@/components/your-projects"
+import { YourProjects } from "@/components/your-projects"
 import { countWaiting } from "@/lib/my-inbox"
 import { planPath } from "@/lib/plan-page"
 import { newProjectPath } from "@/lib/project-paths"
 import { countMyReviews, listAllMyProjects, myContext } from "@/lib/projects"
 import { enterWorkspace } from "@/lib/workspaces"
 import { saysStudent, whyNoNewProject } from "@/server/projects/create-project"
-import { listMyProjects } from "@/server/projects/list-projects"
+import { workspaceFirst } from "@/server/projects/list-projects"
 
-// The person's projects, those of this workspace first.
-async function Rows({ workspaceId }: { workspaceId: string }) {
-  const [projects, waiting] = await Promise.all([
-    listMyProjects({ ctx: await myContext(), input: { workspaceId } }),
-    countWaiting(),
-  ])
-
-  return (
-    <ProjectRows
-      projects={projects.map(({ workspace, ...project }) => ({
-        ...project,
-        waiting: waiting(project.id),
-        workspace: workspace?.id === workspaceId ? undefined : workspace?.name,
-      }))}
-    />
-  )
-}
-
-// Whether the person is in the workspace is asked before anything is sent, so another one
-// is a real 404. The head is read before the list, whose shape stands under it meanwhile.
+// The person's projects, those of this workspace first. Whether the person is in the
+// workspace is asked before anything is sent, so another one is a real 404.
 export default async function Page({
   params,
 }: {
@@ -43,9 +19,11 @@ export default async function Page({
   const entered = await enterWorkspace(workspaceId)
   const { database, actor } = await myContext()
 
-  const [mine, reviews, isStudent, refused] = await Promise.all([
-    // The frame asks for these two too, and each is read once.
+  const [mine, waiting, reviews, isStudent, refused] = await Promise.all([
+    // The frame asks for these three too, and each is read once. So the page is sent
+    // whole.
     listAllMyProjects(),
+    countWaiting(),
     countMyReviews(),
     saysStudent(database, actor),
     whyNoNewProject(database, entered.workspace),
@@ -54,7 +32,14 @@ export default async function Page({
   return (
     <AppFrame entered={entered}>
       <YourProjects
-        count={mine.length}
+        projects={workspaceFirst(mine, workspaceId).map(
+          ({ workspace, ...project }) => ({
+            ...project,
+            waiting: waiting(project.id),
+            workspace:
+              workspace?.id === workspaceId ? undefined : workspace?.name,
+          })
+        )}
         start={
           isStudent
             ? {
@@ -65,11 +50,7 @@ export default async function Page({
             : undefined
         }
         toReview={reviews.waiting}
-      >
-        <Suspense fallback={<ProjectRowsSkeleton count={mine.length} />}>
-          <Rows workspaceId={workspaceId} />
-        </Suspense>
-      </YourProjects>
+      />
     </AppFrame>
   )
 }

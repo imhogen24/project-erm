@@ -15,9 +15,8 @@ import {
   type ReactNode,
 } from "react"
 
-import { saveAll, useHasUnsaved } from "@imhogen/ui/components/leave-guard"
+import { saveAll } from "@imhogen/ui/components/leave-guard"
 import { RecordForm } from "@imhogen/ui/components/record-form"
-import { draftScope, useIsDeciding } from "@/components/ai/draft-focus"
 import {
   screenCheckMessages,
   type AcceptScreenAiResult,
@@ -31,6 +30,7 @@ import type { Around } from "@/lib/live-values"
 import { givenIds, typedValues, type ScreenValues } from "@/lib/typed-values"
 
 import { focusSoon, focusWarningPlace } from "./focus-place"
+import { RefreshedRecordForm } from "./refreshed-record-form"
 
 export const SCREEN_AI_BOX_ID = "screen-ai-suggestions"
 
@@ -45,7 +45,11 @@ type SuggestionInput = {
   projectId: string
   toolId: string
   suggestionId: string
+  expectedUpdatedAt: string | null
 }
+
+// The record whose answers are on the sheet, none before the first save.
+type SheetRecord = { recordId?: string; updatedAt?: string }
 
 type RecordFormProps = ComponentProps<typeof RecordForm>
 
@@ -62,16 +66,14 @@ type ScreenAi = {
   // When what is on the page was saved last, null for a screen with no record yet.
   savedAt: () => string | null
   form: Pick<RecordFormProps, "onValuesChange" | "onSaved" | "working">
+  sheet: SheetRecord
   // What the sheet begins with again once a suggestion was accepted.
   accepted?: Accepted
-  // The sheet takes over what somebody else saved, and the box with it.
-  startAgain: (values: ScreenValues, updatedAt: string) => void
 }
 
 type Accepted = {
   times: number
   values: ScreenValues
-  updatedAt: string
 }
 
 const ScreenAiContext = createContext<ScreenAi | null>(null)
@@ -88,6 +90,7 @@ export function ScreenAiProvider({
   stored,
   isWriting,
   mayDecide,
+  recordId,
   updatedAt,
   dismiss: dismissOnServer,
   accept: acceptOnServer,
@@ -102,16 +105,19 @@ export function ScreenAiProvider({
   // Whether the person types here. The form then keeps the answers it began with.
   isWriting: boolean
   mayDecide: boolean
+  recordId?: string
   // When the answers the page read were saved.
   updatedAt?: string
   dismiss: (input: SuggestionInput) => Promise<DismissScreenAiResult>
-  accept: (
-    input: SuggestionInput & { expectedUpdatedAt: string | null }
-  ) => Promise<AcceptScreenAiResult>
+  accept: (input: SuggestionInput) => Promise<AcceptScreenAiResult>
   children: ReactNode
 }) {
   const router = useRouter()
   const [opened, setOpened] = useState({ values: read, updatedAt })
+  // The page may be read again and find what somebody else saved, while the form keeps its
+  // answers. So the form is told only of its own saves, and the server refuses to put an
+  // older sheet over theirs.
+  const [sheet, setSheet] = useState<SheetRecord>({ recordId, updatedAt })
   const [typed, setTyped] = useState<ScreenValues>()
   // Gone from the box before the page was read again.
   const [taken, setTaken] = useState<ReadonlySet<string>>(new Set())
@@ -127,6 +133,7 @@ export function ScreenAiProvider({
   if (wasWriting !== isWriting) {
     setWasWriting(isWriting)
     setOpened({ values: read, updatedAt })
+    setSheet({ recordId, updatedAt })
     setTyped(undefined)
     setAccepted(undefined)
   }
@@ -177,19 +184,23 @@ export function ScreenAiProvider({
     NonNullable<RecordFormProps["onValuesChange"]>
   >((held, given) => setTyped(givenIds(held, given)), [])
 
+  // Only the server knows what a note of the app says now, since it may look at other
+  // screens. It is the one kind of note without a quote.
+  const hasAppNote = stored.some(
+    (entry) => entry.entryKind === "note" && entry.quote === ""
+  )
+
   const onSaved = useCallback<NonNullable<RecordFormProps["onSaved"]>>(
     (record) => {
       savedAt.current = record.updatedAt
-    },
-    []
-  )
+      setSheet(record)
 
-  const startAgain = useCallback<ScreenAi["startAgain"]>((values, at) => {
-    savedAt.current = at
-    setOpened({ values, updatedAt: at })
-    setTyped(undefined)
-    setAccepted(undefined)
-  }, [])
+      if (hasAppNote) {
+        router.refresh()
+      }
+    },
+    [hasAppNote, router]
+  )
 
   async function acceptSaved(
     suggestionId: string,
@@ -212,11 +223,11 @@ export function ScreenAiProvider({
       savedAt.current = at
       nextFocus.current = next
       setTyped(now)
+      setSheet((before) => ({ ...before, updatedAt: at }))
       setTaken((before) => new Set([...before, suggestionId]))
       setAccepted((before) => ({
         times: (before?.times ?? 0) + 1,
         values: now,
-        updatedAt: at,
       }))
       router.refresh()
     }
@@ -244,7 +255,12 @@ export function ScreenAiProvider({
         return { status: "lost", message: screenCheckMessages.notSaved }
       }
 
-      return dismissOnServer({ projectId, toolId: tool.id, suggestionId })
+      return dismissOnServer({
+        projectId,
+        toolId: tool.id,
+        suggestionId,
+        expectedUpdatedAt: savedAt.current ?? null,
+      })
     },
     takeAway: (id) => {
       setTaken((before) => new Set([...before, id]))
@@ -257,144 +273,35 @@ export function ScreenAiProvider({
     },
     savedAt: () => savedAt.current ?? null,
     form: { onValuesChange, onSaved, working: isAccepting },
+    sheet,
     accepted,
-    startAgain,
   }
 
   return <ScreenAiContext value={shared}>{children}</ScreenAiContext>
 }
 
-// The record form, which tells the box what is typed, locks itself while an AI suggestion
-// is decided (`working`), and keeps track of the revisions this form saved itself. It
-// starts anew once a screen-AI suggestion is accepted, or, together with the box, when a
-// refresh brings an updatedAt this form did not save while nothing is unsaved; while edits are unsaved it
-// keeps passing the old updatedAt so the next save is refused as stale instead of
-// overwriting another student's edits.
+// The record form, which tells the box what is typed. It keeps the answers it began with,
+// so a new one takes its place once a suggestion was accepted. A screen without Check with
+// AI, such as a thesis chapter, has the form that takes over what a refresh brings.
 export function ScreenRecordForm(props: RecordFormProps) {
   const ai = useScreenAi()
-  const isUnsaved = useHasUnsaved()
 
-  const isDecidingDraft = useIsDeciding(
-    draftScope(props.projectId, props.tool.id)
-  )
-
-  const { canWrite, save, updatedAt, values } = props
-  const startAgain = ai?.startAgain
-  const accepted = canWrite ? ai?.accepted : undefined
-
-  const [revision, setRevision] = useState(0)
-  const [heldUpdatedAt, setHeldUpdatedAt] = useState(updatedAt)
-  const [wasWriting, setWasWriting] = useState(canWrite)
-  const [lastAccepted, setLastAccepted] = useState(accepted)
-  const [useAccepted, setUseAccepted] = useState(Boolean(accepted))
-
-  const ownSaved = useRef(new Set<string>(updatedAt ? [updatedAt] : []))
-  const seenAt = useRef(updatedAt)
-  const unsavedRef = useRef(isUnsaved)
-  const savingRef = useRef(false)
-  const staleRef = useRef(false)
-
-  if (wasWriting !== canWrite) {
-    setWasWriting(canWrite)
-    setHeldUpdatedAt(updatedAt)
+  if (!ai) {
+    return <RefreshedRecordForm {...props} />
   }
 
-  if (accepted !== lastAccepted) {
-    setLastAccepted(accepted)
-    setUseAccepted(Boolean(accepted))
-
-    if (accepted?.updatedAt) {
-      setHeldUpdatedAt(accepted.updatedAt)
-    }
-  }
-
-  useEffect(() => {
-    unsavedRef.current = isUnsaved
-  }, [isUnsaved])
-
-  // Record the timestamp of an accepted screen-AI suggestion as our own so the following
-  // router.refresh() does not remount the form a second time.
-  useEffect(() => {
-    if (accepted?.updatedAt) {
-      ownSaved.current.add(accepted.updatedAt)
-    }
-  }, [accepted?.updatedAt])
-
-  useEffect(() => {
-    if (!canWrite || updatedAt === seenAt.current) {
-      return
-    }
-
-    seenAt.current = updatedAt
-
-    if (updatedAt !== undefined && ownSaved.current.has(updatedAt)) {
-      setHeldUpdatedAt(updatedAt)
-
-      return
-    }
-
-    if (
-      updatedAt !== undefined &&
-      !unsavedRef.current &&
-      !savingRef.current &&
-      !staleRef.current
-    ) {
-      ownSaved.current.add(updatedAt)
-      setHeldUpdatedAt(updatedAt)
-      setUseAccepted(false)
-      setRevision((count) => count + 1)
-      startAgain?.(values, updatedAt)
-    }
-  }, [canWrite, startAgain, updatedAt, values])
-
-  const wrappedSave = useCallback<RecordFormProps["save"]>(
-    async (input) => {
-      savingRef.current = true
-
-      try {
-        const result = await save(input)
-
-        if (result.status === "stale") {
-          staleRef.current = true
-        } else if (
-          (result.status === "done" || result.status === "invalid") &&
-          result.updatedAt
-        ) {
-          ownSaved.current.add(result.updatedAt)
-          setHeldUpdatedAt(result.updatedAt)
-        }
-
-        return result
-      } finally {
-        savingRef.current = false
-      }
-    },
-    [save]
-  )
+  const accepted = props.canWrite ? ai.accepted : undefined
 
   return (
     <RecordForm
+      key={accepted?.times ?? 0}
       {...props}
-      {...ai?.form}
-      working={Boolean(ai?.form.working || isDecidingDraft)}
-      key={
-        canWrite
-          ? `write-${accepted?.times ?? 0}-${revision}`
-          : (updatedAt ?? "empty")
-      }
-      updatedAt={
-        canWrite
-          ? useAccepted && accepted
-            ? accepted.updatedAt
-            : heldUpdatedAt
-          : updatedAt
-      }
-      save={canWrite ? wrappedSave : save}
-      {...(useAccepted &&
-        accepted && {
-          // SAFETY: the server checked these against the tool's definition as it saved them.
-          values: accepted.values as FormValues,
-        })}
+      {...ai.form}
+      {...(props.canWrite && ai.sheet)}
+      {...(accepted && {
+        // SAFETY: the server checked these against the tool's definition as it saved them.
+        values: accepted.values as FormValues,
+      })}
     />
   )
 }

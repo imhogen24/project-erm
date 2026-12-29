@@ -20,6 +20,7 @@ import { checkedSlicer } from "./rdp-462"
 import { meetingSample } from "./rdp-464"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
+import { checkedGrater } from "./rdp-481"
 import { draftedChaptersSample } from "./rdp-497"
 import { emailsSample } from "./rdp-466"
 import { importedPeeler } from "./rdp-463"
@@ -60,6 +61,7 @@ export const samples: Sample[] = [
   meetingSample, // RDP-464
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
+  checkedGrater, // RDP-481
   draftedChaptersSample, // RDP-497
   emailsSample, // RDP-466
   importedPeeler, // RDP-463

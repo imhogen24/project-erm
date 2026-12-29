@@ -109,7 +109,8 @@ export async function holdPending(
 }
 
 export type Decision =
-  | { state: "accepted"; row: string }
+  // No row for a field of a screen outside its tables.
+  | { state: "accepted"; row: string | null }
   // With what a warning said as it was dismissed.
   | { state: "rejected"; sentence?: string }
   | { state: "lapsed" }

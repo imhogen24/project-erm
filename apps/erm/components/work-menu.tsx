@@ -17,8 +17,8 @@ export type WorkPage = { href: string; label: string }
 
 // The phone top bar's Work menu: Your projects and the company pages the
 // person's roles open, such as Fabrication, Quality and Archive, as the
-// sidebar's Work group lists them. One menu, so the bar keeps its logo
-// whole however many pages a person has.
+// sidebar's Work group lists them, then Invite people for IT/Admin. One menu,
+// so the bar keeps its logo whole however many pages a person has.
 export function WorkMenu({ pages }: { pages: WorkPage[] }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -26,7 +26,11 @@ export function WorkMenu({ pages }: { pages: WorkPage[] }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1 px-2 text-sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1 px-1.5 text-sm sm:px-2"
+        >
           Work
           <CaretDownIcon aria-hidden className="size-3.5" />
         </Button>

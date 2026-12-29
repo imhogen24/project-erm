@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { roleInfo } from "@/lib/role-titles"
+import { showRefusal } from "@/lib/show-refusal"
 
 const schema = z
   .object({
@@ -114,8 +115,26 @@ export function InviteForm({ projects, roles, create }: Props) {
     },
   })
 
+  // A refusal is about the answers as they were sent, so it goes once one of
+  // them changes.
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ name }) => {
+          if (name) {
+            setResult((shown) =>
+              shown?.status === "error" ? undefined : shown
+            )
+          }
+        },
+      }),
+    [form]
+  )
+
   async function onSubmit(values: Values) {
     setCopied(false)
+    setResult(undefined)
     setResult(
       await create({
         email: values.email,
@@ -192,9 +211,11 @@ export function InviteForm({ projects, roles, create }: Props) {
       >
         {result?.status === "error" && (
           <FieldError
+            ref={showRefusal}
+            tabIndex={-1}
             role="alert"
             data-tone="error"
-            className="note-panel mb-6"
+            className="note-panel mb-6 outline-none"
           >
             {result.message}
           </FieldError>

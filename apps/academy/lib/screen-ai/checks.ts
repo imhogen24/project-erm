@@ -8,6 +8,7 @@ import { extractNumbers, type BuiltScreenMaterial } from "./material"
 import type { ScreenAiRules, ScreenWarning } from "./types"
 import {
   isOnScreen,
+  sameCell,
   samePlace,
   warningIdentity,
   watchedCellsOf,
@@ -202,6 +203,7 @@ export type EarlierScreenEntry = {
   sentence: string | null
   // What a warning said as it was dismissed, once its numbers had changed.
   dismissedSentence?: string | null
+  quote: string
   state: "pending" | "accepted" | "rejected" | "dismissed" | "lapsed"
 }
 
@@ -354,21 +356,40 @@ export function checkedScreenAnswer(
         continue
       }
 
-      // Drop a note of the AI's own at a place that has a warning of the same kind.
+      // Drop a note of the AI's own at a cell that has a warning of the same kind, whatever
+      // second row either names, or on the same whole table.
       if (
         allCurrentWarnings.some(
           (warning) =>
-            warning.kind === kindDef.id && samePlace(warning.place, place)
+            warning.kind === kindDef.id &&
+            (sameCell(warning.place, place) || samePlace(warning.place, place))
         )
       ) {
         continue
       }
 
-      // Deduplicate notes of the same kind at the same place within one answer or against
-      // already dismissed/pending notes with the same place and kind.
+      // One note of a kind at a place in one answer.
       if (
         keptNotes.some(
           (kept) => kept.kind === kindDef.id && samePlace(kept.place, place)
+        )
+      ) {
+        continue
+      }
+
+      // The AI words its Why anew each time, so the Why says nothing about whether a note
+      // is a new one. One that waits is not joined by another, and a dismissed one stays
+      // away for as long as it is about the same words.
+      if (
+        earlier.some(
+          (each) =>
+            each.entryKind === "note" &&
+            each.kind === kindDef.id &&
+            each.placeData !== null &&
+            samePlace(each.placeData, place) &&
+            (each.state === "pending" ||
+              (each.state === "dismissed" &&
+                plain(each.quote) === plain(raw.quote)))
         )
       ) {
         continue
@@ -381,20 +402,6 @@ export function checkedScreenAnswer(
 
       const whyRefused = checkedWhy === null
       const why = checkedWhy ?? kindDef.defaultWhy
-
-      if (
-        earlier.some(
-          (each) =>
-            each.entryKind === "note" &&
-            each.kind === kindDef.id &&
-            each.placeData !== null &&
-            samePlace(each.placeData, place) &&
-            each.sentence === why &&
-            (each.state === "pending" || each.state === "dismissed")
-        )
-      ) {
-        continue
-      }
 
       const quote = raw.quote.trim()
 

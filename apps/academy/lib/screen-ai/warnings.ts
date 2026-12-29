@@ -34,24 +34,32 @@ function sameSecondRow(a?: SecondRow, b?: SecondRow): boolean {
   )
 }
 
-export function samePlace(a: WarningPlace, b: WarningPlace): boolean {
-  if (
-    a.type !== b.type ||
-    a.field !== b.field ||
-    !sameSecondRow(a.secondRow, b.secondRow)
-  ) {
-    return false
-  }
-
+// Whether both are one cell, whatever second row each names. A whole table is no cell.
+export function sameCell(a: WarningPlace, b: WarningPlace): boolean {
   if (a.type === "rowCell" && b.type === "rowCell") {
-    return a.rowId === b.rowId && a.column === b.column
+    return a.field === b.field && a.rowId === b.rowId && a.column === b.column
   }
 
   if (a.type === "gridCell" && b.type === "gridCell") {
-    return a.itemId === b.itemId && a.rowId === b.rowId && a.column === b.column
+    return (
+      a.field === b.field &&
+      a.itemId === b.itemId &&
+      a.rowId === b.rowId &&
+      a.column === b.column
+    )
   }
 
-  return true
+  return false
+}
+
+export function samePlace(a: WarningPlace, b: WarningPlace): boolean {
+  if (!sameSecondRow(a.secondRow, b.secondRow)) {
+    return false
+  }
+
+  return a.type === "table" && b.type === "table"
+    ? a.field === b.field
+    : sameCell(a, b)
 }
 
 // Kind, place and key together say which warning it is: for dismissing, for keeping its

@@ -5,7 +5,7 @@ import type { Around } from "@/lib/live-values"
 import { buildScreenMaterial } from "@/lib/screen-ai/material"
 import { checkedScreenAnswer } from "@/lib/screen-ai/checks"
 import { tableOf } from "@/lib/gate"
-import { OWN } from "@/workbooks/02C/equations"
+import { AT_MOST, OWN, ownCells } from "@/workbooks/02C/equations"
 import { typedValues } from "@/lib/screen-ai/typed-values"
 import { MESH_PARITY, VV_CHARTER } from "@/lib/tool-id"
 import { sampleMathGroups } from "@/scripts/db/seed-layout"
@@ -141,7 +141,7 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
     ])
   })
 
-  it("flags PAR-02 when MM-6 simulation is 0.24 (13.302%), not at 0.217 (2.444%), and allows exact 5%", () => {
+  it("flags PAR-02 when MM-6 simulation is 0.24 (13.302%), not at 0.217 (2.444%)", () => {
     const failing = makeData({
       parity: tableOf(sampleMeshParity, "parity").map((row, i) =>
         i === 1 ? { ...row, feaResult: 0.24 } : row
@@ -161,21 +161,38 @@ describe("02D-P4.2 Mesh & Parity warnings (every example from the spec)", () => 
         sentence: "PAR-02 is 13.302% from MM-6. The limit is 5%.",
       },
     ])
+  })
 
-    // Exact 5% variance on MM-4 (hand result = 32.067... -> use own calc with exact hand result 100, FEA 105).
-    const exact5 = makeData({
-      parity: [{ id: "PAR-01", calculation: "MM-4", feaResult: 32.067 }],
-    })
+  it("allows exactly 5% from a hand calculation, and nothing above it", () => {
+    const { values, around } = makeData()
 
-    // Compute exact 1.05 * handResult for MM-6 (0.211823 * 1.05 = 0.22241415):
-    const exact5Parity = makeData({
-      parity: tableOf(sampleMeshParity, "parity").map((row, i) =>
-        i === 1 ? { ...row, feaResult: 0.211823 * 1.05 } : row
-      ),
-    })
+    const sentencesAt = (feaResult: number) =>
+      meshParityAiRules
+        .warnings({
+          values: {
+            ...values,
+            calculations: [
+              {
+                id: "MM-1",
+                purpose: "Frame load",
+                equation: OWN,
+                [ownCells.equation]: "F = m·g",
+                [ownCells.result]: 100,
+                [ownCells.unit]: "N",
+                [ownCells.check]: AT_MOST,
+                limit: 200,
+              },
+            ],
+            parity: [{ id: "PAR-01", calculation: "MM-1", feaResult }],
+          },
+          around,
+        })
+        .map(({ sentence }) => sentence)
 
-    expect(exact5.values).toBeDefined()
-    expect(meshParityAiRules.warnings(exact5Parity)).toEqual([])
+    expect(sentencesAt(105)).toEqual([])
+    expect(sentencesAt(105.01)).toEqual([
+      "PAR-01 is 5.01% from MM-1. The limit is 5%.",
+    ])
   })
 
   it("still finds the calculations once somebody types, which the form does not hold", () => {

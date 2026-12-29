@@ -470,6 +470,7 @@ describe("two warnings of one kind on one table, own advice, grid and second row
         warningKey: "U-1",
         placeData: { type: "table", field: "units" },
         sentence: "U-1 balance is off by 8%.",
+        quote: "",
         state: "dismissed",
       },
     ]
@@ -627,11 +628,22 @@ describe("places and rows", () => {
     ...place,
   })
 
-  const kept = (place: Partial<RawNote>) =>
+  const kept = (
+    place: Partial<RawNote>,
+    {
+      rules = fakeScreenRules,
+      warnings = [],
+      earlier = [],
+    }: {
+      rules?: ScreenAiRules
+      warnings?: ReturnType<ScreenAiRules["warnings"]>
+      earlier?: EarlierScreenEntry[]
+    } = {}
+  ) =>
     checkedScreenAnswer(
       { ...emptyAnswer, notes: [note(place)] },
       {
-        rules: fakeScreenRules,
+        rules,
         tool: fakeScreenTool,
         material: buildScreenMaterial({
           rules: fakeScreenRules,
@@ -640,11 +652,11 @@ describe("places and rows", () => {
           around: baseAround,
           warnings: [],
         }),
-        allCurrentWarnings: [],
+        allCurrentWarnings: warnings,
         activeWarnings: [],
         values: baseValues,
         around: baseAround,
-        earlier: [],
+        earlier,
       }
     ).notes.length
 
@@ -661,6 +673,90 @@ describe("places and rows", () => {
     expect(kept({ ...grid, item: "U-9" })).toBe(0)
     expect(kept({ ...grid, row: "3" })).toBe(0)
     expect(kept({ secondField: "refs", secondRow: "REF-9" })).toBe(0)
+  })
+
+  it("drops a note at the cell of a warning of its kind, whatever second row either names", () => {
+    const rules: ScreenAiRules = {
+      ...fakeScreenRules,
+      noteKinds: [
+        ...fakeScreenRules.noteKinds!,
+        ...["no_ai_kind", "grid_confident", "table_balance"].map((id) => ({
+          id,
+          name: id,
+          defaultWhy: "Look again.",
+        })),
+      ],
+    }
+
+    const warnings = rules.warnings({ values: baseValues, around: baseAround })
+    const beside = (place: Partial<RawNote>) => kept(place, { rules, warnings })
+
+    const ref = { secondField: "refs", secondRow: "REF-1" }
+
+    // The warning names REF-1.
+    const high = { kind: "row_high", column: "imbalance" }
+    expect(beside(high)).toBe(0)
+    expect(beside({ ...high, ...ref })).toBe(0)
+    expect(beside({ ...high, secondField: "units", secondRow: "U-2" })).toBe(0)
+    expect(beside({ ...high, column: "note" })).toBe(1)
+
+    // These warnings name no second row.
+    const noAi = { kind: "no_ai_kind", row: "U-NOAI", column: "imbalance" }
+    expect(beside({ ...noAi, ...ref })).toBe(0)
+
+    const grid = {
+      kind: "grid_confident",
+      field: "scores",
+      item: "U-1",
+      row: "1",
+      column: "score",
+    }
+
+    expect(beside({ ...grid, ...ref })).toBe(0)
+    expect(beside({ ...grid, row: "2" })).toBe(1)
+
+    // A whole table is no cell: another second row is another place.
+    const table = { kind: "table_balance", row: null, column: null }
+    expect(beside(table)).toBe(0)
+    expect(beside({ ...table, ...ref })).toBe(1)
+  })
+
+  it("neither doubles a waiting note nor brings a dismissed one back when the AI words it anew", () => {
+    const after = (
+      state: EarlierScreenEntry["state"],
+      place: Partial<RawNote> = {}
+    ) =>
+      kept(
+        { why: "Say what makes it shake.", ...place },
+        {
+          earlier: [
+            {
+              entryKind: "note",
+              kind: "vague_note",
+              warningKey: null,
+              placeData: {
+                type: "rowCell",
+                field: "units",
+                rowId: "U-1",
+                column: "note",
+              },
+              sentence: "The note names no cause.",
+              quote: "Drum vibrates",
+              state,
+            },
+          ],
+        }
+      )
+
+    expect(after("pending")).toBe(0)
+    expect(after("pending", { quote: "at startup" })).toBe(0)
+    expect(after("dismissed")).toBe(0)
+    expect(after("dismissed", { quote: " drum  vibrates" })).toBe(0)
+
+    // About other words, at another place, or one that lapsed.
+    expect(after("dismissed", { quote: "at startup" })).toBe(1)
+    expect(after("dismissed", { row: "U-2" })).toBe(1)
+    expect(after("lapsed")).toBe(1)
   })
 
   it("looks at the cells of the second row as well", () => {

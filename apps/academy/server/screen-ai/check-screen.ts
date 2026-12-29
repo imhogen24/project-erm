@@ -58,6 +58,7 @@ type StartedCheck = {
   requestId: string
   material: BuiltScreenMaterial
   needsAiCall: boolean
+  tool: ToolDefinition
 }
 
 const startCheck = (
@@ -109,6 +110,7 @@ const startCheck = (
     return {
       requestId,
       material,
+      tool: shown.tool,
       needsAiCall: material.warningsForAi.length > 0 || Boolean(rules.askNotes),
       asked: new Map(
         activeWarnings.map((warning) => [
@@ -302,7 +304,7 @@ export async function checkScreen({
   try {
     const answered = started.needsAiCall
       ? await provider.ask({
-          instructions: buildScreenInstructions(rules),
+          instructions: buildScreenInstructions(rules, started.tool),
           text: started.material.text,
           schema: screenAiAnswerSchema,
         })

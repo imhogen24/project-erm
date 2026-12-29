@@ -16,12 +16,11 @@ import {
 import { FUNCTION_STRUCTURE, MORPH_MATRIX, TRANSFORMATION } from "@/lib/tool-id"
 import { sampleMatrix } from "@/samples/concepts"
 import { createFakeAi } from "@/server/ai/fake"
+import { aiMessages, MOST_IN_A_DAY, startRequest } from "@/server/ai/requests"
 import {
-  MOST_IN_A_DAY,
-  SCREEN_MOST_IN_A_DAY,
-  startRequest,
-  tooManyMessage,
-} from "@/server/ai/requests"
+  checkMessages,
+  MOST_CHECKS_IN_A_DAY,
+} from "@/server/ai/screen-requests"
 import { createReviewWorld, refused, type Team } from "@/server/phases/testing"
 import { NOW } from "@/server/projects/testing"
 
@@ -304,6 +303,8 @@ it("counts the checks of screens and the minutes apart", async () => {
         startRequest(transaction, {
           projectId: team.id,
           purpose: "minutes",
+          // Refused before it is looked at.
+          minutesId: crypto.randomUUID(),
           askedBy: team.kwaku,
           model: "fake",
           now: NOW,
@@ -314,12 +315,12 @@ it("counts the checks of screens and the minutes apart", async () => {
   // All the minutes may ask for, and the screen can still be checked.
   await ask("minutes", MOST_IN_A_DAY)
   expect((await check(MORPH_MATRIX, newOption)).suggestion).toBeDefined()
-  expect(await minutes()).toBe(tooManyMessage(MOST_IN_A_DAY))
+  expect(await minutes()).toBe(aiMessages.tooMany)
 
   // One was just asked.
-  await ask("screen", SCREEN_MOST_IN_A_DAY - 1)
+  await ask("screen", MOST_CHECKS_IN_A_DAY - 1)
   expect(await refused(check(MORPH_MATRIX, newOption))).toBe(
-    tooManyMessage(SCREEN_MOST_IN_A_DAY)
+    checkMessages.tooMany
   )
 })
 

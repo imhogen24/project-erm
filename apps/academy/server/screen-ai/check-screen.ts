@@ -13,17 +13,14 @@ import {
 } from "@/lib/screen-ai/suggestions"
 import { AiError } from "@/server/ai/ai-error"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
-import {
-  aiMessages,
-  endRequest,
-  SCREEN_MOST_IN_A_DAY,
-  startRequest,
-} from "@/server/ai/requests"
-import { screenSuggestionsFor } from "@/server/ai/suggestions"
+import { aiMessages, endRequest } from "@/server/ai/requests"
+import { startCheck } from "@/server/ai/screen-requests"
+import { suggestionsOnRecord } from "@/server/ai/suggestions"
 import { phaseOfTool } from "@/server/phases/read-phases"
 import { isStudentRole } from "@/server/projects/project-people"
 import { projectNotActive } from "@/server/projects/project-errors"
 import { changeProject, openProject } from "@/server/projects/with-project"
+import { chapterRecord } from "@/server/thesis/draft/chapter-record"
 import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 
 import { assertScreenStudent } from "./access"
@@ -48,26 +45,6 @@ export class StaleScreenCheckError extends EngineError {
 }
 
 const couldNotBeMade = () => new EngineError("INVALID_STATE", aiMessages.failed)
-
-async function readRecordPayload(
-  database: Reader,
-  projectId: string,
-  toolId: string
-): Promise<{ payload: JsonObject; updatedAt: Date } | undefined> {
-  const [record] = await database
-    .select({ payload: toolRecords.payload, updatedAt: toolRecords.updatedAt })
-    .from(toolRecords)
-    .where(
-      and(
-        eq(toolRecords.projectId, projectId),
-        eq(toolRecords.toolId, toolId),
-        eq(toolRecords.cycle, 1),
-        ne(toolRecords.state, "void")
-      )
-    )
-
-  return record
-}
 
 async function readOtherScreens(
   database: Reader,
@@ -145,7 +122,7 @@ const start = (
 
     await assertPlanIncludes(transaction, details.workspaceId, "aiHelpers")
 
-    const record = await readRecordPayload(transaction, projectId, toolId)
+    const record = await chapterRecord(transaction, projectId, toolId)
 
     if (
       (record?.updatedAt.getTime() ?? null) !==
@@ -172,14 +149,12 @@ const start = (
       )
     }
 
-    const requestId = await startRequest(transaction, {
+    const requestId = await startCheck(transaction, {
       projectId,
-      purpose: "screen",
       toolId,
       askedBy: actor,
       model,
       now,
-      mostInADay: SCREEN_MOST_IN_A_DAY,
     })
 
     return { requestId, material, read }
@@ -214,27 +189,33 @@ const store = (
       throw new AiError("timeout", tokens)
     }
 
-    const nowRecord = await readRecordPayload(transaction, projectId, toolId)
-    const now = nowRecord?.payload ?? {}
+    const nowRecord = await chapterRecord(transaction, projectId, toolId)
+
+    // What was read is gone, so nothing holds any more.
+    if (!nowRecord) {
+      return { count: 0, suggestions: [] }
+    }
+
+    const now = nowRecord.payload
     const otherScreens = await readOtherScreens(transaction, projectId, rules)
 
     const otherNow = Object.fromEntries(
       Object.entries(otherScreens).map(([id, { values }]) => [id, values])
     )
 
-    const earlier = (
-      await screenSuggestionsFor(transaction, { projectId, toolId })
-    ).map((row) => ({
-      sort: row.sort!,
-      kind: row.kind!,
-      tableKey: row.tableKey,
-      rowId: row.rowId,
-      columnKey: row.columnKey,
-      cells: row.cells,
-      held: row.held,
-      optionTexts: row.optionTexts ?? null,
-      state: row.state,
-    }))
+    const earlier = (await suggestionsOnRecord(transaction, nowRecord.id)).map(
+      (row) => ({
+        sort: row.sort!,
+        kind: row.kind!,
+        tableKey: row.tableKey,
+        rowId: row.rowId,
+        columnKey: row.columnKey,
+        cells: row.cells,
+        held: row.held,
+        optionTexts: row.optionTexts ?? null,
+        state: row.state,
+      })
+    )
 
     const checked = checkedScreenSuggestions(answer, rules, {
       material,
@@ -250,8 +231,7 @@ const store = (
         .values(
           checked.map((each, place) => ({
             requestId,
-            projectId,
-            toolId,
+            recordId: nowRecord.id,
             place,
             sort: each.sort,
             kind: each.kind,
@@ -269,7 +249,7 @@ const store = (
 
       await writeAudit(
         transaction,
-        { recordId: null, projectId, actor, action: "created" },
+        { recordId: nowRecord.id, projectId, actor, action: "created" },
         [
           {
             field: `screen.${toolId}.suggestions`,

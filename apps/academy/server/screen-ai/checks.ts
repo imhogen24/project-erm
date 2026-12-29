@@ -7,8 +7,8 @@ import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { SuggestedCells } from "@/db/ai-lists"
 import { tableOf } from "@/lib/gate"
 import { plainText, sameWords, screenTextIn } from "@/lib/screen-ai/suggestions"
+import { isBackedBy } from "@/server/ai/approved-work/tokens"
 
-import { numbersInText } from "./material"
 import type {
   AdditionTarget,
   CandidateSuggestion,
@@ -48,21 +48,6 @@ function rawCellsToRecord(cells: ScreenAiSuggested["cells"]): SuggestedCells {
   return result
 }
 
-function hasUngroundedNumber(
-  values: readonly string[],
-  knownNumbers: ReadonlySet<string>
-): boolean {
-  for (const value of values) {
-    for (const num of numbersInText(value)) {
-      if (!knownNumbers.has(num)) {
-        return true
-      }
-    }
-  }
-
-  return false
-}
-
 function findRow(
   payload: JsonObject,
   tableKey: string,
@@ -88,17 +73,13 @@ function isQuoted(quote: string, written: readonly string[]): boolean {
 function resolveWhy(
   rawWhy: string,
   fallbackWhy: string,
-  { ids, numbers }: ScreenCheckContext["material"]
+  { tokens }: ScreenCheckContext["material"]
 ): string {
   const trimmed = rawWhy.trim()
 
-  const withoutIds = trimmed.replace(/[\p{L}\p{N}-]+/gu, (word) =>
-    ids.has(word) ? "" : word
-  )
-
   return trimmed === "" ||
     trimmed.length > LONGEST_TEXT ||
-    hasUngroundedNumber([withoutIds], numbers)
+    !isBackedBy(trimmed, [tokens])
     ? fallbackWhy
     : trimmed
 }
@@ -151,7 +132,7 @@ function checkAddition(
     }
 
     // An addition with a number nowhere in student text is dropped (never becomes a note).
-    if (hasUngroundedNumber([proposed], ctx.material.numbers)) {
+    if (!isBackedBy(proposed, [ctx.material.tokens])) {
       return undefined
     }
 
@@ -225,7 +206,7 @@ function checkAddition(
     .filter(([key]) => key !== target.trackParents?.column)
     .map(([, value]) => value)
 
-  if (hasUngroundedNumber(freeValues, ctx.material.numbers)) {
+  if (!isBackedBy(freeValues.join("\n"), [ctx.material.tokens])) {
     return undefined
   }
 
@@ -403,7 +384,7 @@ function checkChange(
 
   // A change with a number nowhere in student text becomes a note without the value
   // (unlike an addition, which is dropped).
-  if (hasUngroundedNumber(Object.values(cells), ctx.material.numbers)) {
+  if (!isBackedBy(Object.values(cells).join("\n"), [ctx.material.tokens])) {
     if (!kindSpec.allowedSorts.includes("note")) {
       return undefined
     }

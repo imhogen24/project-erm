@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import type { AiSuggestionSort, SuggestedCells } from "@/db/ai-lists"
+import type { Tokens } from "@/server/ai/approved-work/tokens"
 
 import type { ScreenAiAnswer } from "./schema"
 
@@ -68,11 +69,8 @@ export type SentMaterial = {
   // Every student-written string that may be quoted verbatim (excludes option letters,
   // headers, IDs, weights and excluded columns).
   written: readonly string[]
-  // The IDs that were sent. The app gives them, so they are no text of the students and
-  // their digits are no numbers of theirs.
-  ids: ReadonlySet<string>
-  // Parsed numbers found in student-written text (normalized).
-  numbers: ReadonlySet<string>
+  // The numbers and IDs of that text, and the IDs the app gave the rows that were sent.
+  tokens: Tokens
   // Structured sent data for this screen, keyed by table key.
   tables: Readonly<Record<string, readonly SentTableRow[]>>
   // Structured sent data from `alsoRead` screens, keyed by toolId -> tableKey.

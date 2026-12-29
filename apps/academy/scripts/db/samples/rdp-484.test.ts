@@ -107,23 +107,25 @@ describe("RDP-484 sample project: Cassava Grater with Suggested Solutions", () =
     expect(lead?.name).toBe("Adwoa Mensima")
 
     const p3bSuggestions = await database
-      .select()
+      .select({ kind: aiSuggestions.kind })
       .from(aiSuggestions)
+      .innerJoin(toolRecords, eq(toolRecords.id, aiSuggestions.recordId))
       .where(
         and(
-          eq(aiSuggestions.projectId, project!.id),
-          eq(aiSuggestions.toolId, FUNCTION_STRUCTURE),
+          eq(toolRecords.projectId, project!.id),
+          eq(toolRecords.toolId, FUNCTION_STRUCTURE),
           eq(aiSuggestions.state, "pending")
         )
       )
 
     const p41Suggestions = await database
-      .select()
+      .select({ kind: aiSuggestions.kind })
       .from(aiSuggestions)
+      .innerJoin(toolRecords, eq(toolRecords.id, aiSuggestions.recordId))
       .where(
         and(
-          eq(aiSuggestions.projectId, project!.id),
-          eq(aiSuggestions.toolId, MORPH_MATRIX),
+          eq(toolRecords.projectId, project!.id),
+          eq(toolRecords.toolId, MORPH_MATRIX),
           eq(aiSuggestions.state, "pending")
         )
       )

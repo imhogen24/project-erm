@@ -30,7 +30,10 @@ import {
 } from "@/samples/concepts"
 import { createFakeAi } from "@/server/ai/fake"
 import { practiceHelper } from "@/server/ai/practice"
-import { SCREEN_MOST_IN_A_DAY, tooManyMessage } from "@/server/ai/requests"
+import {
+  checkMessages,
+  MOST_CHECKS_IN_A_DAY,
+} from "@/server/ai/screen-requests"
 import { screenDataOf } from "@/server/data/screen-data"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { createReviewWorld, refused } from "@/server/phases/testing"
@@ -679,7 +682,7 @@ describe("screen AI server flows (02B)", () => {
 
     // Seed 30 done requests in the last hour directly.
     await database.insert(aiRequests).values(
-      Array.from({ length: SCREEN_MOST_IN_A_DAY }, (_, i) => ({
+      Array.from({ length: MOST_CHECKS_IN_A_DAY }, (_, i) => ({
         projectId: team.id,
         purpose: "screen" as const,
         toolId: MORPH_MATRIX,
@@ -707,7 +710,7 @@ describe("screen AI server flows (02B)", () => {
           now: NOW,
         })
       )
-    ).toBe(tooManyMessage(SCREEN_MOST_IN_A_DAY))
+    ).toBe(checkMessages.tooMany)
   })
 
   it("waiting suggestions do not block phase submission and lapse when the phase is submitted", async () => {

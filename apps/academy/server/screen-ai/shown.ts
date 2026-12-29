@@ -12,7 +12,8 @@ import type {
   ShownAdditionMeta,
   ShownScreenSuggestion,
 } from "@/lib/screen-ai/suggestions"
-import { screenSuggestionsFor } from "@/server/ai/suggestions"
+import { suggestionsOnRecord } from "@/server/ai/suggestions"
+import { chapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { readScreenAiAccess } from "./access"
 import { screenRulesOf } from "./registry"
@@ -144,7 +145,8 @@ export async function pendingShownSuggestions(
     return []
   }
 
-  const all = await screenSuggestionsFor(database, { projectId, toolId })
+  const record = await chapterRecord(database, projectId, toolId)
+  const all = record ? await suggestionsOnRecord(database, record.id) : []
 
   return all
     .filter(({ state }) => state === "pending")

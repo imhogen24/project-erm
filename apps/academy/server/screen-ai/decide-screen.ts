@@ -6,9 +6,7 @@ import type { ToolRecord } from "@imhogen/engine/records/record"
 import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool, listTools } from "@imhogen/engine/tools/registry"
-import { and, eq, ne } from "drizzle-orm"
 
-import { toolRecords } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
   applyScreenSuggestion,
@@ -17,15 +15,12 @@ import {
   whyNotAcceptScreen,
   type ShownScreenSuggestion,
 } from "@/lib/screen-ai/suggestions"
-import {
-  decide,
-  holdPendingScreen,
-  pendingScreenSuggestionsForTools,
-} from "@/server/ai/suggestions"
+import { decide, holdPending, waitingChecksOn } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { isStudentRole } from "@/server/projects/project-people"
 import { openProject } from "@/server/projects/with-project"
+import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { assertScreenStudent } from "./access"
 import { screenRulesOf } from "./registry"
@@ -125,11 +120,16 @@ export async function acceptScreenSuggestion({
       throw new RecordNotEditableError(refused)
     }
 
+    const record = await holdChapterRecord(transaction, projectId, toolId)
+
+    if (!record) {
+      throw new EngineError("NOT_FOUND", "This suggestion is not there.")
+    }
+
     // Lock the suggestion row so two students accepting at once serialize cleanly.
-    const suggestion = await holdPendingScreen(transaction, {
+    const suggestion = await holdPending(transaction, {
       id: suggestionId,
-      projectId,
-      toolId,
+      recordId: record.id,
     })
 
     if (suggestion.sort === "note") {
@@ -139,27 +139,11 @@ export async function acceptScreenSuggestion({
       )
     }
 
-    const [record] = await transaction
-      .select()
-      .from(toolRecords)
-      .where(
-        and(
-          eq(toolRecords.projectId, projectId),
-          eq(toolRecords.toolId, toolId),
-          eq(toolRecords.cycle, 1),
-          ne(toolRecords.state, "void")
-        )
-      )
-      .for("update")
-
-    if (
-      (record?.updatedAt.getTime() ?? null) !==
-      (expectedUpdatedAt?.getTime() ?? null)
-    ) {
+    if (record.updatedAt.getTime() !== (expectedUpdatedAt?.getTime() ?? null)) {
       throw new StaleScreenAcceptError()
     }
 
-    const currentPayload = record?.payload ?? {}
+    const currentPayload = record.payload
     const shown = shownScreenSuggestion(tool, rules, suggestion)
     const stop = whyNotAcceptScreen(shown, currentPayload)
 
@@ -178,7 +162,7 @@ export async function acceptScreenSuggestion({
         projectId,
         toolId,
         values: applied.values,
-        expectedUpdatedAt: record?.updatedAt,
+        expectedUpdatedAt: record.updatedAt,
       },
     })
 
@@ -259,10 +243,15 @@ export async function rejectScreenSuggestion({
       throw new RecordNotEditableError(refused)
     }
 
-    const suggestion = await holdPendingScreen(transaction, {
+    const record = await holdChapterRecord(transaction, projectId, toolId)
+
+    if (!record) {
+      throw new EngineError("NOT_FOUND", "This suggestion is not there.")
+    }
+
+    const suggestion = await holdPending(transaction, {
       id: suggestionId,
-      projectId,
-      toolId,
+      recordId: record.id,
     })
 
     await decide(
@@ -313,7 +302,7 @@ export async function lapsePhaseSuggestions(
     .filter((tool) => tool.workbook === workbook)
     .map((tool) => tool.id)
 
-  const waiting = await pendingScreenSuggestionsForTools(transaction, {
+  const waiting = await waitingChecksOn(transaction, {
     projectId,
     toolIds,
   })

@@ -1,5 +1,5 @@
 {
-  "id": "dab613fe-68f0-4fcc-9d3b-df227042166c",
+  "id": "5e94903a-f6bb-44a8-9b29-e56c6b860aa1",
   "prevId": "0649a1da-287c-4e5e-9303-87698a4b3c0c",
   "version": "7",
   "dialect": "postgresql",
@@ -7706,6 +7706,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "not_read": {
+          "name": "not_read",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "asked_by": {
           "name": "asked_by",
           "type": "uuid",
@@ -7788,27 +7794,6 @@
           "method": "btree",
           "with": {}
         },
-        "ai_requests_screen_idx": {
-          "name": "ai_requests_screen_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tool_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "ai_requests_one_running": {
           "name": "ai_requests_one_running",
           "columns": [
@@ -7820,7 +7805,35 @@
             }
           ],
           "isUnique": true,
-          "where": "\"ai_requests\".\"state\" = 'running'",
+          "where": "\"ai_requests\".\"state\" = 'running' AND \"ai_requests\".\"tool_id\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ai_requests_one_running_on_screen": {
+          "name": "ai_requests_one_running_on_screen",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "purpose",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ai_requests\".\"state\" = 'running' AND \"ai_requests\".\"tool_id\" IS NOT NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -7905,45 +7918,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "project_id": {
-          "name": "project_id",
+        "record_id": {
+          "name": "record_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tool_id": {
-          "name": "tool_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sort": {
-          "name": "sort",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "column_key": {
-          "name": "column_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "why": {
-          "name": "why",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "option_texts": {
-          "name": "option_texts",
-          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -7982,6 +7959,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "sources": {
+          "name": "sources",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "state": {
           "name": "state",
@@ -8032,17 +8015,11 @@
           "method": "btree",
           "with": {}
         },
-        "ai_suggestions_screen_idx": {
-          "name": "ai_suggestions_screen_idx",
+        "ai_suggestions_record_idx": {
+          "name": "ai_suggestions_record_idx",
           "columns": [
             {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tool_id",
+              "expression": "record_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -8108,12 +8085,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "ai_suggestions_project_id_projects_id_fk": {
-          "name": "ai_suggestions_project_id_projects_id_fk",
+        "ai_suggestions_record_id_tool_records_id_fk": {
+          "name": "ai_suggestions_record_id_tool_records_id_fk",
           "tableFrom": "ai_suggestions",
-          "tableTo": "projects",
+          "tableTo": "tool_records",
           "columnsFrom": [
-            "project_id"
+            "record_id"
           ],
           "columnsTo": [
             "id"
@@ -8139,13 +8116,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "ai_suggestions_owner": {
-          "name": "ai_suggestions_owner",
-          "value": "(\"ai_suggestions\".\"minutes_id\" IS NOT NULL) <> (\"ai_suggestions\".\"project_id\" IS NOT NULL AND \"ai_suggestions\".\"tool_id\" IS NOT NULL)"
-        },
-        "ai_suggestions_screen_fields": {
-          "name": "ai_suggestions_screen_fields",
-          "value": "(\"ai_suggestions\".\"project_id\" IS NULL) OR (\"ai_suggestions\".\"sort\" IN ('change', 'note', 'addition') AND \"ai_suggestions\".\"kind\" IS NOT NULL AND \"ai_suggestions\".\"why\" IS NOT NULL)"
+        "ai_suggestions_for_one": {
+          "name": "ai_suggestions_for_one",
+          "value": "num_nonnulls(\"ai_suggestions\".\"minutes_id\", \"ai_suggestions\".\"record_id\") = 1"
         },
         "ai_suggestions_decided": {
           "name": "ai_suggestions_decided",
@@ -11679,7 +11652,7 @@
       "schema": "public",
       "values": [
         "minutes",
-        "screen"
+        "chapter_draft"
       ]
     },
     "public.ai_request_state": {

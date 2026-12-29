@@ -12,6 +12,10 @@ export type AiAsked<Answer> = {
   text: string
   // What the answer must be. Every key is there, null where there is nothing to say.
   schema: z.ZodType<Answer>
+  // For everything, a second try included, and for the answer with its thinking. Left out,
+  // as anthropic.ts has them.
+  timeLimit?: number
+  mostTokens?: number
   // Optional pure answer for the practice helper when no key is configured.
   practice?: () => Answer
 }

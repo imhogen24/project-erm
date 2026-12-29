@@ -145,6 +145,33 @@ describe("asking Anthropic", () => {
     expect(performance.now() - started).toBeLessThan(600)
   })
 
+  it("gives a longer answer the time and the room that are asked for", async () => {
+    const never = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          )
+        })
+    )
+
+    // The usual limit is far longer than this test.
+    const { ask } = createAnthropic({ key: KEY, fetch: never })
+
+    await expect(
+      ask({
+        instructions: "Find the words.",
+        text: SECRET,
+        schema,
+        timeLimit: 200,
+        mostTokens: 20_000,
+      })
+    ).rejects.toMatchObject({ code: "timeout" })
+    expect(JSON.parse(String(never.mock.calls[0]![1]!.body))).toMatchObject({
+      max_tokens: 20_000,
+    })
+  })
+
   it("says so when there is no connection", async () => {
     const error = await failure(() => Promise.reject(new TypeError(SECRET)))
 

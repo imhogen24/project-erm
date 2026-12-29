@@ -1,4 +1,9 @@
-import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
+import {
+  notSystemPerson,
+  people,
+  projects,
+  toolRecords,
+} from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -19,6 +24,7 @@ import {
   aiSuggestionStates,
   type AiSuggestionSort,
   type SuggestedCells,
+  type SuggestionSource,
 } from "../ai-lists"
 
 import { meetingMinutes } from "./minutes"
@@ -46,7 +52,11 @@ export const aiRequests = pgTable(
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "set null",
     }),
+    // The screen it is for, which may have no record yet. None for minutes.
     toolId: text("tool_id"),
+    // The names of the parts of approved work the AI did not get whole. None for a
+    // request that sends no approved work.
+    notRead: jsonb("not_read").$type<string[]>(),
     askedBy: uuid("asked_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -62,10 +72,12 @@ export const aiRequests = pgTable(
   (table) => [
     index("ai_requests_project_idx").on(table.projectId, table.askedAt),
     index("ai_requests_minutes_idx").on(table.minutesId),
-    index("ai_requests_screen_idx").on(table.projectId, table.toolId),
     uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
-      .where(sql`${table.state} = 'running'`),
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NULL`),
+    uniqueIndex("ai_requests_one_running_on_screen")
+      .on(table.projectId, table.purpose, table.toolId)
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NOT NULL`),
     check("ai_requests_not_system", notSystemPerson(table.askedBy)),
     check(
       "ai_requests_failed",
@@ -85,34 +97,37 @@ export const aiSuggestions = pgTable(
     requestId: uuid("request_id")
       .notNull()
       .references(() => aiRequests.id, { onDelete: "restrict" }),
+    // What it is for: a set of minutes, or the record of a screen.
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "cascade",
     }),
-    projectId: uuid("project_id").references(() => projects.id, {
+    recordId: uuid("record_id").references(() => toolRecords.id, {
       onDelete: "cascade",
     }),
-    toolId: text("tool_id"),
-    // For a screen suggestion: "change", "note", or "addition". Null for minutes.
+    // For a check of a screen: what it does there, which of the screen's kinds it is, and
+    // why, as the student reads it. None of the three for any other helper.
     sort: text("sort").$type<AiSuggestionSort>(),
-    // The rule kind for a screen suggestion, such as "another_way". Null for minutes.
     kind: text("kind"),
-    // The column of a screen table this suggestion targets, when relevant.
-    columnKey: text("column_key"),
-    // The explanation shown to students on a screen suggestion.
     why: text("why"),
-    // List option texts referenced by a note, in order, so letters can move safely.
+    // The column it is about, when it is about one.
+    columnKey: text("column_key"),
+    // The items of a list a note is about, by their text, so letters can move safely.
     optionTexts: jsonb("option_texts").$type<string[]>(),
     // Its place in the answer.
     place: integer().notNull(),
     // The key of the form's table.
     tableKey: text("table_key").notNull(),
-    // The row it changes, or none for a new row.
+    // The row it changes, or none for a new row. A section of a chapter has no ID, so
+    // one is known by its heading.
     rowId: text("row_id"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
     held: jsonb().$type<SuggestedCells>().notNull(),
     // The words it rests on.
     quote: text().notNull(),
+    // The rows of approved work a drafted text rests on. None for one that rests on the
+    // words of its own screen.
+    sources: jsonb().$type<SuggestionSource[]>(),
     state: aiSuggestionStateEnum().notNull().default("pending"),
     decidedBy: uuid("decided_by").references(() => people.id, {
       onDelete: "restrict",
@@ -123,19 +138,17 @@ export const aiSuggestions = pgTable(
   },
   (table) => [
     index("ai_suggestions_minutes_idx").on(table.minutesId, table.state),
-    index("ai_suggestions_screen_idx").on(
-      table.projectId,
-      table.toolId,
-      table.state
-    ),
+    index("ai_suggestions_record_idx").on(table.recordId, table.state),
     index("ai_suggestions_request_idx").on(table.requestId, table.place),
     check(
-      "ai_suggestions_owner",
-      sql`(${table.minutesId} IS NOT NULL) <> (${table.projectId} IS NOT NULL AND ${table.toolId} IS NOT NULL)`
+      "ai_suggestions_for_one",
+      sql`num_nonnulls(${table.minutesId}, ${table.recordId}) = 1`
     ),
     check(
-      "ai_suggestions_screen_fields",
-      sql`(${table.projectId} IS NULL) OR (${table.sort} IN ('change', 'note', 'addition') AND ${table.kind} IS NOT NULL AND ${table.why} IS NOT NULL)`
+      "ai_suggestions_of_check",
+      sql`num_nonnulls(${table.sort}, ${table.kind}, ${table.why}) = 0
+        OR (num_nonnulls(${table.sort}, ${table.kind}, ${table.why}, ${table.recordId}) = 4
+          AND ${table.sort} IN ('change', 'note', 'addition'))`
     ),
     check(
       "ai_suggestions_decided",

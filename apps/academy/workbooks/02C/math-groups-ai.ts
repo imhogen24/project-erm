@@ -187,6 +187,8 @@ function mathGroupsAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
 export const mathGroupsAiCheck: ScreenAiCheck = {
   toolId: MATH_GROUPS,
+  sentText:
+    "The constructional groups, calculations, worked results, project limits, and the requirements and design loads are sent to Anthropic, an AI service.",
   tables: {
     groups: {
       sent: [
@@ -331,8 +333,6 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
     return "drop"
   },
   warnings: {
-    sentText:
-      "The constructional groups, calculations, worked results, project limits, and the requirements and design loads are sent to Anthropic, an AI service.",
     find: mathGroupsWarnings,
   },
 }

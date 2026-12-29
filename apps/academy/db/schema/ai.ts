@@ -145,7 +145,7 @@ export const aiSuggestions = pgTable(
     kind: text("kind"),
     // Why it was flagged (the AI's reason or the app's sentence). Empty for minutes and drafts.
     reason: text("reason"),
-    // Whether it proposes new cell values or only a note.
+    // Whether it proposes new cell values, an addition, or only a note.
     mode: aiSuggestionModeEnum().notNull().default("change"),
     // Whether the AI or the app itself found it.
     source: aiSuggestionSourceEnum().notNull().default("ai"),
@@ -208,7 +208,7 @@ export const aiSuggestions = pgTable(
     check(
       "ai_suggestions_accepted",
       sql`(${table.state} <> 'accepted' AND ${table.acceptedRow} IS NULL)
-        OR (${table.state} = 'accepted' AND ${table.mode} = 'change' AND (${table.minutesId} IS NULL OR ${table.acceptedRow} IS NOT NULL))`
+        OR (${table.state} = 'accepted' AND ${table.mode} <> 'note' AND (${table.minutesId} IS NULL OR ${table.acceptedRow} IS NOT NULL))`
     ),
   ]
 )

@@ -12,7 +12,13 @@ import { isOwn, statusOf } from "@/server/minutes/answer-suggest"
 
 import { checkScreen } from "./check-screen"
 
-const inputSchema = z.object({})
+const inputSchema = z.object({
+  expectedUpdatedAt: z.iso
+    .datetime()
+    .transform((moment) => new Date(moment))
+    .nullable()
+    .optional(),
+})
 
 const say = (status: number, answer: AskedForScreenCheck) =>
   Response.json(answer, {
@@ -23,11 +29,11 @@ const say = (status: number, answer: AskedForScreenCheck) =>
 const refuse = (status: number, message: string) =>
   say(status, { status: "refused", message })
 
-async function hasValidBody(request: Request): Promise<boolean> {
+async function bodyOf(request: Request) {
   try {
-    return inputSchema.safeParse(await request.json()).success
+    return inputSchema.safeParse(await request.json()).data
   } catch {
-    return false
+    return undefined
   }
 }
 
@@ -57,14 +63,20 @@ export async function answerScreenCheck(
 
   const ctx = await contextOf()
 
-  if (!(await hasValidBody(request))) {
+  const body = await bodyOf(request)
+
+  if (!body) {
     return refuse(400, screenCheckMessages.failed)
   }
 
   try {
     const { count } = await checkScreen({
       ctx,
-      input: { projectId, toolId },
+      input: {
+        projectId,
+        toolId,
+        expectedUpdatedAt: body.expectedUpdatedAt,
+      },
       provider,
       checks,
       now,

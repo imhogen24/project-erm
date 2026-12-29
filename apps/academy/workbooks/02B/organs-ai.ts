@@ -18,6 +18,8 @@ export const organsKinds = {
 
 export const organsAiCheck: ScreenAiCheck = {
   toolId: ORGANS,
+  sentText:
+    "The organs (without Frozen?) and the IDs and names of the functions are sent to Anthropic, an AI service.",
   tables: {
     organs: {
       sent: ["id", "name", "functions", "zone", "surfaces", "rule", "sourcing"],
@@ -54,10 +56,5 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
     }
 
     return "note"
-  },
-  warnings: {
-    sentText:
-      "The organs (without Frozen?) and the IDs and names of the functions are sent to Anthropic, an AI service.",
-    find: () => [],
   },
 }

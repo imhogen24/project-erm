@@ -804,8 +804,8 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
           tables: { meshStudy: { sent: ["id", "loadCase"], editable: [] } },
           kinds: [],
           instructions: "",
+          sentText: "",
           warnings: {
-            sentText: "",
             find: () => [
               {
                 kind: "table_balance",

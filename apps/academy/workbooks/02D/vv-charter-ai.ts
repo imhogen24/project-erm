@@ -92,6 +92,8 @@ function vvCharterAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
 export const vvCharterAiCheck: ScreenAiCheck = {
   toolId: VV_CHARTER,
+  sentText:
+    "The materials (without Locked?), load cases (without De-Featured? and BCs Locked?), worked allowables, design loads and parts are sent to Anthropic, an AI service.",
   tables: {
     [materialsTable.key]: {
       sent: [
@@ -222,10 +224,5 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
     }
 
     return "drop"
-  },
-  warnings: {
-    sentText:
-      "The materials (without Locked?), load cases (without De-Featured? and BCs Locked?), worked allowables, design loads and parts are sent to Anthropic, an AI service.",
-    find: () => [],
   },
 }

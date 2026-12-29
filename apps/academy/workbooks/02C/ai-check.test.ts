@@ -17,10 +17,9 @@ import {
   sampleCadDfma,
   sampleDefinitiveSpec,
 } from "@/scripts/db/seed-layout-rest"
-import { practiceHelper } from "@/server/ai/practice"
 import { checkedScreenSuggestions } from "@/server/ai-check/checks"
 import { materialOfScreen, snapshotOfScreen } from "@/server/ai-check/material"
-import { warningCheckSchema, type ScreenAiAnswer } from "@/server/ai-check/schema"
+import type { ScreenAiAnswer } from "@/server/ai-check/schema"
 import { withStarts } from "@/server/limits/read-limits"
 
 import { constrReqsLoads } from "./constr-reqs-loads"
@@ -750,7 +749,7 @@ describe("02C-P5b.1-2 Definitive Spec AI rules", () => {
     expect(find({ values: noTarget.values, around: noTarget.around })).toEqual([])
   })
 
-  it("keeps the PRT-09 Not for food example and practice helper finds parts with Mild steel", async () => {
+  it("keeps the PRT-09 Not for food example and practice helper finds parts with Mild steel", () => {
     const data = makeDefinitiveData({
       parts: tableOf(sampleDefinitiveSpec, "parts").map((row, index) =>
         index === 8 ? { ...row, material: "S235JR Mild Steel" } : row
@@ -803,20 +802,19 @@ describe("02C-P5b.1-2 Definitive Spec AI rules", () => {
     })
 
     // Practice helper emits Not for food for every part whose material contains "Mild".
-    const practiced = await practiceHelper.ask({
-      instructions: "",
-      text: material.text,
-      schema: warningCheckSchema,
-    })
+    const practiced = definitiveSpecAiCheck.practice!(material.sent)
 
-    const checkedPractice = checkedScreenSuggestions(practiced.answer, {
-      rule: resolved.rule,
-      kinds: resolved.kinds,
-      material,
-      now,
-      findings: [],
-      earlier: [],
-    })
+    const checkedPractice = checkedScreenSuggestions(
+      { suggestions: practiced },
+      {
+        rule: resolved.rule,
+        kinds: resolved.kinds,
+        material,
+        now,
+        findings: [],
+        earlier: [],
+      }
+    )
 
     expect(checkedPractice.map(({ rowId, kind }) => ({ rowId, kind }))).toEqual([
       { rowId: "PRT-01", kind: NOT_FOR_FOOD },

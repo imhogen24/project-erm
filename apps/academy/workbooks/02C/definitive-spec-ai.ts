@@ -3,10 +3,12 @@ import { z } from "zod"
 
 import type {
   AlsoSent,
+  AnsweredSuggestion,
   CheckKind,
   ScreenAiCheck,
   ScreenAnswers,
   ScreenWarning,
+  SentAnswers,
 } from "@/lib/ai-check"
 import { dfmaResultsOf } from "@/lib/cad-dfma"
 import { calculationsOf, factorText, resultText } from "@/lib/calculations"
@@ -212,8 +214,28 @@ function definitiveSpecAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
   }
 }
 
+const practiceOnParts = ({ screen }: SentAnswers): AnsweredSuggestion[] =>
+  (screen.tables.parts ?? []).flatMap(({ key, cells: { material = "" } }) =>
+    /\bmild\b/i.test(material)
+      ? [
+          {
+            kind: NOT_FOR_FOOD,
+            mode: "note" as const,
+            table: "parts",
+            row: key,
+            secondRow: null,
+            cells: [{ cell: "material", value: null }],
+            why: definitiveSpecKinds[NOT_FOR_FOOD].fallback,
+            quote: material,
+          },
+        ]
+      : []
+  )
+
 export const definitiveSpecAiCheck: ScreenAiCheck = {
   toolId: DEFINITIVE_SPEC,
+  sentText:
+    "The parts (without CAD file names), totals, project limits, calculations and DFM-01 target are sent to Anthropic, an AI service.",
   tables: {
     parts: {
       sent: [
@@ -245,8 +267,7 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
       ? "note"
       : "drop",
   warnings: {
-    sentText:
-      "The parts (without CAD file names), totals, project limits, calculations and DFM-01 target are sent to Anthropic, an AI service.",
     find: definitiveSpecWarnings,
   },
+  practice: practiceOnParts,
 }

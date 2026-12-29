@@ -1,5 +1,7 @@
 import type { Reader } from "@imhogen/engine/permissions"
 import { currentRecordId } from "@imhogen/engine/records/screen"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { AiSuggestion, Role } from "@/db/schema"
 import {
@@ -11,6 +13,7 @@ import { screenAiCheckOf, type ResolvedScreenAiCheck } from "@/lib/ai-checks"
 import { suggestionsOnRecord } from "@/server/ai/suggestions"
 
 import { screenAiRights, type ScreenAiRights } from "./access"
+import { columnKeyOf, notedItemsOf, proposalOf } from "./proposals"
 import { placeOf } from "./warnings"
 
 // A note of the AI is at the first cell it names. One the app found is on a whole table.
@@ -27,22 +30,33 @@ function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
     : placeOf({ ...row, cellKey })
 }
 
-// What waits, in the shape the browser uses. A change has no place in the box yet: it needs
-// Accept, which no screen has.
+// What waits, in the shape the browser uses.
 const waiting = (
   rows: readonly AiSuggestion[],
-  { kinds }: ResolvedScreenAiCheck
+  { rule, kinds }: ResolvedScreenAiCheck,
+  tool: ToolDefinition | undefined
 ): StoredScreenAiEntry[] =>
   rows.flatMap((row): StoredScreenAiEntry[] => {
     const { id, kind, reason, warningKey, advice, held, quote } = row
 
-    if (
-      row.state !== "pending" ||
-      row.mode !== "note" ||
-      kind === null ||
-      reason === null
-    ) {
+    if (row.state !== "pending" || kind === null || reason === null) {
       return []
+    }
+
+    const title = kinds[kind]?.name ?? kind
+
+    if (row.mode !== "note") {
+      return [
+        {
+          id,
+          entryKind: "proposal",
+          title,
+          place: placeOf({ ...row, cellKey: columnKeyOf(row) }),
+          why: reason,
+          quote,
+          proposal: proposalOf(tool, rule, row),
+        },
+      ]
     }
 
     return warningKey === null
@@ -50,11 +64,14 @@ const waiting = (
           {
             id,
             entryKind: "note",
-            title: kinds[kind]?.name ?? kind,
+            title,
             place: placeOfNote(row),
             why: reason,
             quote,
-            held,
+            ...(row.source === "ai" && {
+              held,
+              items: notedItemsOf(tool, row),
+            }),
           },
         ]
       : [
@@ -77,7 +94,7 @@ export type ReadScreenAi = ScreenAiRights & {
   stored: StoredScreenAiEntry[]
 }
 
-// The box AI suggestions of a screen with warnings, and who may do what there.
+// The box AI suggestions of a screen, and who may do what there.
 export async function readScreenAi(
   database: Reader,
   {
@@ -100,7 +117,7 @@ export async function readScreenAi(
   }
 ): Promise<ReadScreenAi> {
   const resolved = screenAiCheckOf(toolId, checks)
-  const warnings = resolved?.rule.warnings
+  const sentText = resolved?.rule.sentText
 
   const rights = await screenAiRights(database, {
     projectId,
@@ -108,10 +125,10 @@ export async function readScreenAi(
     roles,
     isPhaseOpen,
     isProjectActive,
-    hasRules: warnings !== undefined,
+    hasRules: sentText !== undefined,
   })
 
-  if (!resolved || !warnings || !rights.maySee) {
+  if (!resolved || sentText === undefined || !rights.maySee) {
     return { ...rights, sentText: "", stored: [] }
   }
 
@@ -119,9 +136,13 @@ export async function readScreenAi(
 
   return {
     ...rights,
-    sentText: warnings.sentText,
+    sentText,
     stored: recordId
-      ? waiting(await suggestionsOnRecord(database, recordId), resolved)
+      ? waiting(
+          await suggestionsOnRecord(database, recordId),
+          resolved,
+          getTool(toolId)
+        )
       : [],
   }
 }

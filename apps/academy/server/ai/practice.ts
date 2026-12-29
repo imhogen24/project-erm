@@ -1,7 +1,6 @@
 import { z } from "zod"
 
 import { sharedKinds } from "@/lib/ai-check"
-import { DEFINITIVE_SPEC } from "@/lib/tool-id"
 
 import type { AiProvider } from "./provider"
 import { readAnswer } from "./read-answer"
@@ -55,7 +54,15 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
   const entries: ScreenTextEntry[] = []
   let table: string | null = null
   let row: string | null = null
-  let current: { table: string | null; row: string | null; cell: string; lines: string[] } | undefined
+
+  let current:
+    | {
+        table: string | null
+        row: string | null
+        cell: string
+        lines: string[]
+      }
+    | undefined
 
   const flush = () => {
     if (!current) {
@@ -112,7 +119,7 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
       continue
     }
 
-    if (/^\[(pick|number|value|empty): /.test(line)) {
+    if (/^\[(pick|number|value|empty|list): /.test(line)) {
       flush()
       continue
     }
@@ -128,9 +135,6 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
 }
 
 function screenSuggestionsOf(material: string) {
-  const toolMatch = /^<screen\b[^>]*\btool="([^"]+)"/.exec(material)
-  const toolId = toolMatch?.[1]
-
   const suggestions: {
     kind: string
     mode: "change" | "note"
@@ -143,24 +147,6 @@ function screenSuggestionsOf(material: string) {
   }[] = []
 
   for (const { table, row, cell, text } of screenTextEntries(material)) {
-    if (
-      toolId === DEFINITIVE_SPEC &&
-      table === "parts" &&
-      cell === "material" &&
-      /\bmild\b/i.test(text)
-    ) {
-      suggestions.push({
-        kind: "not_for_food",
-        mode: "note",
-        table,
-        row,
-        secondRow: null,
-        cells: [{ cell, value: null }],
-        why: "This part touches food. Check that the material may.",
-        quote: text,
-      })
-    }
-
     if (/\bvery\b/i.test(text)) {
       const cleaned = text
         .replace(/\bvery\b/gi, "")
@@ -259,10 +245,11 @@ const draftOf = ({ parts }: z.output<typeof approvedWork>) =>
 // Each line that starts with one of the words above becomes one suggestion, in the shape
 // the minutes ask for (server/minutes/suggestion-schema.ts), approved work becomes two
 // sections, and a screen is checked for a few vague words and gets advice for each of its
-// warnings. A helper with a shape of its own adds what it needs here.
+// warnings, unless its rules give a practice answer of their own. A helper with a shape of
+// its own adds what it needs here.
 export const practiceHelper: AiProvider = {
   model: "practice",
-  async ask({ text, schema }) {
+  async ask({ text, schema, practice }) {
     const work = approvedWorkIn(text)
 
     const isScreen = text.startsWith("<screen ")
@@ -272,7 +259,7 @@ export const practiceHelper: AiProvider = {
         ? { suggestions: screenSuggestionsOf(text), advice: adviceOf(text) }
         : { suggestions: text.split(/\r?\n/).flatMap(suggestionOf) }
 
-    const said = work ? { sections: draftOf(work) } : other()
+    const said = practice?.() ?? (work ? { sections: draftOf(work) } : other())
 
     return {
       // So a wrong shape is refused here as it is from the AI.

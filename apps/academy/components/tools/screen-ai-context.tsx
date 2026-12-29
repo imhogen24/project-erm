@@ -1,5 +1,6 @@
 "use client"
 
+import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { useRouter } from "next/navigation"
 import {
@@ -18,6 +19,7 @@ import { saveAll } from "@imhogen/ui/components/leave-guard"
 import { RecordForm } from "@imhogen/ui/components/record-form"
 import {
   screenCheckMessages,
+  type AcceptScreenAiResult,
   type DismissScreenAiResult,
   type ShownScreenAiEntry,
   type StoredScreenAiEntry,
@@ -36,6 +38,16 @@ export const CHECK_AI_ID = "screen-check-with-ai"
 // "lost" for what may be tried again as it is.
 type DismissAnswer = DismissScreenAiResult | { status: "lost"; message: string }
 
+type AcceptAnswer = AcceptScreenAiResult | { status: "lost"; message: string }
+
+type SuggestionInput = {
+  projectId: string
+  toolId: string
+  suggestionId: string
+}
+
+type RecordFormProps = ComponentProps<typeof RecordForm>
+
 type ScreenAi = {
   mayDecide: boolean
   entries: ShownScreenAiEntry[]
@@ -44,7 +56,19 @@ type ScreenAi = {
   readAgain: (movesFocus: boolean) => void
   dismiss: (id: string) => Promise<DismissAnswer>
   takeAway: (id: string) => void
-  onValuesChange: ComponentProps<typeof RecordForm>["onValuesChange"]
+  // Puts its values on the sheet, then the focus on the first of `next` that is there.
+  accept: (id: string, next: readonly string[]) => Promise<AcceptAnswer>
+  // When what is on the page was saved last, null for a screen with no record yet.
+  savedAt: () => string | null
+  form: Pick<RecordFormProps, "onValuesChange" | "onSaved" | "working">
+  // What the sheet begins with again once a suggestion was accepted.
+  accepted?: Accepted
+}
+
+type Accepted = {
+  times: number
+  values: ScreenValues
+  updatedAt: string
 }
 
 const ScreenAiContext = createContext<ScreenAi | null>(null)
@@ -61,7 +85,9 @@ export function ScreenAiProvider({
   stored,
   isWriting,
   mayDecide,
+  updatedAt,
   dismiss: dismissOnServer,
+  accept: acceptOnServer,
   children,
 }: {
   projectId: string
@@ -73,22 +99,48 @@ export function ScreenAiProvider({
   // Whether the person types here. The form then keeps the answers it began with.
   isWriting: boolean
   mayDecide: boolean
-  dismiss: (input: {
-    projectId: string
-    toolId: string
-    suggestionId: string
-  }) => Promise<DismissScreenAiResult>
+  // When the answers the page read were saved.
+  updatedAt?: string
+  dismiss: (input: SuggestionInput) => Promise<DismissScreenAiResult>
+  accept: (
+    input: SuggestionInput & { expectedUpdatedAt: string | null }
+  ) => Promise<AcceptScreenAiResult>
   children: ReactNode
 }) {
   const router = useRouter()
-  const [opened] = useState(read)
+  const [opened, setOpened] = useState({ values: read, updatedAt })
   const [typed, setTyped] = useState<ScreenValues>()
   // Gone from the box before the page was read again.
   const [taken, setTaken] = useState<ReadonlySet<string>>(new Set())
   const movesFocus = useRef(false)
+  const [accepted, setAccepted] = useState<Accepted>()
+  const [isAccepting, setIsAccepting] = useState(false)
+  const nextFocus = useRef<readonly string[]>([])
+  const savedAt = useRef(updatedAt)
+  const [wasWriting, setWasWriting] = useState(isWriting)
+
+  // A sheet that opens again on the same page, such as after its phase was given back,
+  // begins with what the page read then, as the form does.
+  if (wasWriting !== isWriting) {
+    setWasWriting(isWriting)
+    setOpened({ values: read, updatedAt })
+    setTyped(undefined)
+    setAccepted(undefined)
+  }
+
+  useEffect(() => {
+    savedAt.current = opened.updatedAt
+  }, [opened])
+
+  // The form is a new one by now, with the box in it.
+  useEffect(() => {
+    if (accepted) {
+      focusSoon(nextFocus.current)
+    }
+  }, [accepted])
 
   const values = useMemo(
-    () => (isWriting ? typedValues(tool, read, typed ?? opened) : read),
+    () => (isWriting ? typedValues(tool, read, typed ?? opened.values) : read),
     [isWriting, tool, read, typed, opened]
   )
 
@@ -118,15 +170,60 @@ export function ScreenAiProvider({
     }
   }, [waiting])
 
-  const onValuesChange = useCallback<NonNullable<ScreenAi["onValuesChange"]>>(
-    (held, given) => setTyped(givenIds(held, given)),
+  const onValuesChange = useCallback<
+    NonNullable<RecordFormProps["onValuesChange"]>
+  >((held, given) => setTyped(givenIds(held, given)), [])
+
+  const onSaved = useCallback<NonNullable<RecordFormProps["onSaved"]>>(
+    (record) => {
+      savedAt.current = record.updatedAt
+    },
     []
   )
+
+  async function acceptSaved(
+    suggestionId: string,
+    next: readonly string[]
+  ): Promise<AcceptAnswer> {
+    if (!(await saveAll())) {
+      return { status: "lost", message: screenCheckMessages.notSaved }
+    }
+
+    const result = await acceptOnServer({
+      projectId,
+      toolId: tool.id,
+      suggestionId,
+      expectedUpdatedAt: savedAt.current ?? null,
+    })
+
+    if (result.status === "saved") {
+      const { values: now, updatedAt: at } = result
+
+      savedAt.current = at
+      nextFocus.current = next
+      setTyped(now)
+      setTaken((before) => new Set([...before, suggestionId]))
+      setAccepted((before) => ({
+        times: (before?.times ?? 0) + 1,
+        values: now,
+        updatedAt: at,
+      }))
+      router.refresh()
+    }
+
+    return result
+  }
 
   const shared: ScreenAi = {
     mayDecide,
     entries,
-    focusPlace: ({ place }) => focusWarningPlace(place, tool, values),
+    focusPlace: (entry) =>
+      focusWarningPlace(
+        entry.place,
+        tool,
+        values,
+        entry.entryKind === "warning" ? undefined : entry.item
+      ),
     readAgain: (moves) => {
       movesFocus.current = moves
       router.refresh()
@@ -143,15 +240,35 @@ export function ScreenAiProvider({
       setTaken((before) => new Set([...before, id]))
       router.refresh()
     },
-    onValuesChange,
+    accept: (id, next) => {
+      setIsAccepting(true)
+
+      return acceptSaved(id, next).finally(() => setIsAccepting(false))
+    },
+    savedAt: () => savedAt.current ?? null,
+    form: { onValuesChange, onSaved, working: isAccepting },
+    accepted,
   }
 
   return <ScreenAiContext value={shared}>{children}</ScreenAiContext>
 }
 
-// The record form, which tells the box what is typed.
-export function ScreenRecordForm(props: ComponentProps<typeof RecordForm>) {
+// The record form, which tells the box what is typed. It keeps the answers it began with,
+// so a new one takes its place once a suggestion was accepted.
+export function ScreenRecordForm(props: RecordFormProps) {
   const ai = useScreenAi()
+  const accepted = props.canWrite ? ai?.accepted : undefined
 
-  return <RecordForm {...props} onValuesChange={ai?.onValuesChange} />
+  return (
+    <RecordForm
+      key={accepted?.times ?? 0}
+      {...props}
+      {...ai?.form}
+      {...(accepted && {
+        // SAFETY: the server checked these against the tool's definition as it saved them.
+        values: accepted.values as FormValues,
+        updatedAt: accepted.updatedAt,
+      })}
+    />
+  )
 }

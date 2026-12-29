@@ -40,6 +40,8 @@ function constrReqsLoadsAlsoSent({ values }: ScreenAnswers): AlsoSent {
 
 export const constrReqsLoadsAiCheck: ScreenAiCheck = {
   toolId: CONSTR_REQS,
+  sentText:
+    "The constructional requirements (without Complete?) and design loads (with Design Load) are sent to Anthropic, an AI service.",
   tables: {
     requirements: {
       sent: [
@@ -113,10 +115,5 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
     }
 
     return "drop"
-  },
-  warnings: {
-    sentText:
-      "The constructional requirements (without Complete?) and design loads (with Design Load) are sent to Anthropic, an AI service.",
-    find: () => [],
   },
 }

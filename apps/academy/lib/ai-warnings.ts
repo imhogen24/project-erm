@@ -9,16 +9,17 @@ import type { SuggestedCells, WarningPlace } from "@/db/ai-lists"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
 
-import {
-  secondRowKey,
-  type CheckKind,
-  type ScreenWarning,
-  type ShownScreenAiEntry,
-  type ShownScreenNote,
-  type ShownScreenWarning,
-  type StoredScreenAiEntry,
+import type {
+  CheckKind,
+  ScreenWarning,
+  ShownScreenAiEntry,
+  ShownScreenNote,
+  ShownScreenProposal,
+  ShownScreenWarning,
+  StoredScreenAiEntry,
 } from "./ai-check"
 import type { ResolvedScreenAiCheck } from "./ai-checks"
+import { isNoteActive, shownItems, shownProposal } from "./ai-suggestions-shown"
 
 // Which warning is which, where it is, and what the box shows for the answers as they are
 // typed. Pure functions the server and the browser share.
@@ -216,83 +217,8 @@ export function placeLabel(
     .join(", ")
 }
 
-// Whether a note's row(s) still exist and every cell it rests on still holds what it held
-// when the note was made. Notes without `held` (such as app findings) stay as they are.
-function noteStillApplies(
-  entry: Extract<StoredScreenAiEntry, { entryKind: "note" }>,
-  tool: ToolDefinition,
-  values: JsonObject
-): boolean {
-  const entries = Object.entries(entry.held ?? {})
-
-  if (entries.length === 0) {
-    return true
-  }
-
-  const { place } = entry
-
-  if (place.type === "table") {
-    const field = tool.fields.find((each) => each.key === place.field)
-
-    if (!field || field.type === "table") {
-      return true
-    }
-
-    return entries.every(
-      ([key, expected]) => cellString(values[key]) === expected.trim()
-    )
-  }
-
-  if (place.type !== "rowCell") {
-    return true
-  }
-
-  const firstIndex = rowIndexOf(tool, values, place)
-
-  if (firstIndex < 0) {
-    return false
-  }
-
-  const firstRow = tableOf(values, place.field)[firstIndex]
-
-  if (!firstRow) {
-    return false
-  }
-
-  let secondRow: JsonObject | undefined
-
-  if (place.secondRow) {
-    const secondIndex = rowIndexOf(tool, values, place.secondRow)
-
-    if (secondIndex < 0) {
-      return false
-    }
-
-    secondRow = tableOf(values, place.secondRow.field)[secondIndex]
-
-    if (!secondRow) {
-      return false
-    }
-  }
-
-  const secondPrefix = secondRowKey("")
-
-  return entries.every(([key, expected]) => {
-    if (key.startsWith(secondPrefix)) {
-      const column = key.slice(secondPrefix.length)
-
-      return (
-        secondRow !== undefined &&
-        cellString(secondRow[column]) === expected.trim()
-      )
-    }
-
-    return cellString(firstRow[key]) === expected.trim()
-  })
-}
-
 // Reconciles stored pending entries against what the app finds on the screen right now.
-// Warnings always stand above notes, in the order of the rows.
+// Warnings always stand above the rest, in the order of the rows.
 export function reconcileScreenAi({
   resolved: { rule, kinds },
   tool,
@@ -313,7 +239,7 @@ export function reconcileScreenAi({
     Extract<StoredScreenAiEntry, { entryKind: "warning" }>
   >()
 
-  const notes: ShownScreenNote[] = []
+  const others: (ShownScreenNote | ShownScreenProposal)[] = []
 
   for (const entry of stored) {
     if (entry.entryKind === "warning") {
@@ -325,16 +251,36 @@ export function reconcileScreenAi({
         }),
         entry
       )
-    } else if (noteStillApplies(entry, tool, values)) {
-      notes.push({
-        id: entry.id,
-        entryKind: "note",
-        title: entry.title,
-        place: entry.place,
-        whereLabel: placeLabel(entry.place, tool, values),
-        why: entry.why,
-        quote: entry.quote,
+      continue
+    }
+
+    const { id, title, place, why, quote } = entry
+    const whereLabel = placeLabel(place, tool, values)
+    const shared = { id, title, place, whereLabel, why, quote }
+
+    if (entry.entryKind === "proposal") {
+      others.push({
+        ...shared,
+        entryKind: "proposal",
+        ...shownProposal(entry.proposal, values),
       })
+
+      continue
+    }
+
+    const row =
+      place.type === "rowCell"
+        ? tableOf(values, place.field)[rowIndexOf(tool, values, place)]
+        : undefined
+
+    const secondRow = place.secondRow
+      ? tableOf(values, place.secondRow.field)[
+          rowIndexOf(tool, values, place.secondRow)
+        ]
+      : undefined
+
+    if (isNoteActive(entry, row, secondRow)) {
+      others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })
     }
   }
 
@@ -377,5 +323,5 @@ export function reconcileScreenAi({
     })
   }
 
-  return [...warnings, ...notes]
+  return [...warnings, ...others]
 }

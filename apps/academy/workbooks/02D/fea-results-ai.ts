@@ -288,6 +288,8 @@ export const feaResultsKinds = {
 
 export const feaResultsAiCheck: ScreenAiCheck = {
   toolId: FEA_RESULTS,
+  sentText:
+    "The simulation results, hotspots (without Owner), worked results, project limits, materials and load cases are sent to Anthropic, an AI service.",
   tables: {
     [resultsTable.key]: {
       sent: ["id", "stress", "deflection", "mode"],
@@ -329,8 +331,6 @@ export const feaResultsAiCheck: ScreenAiCheck = {
   instructions:
     "For each warning listed in <warnings>, give one practical piece of engineering advice from the part, material, load case and boundary conditions in context. Never propose changing any cell.",
   warnings: {
-    sentText:
-      "The simulation results, hotspots (without Owner), worked results, project limits, materials and load cases are sent to Anthropic, an AI service.",
     find: feaResultsWarnings,
   },
 }

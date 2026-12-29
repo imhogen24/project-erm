@@ -26,12 +26,14 @@ const refused = (message: string): SaveResult => ({
 
 async function ask(
   projectId: string,
-  toolId: string
+  toolId: string,
+  // So a page that is older than what is stored says so.
+  expectedUpdatedAt: string | null
 ): Promise<AskedForScreenCheck> {
   const response = await fetch(screenCheckPath(projectId, toolId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: "{}",
+    body: JSON.stringify({ expectedUpdatedAt }),
   })
 
   // SAFETY: only this route answers here, in this shape (server/ai-check/answer-check.ts).
@@ -42,6 +44,7 @@ function CheckForm({
   projectId,
   toolId,
   sentText,
+  savedAt,
   onChecked,
   save,
   onCancel,
@@ -49,6 +52,7 @@ function CheckForm({
   projectId: string
   toolId: string
   sentText: string
+  savedAt: () => string | null
   onChecked: (count: number) => void
   save: SaveForm
   onCancel: () => void
@@ -61,7 +65,7 @@ function CheckForm({
       return refused(screenCheckMessages.notSaved)
     }
 
-    const answer = await ask(projectId, toolId).catch(
+    const answer = await ask(projectId, toolId, savedAt()).catch(
       (): AskedForScreenCheck => ({
         status: "refused",
         message: screenCheckMessages.failed,
@@ -137,6 +141,7 @@ export function CheckWithAi({
           projectId={projectId}
           toolId={toolId}
           sentText={sentText}
+          savedAt={() => ai?.savedAt() ?? null}
           // Also after a check that found nothing, which ends what waited before.
           onChecked={(count) => ai?.readAgain(count > 0)}
           save={save}

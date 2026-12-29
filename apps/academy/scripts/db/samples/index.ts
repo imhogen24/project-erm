@@ -33,6 +33,7 @@ import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
 import { workshopAiSample } from "./rdp-491"
 import { processAiSample } from "./rdp-492"
+import { hazardAiSample } from "./rdp-493"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
@@ -72,6 +73,7 @@ export const samples: Sample[] = [
   controlledLine, // RDP-430
   arrangedLine, // RDP-440
   instructedLine, // RDP-451
+  hazardAiSample, // RDP-493
   closingLines, // RDP-452
   finishedPeelerLine, // RDP-454
   fieldStudy, // RDP-419

@@ -20,7 +20,7 @@ import {
   type GateWork,
   type LastPhaseApproved,
 } from "@/lib/gate"
-import { hazardsOf, HIGH_RISK_FROM, safetyLayersOf } from "@/lib/hazop"
+import { hazardsOf, safetyLayersOf, unguardedHazardsOf } from "@/lib/hazop"
 import { tagOf, tagsIn } from "@/lib/instrument-tags"
 import { instrumentsOf, pidSheetsOf } from "@/lib/instruments"
 import { namedProblem } from "@/lib/named-problem"
@@ -464,7 +464,9 @@ function instructionsAndControls(work: Work) {
     })
   )
 
-  const guards = safetyChecksOf(records).map(({ id, hazards: names }) => ({
+  const safetyChecks = safetyChecksOf(records)
+
+  const guards = safetyChecks.map(({ id, hazards: names }) => ({
     id,
     names,
   }))
@@ -489,12 +491,7 @@ function instructionsAndControls(work: Work) {
       return kept && !sameLimit(limit, kept) ? [limit.id] : []
     }),
     unused: unnamed(idsOf(limits), parameters),
-    unguarded: unnamed(
-      idsOf(
-        hazards.filter(({ initRisk }) => (initRisk ?? 0) >= HIGH_RISK_FROM)
-      ),
-      guards
-    ),
+    unguarded: unguardedHazardsOf(hazards, safetyChecks),
     notInIndex: tagsNotInIndex(work),
   }
 }

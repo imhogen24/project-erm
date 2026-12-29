@@ -10,6 +10,9 @@ import { aiCheck as aiCheck03A } from "./03A/ai-check"
 import { aiCheck as aiCheck03B } from "./03B/ai-check"
 import { aiCheck as aiCheck03C } from "./03C/ai-check"
 import { aiCheck as aiCheck03F } from "./03F/ai-check"
+import { aiCheck as aiCheck03D } from "./03D/ai-check"
+import { aiCheck as aiCheck03E } from "./03E/ai-check"
+import { aiCheck as aiCheck03G } from "./03G/ai-check"
 
 export type AiChecksByWorkbook = Partial<Record<Workbook, WorkbookAiCheck>>
 
@@ -24,4 +27,7 @@ export const allAiChecks: AiChecksByWorkbook = {
   "03B": aiCheck03B,
   "03C": aiCheck03C,
   "03F": aiCheck03F,
+  "03D": aiCheck03D,
+  "03E": aiCheck03E,
+  "03G": aiCheck03G,
 }

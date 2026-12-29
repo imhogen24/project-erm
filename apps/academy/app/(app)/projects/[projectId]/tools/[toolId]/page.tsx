@@ -15,7 +15,13 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { CheckWithAi } from "@/components/tools/check-with-ai"
 import { ImportData } from "@/components/tools/import-data"
+import {
+  ScreenSuggestions,
+  ScreenSuggestionsBox,
+  SuggestedSheet,
+} from "@/components/tools/screen-suggestions"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
@@ -34,6 +40,7 @@ import { isChapter, isMarked } from "@/lib/thesis"
 import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
+import { readScreenSuggestions } from "@/server/ai-check/read-suggestions"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
@@ -45,6 +52,10 @@ import { includesImport } from "@/server/workspaces/data-import"
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
+import {
+  acceptOnScreenAction,
+  rejectOnScreenAction,
+} from "./suggestion-actions"
 
 // One screen of a phase, whichever it is: its state and document control, its
 // fields, and the comments on it. A whole phase is submitted and approved, never
@@ -179,6 +190,19 @@ export default async function Page({
       />
     )
 
+  const suggestions = await readScreenSuggestions({
+    ctx,
+    input: { projectId, toolId },
+  })
+
+  const checkWithAi = can.write && suggestions.sends && (
+    <CheckWithAi
+      projectId={projectId}
+      toolId={toolId}
+      sends={suggestions.sends}
+    />
+  )
+
   const comments =
     record && threads
       ? {
@@ -199,56 +223,87 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state, action: importData }}>
-        {review && (
-          <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
-        )}
-        {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
-        <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          {record || can.write ? (
-            <AcademyRecordApp around={shown.around}>
-              <RecordForm
-                // Whoever only reads gets a new sheet once the record changed, as
-                // the form keeps the answers it began with. For a student it stays,
-                // so a save never takes away what they are typing.
-                key={can.write ? "now" : record?.updatedAt.toISOString()}
-                tool={tool}
-                projectId={projectId}
-                cycle={cycle}
-                // SAFETY: a saved payload was checked against the tool's
-                // definition when it was written, and a starting one is made of
-                // its fields.
-                values={{ ...start, ...shown.values } as FormValues}
-                recordId={record?.id}
-                updatedAt={record?.updatedAt.toISOString()}
-                canWrite={can.write}
-                canApprove={false}
-                signable={[]}
-                save={saveDraftAction}
-                // The supervisor's words when they sent the whole phase back.
-                sentBack={sentBack || undefined}
-                openForChange={shown.standing.changeReason}
-                notes={marks.map((mark) => (
-                  <ChangedDataNote
-                    key={mark.id}
-                    projectId={projectId}
-                    mark={mark}
-                  />
-                ))}
-              />
-            </AcademyRecordApp>
-          ) : (
-            <EmptyState drawing="gear" title="Not started yet" />
-          )}
-          {limitations && (
-            <ThesisLimitations
+      <ScreenSuggestions>
+        <ToolSheet
+          topBar={{
+            ...topBar,
+            state,
+            action: (checkWithAi || importData) && (
+              <>
+                {checkWithAi}
+                {importData}
+              </>
+            ),
+          }}
+        >
+          {review && (
+            <ChapterReview
               projectId={projectId}
-              limitations={limitations}
+              toolId={toolId}
+              shown={review}
             />
           )}
-          {comments && <RecordComments {...comments} />}
-        </RowComments>
-      </ToolSheet>
+          {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
+          {suggestions.waiting.length > 0 && (
+            <ScreenSuggestionsBox
+              projectId={projectId}
+              toolId={toolId}
+              suggestions={suggestions.waiting}
+              mayDecide={suggestions.mayDecide}
+              accept={acceptOnScreenAction}
+              reject={rejectOnScreenAction}
+            />
+          )}
+          <RowComments comments={comments} tables={commentTablesOf(toolId)}>
+            {record || can.write ? (
+              <SuggestedSheet label={topBar.title}>
+                <AcademyRecordApp around={shown.around}>
+                  <RecordForm
+                    // Whoever only reads gets a new sheet once the record changed, as
+                    // the form keeps the answers it began with. For a student it stays,
+                    // so a save never takes away what they are typing.
+                    key={can.write ? "now" : record?.updatedAt.toISOString()}
+                    tool={tool}
+                    projectId={projectId}
+                    cycle={cycle}
+                    // SAFETY: a saved payload was checked against the tool's
+                    // definition when it was written, and a starting one is made of
+                    // its fields.
+                    values={{ ...start, ...shown.values } as FormValues}
+                    recordId={record?.id}
+                    updatedAt={record?.updatedAt.toISOString()}
+                    canWrite={can.write}
+                    canApprove={false}
+                    signable={[]}
+                    save={saveDraftAction}
+                    // The supervisor's words when they sent the whole phase back.
+                    sentBack={sentBack || undefined}
+                    openForChange={shown.standing.changeReason}
+                    // So an entry of the box says at once that its row was changed.
+                    readsAgain={suggestions.waiting.length > 0}
+                    notes={marks.map((mark) => (
+                      <ChangedDataNote
+                        key={mark.id}
+                        projectId={projectId}
+                        mark={mark}
+                      />
+                    ))}
+                  />
+                </AcademyRecordApp>
+              </SuggestedSheet>
+            ) : (
+              <EmptyState drawing="gear" title="Not started yet" />
+            )}
+            {limitations && (
+              <ThesisLimitations
+                projectId={projectId}
+                limitations={limitations}
+              />
+            )}
+            {comments && <RecordComments {...comments} />}
+          </RowComments>
+        </ToolSheet>
+      </ScreenSuggestions>
     </AppFrame>
   )
 }

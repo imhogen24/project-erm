@@ -134,6 +134,9 @@ type Props = {
   openForChange?: string
   // What else the app says above the sheet, after those two.
   notes?: ReactNode
+  // Whether the page is read again after each save, for what the app shows beside the
+  // sheet about its saved answers, such as the suggestions that wait in Academy.
+  readsAgain?: boolean
   // The writer's button once the record is out of their hands: Withdraw while
   // it waits for approval, Request a change once it is locked.
   writerAction?: ReactNode
@@ -227,6 +230,7 @@ export function RecordForm({
   sentBack,
   openForChange,
   notes,
+  readsAgain = false,
   writerAction,
   heldBack = [],
   reviewing = false,
@@ -305,7 +309,7 @@ export function RecordForm({
     grids: itemGridsOf(tool.fields),
     picks: ownIdPicksOf(tool.fields),
     onSaved: () => {
-      if (signedRows || commentedRowsChanged()) {
+      if (readsAgain || signedRows || commentedRowsChanged()) {
         router.refresh()
       }
     },

@@ -120,7 +120,7 @@ function rowsByKey(
   )
 }
 
-function targetRowIdsOf(
+export function targetRowIdsOf(
   sources: readonly RowLinkSource[],
   sent: SentAnswers
 ) {
@@ -594,7 +594,8 @@ function checkOne(
 
 const stringList = z.array(z.string()).catch([])
 
-function parseNamed(raw: string | undefined): string[] {
+// What a note of the app named, as `held` keeps it.
+export function parseNamed(raw: string | undefined): string[] {
   if (!raw) {
     return []
   }

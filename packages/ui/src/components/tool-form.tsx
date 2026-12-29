@@ -1777,8 +1777,11 @@ export function ToolForm({
           error.column !== undefined
       )
 
+      // Something beside the sheet, such as a suggestion about a table, can lead to it.
+      const tableTitleId = `${idOf(field.key)}-title`
+
       return (
-        <TableBox key={field.key} title={title}>
+        <TableBox key={field.key} title={title} titleId={tableTitleId}>
           <fieldset
             disabled={shut(field.key) && !staysUsable}
             data-final={shut(field.key)}

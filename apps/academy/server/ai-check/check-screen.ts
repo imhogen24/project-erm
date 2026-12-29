@@ -44,13 +44,13 @@ export type CheckScreenInput = {
 const couldNotBeChecked = () =>
   new EngineError("INVALID_STATE", screenCheckMessages.failed)
 
-function assertStudent(roles: InProject["roles"]) {
+export function assertStudent(roles: InProject["roles"]) {
   if (!roles.some(isStudentRole)) {
     throw new EngineError("FORBIDDEN", screenCheckMessages.onlyStudents)
   }
 }
 
-async function assertOpenScreen(
+export async function assertOpenScreen(
   transaction: Transaction,
   actor: string,
   { projectId, toolId }: CheckScreenInput

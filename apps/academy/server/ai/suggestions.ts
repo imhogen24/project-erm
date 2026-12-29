@@ -41,17 +41,26 @@ async function suggestionsWhere(
   return found.map(({ suggestion }) => suggestion)
 }
 
-// One that still waits, held until the transaction ends.
+// One that still waits, for a set of minutes or for the record of a screen, held until the
+// transaction ends.
 export async function holdPending(
   transaction: Transaction,
-  { id, minutesId }: { id: string; minutesId: string }
+  {
+    id,
+    ...isFor
+  }: { id: string } & ({ minutesId: string } | { recordId: string })
 ): Promise<AiSuggestion> {
   const [found] = isUuid(id)
     ? await transaction
         .select()
         .from(aiSuggestions)
         .where(
-          and(eq(aiSuggestions.id, id), eq(aiSuggestions.minutesId, minutesId))
+          and(
+            eq(aiSuggestions.id, id),
+            "minutesId" in isFor
+              ? eq(aiSuggestions.minutesId, isFor.minutesId)
+              : eq(aiSuggestions.recordId, isFor.recordId)
+          )
         )
         .for("update")
     : []
@@ -71,7 +80,8 @@ export async function holdPending(
 }
 
 export type Decision =
-  { state: "accepted"; row: string } | { state: "rejected" | "lapsed" }
+  // No row for a field of a screen outside its tables.
+  { state: "accepted"; row: string | null } | { state: "rejected" | "lapsed" }
 
 export async function decide(
   transaction: Transaction,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
@@ -12,37 +12,77 @@ import {
   suggestionMessages,
   type DecideResult,
   type ShownCell,
-  type ShownSuggestion,
 } from "@/lib/minutes/suggestions"
 
 export const SUGGESTIONS_ID = "minutes-suggestions"
+
+// One entry of the box. What only a suggestion on a screen has is left out by the minutes.
+export type SuggestionEntry = {
+  id: string
+  title: string
+  // The row's first text, of a new row.
+  about?: string
+  // Where it is in the sheet, as a button that leads there.
+  where?: { name: string; onOpen: () => void }
+  cells: readonly ShownCell[]
+  why?: string
+  // "" for one that rests on no text.
+  quote: string
+  // Something only a person can put right: there is nothing to accept.
+  isNote?: boolean
+}
 
 const headingId = (id: string) => `suggestion-${id}`
 
 const shown = (value: string) => (value === "" ? "Not given" : value)
 
-function Cell({ cell: { label, now, was } }: { cell: ShownCell }) {
+// A label beside its answer, under it on a phone.
+function Labelled({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: ReactNode
+}) {
   return (
     <div className="grid not-last:border-b not-last:border-foreground/20 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <dt className="bg-muted/30 px-4 pt-2.5 text-sm text-muted-foreground @xl:border-r @xl:border-foreground/20 @xl:pb-2.5">
         {label}
       </dt>
-      <dd
-        className={cn(
-          "flex flex-col gap-1 px-4 py-2.5 text-sm",
-          now === "" && "text-muted-foreground",
-          was !== undefined && "changed-answer"
-        )}
-      >
-        <Line typed>{shown(now)}</Line>
-        {was !== undefined && (
-          <Line typed quiet>
-            Was: {shown(was)}
-          </Line>
-        )}
+      <dd className={cn("flex flex-col gap-1 px-4 py-2.5 text-sm", className)}>
+        {children}
       </dd>
     </div>
   )
+}
+
+function Cell({ cell: { label, now, was } }: { cell: ShownCell }) {
+  return (
+    <Labelled
+      label={label}
+      className={cn(
+        now === "" && "text-muted-foreground",
+        was !== undefined && "changed-answer"
+      )}
+    >
+      <Line typed>{shown(now)}</Line>
+      {was !== undefined && (
+        <Line typed quiet>
+          Was: {shown(was)}
+        </Line>
+      )}
+    </Labelled>
+  )
+}
+
+function rejectWord(isNote: boolean, isWorking: boolean) {
+  if (isNote) {
+    return isWorking ? "Dismissing…" : "Dismiss"
+  }
+
+  return isWorking ? "Rejecting…" : "Reject"
 }
 
 type Refused = {
@@ -52,10 +92,12 @@ type Refused = {
   isOld: boolean
 }
 
-// What the AI proposed and nobody decided yet, above the form of the minutes. Only
-// accepting one changes them.
+// What the AI proposed and nobody decided yet, above the form of the minutes or the sheet
+// of a screen. Only accepting one changes an answer.
 export function SuggestionsBox({
   suggestions,
+  titleId = SUGGESTIONS_ID,
+  quoteLabel = "From the notes",
   stops,
   mayDecide,
   onAccept,
@@ -63,7 +105,10 @@ export function SuggestionsBox({
   onWorking,
   onReload,
 }: {
-  suggestions: readonly ShownSuggestion[]
+  suggestions: readonly SuggestionEntry[]
+  titleId?: string
+  // Whose words a quote is.
+  quoteLabel?: string
   // Why one cannot be accepted any more, by its ID.
   stops: Readonly<Record<string, string>>
   mayDecide: boolean
@@ -72,9 +117,9 @@ export function SuggestionsBox({
   onReject: (id: string) => Promise<DecideResult | undefined>
   // While one is decided nothing can be typed: the form is read again after it.
   onWorking: (isWorking: boolean) => void
-  // Reads the minutes again, and gives the focus to the element with this ID, or to
-  // their state.
-  onReload: (focusId?: string) => void
+  // Reads what is shown again, and gives the focus to the first element with one of these
+  // IDs that is still there. Without one, the caller says where it goes.
+  onReload: (...focusIds: string[]) => void
 }) {
   const [working, setWorking] = useState<{ id: string; step: string }>()
   const [refused, setRefused] = useState<Refused>()
@@ -87,12 +132,12 @@ export function SuggestionsBox({
     }
   }, [refused])
 
-  // The one after it, or the one before the last.
+  // Those after it, then those before it, the nearest first.
   const nextOf = (id: string) => {
-    const at = suggestions.findIndex((each) => each.id === id)
-    const next = suggestions[at + 1] ?? suggestions[at - 1]
+    const ids = suggestions.map((each) => headingId(each.id))
+    const at = ids.indexOf(headingId(id))
 
-    return next && headingId(next.id)
+    return [...ids.slice(at + 1), ...ids.slice(0, at).toReversed()]
   }
 
   async function decide(
@@ -111,8 +156,8 @@ export function SuggestionsBox({
     }))
 
     if (result?.status === "saved") {
-      // Stays off until the minutes are read again.
-      onReload(nextOf(id))
+      // Stays off until what is shown is read again.
+      onReload(...nextOf(id))
 
       return
     }
@@ -131,11 +176,13 @@ export function SuggestionsBox({
   return (
     <TableBox
       title={`AI suggestions, ${suggestions.length}`}
-      titleId={SUGGESTIONS_ID}
+      titleId={titleId}
       className="@container shrink-0"
     >
       <ul>
-        {suggestions.map(({ id, title, about, cells, quote }) => {
+        {suggestions.map((entry) => {
+          const { id, title, where, cells, why, quote, isNote = false } = entry
+          const about = entry.about ?? where?.name
           const stop = stops[id]
           const isRefused = refused?.id === id
           const isWorking = working?.id === id
@@ -154,10 +201,26 @@ export function SuggestionsBox({
                 {title}
               </h3>
               <dl>
+                {where && (
+                  <Labelled label="Where">
+                    <button
+                      type="button"
+                      className="w-fit text-left [overflow-wrap:anywhere] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={where.onOpen}
+                    >
+                      {where.name}
+                    </button>
+                  </Labelled>
+                )}
                 {cells.map((cell) => (
                   <Cell key={cell.label} cell={cell} />
                 ))}
-                <Cell cell={{ label: "From the notes", now: `“${quote}”` }} />
+                {why !== undefined && (
+                  <Cell cell={{ label: "Why", now: why }} />
+                )}
+                {quote !== "" && (
+                  <Cell cell={{ label: quoteLabel, now: `“${quote}”` }} />
+                )}
               </dl>
               {(mayDecide || stop) && (
                 <div
@@ -182,7 +245,7 @@ export function SuggestionsBox({
                         </Button>
                       ) : (
                         <>
-                          {!stop && (
+                          {!stop && !isNote && (
                             <Button
                               type="button"
                               disabled={isBusy}
@@ -200,12 +263,13 @@ export function SuggestionsBox({
                             type="button"
                             variant="secondary"
                             disabled={isBusy}
-                            aria-label={`Reject: ${named}`}
+                            aria-label={`${isNote ? "Dismiss" : "Reject"}: ${named}`}
                             onClick={() => void decide(id, "reject", onReject)}
                           >
-                            {isWorking && working.step === "reject"
-                              ? "Rejecting…"
-                              : "Reject"}
+                            {rejectWord(
+                              isNote,
+                              isWorking && working.step === "reject"
+                            )}
                           </Button>
                         </>
                       )}

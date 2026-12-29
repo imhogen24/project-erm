@@ -9,6 +9,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react"
+import { flushSync } from "react-dom"
 
 import { LeaveQuestion } from "@imhogen/ui/components/leave-guard"
 import { Button } from "@imhogen/ui/components/ui/button"
@@ -56,6 +57,7 @@ export function FormDialog({
   isWide = false,
   startsOpen = false,
   asksBeforeClosing = false,
+  focusOnceSaved,
   onClose,
   children,
 }: {
@@ -70,6 +72,8 @@ export function FormDialog({
   startsOpen?: boolean
   // The form then says whether it has changes, with the third thing it is given.
   asksBeforeClosing?: boolean
+  // The ID of what takes the focus once it is saved, in place of the button.
+  focusOnceSaved?: string
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog, and what
@@ -86,6 +90,8 @@ export function FormDialog({
   const [saving, setSaving] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
+  // Closed because it was saved, not by the person.
+  const [goesOn, setGoesOn] = useState(false)
   const [isAsking, setIsAsking] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
   // The last thing in the dialog that had the focus.
@@ -94,6 +100,8 @@ export function FormDialog({
   function change(next: boolean) {
     setOpen(next)
     setMessage(undefined)
+
+    setGoesOn(false)
 
     if (next) {
       setIsSaved(false)
@@ -128,6 +136,8 @@ export function FormDialog({
       }
 
       if (saved === undefined) {
+        // Drawn before it closes, as closing asks it where the focus goes.
+        flushSync(() => setGoesOn(true))
         setOpen(false)
       } else {
         setIsSaved(true)
@@ -169,6 +179,17 @@ export function FormDialog({
           // The question and an open pick list are drawn outside it.
           if (currentTarget !== target && currentTarget.contains(target)) {
             lastFocused.current = target
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          const next =
+            goesOn && focusOnceSaved !== undefined
+              ? document.getElementById(focusOnceSaved)
+              : null
+
+          if (next) {
+            event.preventDefault()
+            next.focus()
           }
         }}
         className={cn(

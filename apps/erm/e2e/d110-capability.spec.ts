@@ -78,7 +78,21 @@ test("the LE assesses every criterion, signs and submits; the PM approves", asyn
     .getByRole("table", { name: "Additional technical capacity assessment" })
     .getByRole("button", { name: "Remove row 1" })
     .click()
-  await answer(lePage, "Commercial alignment", 5)
+  await expect(
+    lePage
+      .getByRole("table", {
+        name: "Technical capability (engineering & manufacturing)",
+      })
+      .getByRole("button", { name: "Add row" })
+  ).toHaveCount(0)
+
+  const commercial = lePage.getByRole("table", { name: "Commercial alignment" })
+
+  await commercial.getByRole("button", { name: "Add row" }).click()
+  await expect(
+    commercial.getByRole("button", { name: /^Remove row/ })
+  ).toHaveCount(1)
+  await answer(lePage, "Commercial alignment", 6)
   await lePage.getByLabel("Overall Capability Status").click()
   await lePage.getByRole("option", { name: "Partially Capable" }).click()
 
@@ -88,13 +102,34 @@ test("the LE assesses every criterion, signs and submits; the PM approves", asyn
   await expect(lePage.locator("output#assessmentDate")).not.toHaveText(
     "Filled in when signed"
   )
-  await lePage.getByRole("button", { name: "Submit for approval" }).click()
+
+  const submit = lePage.getByRole("button", { name: "Submit for approval" })
+
+  const criterion = commercial.getByLabel("Evaluation Criteria, row 6", {
+    exact: true,
+  })
+
+  // The added row still has no name.
+  await submit.click()
+  await expect(criterion).toHaveAttribute("aria-invalid", "true")
+  await criterion.fill("Import Duty on Parts")
+  await expect(criterion).not.toHaveAttribute("aria-invalid", "true")
+  await expect(lePage.getByText("✓ Saved")).toBeVisible()
+  await lePage.getByRole("button", { name: "Sign Assessor Signature" }).click()
+  await expect(lePage.getByText(`Signed by ${le.name} on`)).toBeVisible()
+  await submit.click()
   await expect(lePage.getByText("Submitted.")).toBeVisible()
   await lePage.close()
 
   const pmPage = await browser.newPage()
 
   await open(pmPage, pm.email, project.id)
+  await expect(
+    pmPage
+      .getByRole("table", { name: "Commercial alignment" })
+      .getByRole("row")
+      .last()
+  ).toContainText("Import Duty on Parts")
   await pmPage.getByRole("button", { name: "Approve" }).click()
   await expect(pmPage.getByText("Approved.")).toBeVisible()
   await pmPage.close()

@@ -49,7 +49,11 @@ export const chartInks = ["#8a8580", "#312e2b", "#5c5753"]
 
 // The text colour of an option a column tones, such as D6.5.4's Pass in
 // green and Fail in red.
-export const toneColours = { good: "#15803d", bad: "#b91c1c" } as const
+export const toneColours = {
+  good: "#15803d",
+  bad: "#b91c1c",
+  done: "#15803d",
+} as const
 
 // Line height in points, set on each text. A plain multiple is taken of the
 // wrong font size, and on the page it stops a page number being drawn.

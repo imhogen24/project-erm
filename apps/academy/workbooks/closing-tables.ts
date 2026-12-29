@@ -55,8 +55,8 @@ export const closingChecklist = (
       systemFilled: true,
       wraps: true,
       ...(statuses.includes(OPEN)
-        ? { tones: { [DONE]: "good", [OPEN]: "bad" }, warnsOn: [OPEN] }
-        : { tones: { [DONE]: "good" } }),
+        ? { tones: { [DONE]: "done", [OPEN]: "bad" }, warnsOn: [OPEN] }
+        : { tones: { [DONE]: "done" } }),
     },
   ],
 })

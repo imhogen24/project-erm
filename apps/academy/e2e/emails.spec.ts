@@ -243,6 +243,40 @@ test("a draft that somebody else changed says so and reloads", async ({
   await other.context().close()
 })
 
+test("what is typed after a save whose answer was lost is saved too", async ({
+  page,
+}) => {
+  const { leader, workspaceId, emails } = await makeTeam()
+
+  await putOnPlan(workspaceId, "capstone_pro")
+  await signIn(page, leader.email)
+  await page.goto(emails)
+  await create(page, "Request a visit")
+  await expect(field(page, "Organisation")).toBeVisible()
+
+  // The server saves, and its answer never arrives.
+  let lost = 0
+
+  await page.route("**/emails/*", async (route) => {
+    if (route.request().method() !== "POST" || lost > 0) {
+      return route.fallback()
+    }
+
+    lost += 1
+    await route.fetch()
+    await route.abort()
+  })
+  await field(page, "Organisation").fill("Asante Palm Oil Mill")
+  await expect(page.getByText("Not saved. Retrying…")).toBeVisible()
+  await field(page, "Recipient name").fill("Ms. Akosua Asante")
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+  expect(lost).toBe(1)
+  await expect(page.getByText(/Someone else changed/)).toHaveCount(0)
+  await page.reload()
+  await expect(field(page, "Organisation")).toHaveValue("Asante Palm Oil Mill")
+  await expect(field(page, "Recipient name")).toHaveValue("Ms. Akosua Asante")
+})
+
 test("an email that was not sent is tried again, and is only read once the plan has ended", async ({
   page,
 }) => {

@@ -52,6 +52,21 @@ export function isWarningText(cell: Warnable | Column, shown: string): boolean {
     : shown.endsWith(cell.warns.endsWith)
 }
 
+// What a cell's text means (`tones`). A text the app works out may go on after a comma,
+// such as "Started, IGA-2026-460".
+export function toneOf(
+  column: Column,
+  shown: string
+): "good" | "bad" | "done" | undefined {
+  if (column.tones === undefined) {
+    return undefined
+  }
+
+  return column.type === "text"
+    ? column.tones[shown.split(",")[0]!]
+    : column.tones[shown]
+}
+
 // What a cell is called in its row: the column's label, or the one its row's choice
 // gives it (`labelWhen`), such as "Allowable (MPa)" for the limit of a stress. A table
 // with a header shows the column's label over it.

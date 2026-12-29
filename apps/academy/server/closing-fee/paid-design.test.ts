@@ -10,6 +10,7 @@ import { sharePortfolio } from "@/server/portfolio/share-portfolio"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
 import { hasThesisWatermark } from "@/server/workspaces/clean-copy"
+import { PRODUCT } from "@/lib/design-handoffs"
 
 import { payFee } from "./pay-fee"
 import { readClosingFee } from "./read-closing-fee"
@@ -61,6 +62,8 @@ async function linked(bought: ClosingPurchase = "research_with_design") {
   }
 
   const source = { id: research, kwaku: team.kwaku }
+
+  await world.nameHandoffs(source, PRODUCT)
 
   async function payResearch() {
     await world.start(source, team.kwaku, { bought, how: "one" })

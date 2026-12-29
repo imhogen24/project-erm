@@ -1,7 +1,7 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 import { chaptersOf } from "@/lib/thesis"
-import { hasUnfinished } from "@/server/workbook-tools"
+import { inUse } from "@/server/workbook-tools"
 
 import { cyclePlan } from "./02A/cycle-plan"
 import { designBrief } from "./02A/design-brief"
@@ -90,6 +90,7 @@ import { proofAndBoundary } from "./04G/proof-and-boundary"
 import { rigAndBom } from "./04G/rig-and-bom"
 import { trialLog } from "./04G/trial-log"
 import { researchParity } from "./04H/research-parity"
+import { researchVault } from "./04H/research-vault"
 import { chapterTool } from "./thesis-chapter"
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -188,11 +189,12 @@ const built: ToolDefinition[] = [
   preTrial,
   trialLog,
   pocEval,
+  researchParity,
+  researchVault,
+  ...thesisOf("04H"),
 ]
 
 // The screens of a workbook that still misses some.
-const unfinished: ToolDefinition[] = [researchParity, ...thesisOf("04H")]
+const unfinished: ToolDefinition[] = []
 
-export const allTools: readonly ToolDefinition[] = hasUnfinished
-  ? [...built, ...unfinished]
-  : built
+export const allTools: readonly ToolDefinition[] = inUse(built, unfinished)

@@ -774,6 +774,11 @@ describe("the two pictures of the thesis cover", () => {
     )
   }
 
+  const factsNow = async ({ id, leader }: Project) =>
+    (
+      await thesisContent({ ctx: ctx(leader), input: { projectId: id } })
+    ).content.titleSheet!.facts.map(({ label }) => label)
+
   it("stand on the title sheet with their captions, and one alone without", async () => {
     const { line } = made
     const { payload } = (await recordOf(line, COVER))!
@@ -782,6 +787,8 @@ describe("the two pictures of the thesis cover", () => {
       "Plant layout",
       "Process flow sheet",
     ])
+    // Only research says what it does not cover.
+    expect(await factsNow(line)).not.toContain("Limits of this research")
     await save(line, without(payload, "secondPicture"), COVER)
     expect(await picturesNow(line)).toEqual([undefined])
     await save(line, without(payload, "cover"), COVER)

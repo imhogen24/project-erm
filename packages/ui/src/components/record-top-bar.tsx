@@ -38,6 +38,7 @@ function BackCell({ href }: { href: string }) {
     <Link
       href={href}
       aria-label="Project overview"
+      data-slot="record-back"
       className="group flex w-12 shrink-0 items-center justify-center border-r text-muted-foreground transition-colors outline-none hover:bg-primary/5 hover:text-foreground focus-visible:bg-primary/10"
     >
       <ArrowLeftIcon
@@ -111,6 +112,7 @@ export function RecordTopBar({
 }) {
   return (
     <header
+      data-slot="record-top-bar"
       aria-label="Document control"
       className="grid-square @container relative isolate bg-background"
     >
@@ -161,7 +163,10 @@ export function RecordTopBar({
           for a reader who gets no document control, such as the client on an
           email. */}
       {control.length > 0 && (
-        <dl className="relative hidden flex-wrap overflow-hidden border-t xl:flex">
+        <dl
+          data-slot="record-facts"
+          className="relative hidden flex-wrap overflow-hidden border-t xl:flex"
+        >
           {control.map((fact) => (
             <div
               key={fact.label}

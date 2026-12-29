@@ -1,12 +1,12 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
-import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { DemoNav } from "@/components/demo/demo-nav"
-import { NavMenu } from "@/components/nav-menu"
-import { authPage } from "@/lib/auth-page"
+import { LookShell } from "@/components/look/shell"
+import { demoPhaseTree } from "@/lib/demo-project"
+import { placeOf } from "@/lib/place"
+import { DEMO_PATH, DEMO_PROJECT_ID, toolPath } from "@/lib/project-paths"
 
 const START_HREF = "/sign-up?as=student"
 
@@ -14,16 +14,13 @@ const START_HREF = "/sign-up?as=student"
 // sign in. Replaces the person signed in and Sign out.
 function DemoFoot() {
   return (
-    <div className="flex shrink-0 flex-col items-center gap-2 border-t px-4 py-3">
+    <div className="flex shrink-0 flex-col gap-1 px-3 pt-3 pb-2">
       <Button asChild className="w-full">
         <Link href={START_HREF}>Start a design project</Link>
       </Button>
-      <Link
-        href="/sign-in"
-        className="rounded-[var(--radius-control)] px-2 py-1 text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-      >
-        Sign in
-      </Link>
+      <Button asChild variant="ghost" className="w-full">
+        <Link href="/sign-in">Sign in</Link>
+      </Button>
     </div>
   )
 }
@@ -38,30 +35,28 @@ export function DemoFrame({
   current?: string
   children: ReactNode
 }) {
-  const nav = <DemoNav current={current} />
+  const place =
+    current === undefined
+      ? undefined
+      : placeOf(current, {
+          links: [{ href: DEMO_PATH, label: "Overview" }],
+          phases: demoPhaseTree(),
+          toolPath: (toolId) => toolPath(DEMO_PROJECT_ID, toolId),
+        })
 
   return (
-    <>
-      <MobileBarFrame
-        logoAlt={authPage.name}
-        end={
-          <Button asChild size="sm">
-            <Link href={START_HREF}>Start</Link>
-          </Button>
-        }
-        className="xl:hidden"
-      >
-        <NavMenu>
-          {nav}
-          <DemoFoot />
-        </NavMenu>
-      </MobileBarFrame>
-      <div className="drafting-grid min-h-svh py-[var(--inset)]">
-        <SidebarFrame logoAlt={authPage.name} footer={<DemoFoot />}>
-          {nav}
-        </SidebarFrame>
-        <main className="table-project table-home">{children}</main>
-      </div>
-    </>
+    <LookShell
+      nav={<DemoNav current={current} />}
+      foot={<DemoFoot />}
+      end={
+        <Button asChild size="sm">
+          <Link href={START_HREF}>Start</Link>
+        </Button>
+      }
+      menuFoot={<DemoFoot />}
+      place={place}
+    >
+      {children}
+    </LookShell>
   )
 }

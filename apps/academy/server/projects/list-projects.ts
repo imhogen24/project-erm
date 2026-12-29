@@ -13,6 +13,7 @@ import {
 } from "@/db/schema"
 import type { ProjectState } from "@/lib/project-state"
 import { routeName } from "@/lib/project-routes"
+import { progressOf, type Progress } from "@/lib/road-progress"
 import { tilePhaseOf, type TilePhase } from "@/lib/tile-phase"
 import { phaseStatesOf } from "@/server/phases/phase-states"
 
@@ -27,6 +28,8 @@ export type ListedProject = {
   state: ProjectState
   // The phase that opened last, once the project is ready.
   phase?: TilePhase
+  // How far along its road it is.
+  progress: Progress
   // Its workspace, when the person is in it.
   workspace?: { id: string; name: string }
 }
@@ -91,6 +94,10 @@ export async function listMyProjects({
       roles: allRoles.filter((role) => same.some((row) => row.role === role)),
       state: stateOf(project, details),
       phase: tilePhaseOf(project, phases),
+      progress: progressOf(
+        project.serviceTrack,
+        phases.filter(({ projectId }) => projectId === project.id)
+      ),
       workspace: memberId ? workspace : undefined,
     }
   })

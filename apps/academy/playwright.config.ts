@@ -14,6 +14,9 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: address,
+    // Academy opens dark. A test that asks for light gets the stored choice of light
+    // (e2e/support/test.ts), as the device's preference counts for nothing.
+    colorScheme: "dark",
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

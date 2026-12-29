@@ -1,35 +1,56 @@
+import { Suspense } from "react"
+
 import { AppFrame } from "@/components/app-frame"
-import { YourProjects } from "@/components/your-projects"
+import { YourProjects, YourProjectsSkeleton } from "@/components/your-projects"
 import { listSupervisorLinks } from "@/lib/my-groups"
+import { countWaiting } from "@/lib/my-inbox"
 import { listFinanceLinks } from "@/lib/my-vouchers"
-import { listAllMyProjects } from "@/lib/projects"
+import { countMyReviews, listAllMyProjects } from "@/lib/projects"
 import { listMyWorkspaces } from "@/lib/workspaces"
 
 // Every project the person is on, for someone in no workspace, such as a
 // supervisor or an observer. With no project either, they make a workspace
 // here, unless they confirm supervisors or are finance staff, who need none.
-export default async function Page() {
-  const [projects, workspaces, supervisorLinks, financeLinks] =
-    await Promise.all([
-      listAllMyProjects(),
-      listMyWorkspaces(),
-      listSupervisorLinks(),
-      listFinanceLinks(),
-    ])
+async function Projects() {
+  const [
+    projects,
+    workspaces,
+    supervisorLinks,
+    financeLinks,
+    reviews,
+    waiting,
+  ] = await Promise.all([
+    listAllMyProjects(),
+    listMyWorkspaces(),
+    listSupervisorLinks(),
+    listFinanceLinks(),
+    countMyReviews(),
+    countWaiting(),
+  ])
 
   return (
+    <YourProjects
+      projects={projects.map(({ workspace, ...project }) => ({
+        ...project,
+        waiting: waiting(project.id),
+        workspace: workspace?.name,
+      }))}
+      toReview={reviews.waiting}
+      needsWorkspace={
+        workspaces.length === 0 &&
+        supervisorLinks.length === 0 &&
+        financeLinks.length === 0
+      }
+    />
+  )
+}
+
+export default function Page() {
+  return (
     <AppFrame>
-      <YourProjects
-        projects={projects.map(({ workspace, ...project }) => ({
-          ...project,
-          workspace: workspace?.name,
-        }))}
-        needsWorkspace={
-          workspaces.length === 0 &&
-          supervisorLinks.length === 0 &&
-          financeLinks.length === 0
-        }
-      />
+      <Suspense fallback={<YourProjectsSkeleton />}>
+        <Projects />
+      </Suspense>
     </AppFrame>
   )
 }

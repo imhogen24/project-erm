@@ -13,7 +13,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
-import { expect, test, type Page } from "./support/test"
+import { expect, onDevice, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
 
@@ -188,7 +188,7 @@ for (const path of ["/", "/plans"]) {
   test(`${path} is dark from its first paint on a light device, and leaves the choice for the app alone`, async ({
     browser,
   }) => {
-    const context = await browser.newContext({ colorScheme: "light" })
+    const context = await onDevice(browser, "light")
     const page = await context.newPage()
 
     // Each look <html> had and when it got it, on the clock the paints are timed by. A
@@ -231,19 +231,17 @@ for (const path of ["/", "/plans"]) {
     expect(await isDark(page)).toBe(true)
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull()
 
-    // The next page of the app is as the device asks, and coming back is dark again.
+    // The next page of the app is dark too, for someone who never chose.
     await bar(page).getByRole("link", { name: "Sign in" }).click()
     await arrivesAt(page, /\/sign-in$/)
-    await expect.poll(() => isDark(page)).toBe(false)
+    expect(await isDark(page)).toBe(true)
 
-    // There the key does switch.
+    // There the key does switch, and coming back is dark again.
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
     })
-    await page.keyboard.press("t")
-    await expect.poll(() => isDark(page)).toBe(true)
     await page.keyboard.press("t")
     await expect.poll(() => isDark(page)).toBe(false)
     await page.goBack()
@@ -597,6 +595,59 @@ for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
     expect(covered.words).toBe(false)
   })
 }
+
+for (const width of [640, 768, 1024, 1279, 1280]) {
+  test(`at ${width}px the names beside the thesis can be read, inside its sheet`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/")
+
+    const names = await page.locator(".thesis-scene text").evaluateAll((all) =>
+      all.map((name) => {
+        const drawn = name.getBoundingClientRect()
+
+        const scale =
+          name instanceof SVGTextElement ? name.getScreenCTM()!.a : 0
+
+        return {
+          name: name.textContent,
+          // As large as it stands on the screen.
+          size: parseFloat(getComputedStyle(name).fontSize) * scale,
+          room:
+            name.closest(".look-light")!.getBoundingClientRect().right -
+            drawn.right,
+        }
+      })
+    )
+
+    expect(names.length).toBeGreaterThan(5)
+    // At 1280px it is as it was approved, and nowhere smaller than there.
+    expect(names.filter(({ size }) => size < 9.2)).toEqual([])
+    expect(names.filter(({ room }) => room < 0)).toEqual([])
+  })
+}
+
+test("on a phone no line leads from the thesis to a name that is not there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+
+  const thesis = page.locator(".thesis-scene")
+
+  await expect(thesis.locator("path").first()).toBeAttached()
+  await expect(thesis.locator("text").filter({ visible: true })).toHaveCount(0)
+
+  // Each runs from its sheet to where the name stands.
+  const lines = thesis.locator('path[d$="H70"]')
+
+  await expect(lines).not.toHaveCount(0)
+
+  for (const line of await lines.all()) {
+    await expect(line).toHaveCSS("display", "none")
+  }
+})
 
 test("the space between the parts of each page is the same, and no cell is empty above its words", async ({
   page,

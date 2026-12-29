@@ -20,7 +20,7 @@ import { withLimitedRows } from "@/lib/limited-rows"
 import { screensRead, type Around } from "@/lib/live-values"
 import { checksOf } from "@/lib/phase-checks"
 import { phaseSigners, signerTitle } from "@/lib/phase-signers"
-import type { ShownPhaseState } from "@/lib/phase-state"
+import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import type { PhaseTree } from "@/lib/phase-tree"
 import { academicLevelNames } from "@/lib/project-fields"
 import {
@@ -30,7 +30,12 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
-import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
+import {
+  phaseOfRoute,
+  phaseTitle,
+  routes,
+  type Phase,
+} from "@/lib/project-routes"
 import { roleNames, roleTitle } from "@/lib/role-names"
 import { screenWithGivenLists } from "@/lib/screen-lists"
 import {
@@ -445,12 +450,17 @@ export function demoPhaseTree(): PhaseTree {
 
   return {
     newest: "02B",
-    workbooks: routes[DEMO_TRACK].phases.map(({ name, workbook }) => {
+    workbooks: routes[DEMO_TRACK].phases.map((phase) => {
+      const { name, workbook } = phase
       const opened = isDemoWorkbook(workbook)
+      const state = PHASE_STATES.get(workbook) ?? "not_open"
 
       return {
         id: workbook,
         label: name,
+        title: phaseTitle(phase),
+        state,
+        stateName: phaseStateNames[state],
         page: opened
           ? {
               href: phasePath(DEMO_PROJECT_ID, workbook),

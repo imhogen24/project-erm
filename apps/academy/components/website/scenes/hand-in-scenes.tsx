@@ -74,7 +74,7 @@ function Sheet({ index, z }: { index: number; z: number }) {
 // covers. The sample has no thesis yet, so the cover has no name on it. It stands over the
 // button at the sheet's foot, and beside it only where the sheet is wide enough.
 export const ThesisScene = () => (
-  <LookScene className="thesis-scene absolute -right-24 bottom-22 w-[25rem] sm:right-0 xl:bottom-6 xl:w-[34rem] [&_text]:text-[7.5px] xl:[&_text]:text-[5.8px]">
+  <LookScene className="thesis-scene absolute -right-24 bottom-22 w-[25rem] sm:right-8 xl:right-0 xl:bottom-6 xl:w-[34rem]">
     <MachineSheet box={[-88, -124, 240, 212]} className="w-full">
       <Surfaces surfaces={box([-3, -3, -3], [WIDTH + 6, DEPTH + 6, 3])} />
       {PHASES.map(({ number, name }, index) => {
@@ -88,7 +88,7 @@ export const ThesisScene = () => (
           <g key={number}>
             <Sheet index={index} z={z} />
             <path
-              className="draw"
+              className="draw max-sm:hidden"
               opacity="0.45"
               d={`M${(WIDTH * Math.sqrt(3)) / 2 + 1.5} ${WIDTH / 2 - z - 0.6}H70`}
             />

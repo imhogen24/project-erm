@@ -1,0 +1,1962 @@
+/* The look of Academy's app, put over the shared parts of @imhogen/ui: the app window of the
+   landing page, for real. The sizes and colours are those of look.css. How each part looks
+   is in docs/UI_CONTEXT/_.md, "Academy's app".
+
+   Everything is under the body of a page that is not the public website (.look), so menus,
+   dialogs and panels, which open in the body, have it too, and the website and the ERM do
+   not change. The rules are outside the layers, so they win over the utility classes of the
+   shared parts. */
+
+:root {
+  /* The sidebar, and the empty edge around the panel beside it. */
+  --look-sidebar: 15rem;
+  --look-gap: 0.5rem;
+  /* From the panel's edge to its text. Rows and group names stand 8px further in. */
+  --look-gutter: 1rem;
+  --look-row-inset: 0.5rem;
+  /* The slim bar that says where you are, and a row of a page's own list. */
+  --look-place: 2.75rem;
+  --look-item: 2.75rem;
+  --look-phone-bar: 3.25rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --look-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --look-gutter: 2rem;
+    --look-place: 3rem;
+    --look-item: 2.5rem;
+  }
+}
+
+/* What is brought into view stops clear of the bars that stay in view. */
+:root:has(.look-main) {
+  scroll-padding-top: calc(var(--look-place) + 2rem);
+}
+
+@media (min-width: 1280px) {
+  :root:has(.look-main .paper-mat) {
+    scroll-padding-top: 13rem;
+  }
+}
+
+body:not(:has(.look)) {
+  /* ---- The shared parts' own variables ---- */
+
+  /* The main button and every mark drawn with the shared --primary are in ink. Orange is
+     only --look-mark, which html worked out from the theme before this. */
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --ring: color-mix(in oklab, var(--foreground) 70%, transparent);
+  --muted-foreground: var(--look-quiet);
+  --secondary: var(--look-fill-solid);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--look-fill-solid);
+  --accent: var(--look-fill-solid);
+  --card: var(--look-panel-3);
+  --popover: var(--look-panel-3);
+  --border: var(--look-panel-line);
+  --input: var(--look-field-line);
+  --surface-tile: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --surface-tile-hover: var(--look-fill);
+  --surface-chosen: var(--look-fill-hover);
+  --surface-note: color-mix(in oklab, var(--look-mark) 9%, transparent);
+  --surface-inset: var(--look-fill);
+  --surface-field: var(--look-field);
+  --chip-open: color-mix(in oklab, var(--look-mark) 17%, transparent);
+  --chip-done: var(--look-fill);
+  --avatar-soft: var(--look-fill-hover);
+  --meter-on: var(--look-mark);
+  --hatch-line: transparent;
+  --rule: transparent;
+  --badge-text: 0.8125rem;
+  --badge-padding: 0.625rem;
+  --control-height: 2.75rem;
+  --list-shadow: 0 1.25rem 3rem -0.75rem var(--look-shade);
+
+  /* The squares of the drafting table, for a part that still counts in them. */
+  --cell: 96px;
+  --small: 24px;
+  --inset: 0px;
+
+  /* Text. Nothing is smaller than 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.25 / 0.8125);
+
+  background: var(--background);
+  color: var(--text-body);
+  font-size: var(--text-base);
+  line-height: 1.5rem;
+}
+
+/* The colours only the app needs, worked out where the theme is. */
+:root,
+.dark {
+  --look-ground: var(--background);
+  /* Words on the ink of the main button. */
+  --look-on-ink: var(--background);
+  --look-hair: color-mix(in oklab, var(--foreground) 8%, transparent);
+  /* A fill that hides what is under it. */
+  --look-fill-solid: color-mix(in oklab, var(--foreground) 7%, var(--card));
+  /* A field is let into the panel it lies on. */
+  --look-field: color-mix(in oklab, var(--background) 32%, var(--card));
+  --look-field-line: color-mix(in oklab, var(--foreground) 26%, transparent);
+  /* The panel where light falls on it: its upper edge and the bar over it. */
+  --look-panel-top: var(--card);
+  /* The chosen piece of a switch, and what lies between a dialog and its page. */
+  --look-raised: var(--card);
+  --look-veil: color-mix(in oklab, var(--foreground) 32%, transparent);
+}
+
+.dark {
+  --look-fill-solid: color-mix(
+    in oklab,
+    var(--foreground) 15%,
+    var(--background)
+  );
+  --look-field: color-mix(in oklab, var(--foreground) 3%, var(--background));
+  --look-field-line: color-mix(in oklab, var(--foreground) 24%, transparent);
+  --look-panel-top: color-mix(
+    in oklab,
+    var(--foreground) 10%,
+    var(--background)
+  );
+  --look-raised: color-mix(in oklab, var(--foreground) 15%, transparent);
+  --look-veil: color-mix(in oklab, black 62%, transparent);
+}
+
+/* With a mouse and room, text and fields are small and dense. A phone and a tablet keep
+   16px in a field and 44px to a control. */
+@media (min-width: 768px) {
+  body:not(:has(.look)) {
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: calc(1.25 / 0.8125);
+    --text-base: 0.875rem;
+    --text-base--line-height: calc(1.375 / 0.875);
+    --text-lg: 1rem;
+    --text-lg--line-height: calc(1.5 / 1);
+  }
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  body:not(:has(.look)) {
+    --control-height: 2.25rem;
+  }
+}
+
+body:not(:has(.look)) {
+  /* ---- Ground: no paper, no grain, no crosses, no hatch ---- */
+
+  & :is([data-slot="grain"], .reg-mark) {
+    display: none;
+  }
+
+  & :is(.drafting-grid, .paper-mat) {
+    background-color: var(--background);
+    background-image: none;
+  }
+
+  & [class*="border-foreground/20"] {
+    border-color: var(--look-hair);
+  }
+
+  /* ---- Focus and press: the same on everything that can be used ---- */
+
+  & :is(a, button, summary, [role="button"], [role="tab"]):focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  & [tabindex="-1"]:focus-visible:not(a, button, input, textarea) {
+    outline: none;
+  }
+
+  /* The link that was pressed, until the next page is there (ClickFelt). */
+  & a[data-going] {
+    cursor: progress;
+  }
+
+  /* ---- The frame ---- */
+
+  & .look-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    display: none;
+    width: var(--look-sidebar);
+    flex-direction: column;
+    color: var(--look-quiet);
+  }
+
+  & .look-main {
+    display: flex;
+    min-height: calc(100svh - var(--look-phone-bar));
+    flex-direction: column;
+    /* What lies on the panel and has to cover what scrolls under it. */
+    --background: var(--look-panel-2);
+    background: var(--look-panel-2);
+  }
+
+  & .look-phone-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    height: var(--look-phone-bar);
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0.75rem 0.375rem;
+    background: var(--background);
+    box-shadow: 0 1px 0 var(--look-hair);
+  }
+
+  & .look-place {
+    display: flex;
+    height: var(--look-place);
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: var(--look-gutter);
+    border-bottom: 1px solid var(--look-hair);
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  & .look-place :is(a, span) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .look-place a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.375rem;
+  }
+
+  & .look-place a:is(:hover, [data-going]) {
+    color: var(--foreground);
+  }
+
+  & .look-place a:focus-visible {
+    outline-offset: -0.5rem;
+  }
+
+  & .sidebar-reopen {
+    display: none;
+  }
+
+  /* The small buttons of the frame: bell, look, Sign out, close. */
+  &
+    .look-tools
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-size="icon"] {
+    background: transparent;
+    box-shadow: none;
+    color: var(--look-quiet);
+  }
+
+  &
+    .look-tools
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-size="icon"]:is(:hover, [aria-expanded="true"]) {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+
+  /* A page outside the frame: one panel on the ground. */
+  & .look-alone {
+    display: flex;
+    min-height: 100svh;
+    max-width: 72rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-inline: auto;
+    padding: 1rem 0.5rem 0.5rem;
+  }
+
+  & .look-alone .look-main {
+    min-height: 0;
+    flex: 1;
+    margin: 0;
+    border: 1px solid var(--look-panel-line);
+    border-radius: var(--look-panel-radius);
+  }
+
+  /* ---- What waits, and rows with facts ---- */
+
+  & .look-dial {
+    position: relative;
+    width: 2rem;
+    flex-shrink: 0;
+    aspect-ratio: 1;
+  }
+
+  & .look-dial svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 7;
+  }
+
+  & .look-dial[data-size="large"] {
+    width: 5.5rem;
+  }
+
+  & .look-dial[data-size="large"] svg {
+    stroke-width: 3.5;
+  }
+
+  & .look-dial-words {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1rem;
+  }
+
+  & .look-dial-words strong {
+    font-size: 1.125rem;
+    line-height: 1.375rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  & .look-group-title {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0 var(--look-row-inset) 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  & .look-group-title > span {
+    color: var(--look-quiet);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .look-item {
+    position: relative;
+    display: flex;
+    min-height: var(--look-item);
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.375rem var(--look-row-inset);
+    border-radius: var(--look-row-radius);
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  & .look-item .look-item-name {
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  & .look-item[data-quiet="true"] .look-item-name {
+    color: var(--look-quiet);
+  }
+
+  /* A state that needs nobody is plain words here, as its ring stands beside it. */
+  & .look-item .status-chip:not([data-open="true"], [data-open=""]) {
+    height: auto;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
+
+  & .look-next {
+    background:
+      radial-gradient(34rem 18rem at 4rem 0, var(--look-glow), transparent 75%),
+      var(--look-panel-3);
+  }
+
+  & .look-next-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-block: 0.625rem;
+    border-radius: var(--look-row-radius);
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  & .look-next-row + .look-next-row {
+    border-top: 1px solid var(--look-hair);
+  }
+
+  & .look-next-link:is(:hover, [data-going]) {
+    color: var(--foreground);
+  }
+
+  /* What a row opens, drawn as a button: the whole row is the link. */
+  & .look-pill {
+    display: inline-flex;
+    height: 2.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--look-fill-hover);
+    padding-inline: 1rem;
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+  }
+
+  & .look-pill[data-main="true"] {
+    background: var(--foreground);
+    color: var(--look-on-ink);
+  }
+
+  & .look-next-link:is(:hover, [data-going]) .look-pill[data-main="true"] {
+    background: color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+
+  /* On a phone the button is as wide as the panel, for a thumb. */
+  @container (max-width: 41.99rem) {
+    & .look-next-link:has(> .look-pill) {
+      flex-wrap: wrap;
+    }
+
+    & .look-next-link:has(> .look-pill) > :first-child {
+      flex-basis: 100%;
+    }
+
+    & .look-next-link > .look-pill {
+      width: 100%;
+      height: 2.75rem;
+      justify-content: center;
+      font-size: 0.875rem;
+    }
+  }
+
+  /* A quiet button of the whole page stands in its corner on a phone, beside the way back,
+     so what is next comes first. */
+  @media (max-width: 767px) {
+    & .look-corner {
+      position: absolute;
+      top: 0.5rem;
+      right: var(--look-gutter);
+    }
+  }
+
+  & .look-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-height: 1.5rem;
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  /* ---- Overview ---- */
+
+  & .look-overview {
+    container: overview / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  & .look-columns {
+    display: grid;
+    gap: 2rem 2.5rem;
+  }
+
+  & .look-rows {
+    container: rows / inline-size;
+  }
+
+  & .look-item-code {
+    color: var(--look-quiet);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A phase on a phone: its name and state, then its gate and date under them. */
+  & .look-phase {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.125rem 0.75rem;
+    padding-block: 0.625rem;
+  }
+
+  & .look-phase > :first-child {
+    grid-column: 1 / 3;
+  }
+
+  & .look-phase-gate {
+    grid-column: 1;
+    padding-inline-start: 1.5rem;
+  }
+
+  & .look-phase-date,
+  & .look-phase-gate {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A part of the set-up: what is missing stands under its name where there is no room. */
+  & .look-part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.125rem 0.75rem;
+    align-content: center;
+  }
+
+  & .look-part-missing {
+    grid-column: 1 / -1;
+    padding-inline-start: 1.5rem;
+  }
+
+  & .look-part-missing:has(> .sr-only:only-child),
+  & .look-phase-date:has(> .sr-only) {
+    display: contents;
+  }
+
+  & .look-member {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  & .look-member > :last-child {
+    padding-inline-start: 2.125rem;
+  }
+
+  /* ---- Your projects ---- */
+
+  & .look-projects {
+    container: projects / inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+
+  & .look-project {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 0.875rem;
+    padding-block: 0.875rem;
+  }
+
+  & .look-projects > * + * {
+    border-top: 1px solid var(--look-hair);
+  }
+
+  & a.look-project:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+
+  & a.look-project:active {
+    background: var(--look-fill-hover);
+  }
+
+  & .look-project-dial {
+    grid-row: 1 / 4;
+    align-self: start;
+    margin-top: 0.125rem;
+  }
+
+  & .look-project-name {
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  /* A list whose projects have no dial, such as a client's. */
+  & .look-project:not(:has(> .look-project-dial)) > * {
+    grid-column-start: 1;
+  }
+
+  & .look-project-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.875rem;
+  }
+
+  & .look-project-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    margin-top: 0.375rem;
+  }
+
+  /* In a list the light is kept for what waits for this person: a state that needs
+     somebody is in full ink, and the others step back. */
+  & .look-project .look-project-state .status-chip {
+    height: 1.5rem;
+    border: 1px solid var(--look-panel-line);
+    background: var(--look-fill);
+    padding-inline: var(--badge-padding);
+    color: var(--look-quiet);
+  }
+
+  & .look-project .look-project-state .status-chip[data-open="true"] {
+    background: var(--look-fill);
+    border-color: var(--look-line-strong);
+    color: var(--foreground);
+  }
+
+  & .look-project-caret {
+    display: none;
+  }
+
+  /* A count that waits for this person: a small light and the words. */
+  & .look-waits {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    color: var(--foreground);
+  }
+
+  & .look-waits::before {
+    content: "";
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 999px;
+    background: var(--look-mark);
+  }
+
+  /* ---- The shape of a page that is still being read ---- */
+
+  /* It comes only when the wait can be felt. */
+  & .look-skeleton {
+    animation: look-skeleton-in 200ms 120ms ease both;
+  }
+
+  & .look-bar {
+    display: block;
+    height: 0.75rem;
+    flex-shrink: 0;
+    border-radius: 0.375rem;
+    background: var(--look-fill);
+  }
+
+  /* ---- The menu, in the sidebar and in the phone's Menu ---- */
+
+  & .nav-section {
+    gap: 0;
+    padding-inline: 0.5rem;
+    border: 0;
+  }
+
+  & .nav-group-title {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0 0.5rem 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--look-quiet);
+  }
+
+  & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase) {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0 0.5rem;
+    border-radius: var(--look-row-radius);
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+    color: var(--look-quiet);
+    text-align: left;
+    transition: none;
+  }
+
+  &
+    :is(.nav-link, .nav-tool, .project-card, .look-tree-phase):is(
+      :hover,
+      [data-going]
+    ) {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
+    color: var(--foreground);
+  }
+
+  & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase):active {
+    background: var(--look-fill-hover);
+  }
+
+  & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase):focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* One grey fill for where you are. */
+  & :is(.nav-link, .nav-tool)[aria-current="page"],
+  & :is(.nav-link, .nav-tool)[data-going] {
+    background: var(--look-fill-hover);
+    color: var(--foreground);
+    font-weight: 400;
+  }
+
+  & .nav-icon,
+  & .nav-link[aria-current="page"] .nav-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: inherit;
+  }
+
+  & .nav-count {
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.375rem;
+    background: var(--chip-open);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  & .project-card {
+    color: var(--foreground);
+  }
+
+  & .project-card .option-mark {
+    min-width: 0;
+    height: 1.375rem;
+    padding-inline: 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--look-fill-hover);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  & .project-card-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  & .nav-tool[data-shut="true"],
+  & .nav-tool[data-shut="true"]:hover {
+    background: transparent;
+    color: var(--look-quiet);
+    opacity: 0.72;
+  }
+
+  & .look-tree-screens {
+    margin-inline-start: 0.9375rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--look-panel-line);
+  }
+
+  & .look-tree-caret {
+    opacity: 0;
+  }
+
+  & .look-tree-phase:is(:hover, :focus-visible) .look-tree-caret {
+    opacity: 1;
+  }
+
+  & .look-phone-bar .look-tools > a[data-size="sm"] {
+    height: 2.5rem;
+    margin-inline: 0.25rem 0.375rem;
+  }
+
+  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. */
+  & [data-slot="popover-content"][aria-label="Menu"] {
+    width: min(24rem, calc(100vw - 1rem));
+    padding: 0.5rem 0;
+  }
+
+  /* ---- The head of a page ---- */
+
+  & .page-sheet {
+    min-height: 0;
+    flex: 1;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  & .page-sheet-head {
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 1.25rem var(--look-gutter) 0;
+    border: 0;
+  }
+
+  & .page-sheet-title {
+    gap: 1rem;
+  }
+
+  & .page-sheet-title h1,
+  & [data-slot="record-top-bar"] h1 {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+
+  & .page-sheet-toolbar {
+    padding-top: 1.25rem;
+  }
+
+  & .page-sheet-body,
+  & .page-sheet-body[data-flush="true"] {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem var(--look-gutter) 3rem;
+  }
+
+  /* Its boxes: more space between them, as no frame parts them. */
+  & .page-sheet-body > .flex.flex-col.gap-6 {
+    gap: 2.25rem;
+  }
+
+  & [data-slot="back-link"] {
+    width: fit-content;
+    height: auto;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-top: -0.75rem;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    background: transparent;
+  }
+
+  & [data-slot="back-link"]:is(:hover, [data-going]) {
+    color: var(--foreground);
+  }
+
+  & [data-slot="back-link"] > span {
+    width: auto;
+    border: 0;
+    padding: 0 0.5rem 0 0;
+  }
+
+  & [data-slot="back-link"] svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* ---- A screen of a phase ---- */
+
+  & [data-slot="tool-sheet"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  & .paper-mat {
+    background: transparent;
+  }
+
+  & [data-slot="record-top-bar"] {
+    border: 0;
+    background: transparent;
+    box-shadow: 0 1px 0 var(--look-hair);
+  }
+
+  & [data-slot="record-top-bar"] > .relative > .flex-1 {
+    padding: 0.875rem var(--look-gutter);
+  }
+
+  /* The first column of a table stays while the others scroll, so the ground under it is
+     even. */
+  & .look-main:has([data-slot="tool-sheet"]) {
+    background: var(--look-panel-2);
+  }
+
+  & [data-slot="record-back"] {
+    align-items: flex-start;
+    padding-top: 1.25rem;
+    width: 2.75rem;
+    margin-inline-end: calc(-1 * var(--look-gutter) + 0.25rem);
+    border: 0;
+  }
+
+  & [data-slot="record-top-bar"] :is(dl, dl > div, summary) {
+    border-color: var(--look-hair);
+  }
+
+  & [data-slot="record-top-bar"] summary {
+    padding-inline: var(--look-gutter);
+  }
+
+  & [data-slot="record-top-bar"] details dl {
+    padding: 0.25rem calc(var(--look-gutter) - 0.75rem) 0.75rem;
+  }
+
+  & [data-slot="record-top-bar"] details dl > div {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+  }
+
+  & [data-slot="record-facts"] {
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding: 0.5rem var(--look-gutter);
+  }
+
+  & [data-slot="record-facts"] > div {
+    flex-direction: row;
+    flex-grow: 0;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* The role after a name is plain there, so the facts keep to one line. */
+  & [data-slot="record-facts"] [data-slot="badge"] {
+    height: auto;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--look-quiet);
+  }
+
+  /* An answer that can only be read is a line of text, so its row is no higher. */
+  & .page-sheet [data-final="true"] :is(textarea, input):disabled {
+    padding-block: 0;
+  }
+
+  & [data-slot="tool-sheet"] > .page-sheet > .relative {
+    gap: 2.5rem;
+    padding: 1.5rem var(--look-gutter) 3rem;
+  }
+
+  /* ---- Boxes and tables: a group with its name, then rows ---- */
+
+  & [data-slot="table-box"] {
+    border: 0;
+  }
+
+  & [data-slot="table-box-title"] {
+    padding: 0 var(--look-row-inset) 0.5rem;
+    border-color: var(--look-hair);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  & [data-slot="table-box"] > :is(.p-4, .px-4) {
+    padding-inline: var(--look-row-inset);
+  }
+
+  & [data-slot="field-grid"] > .grid {
+    padding: 1rem var(--look-row-inset);
+  }
+
+  & [data-slot="field-item"] > :first-child {
+    color: var(--look-quiet);
+    font-weight: 400;
+  }
+
+  & .column-header-row {
+    background-image: none;
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  &
+    :is(.column-header-row, [role="table"], table)
+    :is([role="columnheader"], [role="cell"], th, td) {
+    border-inline-width: 0;
+  }
+
+  & .column-header-row :is([role="columnheader"], th) {
+    padding-block: 0.375rem;
+    font-weight: 400;
+    color: inherit;
+  }
+
+  & .link-tile:is(:hover, :has(a[data-going])) {
+    background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+
+  & .link-tile:has(.stretched-link:hover),
+  & .link-tile:has(.tile-cover:hover) {
+    background-image: none;
+  }
+
+  & .link-tile:has(.stretched-link:focus-visible) {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+    border-radius: var(--look-row-radius);
+  }
+
+  & .stretched-link:focus-visible {
+    outline: none;
+  }
+
+  /* The column that stays has the panel's ground. */
+  &
+    [data-keeps-last="true"]
+    > [role="row"]:not(.column-header-row)
+    > :last-child,
+  & [data-keeps-last="true"] > .column-header-row > :last-child {
+    background-color: var(--background);
+    background-image: none;
+    border-left-color: transparent;
+  }
+
+  /* ---- Chips: the state in words ---- */
+
+  & :is(.status-chip, .result-chip, .state-badge, [data-slot="badge"]) {
+    height: 1.5rem;
+    border: 1px solid var(--look-panel-line);
+    border-radius: 999px;
+    background: var(--look-fill);
+    font-weight: 400;
+    line-height: 1.25rem;
+    color: var(--text-body);
+  }
+
+  & [data-slot="badge"].whitespace-normal {
+    height: auto;
+    min-height: 1.5rem;
+  }
+
+  & .status-chip[data-open]:not([data-open="false"]),
+  & .state-badge[data-state="submitted"] {
+    border-color: color-mix(in oklab, var(--look-mark) 32%, transparent);
+    background: var(--chip-open);
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  & .state-badge:is([data-state="draft"], [data-state="locked"]) {
+    color: var(--foreground);
+  }
+
+  &
+    :is(.state-badge[data-state="approved"], .result-chip[data-tone="good"])
+    svg {
+    color: var(--look-mark);
+  }
+
+  & .result-chip[data-tone="bad"],
+  & [data-slot="badge"][data-variant="destructive"] {
+    border-color: color-mix(in oklab, var(--destructive) 35%, transparent);
+    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+    color: var(--foreground);
+  }
+
+  & .result-chip[data-tone="bad"] svg {
+    color: var(--destructive);
+  }
+
+  & [data-testid="notification-count"] {
+    top: -0.125rem;
+    right: -0.125rem;
+    height: 1.125rem;
+    min-width: 1.125rem;
+    background: color-mix(in oklab, var(--look-mark) 86%, var(--foreground));
+    color: var(--background);
+    font-size: 0.8125rem;
+  }
+
+  & [data-testid="notification-item"] .bg-primary {
+    background: var(--look-mark);
+  }
+
+  & [data-progress] rect {
+    animation: none;
+    stroke: currentColor;
+  }
+
+  & [data-progress="done"] rect {
+    fill: var(--look-mark);
+    stroke: none;
+  }
+
+  /* ---- A person ---- */
+
+  & :is([data-slot="avatar"], [data-slot="avatar-fallback"], .avatar-soft) {
+    border-radius: 999px;
+  }
+
+  & [data-slot="avatar"]::after {
+    border-radius: 999px;
+  }
+
+  & [data-slot="avatar-fallback"] {
+    background: var(--look-panel-3);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--look-panel-line);
+  }
+
+  /* ---- Buttons ---- */
+
+  /* Found by their variant and size: a button that opens a dialog has the slot name of the
+     dialog's trigger and not its own. */
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    ):not([data-variant="link"]) {
+    border-radius: 999px;
+    border-color: transparent;
+    font-weight: 500;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
+      [data-size="default"],
+      [data-size="lg"]
+    ) {
+    height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-size="sm"] {
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
+      [data-size="icon"],
+      [data-size="icon-sm"],
+      [data-size="icon-lg"]
+    ) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="default"] {
+    background: var(--foreground);
+    color: var(--look-on-ink);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="default"]:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
+      [data-variant="outline"],
+      [data-variant="secondary"]
+    ),
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    ).tile-action {
+    background: var(--look-fill);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--look-panel-line);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
+      [data-variant="outline"],
+      [data-variant="secondary"]
+    ):is(:hover, [aria-expanded="true"], [data-going]) {
+    background: var(--look-fill-hover);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="ghost"] {
+    color: var(--look-quiet);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="ghost"]:is(:hover, [aria-expanded="true"], [data-going]) {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="destructive"] {
+    background: color-mix(in oklab, var(--destructive) 15%, transparent);
+    color: var(--destructive-text);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="destructive"]:hover {
+    background: color-mix(in oklab, var(--destructive) 24%, transparent);
+  }
+
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="link"] {
+    color: var(--foreground);
+    text-decoration-line: underline;
+    text-decoration-color: var(--look-line-strong);
+  }
+
+  /* One white button in view: those that every row of a table has are quiet. */
+  &
+    :is([role="row"], tr, .tile)
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="default"] {
+    background: var(--look-fill-hover);
+    color: var(--foreground);
+  }
+
+  &
+    :is([role="row"], tr, .tile)
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"]
+    )[data-variant="default"]:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--foreground) 20%, transparent);
+  }
+
+  /* ---- Fields ---- */
+
+  & :is(.select-trigger, .system-value) {
+    font-size: var(--text-base);
+    line-height: 1.375rem;
+  }
+
+  &
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .select-trigger,
+      .date-trigger
+    ):not([aria-invalid="true"], [data-invalid="true"], :disabled) {
+    border-color: var(--look-field-line);
+    border-radius: var(--look-row-radius);
+    box-shadow: none;
+    transition: border-color 150ms ease;
+  }
+
+  /* The one being typed in is unmistakable. */
+  &
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .select-trigger,
+      .date-trigger
+    ):is(:focus-visible, [data-state="open"]):not(
+      [aria-invalid="true"],
+      [data-invalid="true"],
+      .system-input
+    ) {
+    border-color: var(--foreground);
+    outline: none;
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
+
+  & :is([data-slot="input"], [data-slot="input-group"]).h-12 {
+    height: 2.75rem;
+  }
+
+  /* A day is picked by a button, which looks like the fields it stands among. */
+  & button.date-trigger.date-trigger[data-variant][data-size] {
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--look-row-radius);
+    background: var(--look-field);
+    font-size: var(--text-base);
+    font-weight: 400;
+  }
+
+  &
+    button.date-trigger.date-trigger[data-variant][data-size]:not(
+      [aria-invalid="true"]
+    ) {
+    border-color: var(--look-field-line);
+  }
+
+  &
+    [data-slot="calendar"]
+    button[data-day][data-variant][data-size]:is(
+      [data-selected-single="true"],
+      [data-range-start="true"],
+      [data-range-end="true"]
+    ) {
+    background: var(--foreground);
+    color: var(--look-on-ink);
+  }
+
+  /* One that is wrong or missing has the same red edge, whatever kind of field it is. */
+  &
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .select-trigger,
+      .date-trigger
+    ):is([aria-invalid="true"], [data-invalid="true"]) {
+    border-color: var(--destructive);
+    border-radius: var(--look-row-radius);
+  }
+
+  &
+    .select-trigger:is(
+      [aria-invalid="true"],
+      [data-invalid="true"]
+    ):focus-visible,
+  &
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .date-trigger
+    )[aria-invalid="true"]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--destructive) 45%, transparent);
+  }
+
+  & :is([data-slot="checkbox"], [data-slot="radio-group-item"]) {
+    border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+  }
+
+  & :is([data-slot="checkbox"], [data-slot="radio-group-item"]):focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  & .tile-choice {
+    border: 1px solid var(--look-panel-line);
+    border-radius: 0.625rem;
+    padding: 0.75rem 0.875rem;
+  }
+
+  & .tile-choice:has([data-state="checked"]) {
+    border-color: color-mix(in oklab, var(--foreground) 55%, transparent);
+    background: var(--look-fill);
+  }
+
+  & .tile {
+    border: 1px solid var(--look-panel-line);
+    border-radius: 0.625rem;
+  }
+
+  & .segmented {
+    border-radius: 999px;
+    padding: 0.1875rem;
+    background: var(--look-fill);
+  }
+
+  & .segmented-item {
+    height: 2.75rem;
+    min-width: 3rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  & .segmented-item[data-state="on"] {
+    background: var(--look-raised);
+    box-shadow: inset 0 0 0 1px var(--look-panel-line);
+    color: var(--foreground);
+  }
+
+  & .segmented-item[data-tone="good"] .segmented-icon {
+    color: var(--look-mark);
+  }
+
+  /* ---- Menus, dialogs, panels: the third step ---- */
+
+  &
+    :is(
+      [data-slot="popover-content"],
+      .select-content,
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ) {
+    --background: var(--look-panel-3);
+    border: 1px solid var(--look-panel-line);
+    border-radius: var(--look-panel-radius);
+    background: var(--look-panel-3);
+    box-shadow:
+      inset 0 1px 0 var(--look-glint),
+      0 1.5rem 3.5rem -0.5rem var(--look-shade);
+  }
+
+  & :is([data-slot="popover-content"], .select-content) {
+    border-radius: 0.75rem;
+  }
+
+  & .select-item,
+  & [data-slot="command-item"] {
+    min-height: 2.75rem;
+    border-radius: 0.5rem;
+  }
+
+  & .select-item[data-highlighted],
+  & [data-slot="command-item"][data-selected="true"] {
+    background: var(--look-fill-hover);
+  }
+
+  & .select-item[data-state="checked"]:not([data-highlighted]) {
+    background: var(--look-fill);
+  }
+
+  & :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+  }
+
+  & :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  & :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]),
+  & [data-slot="sheet-overlay"] {
+    background: var(--look-veil);
+    backdrop-filter: none;
+  }
+
+  & [data-slot="sheet-content"] {
+    --background: var(--look-panel-2);
+    border-color: var(--look-panel-line);
+    background: var(--look-panel-2);
+    box-shadow: 0 0 4rem var(--look-shade);
+  }
+
+  & [data-slot="sheet-title"] {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  /* ---- Messages: news, a warning, a failure ---- */
+
+  & .note-panel {
+    border: 1px solid color-mix(in oklab, var(--look-mark) 26%, transparent);
+    border-radius: 0.625rem;
+    padding: 0.75rem 1rem;
+  }
+
+  & .note-panel[data-tone="error"] {
+    border-color: color-mix(in oklab, var(--destructive) 35%, transparent);
+    background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  }
+
+  & [data-slot="empty"] {
+    border: 0;
+  }
+
+  & [data-slot="empty-icon"] {
+    opacity: 0.75;
+  }
+
+  /* ---- Pages outside the frame ---- */
+
+  & [data-slot="sign-in-art"] {
+    border-color: var(--look-hair);
+    background: radial-gradient(
+      50rem 34rem at 78% 12%,
+      var(--look-glow),
+      transparent 70%
+    );
+  }
+
+  /* Its lines are those of the machine on the landing page. */
+  & [data-slot="sign-in-art"] svg {
+    color: var(--draw-line);
+  }
+
+  & [data-slot="auth-main"] {
+    background: transparent;
+  }
+
+  & [data-slot="auth-main"] h1 {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The panel stands away from the edges, with round corners. */
+@media (min-width: 768px) {
+  body:not(:has(.look)) .look-main {
+    min-height: calc(100svh - var(--look-phone-bar) - var(--look-gap));
+    margin: 0 var(--look-gap) var(--look-gap);
+    border: 1px solid var(--look-panel-line);
+    border-radius: var(--look-panel-radius);
+    background:
+      linear-gradient(160deg, var(--look-panel-top), var(--look-panel-2) 55%) 0
+        0 / 100% 56rem no-repeat,
+      var(--look-panel-2);
+    box-shadow: inset 0 1px 0 var(--look-glint);
+  }
+
+  body:not(:has(.look))
+    :is(.page-sheet-title, [data-slot="record-top-bar"])
+    h1 {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+
+  body:not(:has(.look)) .page-sheet-head {
+    padding-top: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  body:not(:has(.look)) {
+    & .look-phone-bar {
+      display: none;
+    }
+
+    & .look-sidebar {
+      display: flex;
+    }
+
+    & .look-main {
+      min-height: calc(100svh - var(--look-gap));
+      margin: 0 var(--look-gap) var(--look-gap) var(--look-sidebar);
+      border-top: 0;
+      border-radius: 0 0 var(--look-panel-radius) var(--look-panel-radius);
+      box-shadow: none;
+    }
+
+    /* The bar stays in view with the panel's round corners, and the page goes under it. */
+    & .look-place {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      height: calc(var(--look-place) + var(--look-gap));
+      margin-inline: -1px;
+      padding: var(--look-gap) 0 0;
+      border: 0;
+      background: var(--look-ground);
+    }
+
+    & .look-place > div {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      align-items: center;
+      gap: 0.5rem;
+      padding-inline: 1rem;
+      border: 1px solid var(--look-panel-line);
+      border-bottom-color: var(--look-hair);
+      border-radius: var(--look-panel-radius) var(--look-panel-radius) 0 0;
+      background: var(--look-panel-top);
+      box-shadow: inset 0 1px 0 var(--look-glint);
+    }
+
+    & [data-sidebar="closed"] .look-sidebar {
+      display: none;
+    }
+
+    & [data-sidebar="closed"] .look-main {
+      margin-inline-start: var(--look-gap);
+    }
+
+    & [data-sidebar="closed"] .sidebar-reopen {
+      position: static;
+      display: inline-flex;
+      margin-inline-start: -0.5rem;
+    }
+
+    & .paper-mat {
+      position: sticky;
+      top: calc(var(--look-place) + var(--look-gap));
+      z-index: 10;
+      margin: 0;
+      padding: 0;
+      background: var(--look-panel-2);
+    }
+
+    & .paper-mat::after {
+      content: none;
+    }
+  }
+}
+
+/* On a phone every field is 16px, so the browser does not zoom in on it, and as high as a
+   finger needs. */
+@media (max-width: 767px) {
+  body:not(:has(.look)) {
+    &
+      :is(
+        [data-slot="input"],
+        [data-slot="textarea"],
+        [data-slot="popover-anchor"]
+      ),
+    & textarea,
+    & :is(.select-trigger, .date-trigger, [data-slot="command-input"]) {
+      font-size: 1rem;
+    }
+
+    & :is([data-slot="input"], .select-trigger:not(:disabled)) {
+      min-height: 2.75rem;
+    }
+
+    & button[data-variant="link"][data-size] {
+      min-height: 2.75rem;
+    }
+  }
+}
+
+/* With a mouse the controls are smaller. */
+@media (min-width: 768px) and (pointer: fine) {
+  body:not(:has(.look)) {
+    & :is(.nav-link, .nav-tool, .project-card, .look-tree-phase) {
+      min-height: var(--look-row);
+      font-size: 0.8125rem;
+    }
+
+    & .project-card-name {
+      font-size: 0.8125rem;
+    }
+
+    &
+      :is(button, a, span)[data-variant][data-size]:not(
+        [data-slot^="toggle"]
+      ):is([data-size="default"], [data-size="lg"]) {
+      height: 2.25rem;
+      font-size: 0.8125rem;
+    }
+
+    &
+      :is(button, a, span)[data-variant][data-size]:not(
+        [data-slot^="toggle"]
+      )[data-size="sm"] {
+      height: 1.875rem;
+    }
+
+    &
+      :is(button, a, span)[data-variant][data-size]:not(
+        [data-slot^="toggle"]
+      ):is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-lg"]) {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    &
+      :is(button, a, span)[data-variant][data-size]:not(
+        [data-slot^="toggle"]
+      )[data-size="icon"]
+      svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    & :is([data-slot="input"], [data-slot="input-group"]).h-12 {
+      height: 2.5rem;
+    }
+
+    & :is(.select-item, [data-slot="command-item"]) {
+      min-height: 2.25rem;
+      padding-block: 0.3125rem;
+      font-size: 0.8125rem;
+    }
+
+    & .segmented-item {
+      height: 1.75rem;
+    }
+
+    & [data-slot="back-link"] {
+      min-height: 2rem;
+    }
+
+    & .look-place a {
+      min-height: 2rem;
+    }
+
+    & .look-place a:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* A table with its columns: small rows, one hairline between two. */
+@container (min-width: 28rem) {
+  body:not(:has(.look))
+    [data-slot="table-editor"]:not([data-cards])
+    > [role="table"]
+    > [role="row"]
+    > :is([role="cell"], [role="columnheader"]) {
+    padding-inline: 0.375rem;
+  }
+
+  body:not(:has(.look))
+    [data-slot="table-editor"]:not([data-cards])
+    > [role="table"]
+    > [role="row"]:not(.column-header-row)
+    > [role="cell"] {
+    padding-block: 0.3125rem;
+  }
+
+  body:not(:has(.look))
+    [data-slot="table-editor"]:not([data-cards])
+    > [role="table"]
+    > [role="row"]
+    > :first-child {
+    padding-inline-start: var(--look-row-inset);
+  }
+}
+
+@container (min-width: 36rem) {
+  body:not(:has(.look))
+    [data-slot="data-table"]
+    > [role="table"]
+    > [role="row"]
+    > :is([role="cell"], [role="columnheader"]) {
+    padding: 0.625rem 0.75rem;
+  }
+
+  body:not(:has(.look))
+    [data-slot="data-table"]
+    > [role="table"]
+    > .column-header-row
+    > [role="columnheader"] {
+    padding-block: 0.375rem;
+  }
+
+  body:not(:has(.look))
+    [data-slot="data-table"]
+    > [role="table"]
+    > [role="row"]
+    > :first-child {
+    padding-inline-start: var(--look-row-inset);
+  }
+}
+
+/* Narrow, each row is a card of facts, each a label beside what it says. */
+@container (max-width: 35.99rem) {
+  body:not(:has(.look)) [data-slot="data-table"] > [role="table"] {
+    & > [role="row"] {
+      gap: 0.375rem;
+      padding: 0.875rem var(--look-row-inset);
+    }
+
+    & > [role="row"] > [role="cell"] {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: 0 0.75rem;
+    }
+
+    & > [role="row"] > [role="cell"] > :first-child {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    & > [role="row"] > [role="cell"] > :not(:first-child) {
+      grid-column: 2;
+    }
+  }
+}
+
+@container (max-width: 27.99rem) {
+  body:not(:has(.look))
+    [data-slot="table-editor"]
+    > [role="table"]
+    > [role="row"] {
+    padding-inline: var(--look-row-inset);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.look)) * {
+    transition-duration: 1ms !important;
+  }
+}
+
+@keyframes look-skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Where the panel has room, facts stand in columns at the right, and Overview has two. */
+@container overview (min-width: 62rem) {
+  body:not(:has(.look)) {
+    & .look-columns {
+      grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem);
+    }
+
+    /* While a project is set up, that comes first here too. */
+    & .look-columns[data-setting-up="true"] {
+      grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
+    }
+
+    & .look-dial[data-size="large"] {
+      width: 7.5rem;
+    }
+
+    & .look-dial[data-size="large"] strong {
+      font-size: 1.5rem;
+      line-height: 1.75rem;
+    }
+  }
+}
+
+@container rows (min-width: 36rem) {
+  body:not(:has(.look)) {
+    & .look-phase {
+      grid-template-columns: minmax(0, 1fr) auto 3.5rem 6rem;
+      align-items: center;
+      gap: 1rem;
+      padding-block: 0.375rem;
+    }
+
+    /* Before a calendar is agreed no phase has a date, and no room is kept for one. */
+    & .look-phase:has(> .look-phase-date > .sr-only) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    & .look-phase > :first-child {
+      grid-column: 1;
+    }
+
+    & .look-phase-gate {
+      grid-column: 3;
+      padding: 0;
+    }
+
+    & .look-phase-date {
+      text-align: end;
+    }
+
+    & .look-part {
+      grid-template-columns: 9rem minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    & .look-part-status {
+      grid-area: 1 / 3;
+    }
+
+    & .look-part-missing {
+      grid-column: 2;
+      padding: 0;
+    }
+  }
+}
+
+@container projects (min-width: 44rem) {
+  body:not(:has(.look)) {
+    & .look-project {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      padding-block: 0.75rem;
+    }
+
+    & .look-project-dial {
+      grid-row: 1 / 3;
+      align-self: center;
+      margin: 0;
+    }
+
+    & .look-project-facts {
+      grid-column: 2;
+    }
+
+    & .look-project:not(:has(> .look-project-dial)) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    & .look-project .look-project-state {
+      grid-area: 1 / -2 / 3 / -1;
+      flex-wrap: nowrap;
+      margin: 0;
+    }
+
+    & .look-project-caret {
+      display: block;
+    }
+  }
+}
+
+/* Where people type answers into rows and columns. A long table keeps to the height of the
+   window, so its head and its sideways scroll bar stay in view, and the first column stays
+   while the others scroll under it. */
+@media (min-width: 768px) {
+  @container (min-width: 44rem) {
+    body:not(:has(.look)) [data-slot="table-editor"]:not([data-cards]) {
+      &:has(> [role="table"] > :nth-child(12)) {
+        max-height: calc(100svh - 15rem);
+        overflow-y: auto;
+      }
+
+      & > [role="table"] > .column-header-row {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--background);
+      }
+
+      & > [role="table"] > [role="row"]:has(> :nth-child(5)) > :first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        opacity: 1;
+        background: var(--background);
+      }
+
+      & > [role="table"] > .warn-row > :first-child {
+        background:
+          linear-gradient(
+            color-mix(in oklab, var(--destructive) 12%, transparent),
+            color-mix(in oklab, var(--destructive) 12%, transparent)
+          ),
+          var(--background);
+      }
+
+      /* Only the side with more columns fades. */
+      &:has(> [role="table"] > [role="row"] > :nth-child(5)) {
+        mask-image: linear-gradient(
+          to right,
+          #000 calc(100% - var(--fade-end)),
+          transparent
+        );
+      }
+    }
+  }
+}

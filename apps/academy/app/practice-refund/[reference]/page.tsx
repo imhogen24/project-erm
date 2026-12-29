@@ -7,6 +7,7 @@ import {
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
 import { PracticeRefundButtons } from "@/components/closing-fee/practice-buttons"
+import { LookPage } from "@/components/look/page"
 import { Line } from "@/components/table-line"
 import { moneyText } from "@/lib/closing-payment"
 import { myContext, orNotFound } from "@/lib/projects"
@@ -28,32 +29,30 @@ export default async function Page({
   )
 
   return (
-    <div className="drafting-grid min-h-svh py-[var(--inset)]">
-      <main className="table-home">
-        <PageSheet
-          title="Practice refund"
-          actions={<PracticeRefundButtons reference={reference} />}
-        >
-          <TableBox title="Refund">
-            <FieldGrid>
-              <FieldItem
-                label={ownerKind === "project" ? "Project" : "Workspace"}
-              >
-                <Line typed>{ownerName}</Line>
-              </FieldItem>
-              <FieldItem label="To">
-                <Line typed>{payer}</Line>
-              </FieldItem>
-              <FieldItem label="Amount">
-                <Line>{moneyText(amount, currency!)}</Line>
-              </FieldItem>
-              <FieldItem label="Reference" wide>
-                <Line typed>{reference}</Line>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-        </PageSheet>
-      </main>
-    </div>
+    <LookPage>
+      <PageSheet
+        title="Practice refund"
+        actions={<PracticeRefundButtons reference={reference} />}
+      >
+        <TableBox title="Refund">
+          <FieldGrid>
+            <FieldItem
+              label={ownerKind === "project" ? "Project" : "Workspace"}
+            >
+              <Line typed>{ownerName}</Line>
+            </FieldItem>
+            <FieldItem label="To">
+              <Line typed>{payer}</Line>
+            </FieldItem>
+            <FieldItem label="Amount">
+              <Line>{moneyText(amount, currency!)}</Line>
+            </FieldItem>
+            <FieldItem label="Reference" wide>
+              <Line typed>{reference}</Line>
+            </FieldItem>
+          </FieldGrid>
+        </TableBox>
+      </PageSheet>
+    </LookPage>
   )
 }

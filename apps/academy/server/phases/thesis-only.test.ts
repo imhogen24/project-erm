@@ -941,6 +941,10 @@ describe("where else it shows", () => {
     // P6 had opened, so its screens are links. P7 had not.
     expect(folder("04F")?.tools[0]).toMatchObject({ open: true })
     expect(folder("04G")?.shut).toBe("Skipped")
+    // The ring of each says the same as its page does.
+    expect(
+      ["04E", "04F", "04G", "04H"].map((id) => folder(id)?.stateName)
+    ).toEqual(["Approved, thesis only", "Skipped", "Skipped", "Open"])
     expect(folder("04H")?.shut).toBeUndefined()
     expect(await countReviews({ ctx: ctx(team.lecturer) })).toEqual({
       supervises: true,

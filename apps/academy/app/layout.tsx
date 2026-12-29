@@ -1,3 +1,4 @@
+import type { Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
@@ -11,6 +12,9 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+// The keyboard of a phone makes the page shorter, so it never covers the field in use.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" }
 
 export default function RootLayout({
   children,

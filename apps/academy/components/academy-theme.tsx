@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useLayoutEffect, type ReactNode } from "react"
 
 import { ThemeProvider } from "@imhogen/ui/components/theme-provider"
+import { ClickFelt } from "@/components/look/click-felt"
 import { themeOf } from "@/lib/website-theme"
 
 // The T key of the app (theme-provider.tsx), which passes over a key that was handled.
@@ -17,7 +18,8 @@ function isThemeKey({ key, metaKey, ctrlKey, altKey, target }: KeyboardEvent) {
   )
 }
 
-// Light or dark for all of Academy. The public website has a look of its own
+// Light or dark for all of Academy: dark for someone who never chose, whatever their device
+// prefers, and otherwise what they chose. The public website has a look of its own
 // (lib/website-theme.ts), put on <html> before the first paint, so Menu and a dialog
 // have it too. The visitor's choice for the other pages is neither read nor changed.
 export function AcademyTheme({ children }: { children: ReactNode }) {
@@ -53,5 +55,10 @@ export function AcademyTheme({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", hold, { capture: true })
   }, [look])
 
-  return <ThemeProvider forcedTheme={look}>{children}</ThemeProvider>
+  return (
+    <ThemeProvider defaultTheme="dark" forcedTheme={look}>
+      {children}
+      <ClickFelt />
+    </ThemeProvider>
+  )
 }

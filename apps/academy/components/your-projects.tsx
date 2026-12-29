@@ -1,16 +1,17 @@
-import { ArrowUpRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
+import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { Grain } from "@imhogen/ui/components/grain"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { Badge } from "@imhogen/ui/components/ui/badge"
-import { Card, CardHeader, CardTitle } from "@imhogen/ui/components/ui/card"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { LookDial, type DialPart } from "@/components/look/dial"
+import { LookPanel } from "@/components/look/panel"
+import { LookBar, LookSkeleton } from "@/components/look/skeleton"
 import { PhaseChip } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import { WorkspaceForm } from "@/components/workspace-form"
 import type { ShownPhaseState } from "@/lib/phase-state"
-import { projectPath } from "@/lib/project-paths"
+import { projectPath, REVIEWS_PATH } from "@/lib/project-paths"
 import type { ProjectState } from "@/lib/project-state"
 import { shortRole, type Role } from "@/lib/role-names"
 
@@ -23,117 +24,133 @@ export type ProjectTile = {
   state: ProjectState
   // The phase that opened last, once the project is ready.
   phase?: { number: number; state: ShownPhaseState }
-  // Named only on a tile of another workspace.
+  // The phases of its road, for its dial.
+  progress: { parts: readonly DialPart[] }
+  // Named only on a project of another workspace.
   workspace?: string
+  // How many rows of the person's Inbox are of this project.
+  waiting: number
 }
 
-// The last tile of a workspace's page, for a student. With `refused` the
-// workspace is at its plan's limit, and it says so in place of the link.
-export type StartTile = {
+// How a student starts a project in a workspace. With `refused` the workspace is at its
+// plan's limit, and it says so in place of the link.
+export type StartProject = {
   href: string
   refused?: string
   // Where the workspace can get a larger plan.
   plans: string
 }
 
-// Every box is a whole number of grid squares and shares its lines, as on the
-// ERM's Your projects.
-const square = "grid-square relative isolate min-w-0 bg-background"
+function Row({ project }: { project: ProjectTile }) {
+  const { title, route, code, roles, state, phase, workspace, waiting } =
+    project
 
-function Tile({ project }: { project: ProjectTile }) {
   return (
-    <li className={square}>
-      <Grain />
-      <Link
-        href={projectPath(project.id)}
-        className="group block h-full outline-none focus-visible:bg-primary/10"
-      >
-        <Card className="h-full justify-between gap-6 rounded-none border-0 bg-transparent py-0 shadow-none ring-0 transition-colors group-hover:bg-primary/5">
-          <CardHeader className="gap-2 px-6 pt-6">
-            <CardTitle className="text-lg leading-snug [overflow-wrap:anywhere]">
-              {project.title}
-            </CardTitle>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Badge variant="secondary" className="whitespace-normal">
-                {project.route}
-              </Badge>
-              <span className="tabular-nums">{project.code}</span>
-              <span>Your roles: {project.roles.map(shortRole).join(", ")}</span>
-            </div>
-            {project.workspace && (
-              <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                {project.workspace}
-              </p>
-            )}
-          </CardHeader>
-          <div className="flex items-center justify-between px-6 pb-6 text-muted-foreground transition-colors group-hover:text-primary">
-            {project.state === "ready" && project.phase ? (
-              <PhaseChip
-                state={project.phase.state}
-                number={project.phase.number}
-              />
-            ) : (
-              <StateChip state={project.state} />
-            )}
-            <ArrowUpRightIcon aria-hidden className="size-5" />
-          </div>
-        </Card>
+    <li>
+      <Link href={projectPath(project.id)} className="look-item look-project">
+        <LookDial
+          parts={project.progress.parts}
+          className="look-project-dial"
+        />
+        <span className="look-project-name">{title}</span>
+        <span className="look-project-facts">
+          <span>
+            {route}, <span className="tabular-nums">{code}</span>
+          </span>
+          <span>Your roles: {roles.map(shortRole).join(", ")}</span>
+          {workspace && (
+            <span className="[overflow-wrap:anywhere]">{workspace}</span>
+          )}
+        </span>
+        <span className="look-project-state">
+          {waiting > 0 && (
+            <span className="look-waits">{waiting} waiting for you</span>
+          )}
+          {state === "ready" && phase ? (
+            <PhaseChip state={phase.state} number={phase.number} />
+          ) : (
+            <StateChip state={state} />
+          )}
+          <CaretRightIcon
+            aria-hidden
+            className="look-project-caret size-3.5 shrink-0"
+          />
+        </span>
       </Link>
     </li>
   )
 }
 
-function Start({ start: { href, refused, plans } }: { start: StartTile }) {
-  const plus = (
-    <span className="flex size-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--surface-tile)] transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-      <PlusIcon aria-hidden className="size-6" />
-    </span>
-  )
-
-  return (
-    <li className={square}>
-      <Grain />
-      {refused ? (
-        <div className="flex h-full cursor-not-allowed flex-col items-center justify-center gap-3 p-6 text-center">
-          <span aria-hidden className="opacity-45">
-            {plus}
-          </span>
-          <span className="text-lg text-muted-foreground">
-            Start new project
-          </span>
-          <span className="text-sm text-muted-foreground">{refused}</span>
-          <Link
-            href={plans}
-            className="rounded-[var(--radius-control)] text-sm underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            See plans
-          </Link>
-        </div>
-      ) : (
+function Start({ start: { href, refused, plans } }: { start: StartProject }) {
+  return refused ? (
+    <div className="flex flex-col gap-1.5 text-sm text-muted-foreground @2xl:items-end">
+      <span
+        aria-disabled="true"
+        className="flex h-9 w-fit cursor-not-allowed items-center gap-2 rounded-full bg-(--look-fill) px-4 text-[0.8125rem] font-medium"
+      >
+        <PlusIcon aria-hidden className="size-4" />
+        Start new project
+      </span>
+      <span className="flex flex-wrap gap-x-2">
+        {refused}
         <Link
-          href={href}
-          className="group flex h-full flex-col items-center justify-center gap-3 p-6 text-muted-foreground transition-colors outline-none hover:bg-primary/5 hover:text-primary focus-visible:bg-primary/10"
+          href={plans}
+          className="rounded-sm text-foreground underline underline-offset-4"
         >
-          {plus}
-          <span className="text-lg text-foreground">Start new project</span>
+          See plans
         </Link>
-      )}
-    </li>
+      </span>
+    </div>
+  ) : (
+    <Button asChild>
+      <Link href={href}>
+        <PlusIcon aria-hidden />
+        Start new project
+      </Link>
+    </Button>
   )
 }
 
-// The person's projects as tiles. Someone in no workspace and on no project,
+// What waits for a supervisor, over their projects, with the way to the list that has the
+// longest waiting first.
+function ToReview({ count }: { count: number }) {
+  return (
+    <LookPanel
+      step={3}
+      role="region"
+      aria-label="Phases to review"
+      className="look-next"
+    >
+      <Link href={REVIEWS_PATH} className="look-next-link px-4 py-3.5 sm:px-5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[1.0625rem] leading-6 font-medium tracking-[-0.01em] text-foreground">
+            {count} waiting for your review
+          </span>
+          <span>The longest waiting first</span>
+        </span>
+        <span aria-hidden data-main className="look-pill">
+          Phases to review
+        </span>
+      </Link>
+    </LookPanel>
+  )
+}
+
+// The person's projects as rows. Someone in no workspace and on no project,
 // such as a contact who was removed, makes a workspace here first.
 export function YourProjects({
   projects,
   start,
+  toReview = 0,
   needsWorkspace = false,
 }: {
   projects: ProjectTile[]
-  start?: StartTile
+  start?: StartProject
+  // How many phases, changes and answers wait for this supervisor.
+  toReview?: number
   needsWorkspace?: boolean
 }) {
-  const hasTiles = projects.length > 0 || start !== undefined
+  const isEmpty = projects.length === 0
 
   const count =
     projects.length === 1 ? "1 project" : `${projects.length} projects`
@@ -142,20 +159,43 @@ export function YourProjects({
     <PageSheet
       title="Your projects"
       below={<p className="text-sm text-muted-foreground">{count}</p>}
-      flush={hasTiles}
+      actions={start && !isEmpty && <Start start={start} />}
     >
-      {hasTiles ? (
-        <ul className="grid flex-1 auto-rows-[minmax(calc(var(--cell)*2),1fr)] grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--cell)*4)),1fr))]">
-          {projects.map((project) => (
-            <Tile key={project.id} project={project} />
-          ))}
-          {start && <Start start={start} />}
-        </ul>
-      ) : needsWorkspace ? (
-        <WorkspaceForm />
-      ) : (
-        <EmptyState title="No projects yet" />
-      )}
+      <div className="flex flex-1 flex-col gap-6">
+        {toReview > 0 && <ToReview count={toReview} />}
+        {!isEmpty ? (
+          <ul aria-label="Your projects" className="look-projects">
+            {projects.map((project) => (
+              <Row key={project.id} project={project} />
+            ))}
+          </ul>
+        ) : needsWorkspace ? (
+          <WorkspaceForm />
+        ) : (
+          <EmptyState
+            title="No projects yet"
+            action={start && <Start start={start} />}
+          />
+        )}
+      </div>
+    </PageSheet>
+  )
+}
+
+// The same page while it is read.
+export function YourProjectsSkeleton() {
+  return (
+    <PageSheet title="Your projects" below={<LookBar className="my-1 w-16" />}>
+      <LookSkeleton className="look-projects">
+        {[56, 40, 48].map((width) => (
+          <div key={width} className="look-item look-project">
+            <LookBar className="look-project-dial size-8 rounded-full" />
+            <LookBar className="look-project-name my-1 w-56 max-w-full" />
+            <LookBar className="look-project-facts my-1 w-40" />
+            <LookBar className="look-project-state h-6 w-24 rounded-full" />
+          </div>
+        ))}
+      </LookSkeleton>
     </PageSheet>
   )
 }

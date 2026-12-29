@@ -97,6 +97,8 @@ async function pickDay(page: Page, field: string, day: string) {
     .filter({ hasText: new RegExp(`^${date}$`) })
     .click()
   await expect(dialog(page).getByLabel(field)).toHaveText(shown(day))
+  // It fades out, and is a dialog too until it has.
+  await expect(page.locator("[data-slot=calendar]")).toHaveCount(0)
 }
 
 test("finance staff land on Vouchers, create one, move its last day and stop it", async ({

@@ -1,20 +1,11 @@
-import { shownDay } from "@imhogen/engine/fields/shown-day"
-import Link from "next/link"
-
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { DemoFrame } from "@/components/demo/demo-frame"
-import { PhaseChip } from "@/components/phases/phase-chip"
-import { Line } from "@/components/table-line"
+import { LookFaces } from "@/components/look/faces"
+import { LookFace } from "@/components/look/face"
+import { LookFact, LookGroup, LookItem, LookRows } from "@/components/look/rows"
+import { DialPanel } from "@/components/projects/next-panel"
+import { PhaseRows } from "@/components/projects/road-rows"
 import {
   DEMO_BUDGET_CAP,
   DEMO_LEVEL,
@@ -26,102 +17,91 @@ import {
   DEMO_TRACK,
 } from "@/lib/demo-project"
 import { DEMO_PATH, DEMO_PROJECT_ID, phasePath } from "@/lib/project-paths"
-import { phaseTitle, routes } from "@/lib/project-routes"
+import { routes } from "@/lib/project-routes"
+import { progressOf } from "@/lib/road-progress"
+
+const facts = [
+  { label: "Level", value: DEMO_LEVEL },
+  { label: "Budget cap", value: DEMO_BUDGET_CAP },
+  { label: "Maximum dry mass", value: DEMO_MAX_DRY_MASS },
+]
 
 // Overview of the public demo project: no session and no database read.
 export default function DemoOverviewPage() {
+  const progress = progressOf(
+    DEMO_TRACK,
+    DEMO_PHASES.map(({ phase, state }) => ({
+      workbook: phase.workbook,
+      state,
+      isThesisOnly: false,
+    }))
+  )
+
   return (
     <DemoFrame current={DEMO_PATH}>
       <PageSheet
         title={DEMO_TITLE}
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <div className="look-facts">
             <Badge variant="secondary" className="whitespace-normal">
               {routes[DEMO_TRACK].name}
             </Badge>
             <Badge variant="secondary">Sample project</Badge>
+            <LookFaces names={DEMO_TEAM.map(({ name }) => name)} />
           </div>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="About the project">
-            <FieldGrid>
-              <FieldItem label="Problem statement" wide>
-                <Line>{DEMO_PROBLEM}</Line>
-              </FieldItem>
-              <FieldItem label="Level">
-                <Line>{DEMO_LEVEL}</Line>
-              </FieldItem>
-              <FieldItem label="Budget cap">
-                <Line className="tabular-nums">{DEMO_BUDGET_CAP}</Line>
-              </FieldItem>
-              <FieldItem label="Maximum dry mass">
-                <Line className="tabular-nums">{DEMO_MAX_DRY_MASS}</Line>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-          <TableBox title="Team">
-            <DataTable
-              label="Team"
-              columns={["Name", "Role"]}
-              widths={widthsOf(["text", "long"])}
-            >
-              {DEMO_TEAM.map(({ name, roleText }) => (
-                <DataRow key={name}>
-                  <DataCell label="Name">
-                    <span className="font-medium">{name}</span>
-                  </DataCell>
-                  <DataCell label="Role">
-                    <span>{roleText}</span>
-                  </DataCell>
-                </DataRow>
-              ))}
-            </DataTable>
-          </TableBox>
-          <TableBox title="Phases">
-            <DataTable
-              label="Phases"
-              columns={["Phase", "Status", "Target date"]}
-              widths={widthsOf(["long", "standard", "standard"])}
-            >
-              {DEMO_PHASES.map(({ phase, state, targetDate, isOpened }) =>
-                isOpened ? (
-                  <DataRow key={phase.number} className="link-tile relative">
-                    <DataCell label="Phase">
-                      <Link
-                        href={phasePath(DEMO_PROJECT_ID, phase.workbook)}
-                        className="stretched-link font-medium"
-                      >
-                        {phaseTitle(phase)}
-                      </Link>
-                    </DataCell>
-                    <DataCell label="Status">
-                      <PhaseChip state={state} />
-                    </DataCell>
-                    <DataCell label="Target date">
-                      <span className="whitespace-nowrap">
-                        {shownDay(targetDate)}
-                      </span>
-                    </DataCell>
-                  </DataRow>
-                ) : (
-                  <DataRow key={phase.number}>
-                    <DataCell label="Phase">
-                      <span>{phaseTitle(phase)}</span>
-                    </DataCell>
-                    <DataCell label="Status">
-                      <PhaseChip state={state} />
-                    </DataCell>
-                    <DataCell label="Target date">
-                      <span className="whitespace-nowrap">
-                        {shownDay(targetDate)}
-                      </span>
-                    </DataCell>
-                  </DataRow>
-                )
+        <div className="look-overview">
+          <DialPanel
+            title="About the project"
+            parts={progress.parts}
+            count={`${progress.approved} of ${progress.total}`}
+            counted="approved"
+          >
+            <dl className="flex flex-col gap-4 text-sm">
+              <div>
+                <dt className="sr-only">Problem statement</dt>
+                <dd className="max-w-[75ch] leading-6 text-foreground">
+                  {DEMO_PROBLEM}
+                </dd>
+              </div>
+              <div className="flex flex-wrap gap-x-8 gap-y-2">
+                {facts.map(({ label, value }) => (
+                  <div key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="text-foreground tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </div>
+            </dl>
+          </DialPanel>
+          <div className="look-columns">
+            <PhaseRows
+              phases={DEMO_PHASES.map(
+                ({ phase, state, targetDate, isOpened }) => ({
+                  phase,
+                  state,
+                  targetDate,
+                  href: isOpened
+                    ? phasePath(DEMO_PROJECT_ID, phase.workbook)
+                    : undefined,
+                })
               )}
-            </DataTable>
-          </TableBox>
+            />
+            <LookGroup title="Team" count={DEMO_TEAM.length}>
+              <LookRows label="Team" columns={["Name", "Role"]}>
+                {DEMO_TEAM.map(({ name, roleText }) => (
+                  <LookItem key={name} className="look-member">
+                    <LookFact className="flex items-center gap-2.5">
+                      <LookFace name={name} className="size-6" />
+                      <span className="look-item-name">{name}</span>
+                    </LookFact>
+                    <LookFact>{roleText}</LookFact>
+                  </LookItem>
+                ))}
+              </LookRows>
+            </LookGroup>
+          </div>
         </div>
       </PageSheet>
     </DemoFrame>

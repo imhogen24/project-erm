@@ -125,56 +125,61 @@ type DepthCheck = {
   tooDeep: boolean
 }
 
+const CYCLE = "in cycle"
+
+// How deep each node is by its ID: 0 for one under the top. Undefined for one whose
+// parents never reach the top. Each parent is followed once, however long the chain is.
+function levelsOf(
+  parentOf: ReadonlyMap<string, string>
+): ReadonlyMap<string, number | typeof CYCLE | undefined> {
+  const levels = new Map<string, number | typeof CYCLE | undefined>()
+
+  for (const start of parentOf.keys()) {
+    const path: string[] = []
+    const placeOf = new Map<string, number>()
+    let id = start
+
+    while (parentOf.has(id) && !levels.has(id) && !placeOf.has(id)) {
+      placeOf.set(id, path.length)
+      path.push(id)
+      id = parentOf.get(id)!
+    }
+
+    const cycleFrom = placeOf.get(id) ?? path.length
+    const end = levels.get(id)
+    let above = id === TOP_PARENT ? -1 : end === CYCLE ? undefined : end
+
+    for (const [place, each] of [...path.entries()].toReversed()) {
+      if (place >= cycleFrom) {
+        levels.set(each, CYCLE)
+      } else {
+        above = above === undefined ? undefined : above + 1
+        levels.set(each, above)
+      }
+    }
+  }
+
+  return levels
+}
+
 function depthOf(
   id: string,
   parent: string,
-  byId: ReadonlyMap<string, string>
+  levels: ReturnType<typeof levelsOf>
 ): DepthCheck {
-  if (parent === "") {
+  const above = parent === TOP_PARENT ? -1 : levels.get(parent)
+
+  if (above === CYCLE) {
+    return { inCycle: levels.get(id) === CYCLE, tooDeep: false }
+  }
+
+  if (above === undefined) {
     return { inCycle: false, tooDeep: false }
   }
 
-  if (parent === TOP_PARENT) {
-    return { depth: 0, inCycle: false, tooDeep: false }
-  }
-
-  let current = parent
-  let depth = 1
-  const visited = new Set<string>()
-
-  if (id !== "") {
-    visited.add(id)
-  }
-
-  while (true) {
-    const nextParent = byId.get(current)
-
-    if (nextParent === undefined) {
-      return { inCycle: false, tooDeep: false }
-    }
-
-    if (id !== "" && current === id) {
-      return { inCycle: true, tooDeep: false }
-    }
-
-    if (visited.has(current)) {
-      return { inCycle: false, tooDeep: false }
-    }
-
-    if (nextParent === TOP_PARENT) {
-      return depth > MAX_LEVEL
-        ? { inCycle: false, tooDeep: true }
-        : { depth, inCycle: false, tooDeep: false }
-    }
-
-    if (nextParent === "") {
-      return { inCycle: false, tooDeep: false }
-    }
-
-    visited.add(current)
-    current = nextParent
-    depth += 1
-  }
+  return above >= MAX_LEVEL
+    ? { inCycle: false, tooDeep: true }
+    : { depth: above + 1, inCycle: false, tooDeep: false }
 }
 
 // Depth-first outline of every node that has a level (L0 to L4), siblings in table
@@ -254,6 +259,8 @@ export function treeNodesOf(
     }
   }
 
+  const levels = levelsOf(byId)
+
   const rootIndices = rows.flatMap((row, index) =>
     textIn(row, "parent") === TOP_PARENT ? [index] : []
   )
@@ -278,7 +285,7 @@ export function treeNodesOf(
     const hasChild = id !== "" && childrenOf.has(id)
     const isRoot = parent === TOP_PARENT
     const isExtraRoot = isRoot && index !== rootIndices[0]
-    const { depth, inCycle, tooDeep } = depthOf(id, parent, byId)
+    const { depth, inCycle, tooDeep } = depthOf(id, parent, levels)
     const level = depth === undefined ? NOTHING : `L${depth}`
     const needsPart = !hasChild && parts.length === 0
     const partsValid = parts.every((partId) => bomPartIds.has(partId))

@@ -150,12 +150,9 @@ export type ZonePair = {
   isComplete: boolean
 }
 
-const areSame = (
-  one: Pick<ZonePair, "fromZone" | "toZone">,
-  other: Pick<ZonePair, "fromZone" | "toZone">
-) =>
-  (one.fromZone === other.fromZone && one.toZone === other.toZone) ||
-  (one.fromZone === other.toZone && one.toZone === other.fromZone)
+// The same for both orders of the two zones.
+const keyOfPair = ({ fromZone, toZone }: Pick<ZonePair, "fromZone" | "toZone">) =>
+  JSON.stringify(fromZone < toZone ? [fromZone, toZone] : [toZone, fromZone])
 
 const endsOf = (row: JsonObject) => ({
   fromZone: textOf(row.fromZone) ?? "",
@@ -176,6 +173,15 @@ export function spaceProblems(payload: Payload): FieldError[] {
   const rows = tableOf(payload, PAIRS)
   const ids = shownIds(pairsKept, rows, numberOf(payload?.lastPair) ?? 0)
   const ends = rows.map(endsOf)
+  const firstOf = new Map<string, number>()
+
+  for (const [row, pair] of ends.entries()) {
+    const key = keyOfPair(pair)
+
+    if (!firstOf.has(key)) {
+      firstOf.set(key, row)
+    }
+  }
 
   return [
     ...tableOf(payload, ZONES).flatMap(({ accessArea }, row) =>
@@ -202,7 +208,7 @@ export function spaceProblems(payload: Payload): FieldError[] {
         return [{ ...at, message: PICK_ANOTHER }]
       }
 
-      const first = ends.findIndex((other) => areSame(pair, other))
+      const first = firstOf.get(keyOfPair(pair)) ?? row
 
       return first < row
         ? [{ ...at, message: `${ids[first]} already has these two zones.` }]
@@ -237,16 +243,20 @@ export function pairsOf(payload: Payload): ZonePair[] {
 // Each raw zone with each high-care one that no row holds together, as "ZN-01 with
 // ZN-05". The sheet only counts the rows a team chose to write.
 export function unratedPairs(payload: Payload): string[] {
-  const rows = tableOf(payload, PAIRS).map(endsOf)
+  const held = new Set(
+    tableOf(payload, PAIRS).map((row) => keyOfPair(endsOf(row)))
+  )
 
   const ofClass = (hygieneClass: string) =>
     tableOf(payload, ZONES).flatMap((row) =>
       row.hygieneClass === hygieneClass ? (textOf(row.id) ?? []) : []
     )
 
+  const highCare = ofClass(HIGH_CARE)
+
   return ofClass(RAW).flatMap((fromZone) =>
-    ofClass(HIGH_CARE).flatMap((toZone) =>
-      rows.some((row) => areSame(row, { fromZone, toZone }))
+    highCare.flatMap((toZone) =>
+      held.has(keyOfPair({ fromZone, toZone }))
         ? []
         : [`${fromZone} with ${toZone}`]
     )

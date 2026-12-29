@@ -447,6 +447,8 @@ export function unitBalances(
 ): UnitBalance[] {
   const finished = streams.filter((stream) => stream.isFinished)
   const units = tableOf(p31Payload, unitOperationsTable.key)
+  const into = Map.groupBy(finished, ({ toUnit }) => toUnit)
+  const outOf = Map.groupBy(finished, ({ fromUnit }) => fromUnit)
 
   return units.flatMap((unit): UnitBalance[] => {
     const unitId = text.parse(unit.id).trim()
@@ -456,8 +458,8 @@ export function unitBalances(
     }
 
     const unitOperation = text.parse(unit.name).trim() || "-"
-    const inputs = finished.filter((stream) => stream.toUnit === unitId)
-    const outputs = finished.filter((stream) => stream.fromUnit === unitId)
+    const inputs = into.get(unitId) ?? []
+    const outputs = outOf.get(unitId) ?? []
 
     const drySolids = componentBalance(
       sum(inputs.map((stream) => stream.drySolids)),

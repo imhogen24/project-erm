@@ -48,7 +48,7 @@ export const inOneLine = (...parts: (string | undefined)[]) =>
 // the item's ID and the cell's label, "C1 Score", and all of an item's by its ID.
 function gridColumn(
   field: ItemGridField,
-  items: readonly { id: string }[],
+  itemIds: ReadonlySet<string>,
   column: string
 ): string {
   const own = [...field.before, ...field.after].find(
@@ -59,45 +59,77 @@ function gridColumn(
     return own.label
   }
 
-  const item = items.find(({ id }) => column.startsWith(`${id} `))
-  const cell = field.cells.find(({ key }) => column === `${item?.id} ${key}`)
+  const itemOf = (key: string) => column.slice(0, -key.length - 1)
 
-  return item && cell ? `${item.id} ${cell.label}` : column
+  const cell = field.cells.find(
+    ({ key }) => column.endsWith(` ${key}`) && itemIds.has(itemOf(key))
+  )
+
+  return cell ? `${itemOf(cell.key)} ${cell.label}` : column
 }
 
-// The answer an error is about, from the words of the definition, or the error's own key
-// for a field the definition does not have. `values` are those that were checked.
-export function wordsOfError(
-  fields: readonly Field[],
-  values: JsonObject,
-  { field: key, row, column }: FieldError
-): string {
-  const field = fields.find((each) => each.key === key)
-
-  if (!field) {
-    return key
-  }
-
+// How the errors of one field are named. Its rows are read and named once, however many
+// errors it has.
+function namingOf(
+  field: Field,
+  values: JsonObject
+): (error: FieldError) => string {
   if (field.type === "itemGrid") {
     const { items, rows } = gridSourcesOf(field, values)
+    const names = rowNamesOf(field, rows)
+    const itemIds = new Set(items.map(({ id }) => id))
+
+    return ({ row, column }) =>
+      inOneLine(
+        field.label,
+        row === undefined ? undefined : names[row],
+        column === undefined ? undefined : gridColumn(field, itemIds, column)
+      )
+  }
+
+  if (field.type !== "table") {
+    return () => field.label
+  }
+
+  const rows = rowsIn(values[field.key])
+  const names = rowNamesOf(field, rows)
+
+  return ({ row, column }) => {
+    if (row === undefined) {
+      return field.label
+    }
+
+    const cell = field.columns.find((each) => each.key === column)
 
     return inOneLine(
       field.label,
-      row === undefined ? undefined : rowNamesOf(field, rows)[row],
-      column === undefined ? undefined : gridColumn(field, items, column)
+      names[row] ?? `Row ${row + 1}`,
+      cell ? cellLabel(cell, rows[row] ?? {}) : column
     )
   }
+}
 
-  if (field.type !== "table" || row === undefined) {
-    return field.label
-  }
+// The answer each error is about, from the words of the definition, or the error's own
+// key for a field the definition does not have. `values` are those that were checked.
+export function wordsOfErrors(
+  fields: readonly Field[],
+  values: JsonObject,
+  errors: readonly FieldError[]
+): string[] {
+  const namings = new Map<string, (error: FieldError) => string>()
 
-  const rows = rowsIn(values[key])
-  const cell = field.columns.find((each) => each.key === column)
+  return errors.map((error) => {
+    const known = namings.get(error.field)
 
-  return inOneLine(
-    field.label,
-    rowNamesOf(field, rows)[row] ?? `Row ${row + 1}`,
-    cell ? cellLabel(cell, rows[row] ?? {}) : column
-  )
+    if (known) {
+      return known(error)
+    }
+
+    const field = fields.find(({ key }) => key === error.field)
+    const naming = field ? namingOf(field, values) : () => error.field
+
+    namings.set(error.field, naming)
+
+    return naming(error)
+  })
 }

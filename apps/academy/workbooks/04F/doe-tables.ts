@@ -201,19 +201,18 @@ const table = ({
 })
 
 // Two rows of one table never have the same name. The engine says so under the cell.
-const sharesName =
-  (key: string) =>
-  (row: JsonObject, payload: JsonObject | undefined): Wrong | undefined => {
-    const name = textOf(row, "name").toLowerCase()
+const sharesName = (key: string) => (payload: JsonObject | undefined) => {
+  const nameOf = (row: JsonObject) => textOf(row, "name").toLowerCase()
+  const shared = Map.groupBy(tableOf(payload, key), nameOf)
 
-    const same = tableOf(payload, key).filter(
-      (each) => textOf(each, "name").toLowerCase() === name
-    )
+  return (row: JsonObject): Wrong | undefined => {
+    const name = nameOf(row)
 
-    return name !== "" && same.length > 1
+    return name !== "" && (shared.get(name)?.length ?? 0) > 1
       ? { column: "name", message: "The same name twice." }
       : undefined
   }
+}
 
 const uniqueName = (label: string): Column => ({
   key: "name",
@@ -238,8 +237,8 @@ export const factors = table({
   called: "Factor",
   least: 3,
   plural: "factors",
-  wrongIn: (row, payload) =>
-    wrongInFactor(row)[0] ?? sharesName("factors")(row, payload),
+  wrongIn: (row) => wrongInFactor(row)[0],
+  wrongAmong: sharesName("factors"),
   columns: [
     keptId("Factor ID", "FAC-", "lastFactor"),
     uniqueName("Parameter Name"),
@@ -259,8 +258,8 @@ export const measures = table({
   called: "Variable",
   least: 3,
   plural: "responses and controls",
-  wrongIn: (row, payload) =>
-    wrongInMeasure(row)[0] ?? sharesName("measures")(row, payload),
+  wrongIn: (row) => wrongInMeasure(row)[0],
+  wrongAmong: sharesName("measures"),
   columns: [
     keptId("Var ID", "VAR-", "lastMeasure"),
     list("role", "Variable Role", [RESPONSE, FIXED_CONTROL, OTHER_READING]),
@@ -324,8 +323,8 @@ export const derived = table({
   called: "Response",
   least: 0,
   plural: "worked-out responses",
-  wrongIn: (row, payload) =>
-    wrongInDerived(row)[0] ?? sharesName("derived")(row, payload),
+  wrongIn: (row) => wrongInDerived(row)[0],
+  wrongAmong: sharesName("derived"),
   look: { layout: "cards" },
   columns: [
     keptId("Calc ID", "CAL-", "lastDerived"),

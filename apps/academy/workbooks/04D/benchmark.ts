@@ -76,10 +76,12 @@ export function valuesIn(registry: Payload, records: GateWork["records"]) {
   const { cells } = itemGridOf(registry?.rawData)
   const rows = idsOf(criteria, records[CRITERIA_AND_WEIGHTS])
 
+  const isRow = new Set(rows)
+
   const options = idsOf(alternatives, registry).map((id) => ({
     id,
-    filled: rows.filter(
-      (row) => gridNumber(cells[id]?.[row]?.value) !== undefined
+    filled: Object.entries(cells[id] ?? {}).filter(
+      ([row, cell]) => isRow.has(row) && gridNumber(cell.value) !== undefined
     ).length,
   }))
 

@@ -7,6 +7,9 @@ const nextConfig = {
   ...(process.env.TEST_BUILD === "1" && {
     typescript: { ignoreBuildErrors: true },
   }),
+  // Import data sends a file of up to 1 MB with what goes with it, and the default for all
+  // of it is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   // The fonts of the PDFs are read from disk, so the routes that make them are deployed
   // with them.
   outputFileTracingIncludes: {

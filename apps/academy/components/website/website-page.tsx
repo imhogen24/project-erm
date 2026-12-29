@@ -1,9 +1,11 @@
 import type { ReactNode } from "react"
 
+import { cn } from "@imhogen/ui/lib/utils"
 import { LookLink } from "@/components/look/look-link"
 import { WebsiteBar } from "@/components/website/website-bar"
 import { authPage } from "@/lib/auth-page"
 import { siteLinks, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
+import { websiteTheme } from "@/lib/website-theme"
 
 const footLinks = [
   { title: "Academy", links: siteLinks },
@@ -43,7 +45,8 @@ function WebsiteFoot() {
   )
 }
 
-// What both public pages share: the look, the top bar and the footer.
+// What both public pages share: the look, the top bar and the footer. The class of the look
+// is here too, for a visitor without JavaScript: only a script can put it on <html>.
 export function WebsitePage({
   current,
   children,
@@ -53,7 +56,7 @@ export function WebsitePage({
   children: ReactNode
 }) {
   return (
-    <div className="look">
+    <div className={cn("look", websiteTheme)}>
       <WebsiteBar current={current} />
       <main>{children}</main>
       <WebsiteFoot />

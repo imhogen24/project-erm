@@ -1,10 +1,21 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useLayoutEffect, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, type ReactNode } from "react"
 
 import { ThemeProvider } from "@imhogen/ui/components/theme-provider"
 import { themeOf } from "@/lib/website-theme"
+
+// The T key of the app (theme-provider.tsx), which passes over a key that was handled.
+function isThemeKey({ key, metaKey, ctrlKey, altKey, target }: KeyboardEvent) {
+  const isTyping =
+    target instanceof Element &&
+    target.closest("input, textarea, select, [contenteditable]") !== null
+
+  return (
+    key.toLowerCase() === "t" && !metaKey && !ctrlKey && !altKey && !isTyping
+  )
+}
 
 // Light or dark for all of Academy. The public website has a look of its own
 // (lib/website-theme.ts), put on <html> before the first paint, so Menu and a dialog
@@ -21,6 +32,25 @@ export function AcademyTheme({ children }: { children: ReactNode }) {
       classList.remove("light", "dark")
       classList.add(look)
     }
+  }, [look])
+
+  // A page in one look has nothing to switch, and the key would change the choice for the
+  // other pages unseen.
+  useEffect(() => {
+    if (!look) {
+      return
+    }
+
+    const hold = (event: KeyboardEvent) => {
+      if (isThemeKey(event)) {
+        event.preventDefault()
+      }
+    }
+
+    // On the way down to the element, so before the app's own listener.
+    window.addEventListener("keydown", hold, { capture: true })
+
+    return () => window.removeEventListener("keydown", hold, { capture: true })
   }, [look])
 
   return <ThemeProvider forcedTheme={look}>{children}</ThemeProvider>

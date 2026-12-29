@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { box, cylinder, flat, solid, type Point } from "./iso"
+import {
+  box,
+  cylinder,
+  drawnOut,
+  flat,
+  solid,
+  type Point,
+  type Surface,
+} from "./iso"
 import { machineParts } from "./parts"
 
 // The points of a path, without what bends a curve.
@@ -36,6 +44,31 @@ describe("a drawing in isometric projection", () => {
     ])
   })
 
+  it("draws the same three sides of a box that is drawn out from its side", () => {
+    const drawn = drawnOut(
+      [
+        [0, 4],
+        [2, 4],
+        [2, 0],
+        [0, 0],
+      ],
+      0,
+      3
+    )
+
+    const sidesOf = (surfaces: Surface[]) =>
+      surfaces
+        .map(({ d, tone }) => ({
+          tone,
+          corners: pointsOf(d)
+            .map((point) => point.join(" "))
+            .toSorted(),
+        }))
+        .toSorted((a, b) => a.tone!.localeCompare(b.tone!))
+
+    expect(sidesOf(drawn)).toEqual(sidesOf(box([0, 0, 0], [2, 3, 4])))
+  })
+
   it("leaves out a side that looks away", () => {
     const side: Point[] = [
       [0, 0, 0],
@@ -49,9 +82,10 @@ describe("a drawing in isometric projection", () => {
   })
 
   it("draws a round body and the end that can be seen", () => {
-    expect(
-      cylinder("z", [0, 0, 0], 1, 5).map(({ tone }) => tone)
-    ).toEqual(["round", "top"])
+    expect(cylinder("z", [0, 0, 0], 1, 5).map(({ tone }) => tone)).toEqual([
+      "round",
+      "top",
+    ])
   })
 })
 

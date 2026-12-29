@@ -45,13 +45,13 @@ export const comingSoon = {
   // Paying the closing fee, and what that unlocks.
   closingPayment: true,
   // What a paid plan will add.
-  dataImport: true,
+  dataImport: false,
   meetingCalendar: false,
   emailBuilder: true,
   aiHelpers: true,
   aiMinutesSuggestions: true,
   ownStandardsLibrary: false,
-  teamOverview: true,
+  teamOverview: false,
   clientPortal: true,
 } satisfies Record<string, boolean>
 

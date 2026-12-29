@@ -25,6 +25,8 @@ import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
   countMyReviews,
+  isAccountSetUp,
+  isMyClientPortalShown,
   listAllMyProjects,
   originOfProject,
   type EnteredProject,
@@ -59,6 +61,8 @@ export async function AppFrame({
     projects,
     invitations,
     reviews,
+    isShared,
+    setUp,
     inbox,
     phases,
     origin,
@@ -74,6 +78,8 @@ export async function AppFrame({
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
+    isMyClientPortalShown(),
+    isAccountSetUp(),
     readMyInbox(),
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
@@ -90,10 +96,16 @@ export async function AppFrame({
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     openWorkspace: entered?.workspace.id,
     hasLibrary: entered && hasLibrary(entered, standardsPlace !== undefined),
+    hasTeamOverview:
+      entered?.role === "owner" &&
+      (entered.workspace.ownLimits.teamOverview ??
+        entered.plan.limits.teamOverview),
     workspaces,
     supervisorLinks,
     financeLinks,
     isOnProject: projects.length > 0,
+    isShared,
+    isSetUp: setUp,
     inbox: inbox.length,
     invitations,
     reviews,

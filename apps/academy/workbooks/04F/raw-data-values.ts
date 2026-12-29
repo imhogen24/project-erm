@@ -1,7 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import {
   gridCellKey,
-  gridNumber,
   itemGridOf,
   workedKeyOf,
 } from "@imhogen/engine/fields/item-grid"
@@ -11,6 +10,7 @@ import { resultText } from "@/lib/calculations"
 import { finishedRows } from "@/lib/finished-rows"
 import { withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type GateWork } from "@/lib/gate"
+import { numbersByRow } from "@/lib/grid-numbers"
 import { rounded } from "@/lib/project-limits"
 import { DOE_PLAN, RAW_TEST_DATA } from "@/lib/tool-id"
 
@@ -124,9 +124,9 @@ export type LoggedRun = {
   // worked-out one is not rounded, so that a mean of them is exact: round it (`rounded`)
   // before it is compared.
   values: ReadonlyMap<string, number>
-  // What is wrong in its cells of the log, and which numbers of its grids are missing.
+  // What is wrong in its cells of the log, and whether its grids have every number.
   wrong: { column: string; message: string }[]
-  missing: { field: string; item: string }[]
+  hasNumbers: boolean
   isComplete: boolean
 }
 
@@ -161,32 +161,51 @@ function wrongCount(row: JsonObject): string | undefined {
     : undefined
 }
 
+// What every valid run is held against, read once for all runs.
+type Asked = {
+  register: Register
+  // The fixed controls that have a range, by their ID.
+  controls: ReadonlyMap<
+    string,
+    { name: string; lowest: number; highest: number }
+  >
+  // How many replicates.
+  least: number
+}
+
+const controlsIn = (plan: Payload): Asked["controls"] =>
+  new Map(
+    tableOf(plan, measures.field.key).flatMap((measure) => {
+      const name = textOf(measure, "name")
+      const lowest = numberOf(measure, "lowest")
+      const highest = numberOf(measure, "highest")
+
+      return textOf(measure, "role") === FIXED_CONTROL &&
+        lowest !== undefined &&
+        highest !== undefined
+        ? [[textOf(measure, "id"), { name, lowest, highest }] as const]
+        : []
+    })
+  )
+
 // Why a run cannot be Valid: too few replicates, or a fixed control outside its range.
 function whyNotValid(
   row: JsonObject,
   values: ReadonlyMap<string, number>,
-  { records, limits }: Work
+  { controls, least }: Asked
 ): string | undefined {
   const done = numberOf(row, "replicates")
-  const least = limits.min_replicates ?? 1
 
   if (done !== undefined && !wrongCount(row) && done < least) {
     return `A valid run needs at least ${least} ${least === 1 ? "replicate" : "replicates"}.`
   }
 
-  for (const measure of tableOf(records[DOE_PLAN], measures.field.key)) {
-    const value = values.get(textOf(measure, "id"))
-    const lowest = numberOf(measure, "lowest")
-    const highest = numberOf(measure, "highest")
+  // In the order of the plan, as the values are.
+  for (const [id, value] of values) {
+    const control = controls.get(id)
 
-    if (
-      textOf(measure, "role") === FIXED_CONTROL &&
-      value !== undefined &&
-      lowest !== undefined &&
-      highest !== undefined &&
-      (value < lowest || value > highest)
-    ) {
-      return `${textOf(measure, "name")} is ${value}. A valid run needs ${lowest} to ${highest}.`
+    if (control && (value < control.lowest || value > control.highest)) {
+      return `${control.name} is ${value}. A valid run needs ${control.lowest} to ${control.highest}.`
     }
   }
 
@@ -196,13 +215,15 @@ function whyNotValid(
 function wrongIn(
   row: JsonObject,
   values: ReadonlyMap<string, number>,
-  register: Register,
-  work: Work
+  held: Asked
 ): LoggedRun["wrong"] {
   const status = textOf(row, "status")
   const count = wrongCount(row)
-  const late = status === VALID ? uncalibratedOn(row, "date", register) : []
-  const notValid = status === VALID ? whyNotValid(row, values, work) : undefined
+
+  const late =
+    status === VALID ? uncalibratedOn(row, "date", held.register) : []
+
+  const notValid = status === VALID ? whyNotValid(row, values, held) : undefined
 
   // An excluded run needs only its reason, and one without a status needs that first.
   const isAsked = (key: string) => {
@@ -234,46 +255,56 @@ function wrongIn(
   ]
 }
 
-const idsOf = (payload: Payload, table: { field: { key: string } }) =>
-  tableOf(payload, table.field.key).map((row) => textOf(row, "id"))
+const idsOf = (payload: Payload, table: { field: { key: string } }) => [
+  ...new Set(tableOf(payload, table.field.key).map((row) => textOf(row, "id"))),
+]
 
-// Every run of the plan with what was logged for it, in the order of the plan. One nobody
-// has written in yet is there too. `payload` is that of P6.3 as it is typed or saved, and
-// `records` hold the plan.
-export function loggedRuns(payload: Payload, work: Work): LoggedRun[] {
-  const { records } = work
-  const plan = records[DOE_PLAN]
-  const register = instrumentsIn(payload, records[RAW_TEST_DATA])
-  const followed = withFollowedRows({ fields: [log] }, payload ?? {}, records)
-  const finished = finishedRows(askedLog(register), followed)
-
-  const grids = [
+// The two grids that are typed, each with what it holds of a run.
+const gridsIn = (payload: Payload, plan: Payload) =>
+  [
     { field: REACHED, items: idsOf(plan, factors) },
     { field: MEASURED, items: idsOf(plan, measures) },
   ].map(({ field, items }) => ({
     field,
     items,
-    cells: itemGridOf(payload?.[field]).cells,
+    numbersOf: numbersByRow(itemGridOf(payload?.[field]).cells, items, LEVEL),
   }))
 
+const isCounted = (status: string) => status === VALID || status === FLAGGED
+
+// Every run of the plan with what was logged for it, in the order of the plan. One nobody
+// has written in yet is there too. `payload` is that of P6.3 as it is typed or saved, and
+// `records` hold the plan.
+export function loggedRuns(payload: Payload, work: Work): LoggedRun[] {
+  const { records, limits } = work
+  const plan = records[DOE_PLAN]
+  const register = instrumentsIn(payload, records[RAW_TEST_DATA])
+  const followed = withFollowedRows({ fields: [log] }, payload ?? {}, records)
+  const finished = finishedRows(askedLog(register), followed)
+
+  const grids = gridsIn(payload, plan)
   const responses = tableOf(plan, derived.field.key)
+
+  const held: Asked = {
+    register,
+    controls: controlsIn(plan),
+    least: limits.min_replicates ?? 1,
+  }
 
   return tableOf(followed, log.key).map((row, index): LoggedRun => {
     const id = textOf(row, "id")
     const status = textOf(row, "status")
 
-    const typed = grids.flatMap(({ field, items, cells }) =>
-      items.map((item) => ({
-        field,
-        item,
-        value: gridNumber(cells[item]?.[id]?.[LEVEL]),
-      }))
+    const values = new Map(
+      grids.flatMap(({ numbersOf }) =>
+        [...numbersOf(id)].map(
+          ([item, value]) => [item, rounded(value)] as const
+        )
+      )
     )
 
-    const values = new Map(
-      typed.flatMap(({ item, value }) =>
-        value === undefined ? [] : [[item, rounded(value)] as const]
-      )
+    const hasNumbers = grids.every(
+      ({ items, numbersOf }) => numbersOf(id).size === items.length
     )
 
     const results = responses.map((response) => {
@@ -293,19 +324,11 @@ export function loggedRuns(payload: Payload, work: Work): LoggedRun[] {
       result === undefined ? [] : [[textOf(response, "id"), result] as const]
     )
 
-    const isCounted = status === VALID || status === FLAGGED
-
-    const missing = isCounted
-      ? typed.flatMap(({ field, item, value }) =>
-          value === undefined ? [{ field, item }] : []
-        )
-      : []
-
-    const inCells = wrongIn(row, values, register, work)
+    const inCells = wrongIn(row, values, held)
 
     const impossible =
-      isCounted &&
-      missing.length === 0 &&
+      isCounted(status) &&
+      hasNumbers &&
       !inCells.some(({ column }) => column === "status")
         ? results.find(
             ({ hasInputs, result }) => hasInputs && result === undefined
@@ -328,14 +351,14 @@ export function loggedRuns(payload: Payload, work: Work): LoggedRun[] {
       status,
       values: new Map([...values, ...workedOut]),
       wrong,
-      missing,
+      hasNumbers,
       isComplete:
         status === EXCLUDED
           ? !isEmpty(row, WHY)
           : status !== "" &&
             finished[index]! &&
             wrong.length === 0 &&
-            missing.length === 0 &&
+            (hasNumbers || !isCounted(status)) &&
             workedOut.length === responses.length,
     }
   })
@@ -348,37 +371,42 @@ export const runsWith = (runs: readonly LoggedRun[], status: string) =>
 export const validText = (runs: readonly LoggedRun[]) =>
   `${runsWith(runs, VALID).length} of ${runs.length}`
 
-// The mean and the highest of one factor, measure or response over the valid runs that have
-// it. An excluded or flagged run is in neither.
-export function averageOf(
-  runs: readonly LoggedRun[],
-  item: string
-): { average: number; highest: number } | undefined {
-  const found = runsWith(runs, VALID).flatMap(
-    ({ values }) => values.get(item) ?? []
+// The mean and the highest of each factor, measure and response over the valid runs that
+// have it. An excluded or flagged run is in neither.
+export function averagesOf(
+  runs: readonly LoggedRun[]
+): ReadonlyMap<string, { average: number; highest: number }> {
+  const found = Map.groupBy(
+    runsWith(runs, VALID).flatMap(({ values }) => [...values]),
+    ([item]) => item
   )
 
-  return found.length === 0
-    ? undefined
-    : {
+  return new Map(
+    [...found].map(([item, values]) => [
+      item,
+      {
         average: rounded(
-          found.reduce((sum, value) => sum + value, 0) / found.length
+          values.reduce((sum, [, value]) => sum + value, 0) / values.length
         ),
-        highest: rounded(Math.max(...found)),
-      }
+        highest: rounded(
+          values.reduce((most, [, value]) => Math.max(most, value), -Infinity)
+        ),
+      },
+    ])
+  )
 }
 
 const shown = (value: number | undefined) =>
   value === undefined ? NOTHING : resultText(value)
 
 // The last lines of a grid.
-function footOf(runs: readonly LoggedRun[], items: readonly string[]) {
+function footOf(
+  averages: ReturnType<typeof averagesOf>,
+  items: readonly string[]
+) {
   const line = (key: "average" | "highest") => ({
     items: Object.fromEntries(
-      items.map((item) => [
-        item,
-        { [LEVEL]: shown(averageOf(runs, item)?.[key]) },
-      ])
+      items.map((item) => [item, { [LEVEL]: shown(averages.get(item)?.[key]) }])
     ),
   })
 
@@ -389,6 +417,7 @@ export function rawDataValues(payload: JsonObject, work: GateWork): JsonObject {
   const plan = work.records[DOE_PLAN]
   const { isCleared, missing } = testingClearance(work)
   const runs = loggedRuns(payload, work)
+  const averages = averagesOf(runs)
 
   const planned = new Map(plannedRuns(plan).map((run) => [run.id, run]))
   const responses = idsOf(plan, derived)
@@ -410,11 +439,11 @@ export function rawDataValues(payload: JsonObject, work: GateWork): JsonObject {
     excludedRuns: String(runsWith(runs, EXCLUDED).length),
     [workedKeyOf({ key: REACHED })]: {
       cells: {},
-      foot: footOf(runs, idsOf(plan, factors)),
+      foot: footOf(averages, idsOf(plan, factors)),
     },
     [workedKeyOf({ key: MEASURED })]: {
       cells: {},
-      foot: footOf(runs, idsOf(plan, measures)),
+      foot: footOf(averages, idsOf(plan, measures)),
     },
     [workedKeyOf({ key: DERIVED })]: {
       cells: Object.fromEntries(
@@ -428,22 +457,31 @@ export function rawDataValues(payload: JsonObject, work: GateWork): JsonObject {
           ),
         ])
       ),
-      foot: footOf(runs, responses),
+      foot: footOf(averages, responses),
     },
   }
 }
 
 // The rows of the log and of the grids are the runs of the plan, in its order.
-export const rawDataProblems = (
-  payload: JsonObject,
-  work: Work
-): FieldError[] =>
-  loggedRuns(payload, work).flatMap(({ wrong, missing }, row) => [
-    ...wrong.map((each) => ({ field: log.key, row, ...each })),
-    ...missing.map(({ field, item }) => ({
+export function rawDataProblems(payload: JsonObject, work: Work): FieldError[] {
+  const grids = gridsIn(payload, work.records[DOE_PLAN])
+
+  const missingIn = ({ id, status, hasNumbers }: LoggedRun) =>
+    hasNumbers || !isCounted(status)
+      ? []
+      : grids.flatMap(({ field, items, numbersOf }) =>
+          items.flatMap((item) =>
+            numbersOf(id).has(item) ? [] : [{ field, item }]
+          )
+        )
+
+  return loggedRuns(payload, work).flatMap((run, row) => [
+    ...run.wrong.map((each) => ({ field: log.key, row, ...each })),
+    ...missingIn(run).map(({ field, item }) => ({
       field,
       row,
       column: gridCellKey(item, LEVEL),
       message: REQUIRED,
     })),
   ])
+}

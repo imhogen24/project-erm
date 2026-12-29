@@ -23,6 +23,7 @@ import { namesIn } from "../fields/people-columns"
 import {
   goneRowPicks,
   rowOptionsAt,
+  rowPickCheck,
   rowPickOptions,
 } from "../fields/row-options"
 import { rowPreviewsOf } from "../fields/pdf-preview"
@@ -676,11 +677,18 @@ function tableSchema(table: TableField) {
 
       // A pick of another row names one the table holds, never its own.
       for (const column of table.columns) {
-        rows.forEach((row, index) => {
-          const options = rowPickOptions(column, index, rows.length)
-          const value = z.string().catch("").parse(row[column.key])
+        if (column.type !== "select" || !column.optionsFromRows) {
+          continue
+        }
 
-          if (options && value !== "" && !options.includes(value)) {
+        const isPick = rowPickCheck(column, rows.length)
+
+        rows.forEach((row, index) => {
+          const value = textOf.parse(row[column.key])
+
+          if (value !== "" && !isPick(value, index)) {
+            const options = rowPickOptions(column, index, rows.length) ?? []
+
             context.addIssue({
               code: "custom",
               path: [index, column.key],

@@ -1,8 +1,11 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+
 import type {
   ClosingPurchase,
   ClosingSettlement,
   RefundState,
 } from "@/db/closing-lists"
+import { dayOf } from "@/lib/project-calendar"
 
 // What IMHOGEN's finance staff read of the closing fees that teams paid. This file has no
 // database code, so screens can read it.
@@ -175,6 +178,33 @@ export type ShownPlanPayment = {
   settledAt: Date | null
   takenBackAt: Date | null
   endedAt: Date | null
+}
+
+// What the box of a purchase is called, by its place among them, the newest first. The
+// page's state is of what the workspace has now, so a refunded one says so itself.
+export const planPaymentTitle = (
+  {
+    takenBackAt,
+    endedAt,
+    settledAt,
+  }: Pick<ShownPlanPayment, "takenBackAt" | "endedAt" | "settledAt">,
+  place: number
+): string => {
+  const name = place === 0 ? "Payment" : "Earlier payment"
+
+  if (takenBackAt) {
+    return `${name}, refunded ${shownDay(dayOf(takenBackAt))}`
+  }
+
+  if (place === 0) {
+    return name
+  }
+
+  if (endedAt) {
+    return `${name}, cancelled ${shownDay(dayOf(endedAt))}`
+  }
+
+  return settledAt ? `${name}, settled ${shownDay(dayOf(settledAt))}` : name
 }
 
 export type WholeRefund =

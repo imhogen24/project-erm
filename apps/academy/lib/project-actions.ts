@@ -2,6 +2,7 @@
 
 import type { ServiceTrack } from "@/db/schema"
 import type {
+  ClientInvite,
   CoSupervisorInvite,
   LeaderFields,
   ObserverInvite,
@@ -15,9 +16,15 @@ import type {
   ProjectForm,
   SendBackFields,
 } from "@/lib/project-fields"
-import { projectPath, REVIEWS_PATH } from "@/lib/project-paths"
+import {
+  projectPath,
+  REVIEWS_PATH,
+  sharedProjectPath,
+} from "@/lib/project-paths"
 import type { AskForm, StopForm, SuggestForm } from "@/lib/replacement-fields"
 import { runChange, type SaveResult } from "@/lib/run-change"
+import { inviteClient } from "@/server/clients/invite-client"
+import { removeClient } from "@/server/clients/remove-client"
 import {
   acceptInvitation,
   declineInvitation,
@@ -127,6 +134,24 @@ export async function inviteObserverAction(
   )
 }
 
+export async function inviteClientAction(
+  projectId: string,
+  { name, email }: ClientInvite
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    inviteClient({ ctx, input: { projectId, name, email } })
+  )
+}
+
+export async function removeClientAction(
+  projectId: string,
+  personId: string
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    removeClient({ ctx, input: { projectId, personId } })
+  )
+}
+
 export async function sendAgainAction(
   projectId: string,
   invitationId: string
@@ -230,10 +255,14 @@ export async function acceptInvitationAction(
   invitationId: string
 ): Promise<SaveResult> {
   return runChange(async (ctx) => {
-    const { projectId, hasReview } = await acceptInvitation({
+    const { projectId, hasReview, isClient } = await acceptInvitation({
       ctx,
       input: { invitationId },
     })
+
+    if (isClient) {
+      return { path: sharedProjectPath(projectId) }
+    }
 
     // A new supervisor starts with the phase that waits for them.
     return { path: hasReview ? REVIEWS_PATH : projectPath(projectId) }

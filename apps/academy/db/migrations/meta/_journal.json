@@ -288,6 +288,13 @@
       "when": 1798510514765,
       "tag": "0040_own_standards_library",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798516394198,
+      "tag": "0041_project_clients",
+      "breakpoints": true
     }
   ]
 }

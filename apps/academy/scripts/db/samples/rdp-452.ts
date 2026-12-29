@@ -230,22 +230,24 @@ export const closingLines: Sample = {
       output: "new_line",
     },
   },
-  alsoProject: {
-    ...shared,
-    requestId: IMPROVED_LINE_PROJECT,
-    name: "Improved Cassava Line Ready to Close",
-    serviceTrack: "AC-PR-A",
-    workspace: IMPROVED_WORKSPACE,
-    team: [{ person: improvedLineLead, role: "PL" }],
-    details: {
-      problemStatement:
-        "A cassava flour line near Techiman was mapped, timed and laid out again, and its operators have new work instructions. Show that the layout, the simulation and the instructions speak of the same stations before the project closes.",
-      academicLevel: "final_year_capstone",
-      defenceDate: "2027-04-26",
-      durationWeeks: 16,
-      output: "existing_process",
+  alsoProject: [
+    {
+      ...shared,
+      requestId: IMPROVED_LINE_PROJECT,
+      name: "Improved Cassava Line Ready to Close",
+      serviceTrack: "AC-PR-A",
+      workspace: IMPROVED_WORKSPACE,
+      team: [{ person: improvedLineLead, role: "PL" }],
+      details: {
+        problemStatement:
+          "A cassava flour line near Techiman was mapped, timed and laid out again, and its operators have new work instructions. Show that the layout, the simulation and the instructions speak of the same stations before the project closes.",
+        academicLevel: "final_year_capstone",
+        defenceDate: "2027-04-26",
+        durationWeeks: 16,
+        output: "existing_process",
+      },
     },
-  },
+  ],
   more: reachClosing,
   previews: [
     {

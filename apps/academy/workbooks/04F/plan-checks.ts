@@ -15,7 +15,7 @@ import {
   runs,
   textOf,
 } from "./doe-tables"
-import { plannedRuns, planTotals, runsJudgedBy } from "./doe-values"
+import { plannedRuns, planTotals, runsJudgedIn } from "./doe-values"
 
 // The two checks on P6.1. The sheet has no IDs for them.
 
@@ -85,14 +85,14 @@ function whyIncomplete({
     )
   )
 
+  const runsJudged = runsJudgedIn(payload)
+
   return few.problem
     ? few
     : namedProblem(
         `Judged on fewer than ${LEAST_JUDGED} runs`,
         tableOf(payload, hypotheses.field.key).flatMap((row) =>
-          runsJudgedBy(row, payload).length < LEAST_JUDGED
-            ? [textOf(row, "id")]
-            : []
+          runsJudged(row).length < LEAST_JUDGED ? [textOf(row, "id")] : []
         )
       )
 }

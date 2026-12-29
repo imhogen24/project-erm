@@ -329,7 +329,7 @@ test("signing up as a lecturer carries the answer to the form", async ({
 
   await page.getByRole("button", { name: "Create account" }).click()
   expect((await signUp).postDataJSON()).toMatchObject({
-    callbackURL: "/welcome?as=lecturer",
+    callbackURL: "/?as=lecturer",
   })
   await expect(page).toHaveURL(/\/verify-email\?as=lecturer&email=/, {
     timeout: 30_000,
@@ -339,14 +339,14 @@ test("signing up as a lecturer carries the answer to the form", async ({
 
   await page.getByRole("button", { name: "Send the link again" }).click()
   expect((await resend).postDataJSON()).toMatchObject({
-    callbackURL: "/welcome?as=lecturer",
+    callbackURL: "/?as=lecturer",
   })
 
   // In another browser it asks for a password first.
   const context = await browser.newContext()
   const other = await context.newPage()
 
-  await other.goto(await confirmLink(email, undefined, "/welcome?as=lecturer"))
+  await other.goto(await confirmLink(email, undefined, "/?as=lecturer"))
   await other.getByLabel("Password").fill("my-own-password")
   await other.getByRole("button", { name: "Confirm and sign in" }).click()
   await onForm(other)

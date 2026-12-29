@@ -15,6 +15,7 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { ImportData } from "@/components/tools/import-data"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
@@ -39,9 +40,11 @@ import { startingValues } from "@/server/phases/starting-values"
 import { readTestPlan } from "@/server/test-plan/read-plan"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
+import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
+import { checkImportAction, saveImportAction } from "./import-actions"
 
 // One screen of a phase, whichever it is: its state and document control, its
 // fields, and the comments on it. A whole phase is submitted and approved, never
@@ -165,6 +168,17 @@ export default async function Page({
         })
       : undefined
 
+  // Only for whoever can type here now, on a plan that includes it.
+  const importData = can.write &&
+    (await includesImport(ctx.database, projectId)) && (
+      <ImportData
+        projectId={projectId}
+        toolId={toolId}
+        check={checkImportAction}
+        save={saveImportAction}
+      />
+    )
+
   const comments =
     record && threads
       ? {
@@ -185,7 +199,7 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state }}>
+      <ToolSheet topBar={{ ...topBar, state, action: importData }}>
         {review && (
           <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
         )}

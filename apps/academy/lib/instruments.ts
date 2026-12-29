@@ -1,6 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
-import { ownRowOptions, repeatedValues } from "@imhogen/engine/fields/own-rows"
+import { ownRowOptions, repeatedRows } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
@@ -149,11 +149,15 @@ function completeRows(
   payload: Payload,
   offered: Readonly<Record<string, readonly string[]>>
 ): boolean[] {
-  const wrong = new Set(
-    [
-      ...instrumentPidProblems(payload ?? {}),
-      ...repeatedValues(table, payload?.[table.key]),
-    ].flatMap(({ field, row }) => (field === table.key ? [row] : []))
+  const wrong = new Set([
+    ...instrumentPidProblems(payload ?? {}).flatMap(({ field, row }) =>
+      field === table.key ? [row] : []
+    ),
+    ...repeatedRows(table, payload?.[table.key]),
+  ])
+
+  const known = Object.entries(offered).map(
+    ([column, ids]) => [column, new Set(ids)] as const
   )
 
   const rows = tableOf(payload, table.key)
@@ -174,8 +178,8 @@ function completeRows(
     (row, index) =>
       finished[index]! &&
       !wrong.has(index) &&
-      Object.entries(offered).every(([column, ids]) =>
-        picksIn(row, column).every((pick) => ids.includes(pick))
+      known.every(([column, ids]) =>
+        picksIn(row, column).every((pick) => ids.has(pick))
       )
   )
 }
@@ -420,7 +424,16 @@ export function instrumentPidValues(
 ): JsonObject {
   const held = payload[MACHINES] ? payload : records[INSTRUMENT_PID]
   const work = { ...payload, [MACHINES]: held?.[MACHINES] ?? [] }
-  const sheets = pidSheetsOf(work)
+  const sheetsOfTag = new Map<string, string[]>()
+
+  for (const { id, tags } of pidSheetsOf(work)) {
+    for (const tag of new Set(tags)) {
+      const named = sheetsOfTag.get(tag) ?? []
+
+      named.push(id)
+      sheetsOfTag.set(tag, named)
+    }
+  }
 
   const rows = tableOf(payload, INSTRUMENTS).map((row, index) => {
     const tag = tagOf(textOf(row.tag) ?? "")
@@ -428,9 +441,7 @@ export function instrumentPidValues(
     return {
       isStarted: isRowStarted(instrumentsTable, row, index),
       isInPlc: row.plcSync === YES,
-      onSheets: sheets.flatMap(({ id, tags }) =>
-        tag !== undefined && tags.includes(tag) ? [id] : []
-      ),
+      onSheets: (tag !== undefined && sheetsOfTag.get(tag)) || [],
     }
   })
 

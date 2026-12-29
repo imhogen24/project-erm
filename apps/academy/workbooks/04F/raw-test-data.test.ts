@@ -19,7 +19,7 @@ import { typedProblems } from "@/lib/typed-problems"
 import { sampleDoePlanSaved } from "@/scripts/db/seed-experiments"
 
 import { KINDS } from "./doe-tables"
-import { averageOf, loggedRuns, responseOf } from "./raw-data-values"
+import { averagesOf, loggedRuns, responseOf } from "./raw-data-values"
 import { rawTestData } from "./raw-test-data"
 import {
   DATA,
@@ -81,7 +81,7 @@ const valueOf = (data: JsonObject, id: string, item: string) =>
   )
 
 const average = (data: JsonObject, item: string) =>
-  averageOf(loggedRuns(data, work({ data })), item)
+  averagesOf(loggedRuns(data, work({ data }))).get(item)
 
 describe("a worked-out response", () => {
   it("has the numbers of the sheet", () => {

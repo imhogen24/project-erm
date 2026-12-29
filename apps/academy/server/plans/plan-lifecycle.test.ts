@@ -11,6 +11,7 @@ import {
   projects,
   workspaces,
 } from "@/db/schema"
+import { DESIGN_BRIEF } from "@/lib/tool-id"
 import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 import { startPayment } from "@/server/closing-fee/start-payment"
 import { createClosingChargesRun } from "@/server/inngest/closing-charges-run"
@@ -190,7 +191,13 @@ describe("plan end notices in the hourly job", () => {
 describe("what changes when a plan ends with 3 projects and 6 students", () => {
   it("keeps existing projects and students open while refusing a 4th project and 7th student", async () => {
     const team = await world.begin()
-    const s5 = await world.addPerson("Kofi Five", "five@plan.example", "student")
+
+    const s5 = await world.addPerson(
+      "Kofi Five",
+      "five@plan.example",
+      "student"
+    )
+
     const s6 = await world.addPerson("Ama Six", "six@plan.example", "student")
 
     const s7 = await world.addPerson(
@@ -249,9 +256,9 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
     ).toThrow(/does not include/)
 
     // Refuses a 4th project and inviting a 7th student.
-    await expect(
-      world.startProject(team.abla, team.id)
-    ).rejects.toThrow(/Academy Free allows 1 active project/)
+    await expect(world.startProject(team.abla, team.id)).rejects.toThrow(
+      /Academy Free allows 1 active project/
+    )
 
     await expect(
       inviteStudent({
@@ -307,6 +314,10 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
 
       const before = await rolesNow()
 
+      for (const id of others) {
+        await review.makeReady(id, team.kwaku, team.lecturer)
+      }
+
       await review.setWorkspace(team.workspace, {
         plan: "capstone_pro",
         planEndsOn: new Date(Date.now() - 86_400_000)
@@ -342,6 +353,15 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
         "active",
         "active",
       ])
+
+      // The other two can still be written in.
+      for (const id of others) {
+        const saved = await review.save({ id }, team.kwaku, DESIGN_BRIEF, {
+          primaryObjective: "Peel 150 kg/hr",
+        })
+
+        expect(saved.payload.primaryObjective).toBe("Peel 150 kg/hr")
+      }
     } finally {
       await db.pool.end()
     }

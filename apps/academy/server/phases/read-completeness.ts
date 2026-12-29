@@ -2,7 +2,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { listComments } from "@imhogen/engine/comments/comments"
 import type { ActionContext } from "@imhogen/engine/context"
 import { commentPath } from "@imhogen/engine/notifications/raise"
-import { wordsOfError } from "@imhogen/engine/records/error-words"
+import { wordsOfErrors } from "@imhogen/engine/records/error-words"
 import {
   looseEndKinds,
   looseEnds,
@@ -69,13 +69,14 @@ async function ofScreen(of: Of, screen: Screen): Promise<FromScreen> {
 
   const { tool, live } = shown
   const { errors, values } = wrongAnswers
+  const words = wordsOfErrors(tool.fields, values, errors)
   const threads = (await listComments({ ctx, input: { recordId } })) ?? []
 
   return {
-    missing: errors.map((error) => ({
+    missing: errors.map((error, index) => ({
       screen: where,
       path,
-      answer: wordsOfError(tool.fields, values, error),
+      answer: words[index]!,
       problem: error.message,
     })),
     ends: looseEnds(tool, { values, live, missing: errors }).map(

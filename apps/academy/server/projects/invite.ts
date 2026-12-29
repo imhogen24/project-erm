@@ -14,6 +14,7 @@ import {
   type StudentInvite,
   type SupervisorInvite,
 } from "@/lib/invitation-fields"
+import { auditClient } from "@/server/clients/audit-client"
 import { sendQueued } from "@/server/email/queued-email"
 import { askForSupervisorIn } from "@/server/supervisors/ask-for-supervisor"
 import { invitedStudentsOf } from "@/server/supervisors/invited-students"
@@ -337,6 +338,14 @@ export async function sendAgain({
         )
       }
 
+      if (invitation.kind === "client") {
+        await assertPlanIncludes(
+          transaction,
+          details.workspaceId,
+          "clientPortal"
+        )
+      }
+
       if (invitation.lastSentAt >= startOfDay(now)) {
         throw sentToday()
       }
@@ -382,6 +391,18 @@ export async function withdrawInvitation({
       projectId,
       roles: rolesOfInvitation(invitation),
     })
+
+    if (invitation.kind === "client") {
+      await auditClient(
+        { transaction, actor, projectId },
+        {
+          step: "withdrawn",
+          invitationId: invitation.id,
+          email: invitation.email,
+        }
+      )
+    }
+
     await clearInvitationLines(transaction, invitation)
   })
 }

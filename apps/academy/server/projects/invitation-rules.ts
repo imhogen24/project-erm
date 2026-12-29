@@ -14,6 +14,7 @@ import { inboxOf } from "@/lib/email-address"
 import { asKind } from "@/lib/invitation-fields"
 import { dayOf } from "@/lib/project-calendar"
 import { INVITATIONS_PATH } from "@/lib/project-paths"
+import { activeClientsOn } from "@/server/clients/open-as-client"
 import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
 import { projectInvitation } from "@/server/email/templates/project-invitation"
 import { accountWith } from "@/server/supervisors/request-rows"
@@ -48,7 +49,11 @@ export async function assertNotOnProject(
     .from(projectInvitations)
     .where(pendingOn(projectId))
 
-  const known = [...(await everyoneOn(database, projectId)), ...invited]
+  const known = [
+    ...(await everyoneOn(database, projectId)),
+    ...(await activeClientsOn(database, projectId)),
+    ...invited,
+  ]
 
   if (known.some((each) => inboxOf(each.email) === inboxOf(email))) {
     throw onProjectAlready()
@@ -125,7 +130,9 @@ export async function answerAt(
   { email, kind }: Pick<ProjectInvitation, "email" | "kind">
 ): Promise<{ account?: string; link: string }> {
   const account = await accountWith(transaction, email)
-  const as = kind === "student" ? "student" : "lecturer"
+
+  const as =
+    kind === "client" ? undefined : kind === "student" ? "student" : "lecturer"
 
   return {
     account,

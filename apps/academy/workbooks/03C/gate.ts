@@ -8,6 +8,7 @@ import {
 } from "@/lib/design-basis"
 import {
   energyBalanceOf,
+  evaporationShortfall,
   oneDecimalText,
   seasonalCasesOf,
   seasonalMarginOf,
@@ -307,10 +308,10 @@ export const heatCoversEvaporationAndLosses: GateCheck = {
         continue
       }
 
-      if (hasEvap && rounded(unit.usefulDuty!) < unit.minEvapHeat) {
-        evapProblems.push(
-          `${unit.unitId} needs at least ${oneDecimalText(unit.minEvapHeat)} kW to evaporate its water, and has ${flowText(unit.usefulDuty!)}.`
-        )
+      const shortfall = evaporationShortfall(unit)
+
+      if (shortfall) {
+        evapProblems.push(shortfall)
       }
 
       if (hasHeat && heatLossFactor !== undefined) {

@@ -44,7 +44,11 @@ type SuggestionInput = {
   projectId: string
   toolId: string
   suggestionId: string
+  expectedUpdatedAt: string | null
 }
+
+// The record whose answers are on the sheet, none before the first save.
+type SheetRecord = { recordId?: string; updatedAt?: string }
 
 type RecordFormProps = ComponentProps<typeof RecordForm>
 
@@ -61,6 +65,7 @@ type ScreenAi = {
   // When what is on the page was saved last, null for a screen with no record yet.
   savedAt: () => string | null
   form: Pick<RecordFormProps, "onValuesChange" | "onSaved" | "working">
+  sheet: SheetRecord
   // What the sheet begins with again once a suggestion was accepted.
   accepted?: Accepted
 }
@@ -68,7 +73,6 @@ type ScreenAi = {
 type Accepted = {
   times: number
   values: ScreenValues
-  updatedAt: string
 }
 
 const ScreenAiContext = createContext<ScreenAi | null>(null)
@@ -85,6 +89,7 @@ export function ScreenAiProvider({
   stored,
   isWriting,
   mayDecide,
+  recordId,
   updatedAt,
   dismiss: dismissOnServer,
   accept: acceptOnServer,
@@ -99,16 +104,19 @@ export function ScreenAiProvider({
   // Whether the person types here. The form then keeps the answers it began with.
   isWriting: boolean
   mayDecide: boolean
+  recordId?: string
   // When the answers the page read were saved.
   updatedAt?: string
   dismiss: (input: SuggestionInput) => Promise<DismissScreenAiResult>
-  accept: (
-    input: SuggestionInput & { expectedUpdatedAt: string | null }
-  ) => Promise<AcceptScreenAiResult>
+  accept: (input: SuggestionInput) => Promise<AcceptScreenAiResult>
   children: ReactNode
 }) {
   const router = useRouter()
   const [opened, setOpened] = useState({ values: read, updatedAt })
+  // The page may be read again and find what somebody else saved, while the form keeps its
+  // answers. So the form is told only of its own saves, and the server refuses to put an
+  // older sheet over theirs.
+  const [sheet, setSheet] = useState<SheetRecord>({ recordId, updatedAt })
   const [typed, setTyped] = useState<ScreenValues>()
   // Gone from the box before the page was read again.
   const [taken, setTaken] = useState<ReadonlySet<string>>(new Set())
@@ -124,6 +132,7 @@ export function ScreenAiProvider({
   if (wasWriting !== isWriting) {
     setWasWriting(isWriting)
     setOpened({ values: read, updatedAt })
+    setSheet({ recordId, updatedAt })
     setTyped(undefined)
     setAccepted(undefined)
   }
@@ -174,11 +183,22 @@ export function ScreenAiProvider({
     NonNullable<RecordFormProps["onValuesChange"]>
   >((held, given) => setTyped(givenIds(held, given)), [])
 
+  // Only the server knows what a note of the app says now, since it may look at other
+  // screens. It is the one kind of note without a quote.
+  const hasAppNote = stored.some(
+    (entry) => entry.entryKind === "note" && entry.quote === ""
+  )
+
   const onSaved = useCallback<NonNullable<RecordFormProps["onSaved"]>>(
     (record) => {
       savedAt.current = record.updatedAt
+      setSheet(record)
+
+      if (hasAppNote) {
+        router.refresh()
+      }
     },
-    []
+    [hasAppNote, router]
   )
 
   async function acceptSaved(
@@ -202,11 +222,11 @@ export function ScreenAiProvider({
       savedAt.current = at
       nextFocus.current = next
       setTyped(now)
+      setSheet((before) => ({ ...before, updatedAt: at }))
       setTaken((before) => new Set([...before, suggestionId]))
       setAccepted((before) => ({
         times: (before?.times ?? 0) + 1,
         values: now,
-        updatedAt: at,
       }))
       router.refresh()
     }
@@ -234,7 +254,12 @@ export function ScreenAiProvider({
         return { status: "lost", message: screenCheckMessages.notSaved }
       }
 
-      return dismissOnServer({ projectId, toolId: tool.id, suggestionId })
+      return dismissOnServer({
+        projectId,
+        toolId: tool.id,
+        suggestionId,
+        expectedUpdatedAt: savedAt.current ?? null,
+      })
     },
     takeAway: (id) => {
       setTaken((before) => new Set([...before, id]))
@@ -247,6 +272,7 @@ export function ScreenAiProvider({
     },
     savedAt: () => savedAt.current ?? null,
     form: { onValuesChange, onSaved, working: isAccepting },
+    sheet,
     accepted,
   }
 
@@ -264,10 +290,10 @@ export function ScreenRecordForm(props: RecordFormProps) {
       key={accepted?.times ?? 0}
       {...props}
       {...ai?.form}
+      {...(props.canWrite && ai?.sheet)}
       {...(accepted && {
         // SAFETY: the server checked these against the tool's definition as it saved them.
         values: accepted.values as FormValues,
-        updatedAt: accepted.updatedAt,
       })}
     />
   )

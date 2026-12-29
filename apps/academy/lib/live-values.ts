@@ -429,7 +429,14 @@ const works = new Map<string, Work>([
     },
   ],
   [EDDMS_QA, { totals: drawingQaValues, problems: drawingQaProblems }],
-  [PROTO_KIT, { totals: protoKitValues, problems: protoKitProblems }],
+  [
+    PROTO_KIT,
+    {
+      totals: protoKitValues,
+      problems: protoKitProblems,
+      reads: [MASTER_BOM],
+    },
+  ],
   [
     BUILD_SAFETY,
     {

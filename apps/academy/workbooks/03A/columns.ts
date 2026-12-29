@@ -132,6 +132,10 @@ export const issueColumns: ColumnInput[] = [
   ]),
 ]
 
+export const TRANSPORT = "Transport"
+
+export const STORAGE = "Storage"
+
 export const stepColumns: ColumnInput[] = [
   { key: "seq", label: "Seq", type: "text", numbered: true },
   keptId("Step ID", "STP-", "lastStep"),
@@ -139,10 +143,10 @@ export const stepColumns: ColumnInput[] = [
   longText("description", "Operation / Step Description"),
   pick("stepType", "Step Type", [
     "Operation",
-    "Transport",
+    TRANSPORT,
     "Inspection",
     "Decision",
-    "Storage",
+    STORAGE,
   ]),
   text("inputsOutputs", "Inputs & Outputs"),
   text("equipment", "Equipment / Resource"),

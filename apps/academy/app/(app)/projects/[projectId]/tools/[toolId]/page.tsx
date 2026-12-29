@@ -35,6 +35,7 @@ import {
 } from "@/lib/project-paths"
 import { faceInitials } from "@/lib/face-initials"
 import { routes } from "@/lib/project-routes"
+import { isOpenPhase } from "@/lib/project-work"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 import { isChapter, isMarked } from "@/lib/thesis"
@@ -193,7 +194,7 @@ export default async function Page({
     toolId,
     actor: ctx.actor,
     roles: opened.roles,
-    isPhaseOpen: shown.standing.state === "open",
+    isPhaseOpen: isOpenPhase(shown.standing.state),
     isProjectActive: project.status === "active",
   })
 
@@ -299,6 +300,7 @@ export default async function Page({
       stored={screenAi.stored}
       isWriting={can.write}
       mayDecide={screenAi.mayDecide}
+      recordId={record?.id}
       updatedAt={record?.updatedAt.toISOString()}
       dismiss={dismissScreenAiAction}
       accept={acceptScreenAiAction}

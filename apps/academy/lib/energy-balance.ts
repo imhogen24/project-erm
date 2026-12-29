@@ -238,6 +238,21 @@ export type UnitEnergy = {
   minEvapHeat: number
 }
 
+// What a unit that evaporates water lacks in heat, or nothing. Only for a complete unit.
+export const evaporationShortfall = ({
+  unitId,
+  evapWater,
+  usefulDuty,
+  minEvapHeat,
+  isComplete,
+}: UnitEnergy): string | undefined =>
+  isComplete &&
+  evapWater > 0 &&
+  usefulDuty !== null &&
+  rounded(usefulDuty) < minEvapHeat
+    ? `${unitId} needs at least ${oneDecimalText(minEvapHeat)} kW to evaporate its water, and has ${flowText(usefulDuty)}.`
+    : undefined
+
 export type PlantEnergy = {
   hasComplete: boolean
   electricalIn: number | null

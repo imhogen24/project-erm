@@ -26,6 +26,9 @@ const plain = (text: string) =>
     .replace(/(?<=\p{L})[₀-₉]/gu, (each) => String(each.charCodeAt(0) - 0x2080))
     .replace(/[Øø⌀](?=\s*\d)/gu, " ")
     .replace(/\u2212/g, "-")
+    // An en dash is a minus where nothing before it makes it a range, such as "to –5 °C".
+    // After a number on its line it is a range, also when typed as "220 –240 V".
+    .replace(/(?<=^|[\s([{<>=≤≥≈~])(?<!\d[^\S\n]*)\u2013(?=\.?\d)/gu, "-")
 
 const words = /[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu
 

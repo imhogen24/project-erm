@@ -1,6 +1,6 @@
 import type { Workbook } from "@/db/workbook-list"
 import type { Gate } from "@/lib/gate"
-import { hasUnfinished } from "@/server/workbook-tools"
+import { inUseByWorkbook } from "@/server/workbook-tools"
 
 import { gate as gate02A } from "./02A/gate"
 import { gate as gate02B } from "./02B/gate"
@@ -24,7 +24,7 @@ import { gate as gate04D } from "./04D/gate"
 import { gate as gate04E } from "./04E/gate"
 import { gate as gate04F } from "./04F/gate"
 import { gate as gate04G } from "./04G/gate"
-import { unfinishedGate as unfinishedGate04H } from "./04H/gate"
+import { gate as gate04H } from "./04H/gate"
 
 type GatesByWorkbook = Partial<Record<Workbook, Gate>>
 
@@ -52,15 +52,12 @@ const built: GatesByWorkbook = {
   "04E": gate04E,
   "04F": gate04F,
   "04G": gate04G,
+  "04H": gate04H,
 }
 
 // With the checks and the release list of a workbook that still misses screens,
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
-const unfinished: GatesByWorkbook = {
-  "04H": unfinishedGate04H,
-}
+const unfinished: GatesByWorkbook = {}
 
-export const allGates: GatesByWorkbook = hasUnfinished
-  ? { ...built, ...unfinished }
-  : built
+export const allGates: GatesByWorkbook = inUseByWorkbook(built, unfinished)

@@ -33,6 +33,10 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
   const [sent, setSent] = useState(query.search)
   const [seen, setSeen] = useState(query.search)
   const [replaced, setReplaced] = useState(0)
+  const [chosen, setChosen] = useState(query)
+  // The two lists as they were last chosen here while that page is still on its way, so
+  // typing meanwhile does not undo the choice, and otherwise as the address has them.
+  const { forWhat, state } = pending ? chosen : query
   const pause = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   if (query.search !== seen) {
@@ -52,6 +56,7 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
   function go(next: PaymentsQuery) {
     clearTimeout(pause.current)
     setSent(next.search.trim())
+    setChosen(next)
     startTransition(() => {
       router.replace(paymentsAddress(next), { scroll: false })
     })
@@ -80,7 +85,7 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
             setTyped(search)
             clearTimeout(pause.current)
             pause.current = setTimeout(
-              () => go({ ...query, search }),
+              () => go({ search, forWhat, state }),
               SEARCH_PAUSE
             )
           }}
@@ -88,14 +93,14 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         />
       </div>
       <Select
-        value={query.forWhat}
+        value={forWhat}
         onValueChange={(value) =>
           go({
             search: typed,
-            state: query.state,
+            state,
             forWhat:
               paymentForFilters.find((filter) => filter.value === value)
-                ?.value ?? query.forWhat,
+                ?.value ?? forWhat,
           })
         }
       >
@@ -111,14 +116,14 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         </SelectContent>
       </Select>
       <Select
-        value={query.state}
+        value={state}
         onValueChange={(value) =>
           go({
             search: typed,
-            forWhat: query.forWhat,
+            forWhat,
             state:
               paymentFilters.find((filter) => filter.value === value)?.value ??
-              query.state,
+              state,
           })
         }
       >

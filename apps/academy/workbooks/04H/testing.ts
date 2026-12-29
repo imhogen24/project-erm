@@ -5,6 +5,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { withGivenIds } from "@imhogen/engine/records/kept-ids"
 import { getTool } from "@imhogen/engine/tools/registry"
 
+import type { Workbook } from "@/db/workbook-list"
 import { tableOf, type LastPhaseApproved } from "@/lib/gate"
 import { startingLimits } from "@/lib/project-limits"
 import { routes } from "@/lib/project-routes"
@@ -107,3 +108,44 @@ export const withRows = (
     },
   },
 })
+
+// The same after a thesis-only pass that left these phases out, which have no approved
+// answers then.
+export const skipping = (
+  work: Approved,
+  skipped: readonly Workbook[]
+): Approved => ({
+  phases: work.phases.map((phase) =>
+    skipped.includes(phase.workbook)
+      ? {
+          ...phase,
+          version: undefined,
+          state: undefined,
+          skipped: { by: "P6", result: "Tests disprove the idea" },
+        }
+      : phase
+  ),
+  records: Object.fromEntries(
+    Object.entries(work.records).filter(
+      ([toolId]) => !skipped.some((workbook) => toolId.startsWith(workbook))
+    )
+  ),
+})
+
+const PERCENT = "Enter 0 or more, and less than 100."
+
+// A number for each parameter of a design basis, with what 03C-P3.1 says of it, or
+// nothing where it takes it.
+export const BASIS_VALUES: [
+  parameter: string,
+  value: number,
+  message: string | undefined,
+][] = [
+  ["Raw Feed Rate", 0, "Enter a number above 0."],
+  ["Raw Feed Moisture Content", 100, PERCENT],
+  ["Target Product Moisture", -1, PERCENT],
+  ["Ambient Air & Feed Temperature", -5, undefined],
+  ["Daily Operating Schedule", 25, "Enter a number above 0, up to 24."],
+  ["Ambient Thermal Heat Loss Factor", 100, PERCENT],
+  ["Other", -5, undefined],
+]

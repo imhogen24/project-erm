@@ -20,7 +20,7 @@ const columns = {
   updatedAt: toolRecords.updatedAt,
 }
 
-// The record of a chapter, or none while nobody has written in it.
+// The record of a chapter, or of any other screen, or none while nobody has written in it.
 export async function chapterRecord(
   database: Reader,
   projectId: string,

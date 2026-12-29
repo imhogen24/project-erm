@@ -16,6 +16,8 @@ export type AiAsked<Answer> = {
   // as anthropic.ts has them.
   timeLimit?: number
   mostTokens?: number
+  // What the practice helper answers, for a screen whose rules give an answer of their own.
+  practice?: () => Answer
 }
 
 // The one way to ask an AI. It gets no tools and reaches nothing: it reads the text and

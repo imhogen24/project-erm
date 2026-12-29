@@ -23,7 +23,6 @@ import {
   ScreenRecordForm,
 } from "@/components/tools/screen-ai-context"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
-import { ChapterSheet } from "@/components/thesis/chapter-sheet"
 import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
 import { DraftWithAi } from "@/components/thesis/draft-with-ai"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
@@ -57,7 +56,7 @@ import { readChapterReview } from "@/server/thesis/read-review"
 import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
-import { dismissScreenAiAction } from "./ai-actions"
+import { acceptScreenAiAction, dismissScreenAiAction } from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
 
@@ -332,13 +331,9 @@ export default async function Page({
         {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {isChapter(toolId) ? (
-            <ChapterSheet
-              id={CHAPTER_SHEET_ID}
-              projectId={projectId}
-              toolId={toolId}
-            >
+            <div id={CHAPTER_SHEET_ID} tabIndex={-1} className="outline-none">
               {sheetContent}
-            </ChapterSheet>
+            </div>
           ) : (
             sheetContent
           )}
@@ -363,7 +358,9 @@ export default async function Page({
       stored={screenAi.stored}
       isWriting={can.write}
       mayDecide={screenAi.mayDecide}
+      updatedAt={record?.updatedAt.toISOString()}
       dismiss={dismissScreenAiAction}
+      accept={acceptScreenAiAction}
     >
       {page}
     </ScreenAiProvider>

@@ -495,13 +495,16 @@ test("locks the sheet during a slow Accept, keeps another student's edits across
     .click()
 
   await started
-  await expect(page.locator("#chapter-sheet")).toHaveAttribute("inert", "")
+  await expect(page.locator("#chapter-sheet form")).toHaveAttribute("inert", "")
   releaseAccept()
   await acceptFirst
   await page.unroute(`**/tools/02G-CH-08`)
 
   await expect(suggestionsBox(page, 1)).toBeVisible()
-  await expect(page.locator("#chapter-sheet")).not.toHaveAttribute("inert", "")
+  await expect(page.locator("#chapter-sheet form")).not.toHaveAttribute(
+    "inert",
+    ""
+  )
 
   // 2. Refused Accept followed by Reload keeps the same suggestion IDs and restores focus to its heading.
   await withDatabase(async (database) => {

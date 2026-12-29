@@ -227,8 +227,8 @@ export const fakeCheck: WorkbookAiCheck = {
       // Without a Why of its own, a requires_why says nothing.
       checkSuggestion: ({ kind }, { isWhyRefused }) =>
         kind === "requires_why" && isWhyRefused ? "drop" : "keep",
+      sentText: "Test material is sent to Anthropic.",
       warnings: {
-        sentText: "Test material is sent to Anthropic.",
         find: fakeWarnings,
       },
     },

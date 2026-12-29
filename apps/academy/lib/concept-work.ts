@@ -15,6 +15,8 @@ import {
   optionParts,
 } from "@/workbooks/02B/fixed-rows"
 
+export { LEAST_OPTIONS, optionParts }
+
 // What the screens of 02B work out and what is wrong on them beyond the cells' own
 // rules, on the page as they are typed, on the server and in the phase's checks.
 

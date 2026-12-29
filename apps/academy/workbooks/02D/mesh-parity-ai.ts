@@ -233,9 +233,9 @@ export const meshParityAiCheck: ScreenAiCheck = {
   kinds: [],
   instructions:
     "For a mesh that is too coarse, say where to refine it, from the part, the load and the boundary conditions of its load case. For a row that does not agree with its hand calculation, point to a difference between the boundary conditions or loads of the simulation and the equation of the calculation.",
+  sentText:
+    "The mesh studies, parity rows, worked results, project limits, calculations and load cases are sent to Anthropic, an AI service.",
   warnings: {
-    sentText:
-      "The mesh studies, parity rows, worked results, project limits, calculations and load cases are sent to Anthropic, an AI service.",
     find: meshParityWarnings,
   },
 }

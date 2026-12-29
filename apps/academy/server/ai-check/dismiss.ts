@@ -1,6 +1,5 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { EngineError } from "@imhogen/engine/errors"
 
 import type { WorkbookAiCheck } from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
@@ -19,8 +18,8 @@ export type DismissScreenAiInput = {
   suggestionId: string
 }
 
-// Dismisses a waiting warning or note on a screen of an open phase. Nothing on the sheet
-// changes.
+// Dismisses a waiting warning or note on a screen of an open phase, or rejects new values.
+// Nothing on the sheet changes.
 export async function dismissScreenAi({
   ctx,
   input: { projectId, toolId, suggestionId },
@@ -60,11 +59,6 @@ export async function dismissScreenAi({
         id: suggestionId,
         recordId,
       })
-
-      // One with new values is accepted or rejected, never dismissed.
-      if (entry.mode !== "note") {
-        throw new EngineError("NOT_FOUND", "This suggestion is not there.")
-      }
 
       const identity = storedIdentity(entry)
 

@@ -309,23 +309,27 @@ describe("what is never sent", () => {
   it.each([
     ["an email address", "Ask ama@x.example for it"],
     ["a phone number", "Call 024 123 4567 first"],
+    ["a phone number with country code", "Call 233 24 123 4567 first"],
     ["a phone number of another country", "Call +44 20 7946 0958"],
     ["somebody of the project", "Weighed by AMA  Osei, twice"],
   ])("is a cell with %s", (_name, value) => {
+    const kept = [
+      { label: "Mass", value: "168 kg on 2026-12-14, 150 to 1,150 kg" },
+      { label: "Runs", value: "Runs: 233 244 255 266 kg" },
+      { label: "Speed", value: "302 298 305 rpm" },
+      { label: "Masses", value: "Masses 501 502 503 g" },
+      { label: "Dwell", value: "Dwell 245 000 000 cycles" },
+    ]
+
     expect(
       read([
         {
           kind: "rows",
           title: "Tests",
-          rows: [
-            { label: "Note", value },
-            { label: "Mass", value: "168 kg on 2026-12-14, 150 to 1,150 kg" },
-          ],
+          rows: [{ label: "Note", value }, ...kept],
         },
       ]).rows
-    ).toEqual([
-      ["P6.3 Mass", { Mass: "168 kg on 2026-12-14, 150 to 1,150 kg" }],
-    ])
+    ).toEqual(kept.map(({ label, value: cell }) => [`P6.3 ${label}`, { [label]: cell }]))
   })
 
   it("is what a team types into a column for people, each of them there", () => {

@@ -17,6 +17,8 @@ import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { ImportData } from "@/components/tools/import-data"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
+import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
+import { DraftWithAi } from "@/components/thesis/draft-with-ai"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
 import { VersionNote } from "@/components/tools/version-note"
@@ -27,20 +29,26 @@ import {
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
-import { routes } from "@/lib/project-routes"
+import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
-import { isChapter, isMarked } from "@/lib/thesis"
+import { draftedPhasesLine } from "@/lib/sourced-suggestions"
+import { draftedChapter, isChapter, isMarked } from "@/lib/thesis"
+import { CHAPTER_SHEET_ID } from "@/lib/thesis-page"
 import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
+import { canAskAi } from "@/server/ai/ai-mode"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
+import { isStudentRole } from "@/server/projects/project-people"
 import { readTestPlan } from "@/server/test-plan/read-plan"
+import { readDraftSuggestions } from "@/server/thesis/draft/read-draft-suggestions"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
 import { includesImport } from "@/server/workspaces/data-import"
+import { planIncludes } from "@/server/workspaces/plan-includes"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
@@ -159,6 +167,18 @@ export default async function Page({
       })
     : undefined
 
+  const drafts = isChapter(toolId)
+    ? await readDraftSuggestions({
+        database: ctx.database,
+        actor: ctx.actor,
+        opened,
+        toolId,
+        recordId: record?.id,
+        payload: record?.payload,
+        phaseState: shown.standing.state,
+      })
+    : undefined
+
   const testPlan =
     toolId === DOE_PLAN
       ? await readTestPlan({
@@ -167,6 +187,25 @@ export default async function Page({
           input: { projectId, shown: { payload: record?.payload } },
         })
       : undefined
+
+  const chapterToDraft = draftedChapter(toolId)
+
+  const draftWithAi =
+    can.write &&
+    chapterToDraft &&
+    opened.roles.some(isStudentRole) &&
+    canAskAi() &&
+    (await planIncludes(ctx.database, opened.details.workspaceId, "aiHelpers")) && (
+      <DraftWithAi
+        projectId={projectId}
+        toolId={toolId}
+        sentLine={draftedPhasesLine(
+          chapterToDraft.from.flatMap(
+            (workbook) => phaseOfRoute(project.serviceTrack, workbook) ?? []
+          )
+        )}
+      />
+    )
 
   // Only for whoever can type here now, on a plan that includes it.
   const importData = can.write &&
@@ -178,6 +217,14 @@ export default async function Page({
         save={saveImportAction}
       />
     )
+
+  const action =
+    draftWithAi || importData ? (
+      <>
+        {draftWithAi}
+        {importData}
+      </>
+    ) : undefined
 
   const comments =
     record && threads
@@ -199,47 +246,66 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state, action: importData }}>
+      <ToolSheet topBar={{ ...topBar, state, action }}>
         {review && (
           <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
         )}
+        {isChapter(toolId) && (
+          <ChapterSuggestions
+            projectId={projectId}
+            toolId={toolId}
+            sheetId={CHAPTER_SHEET_ID}
+            box={drafts?.box}
+          />
+        )}
         {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          {record || can.write ? (
-            <AcademyRecordApp around={shown.around}>
-              <RecordForm
-                // Whoever only reads gets a new sheet once the record changed, as
-                // the form keeps the answers it began with. For a student it stays,
-                // so a save never takes away what they are typing.
-                key={can.write ? "now" : record?.updatedAt.toISOString()}
-                tool={tool}
-                projectId={projectId}
-                cycle={cycle}
-                // SAFETY: a saved payload was checked against the tool's
-                // definition when it was written, and a starting one is made of
-                // its fields.
-                values={{ ...start, ...shown.values } as FormValues}
-                recordId={record?.id}
-                updatedAt={record?.updatedAt.toISOString()}
-                canWrite={can.write}
-                canApprove={false}
-                signable={[]}
-                save={saveDraftAction}
-                // The supervisor's words when they sent the whole phase back.
-                sentBack={sentBack || undefined}
-                openForChange={shown.standing.changeReason}
-                notes={marks.map((mark) => (
-                  <ChangedDataNote
-                    key={mark.id}
-                    projectId={projectId}
-                    mark={mark}
-                  />
-                ))}
-              />
-            </AcademyRecordApp>
-          ) : (
-            <EmptyState drawing="gear" title="Not started yet" />
-          )}
+          <div
+            id={isChapter(toolId) ? CHAPTER_SHEET_ID : undefined}
+            tabIndex={isChapter(toolId) ? -1 : undefined}
+            className="outline-none"
+          >
+            {record || can.write ? (
+              <AcademyRecordApp around={shown.around}>
+                <RecordForm
+                  // Whoever only reads gets a new sheet once the record changed, as
+                  // the form keeps the answers it began with. For a student it stays,
+                  // so a save never takes away what they are typing, and remounts
+                  // only when a drafted section is accepted into the chapter.
+                  key={
+                    can.write
+                      ? `now-${drafts?.lastAcceptedAt ?? ""}`
+                      : record?.updatedAt.toISOString()
+                  }
+                  tool={tool}
+                  projectId={projectId}
+                  cycle={cycle}
+                  // SAFETY: a saved payload was checked against the tool's
+                  // definition when it was written, and a starting one is made of
+                  // its fields.
+                  values={{ ...start, ...shown.values } as FormValues}
+                  recordId={record?.id}
+                  updatedAt={record?.updatedAt.toISOString()}
+                  canWrite={can.write}
+                  canApprove={false}
+                  signable={[]}
+                  save={saveDraftAction}
+                  // The supervisor's words when they sent the whole phase back.
+                  sentBack={sentBack || undefined}
+                  openForChange={shown.standing.changeReason}
+                  notes={marks.map((mark) => (
+                    <ChangedDataNote
+                      key={mark.id}
+                      projectId={projectId}
+                      mark={mark}
+                    />
+                  ))}
+                />
+              </AcademyRecordApp>
+            ) : (
+              <EmptyState drawing="gear" title="Not started yet" />
+            )}
+          </div>
           {limitations && (
             <ThesisLimitations
               projectId={projectId}

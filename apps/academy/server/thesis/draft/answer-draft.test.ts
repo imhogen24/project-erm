@@ -34,6 +34,7 @@ let team: Team
 
 beforeEach(async () => {
   vi.stubEnv("BETTER_AUTH_URL", OWN)
+  vi.stubEnv("ANTHROPIC_API_KEY", "")
   team = await world.begin()
 })
 

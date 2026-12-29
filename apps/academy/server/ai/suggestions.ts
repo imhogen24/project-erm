@@ -1,9 +1,10 @@
-import type { Transaction } from "@imhogen/engine/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq, type SQL } from "drizzle-orm"
+import { and, asc, eq, inArray, type SQL } from "drizzle-orm"
 
+import type { AiPurpose } from "@/db/ai-lists"
 import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 
 // The suggestions of every helper wait here until a person decides each one, once. AI only
@@ -23,6 +24,35 @@ export const suggestionsOnRecord = (
 ): Promise<AiSuggestion[]> =>
   suggestionsWhere(database, eq(aiSuggestions.recordId, recordId))
 
+export type SuggestionWithRequest = {
+  suggestion: AiSuggestion
+  request: { id: string; purpose: AiPurpose; notRead: string[] | null }
+}
+
+// Every suggestion on a record with the request that made it, the oldest first.
+export function suggestionsWithRequest(
+  database: Reader,
+  recordId: string
+): Promise<SuggestionWithRequest[]> {
+  return database
+    .select({
+      suggestion: aiSuggestions,
+      request: {
+        id: aiRequests.id,
+        purpose: aiRequests.purpose,
+        notRead: aiRequests.notRead,
+      },
+    })
+    .from(aiSuggestions)
+    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
+    .where(eq(aiSuggestions.recordId, recordId))
+    .orderBy(
+      asc(aiRequests.askedAt),
+      asc(aiRequests.id),
+      asc(aiSuggestions.place)
+    )
+}
+
 async function suggestionsWhere(
   database: Reader,
   isFor: SQL
@@ -41,18 +71,16 @@ async function suggestionsWhere(
   return found.map(({ suggestion }) => suggestion)
 }
 
-// One that still waits, held until the transaction ends.
-export async function holdPending(
+async function holdPendingWhere(
   transaction: Transaction,
-  { id, minutesId }: { id: string; minutesId: string }
+  id: string,
+  belongs: SQL
 ): Promise<AiSuggestion> {
   const [found] = isUuid(id)
     ? await transaction
         .select()
         .from(aiSuggestions)
-        .where(
-          and(eq(aiSuggestions.id, id), eq(aiSuggestions.minutesId, minutesId))
-        )
+        .where(and(eq(aiSuggestions.id, id), belongs))
         .for("update")
     : []
 
@@ -69,6 +97,20 @@ export async function holdPending(
 
   return found
 }
+
+// One that still waits on a set of minutes, held until the transaction ends.
+export const holdPending = (
+  transaction: Transaction,
+  { id, minutesId }: { id: string; minutesId: string }
+): Promise<AiSuggestion> =>
+  holdPendingWhere(transaction, id, eq(aiSuggestions.minutesId, minutesId))
+
+// One that still waits on the record of a screen, held until the transaction ends.
+export const holdPendingOnRecord = (
+  transaction: Transaction,
+  { id, recordId }: { id: string; recordId: string }
+): Promise<AiSuggestion> =>
+  holdPendingWhere(transaction, id, eq(aiSuggestions.recordId, recordId))
 
 export type Decision =
   { state: "accepted"; row: string } | { state: "rejected" | "lapsed" }
@@ -87,4 +129,47 @@ export async function decide(
       acceptedRow: decision.state === "accepted" ? decision.row : null,
     })
     .where(eq(aiSuggestions.id, id))
+}
+
+// Marks every pending suggestion on these records as lapsed, with its line in the audit
+// log under the person who submitted the phase.
+export async function lapseRecordSuggestions(
+  {
+    transaction,
+    projectId,
+    actor,
+  }: { transaction: Transaction; projectId: string; actor: string },
+  recordIds: readonly string[],
+  now: Date
+): Promise<void> {
+  if (recordIds.length === 0) {
+    return
+  }
+
+  const waiting = await transaction
+    .select({ id: aiSuggestions.id, recordId: aiSuggestions.recordId })
+    .from(aiSuggestions)
+    .where(
+      and(
+        inArray(aiSuggestions.recordId, [...recordIds]),
+        eq(aiSuggestions.state, "pending")
+      )
+    )
+    .orderBy(asc(aiSuggestions.id))
+    .for("update")
+
+  for (const { id, recordId } of waiting) {
+    await decide(transaction, { id, by: actor, now }, { state: "lapsed" })
+    await writeAudit(
+      transaction,
+      { recordId, projectId, actor, action: "updated", at: now },
+      [
+        {
+          field: `suggestions.${id}`,
+          oldValue: "pending",
+          newValue: "lapsed",
+        },
+      ]
+    )
+  }
 }

@@ -31,10 +31,30 @@ export function isPrivateField(
 
 const email = /[^\s@]+@[^\s@]+\.[^\s@]+/
 
+// A phone number starts with 0, +, or Ghana's 233 in a phone grouping, and is not a
+// series of readings followed by a unit (such as "233 244 255 266 kg").
+const ghanaCountry = /^233[\s-]?(?:\d{9}|\d{2}[\s-]?\d{3}[\s-]?\d{4})$/
+
+const unitAfter =
+  /^\s*(?:kg|g|mg|lb|rpm|cycles?|mm|cm|m|km|in|ft|s|ms|min|hr|h|hz|khz|mhz|pa|kpa|mpa|gpa|bar|psi|n|kn|w|kw|mw|j|kj|mj|v|mv|a|ma|l|ml|%)\b/i
+
+const isPhoneMatch = (text: string, startsAt: number, endsAt: number) => {
+  const matched = text.slice(startsAt, endsAt)
+
+  return (
+    (matched.startsWith("0") ||
+      matched.startsWith("+") ||
+      ghanaCountry.test(matched)) &&
+    !unitAfter.test(text.slice(endsAt))
+  )
+}
+
 // A national number is read as one of Ghana. A shorter run of digits is a measurement.
 const hasPhone = (text: string) =>
   (text.match(/\d/g)?.length ?? 0) >= 9 &&
-  findPhoneNumbersInText(text, "GH").length > 0
+  findPhoneNumbersInText(text, "GH").some(({ startsAt, endsAt }) =>
+    isPhoneMatch(text, startsAt, endsAt)
+  )
 
 const spaced = (text: string) =>
   ` ${text

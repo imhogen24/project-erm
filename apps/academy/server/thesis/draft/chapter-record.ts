@@ -12,9 +12,13 @@ const live = (projectId: string, toolId: string) =>
     ne(toolRecords.state, "void")
   )
 
-type ChapterRecord = Pick<ToolRecord, "id" | "payload">
+type ChapterRecord = Pick<ToolRecord, "id" | "payload" | "updatedAt">
 
-const columns = { id: toolRecords.id, payload: toolRecords.payload }
+const columns = {
+  id: toolRecords.id,
+  payload: toolRecords.payload,
+  updatedAt: toolRecords.updatedAt,
+}
 
 // The record of a chapter, or none while nobody has written in it.
 export async function chapterRecord(

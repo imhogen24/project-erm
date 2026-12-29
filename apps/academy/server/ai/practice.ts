@@ -177,6 +177,19 @@ function screenSuggestionsOf(material: string) {
   return suggestions
 }
 
+// The list of warnings ends what is sent (server/ai-check/warnings.ts), and nobody can type
+// its marks (part-marks.ts).
+const warningsIn = /<warnings>\n([\s\S]*)\n<\/warnings>$/
+
+const adviceOf = (material: string) =>
+  (warningsIn.exec(material)?.[1] ?? "").split("\n").flatMap((line) => {
+    const key = /^\[(.+?)\] /.exec(line)?.[1]
+
+    return key === undefined
+      ? []
+      : [{ key, advice: `Practice advice: look at ${key} again.` }]
+  })
+
 // Approved work as it is sent for a draft (approved-work/material.ts).
 const approvedWork = z.object({
   parts: z.array(
@@ -223,21 +236,21 @@ const draftOf = ({ parts }: z.output<typeof approvedWork>) =>
 // Stands in for the AI where no key is set and NODE_ENV is not production (ai-mode.ts).
 // Each line that starts with one of the words above becomes one suggestion, in the shape
 // the minutes ask for (server/minutes/suggestion-schema.ts), approved work becomes two
-// sections, and a screen is checked for a few vague words. A helper with a shape of its own
-// adds what it needs here.
+// sections, and a screen is checked for a few vague words and gets advice for each of its
+// warnings. A helper with a shape of its own adds what it needs here.
 export const practiceHelper: AiProvider = {
   model: "practice",
   async ask({ text, schema }) {
     const work = approvedWorkIn(text)
 
-    const suggestions = () =>
-      text.startsWith("<screen ")
-        ? screenSuggestionsOf(text)
-        : text.split(/\r?\n/).flatMap(suggestionOf)
+    const isScreen = text.startsWith("<screen ")
 
-    const said = work
-      ? { sections: draftOf(work) }
-      : { suggestions: suggestions() }
+    const other = () =>
+      isScreen
+        ? { suggestions: screenSuggestionsOf(text), advice: adviceOf(text) }
+        : { suggestions: text.split(/\r?\n/).flatMap(suggestionOf) }
+
+    const said = work ? { sections: draftOf(work) } : other()
 
     return {
       // So a wrong shape is refused here as it is from the AI.

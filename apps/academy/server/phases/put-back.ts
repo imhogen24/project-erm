@@ -11,6 +11,7 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { changeMessages } from "@/lib/phase-changes"
 import { putBackFields, type PutBackFields } from "@/lib/phase-fields"
+import { lapseScreenChecks } from "@/server/ai-check/lapse"
 import { sendQueued } from "@/server/email/queued-email"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -124,6 +125,10 @@ export async function putVersionBack({
       },
       now,
     })
+    await lapseScreenChecks(
+      { transaction, actor, projectId },
+      { toolIds: records.map(({ toolId }) => toolId), now }
+    )
 
     const waiting = await waitingSubmission(transaction, at)
 

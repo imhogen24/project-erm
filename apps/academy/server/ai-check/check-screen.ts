@@ -7,11 +7,11 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import { aiSuggestions } from "@/db/schema"
 import { screenCheckMessages, type WorkbookAiCheck } from "@/lib/ai-check"
 import { phaseOfRoute } from "@/lib/project-routes"
-import { AiError } from "@/server/ai/ai-error"
+import { AiError, type AiTokens } from "@/server/ai/ai-error"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
 import { endRequest } from "@/server/ai/requests"
 import { startScreenCheck } from "@/server/ai/screen-requests"
-import { suggestionsOnRecord } from "@/server/ai/suggestions"
+import { decide, suggestionsOnRecord } from "@/server/ai/suggestions"
 import { phaseOfTool } from "@/server/phases/read-phases"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -34,7 +34,19 @@ import {
   type ScreenMaterial,
 } from "./material"
 import { readScreenForCheck } from "./read-screen"
-import { instructionsForScreen, screenCheckSchema } from "./schema"
+import {
+  instructionsForScreen,
+  screenCheckSchema,
+  warningCheckSchema,
+  type ScreenAiAnswer,
+  type WarningAdvice,
+} from "./schema"
+import {
+  askedWarnings,
+  checkedWarnings,
+  reportedWarnings,
+  type AskedWarnings,
+} from "./warnings"
 
 export type CheckScreenInput = {
   projectId: string
@@ -44,13 +56,13 @@ export type CheckScreenInput = {
 const couldNotBeChecked = () =>
   new EngineError("INVALID_STATE", screenCheckMessages.failed)
 
-function assertStudent(roles: InProject["roles"]) {
+export function assertStudent(roles: InProject["roles"]) {
   if (!roles.some(isStudentRole)) {
     throw new EngineError("FORBIDDEN", screenCheckMessages.onlyStudents)
   }
 }
 
-async function assertOpenScreen(
+export async function assertOpenScreen(
   transaction: Transaction,
   actor: string,
   { projectId, toolId }: CheckScreenInput
@@ -80,6 +92,7 @@ type Started = {
   requestId: string
   recordId: string
   material: ScreenMaterial
+  warnings: AskedWarnings
 }
 
 // Transaction 1: locks the project, re-checks student role, open phase, plan and count,
@@ -98,18 +111,40 @@ const start = (
       await assertOpenScreen(transaction, actor, input)
       await assertPlanIncludes(transaction, details.workspaceId, "aiHelpers")
 
-      const { recordId, screen, otherScreens } = await readScreenForCheck(
-        transaction,
-        { actor, project, rule: resolved.rule }
-      )
+      const { recordId, screen, around, otherScreens } =
+        await readScreenForCheck(transaction, {
+          actor,
+          project,
+          rule: resolved.rule,
+        })
 
       const material = recordId
-        ? materialOfScreen({ screen, otherScreens, rule: resolved.rule })
+        ? materialOfScreen({
+            screen,
+            otherScreens,
+            rule: resolved.rule,
+            around,
+          })
         : undefined
 
       if (!recordId || !material) {
         throw new EngineError("INVALID_INPUT", screenCheckMessages.nothingFilled)
       }
+
+      const { tool, values } = screen
+      const found = resolved.rule.warnings?.find({ values, around }) ?? []
+
+      const reported = reportedWarnings(
+        found,
+        await suggestionsOnRecord(transaction, recordId)
+      )
+
+      const warnings = askedWarnings(reported, {
+        kinds: resolved.kinds,
+        material,
+        values,
+        tool,
+      })
 
       const requestId = await startScreenCheck(transaction, {
         projectId: project.id,
@@ -119,7 +154,7 @@ const start = (
         now,
       })
 
-      return { requestId, recordId, material }
+      return { requestId, recordId, material, warnings }
     }
   )
 
@@ -129,7 +164,7 @@ const store = (
   ctx: ActionContext,
   input: CheckScreenInput,
   resolved: ResolvedScreenAiCheck,
-  { requestId, recordId, material }: Started,
+  { requestId, recordId, material, warnings: asked }: Started,
   { answer, tokens }: Awaited<ReturnType<typeof askFor>>,
   model: string,
   now: Date
@@ -161,7 +196,32 @@ const store = (
         rule: resolved.rule,
       })
 
-      const earlier = await suggestionsOnRecord(transaction, recordId)
+      const onRecord = await suggestionsOnRecord(transaction, recordId)
+      const earlier = onRecord.filter(({ warningKey }) => warningKey === null)
+      const { tool, values } = current.screen
+
+      const failing =
+        resolved.rule.warnings?.find({ values, around: current.around }) ?? []
+
+      const warnings = checkedWarnings(answer.advice ?? [], {
+        warnings: reportedWarnings(failing, onRecord),
+        asked,
+        refusedWords: resolved.rule.refusedWords,
+        values,
+        tool,
+      })
+
+      // Every warning is stored anew, so one that passes now waits no longer.
+      for (const { id, warningKey, state } of onRecord) {
+        if (warningKey !== null && state === "pending") {
+          await decide(
+            transaction,
+            { id, by: actor, now },
+            { state: "lapsed" }
+          )
+        }
+      }
+
       const findings = resolved.rule.appFindings?.(nowSnapshot.sent) ?? []
 
       const checkedAi = checkedScreenSuggestions(answer, {
@@ -171,10 +231,11 @@ const store = (
         now: nowSnapshot,
         findings,
         earlier,
+        warnings: failing,
       })
 
       const checkedApp = newAppFindings(findings, earlier)
-      const all = [...checkedAi, ...checkedApp]
+      const all = [...warnings, ...checkedAi, ...checkedApp]
 
       if (all.length === 0) {
         return 0
@@ -213,6 +274,9 @@ const store = (
                   rowId,
                   secondRowId,
                   cells,
+                  warningKey,
+                  reason,
+                  advice,
                 }) => {
                   const entry: JsonObject = {
                     id,
@@ -228,6 +292,12 @@ const store = (
                     entry.secondRow = secondRowId
                   }
 
+                  if (warningKey !== null) {
+                    entry.key = warningKey
+                    entry.reason = reason
+                    entry.advice = advice
+                  }
+
                   return entry
                 }
               ),
@@ -240,16 +310,33 @@ const store = (
     }
   )
 
-const askFor = (
+async function askFor(
   provider: AiProvider,
-  resolved: ResolvedScreenAiCheck,
-  { text }: ScreenMaterial
-) =>
-  provider.ask({
-    instructions: instructionsForScreen(resolved.rule, resolved.kinds),
-    text,
-    schema: screenCheckSchema,
-  })
+  { rule, kinds }: ResolvedScreenAiCheck,
+  { material, warnings }: Started
+): Promise<{
+  answer: ScreenAiAnswer & { advice?: WarningAdvice[] }
+  tokens: AiTokens
+}> {
+  // Neither a warning to advise on nor a kind to look for.
+  if (rule.kinds.length === 0 && warnings.text === "") {
+    return {
+      answer: { suggestions: [] },
+      tokens: { tokensIn: 0, tokensOut: 0 },
+    }
+  }
+
+  const asked = {
+    instructions: instructionsForScreen(rule, kinds),
+    text: [material.text, warnings.text]
+      .filter((part) => part !== "")
+      .join("\n\n"),
+  }
+
+  return rule.warnings
+    ? provider.ask({ ...asked, schema: warningCheckSchema })
+    : provider.ask({ ...asked, schema: screenCheckSchema })
+}
 
 // Runs an AI check on one screen. Nothing on the screen changes: every finding waits as a
 // suggestion. No transaction is open while the AI reads.
@@ -288,7 +375,7 @@ export async function checkScreen({
   const started = await start(ctx, input, resolved, model, now)
 
   try {
-    const answered = await askFor(provider, resolved, started.material)
+    const answered = await askFor(provider, resolved, started)
 
     return {
       count: await store(ctx, input, resolved, started, answered, model, now),

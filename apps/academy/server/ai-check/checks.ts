@@ -12,6 +12,7 @@ import {
   type CheckKind,
   type RowLinkSource,
   type ScreenAiCheck,
+  type ScreenWarning,
   type SentAnswers,
   type SentRow,
 } from "@/lib/ai-check"
@@ -20,7 +21,9 @@ import { oneLine } from "@/server/ai/approved-work/paragraphs"
 import { isBackedBy, tokensOf, type Tokens } from "@/server/ai/approved-work/tokens"
 
 import type { ActiveCellsByTable, ScreenMaterial } from "./material"
+import { hasRefusedWord } from "./refused-words"
 import type { ScreenAiAnswer, ScreenAiSuggested } from "./schema"
+import { isAtWarning } from "./warnings"
 
 // Pure checks on what the AI answered and what the app found itself for a screen.
 // Knows no workbook: every screen's behavior comes from its rule and kinds.
@@ -213,17 +216,21 @@ export type CheckScreenContext = {
   }
   findings: readonly AppFinding[]
   earlier: readonly EarlierScreenSuggestion[]
+  // What fails on the screen now, dismissed or not.
+  warnings?: readonly ScreenWarning[]
 }
 
 // Filters and normalizes the AI's answer according to every rule in point 4, then runs
 // the screen's optional `checkSuggestion` hook.
 export function checkedScreenSuggestions(
   { suggestions }: ScreenAiAnswer,
-  { rule, kinds, material, now, findings, earlier }: CheckScreenContext
+  { rule, kinds, material, now, findings, earlier, warnings = [] }: CheckScreenContext
 ): CheckedScreenSuggestion[] {
   const sentTextsPlain = material.sentTexts.map(plain)
 
   const studentTokens = material.studentTexts.map(tokensOf)
+
+  const whyTokens = [...studentTokens, ...material.workedParts.map(tokensOf)]
 
   const readTables = rowsByKey(material.sent.screen.tables)
   const nowTables = rowsByKey(now.sent.screen.tables)
@@ -249,11 +256,15 @@ export function checkedScreenSuggestions(
       findings,
       sentTextsPlain,
       studentTokens,
+      whyTokens,
       readTables,
       nowTables,
     })
 
-    if (!candidate) {
+    if (
+      !candidate ||
+      (candidate.mode === "note" && isAtWarning(candidate, warnings))
+    ) {
       continue
     }
 
@@ -293,6 +304,8 @@ type InternalContext = {
   findings: readonly AppFinding[]
   sentTextsPlain: readonly string[]
   studentTokens: readonly Tokens[]
+  // A Why may also name the numbers of results and limits. A new value never does.
+  whyTokens: readonly Tokens[]
   readTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
   nowTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
 }
@@ -307,6 +320,7 @@ function checkOne(
     findings,
     sentTextsPlain,
     studentTokens,
+    whyTokens,
     readTables,
     nowTables,
   }: InternalContext
@@ -549,17 +563,21 @@ function checkOne(
     cells = {}
   }
 
-  // 5. Check Why: empty, over 300 characters, or inventing a number -> fallback sentence.
+  // 5. Check Why: empty, over 300 characters, inventing a number, or with a word this
+  // screen refuses -> fallback sentence.
   const rawWhy = raw.why.trim()
 
   const whyInventsNumber =
     rawWhy !== "" &&
-    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), studentTokens)
+    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), whyTokens)
 
-  const reason =
-    rawWhy === "" || rawWhy.length > LONGEST_WHY || whyInventsNumber
-      ? kindDef.fallback
-      : rawWhy
+  const isWhyRefused =
+    rawWhy === "" ||
+    rawWhy.length > LONGEST_WHY ||
+    whyInventsNumber ||
+    hasRefusedWord(rawWhy, rule.refusedWords ?? [])
+
+  const reason = isWhyRefused ? kindDef.fallback : rawWhy
 
   let candidate: CandidateSuggestion = {
     kind: raw.kind,
@@ -578,6 +596,7 @@ function checkOne(
     const verdict = rule.checkSuggestion(candidate, {
       sent: material.sent,
       findings,
+      isWhyRefused,
     })
 
     if (verdict === "drop") {

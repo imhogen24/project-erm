@@ -1,0 +1,679 @@
+import { isDeepStrictEqual } from "node:util"
+
+import { joinPicks, picksOf } from "@imhogen/engine/fields/multi-pick"
+import { z } from "zod"
+
+import type { AiSuggestionMode, AiSuggestionSource, SuggestedCells } from "@/db/ai-lists"
+import type { AiSuggestion } from "@/db/schema"
+import {
+  secondRowKey,
+  type AppFinding,
+  type CandidateSuggestion,
+  type CheckKind,
+  type RowLinkSource,
+  type ScreenAiCheck,
+  type ScreenWarning,
+  type SentAnswers,
+  type SentRow,
+} from "@/lib/ai-check"
+
+import { oneLine } from "@/server/ai/approved-work/paragraphs"
+import { isBackedBy, tokensOf, type Tokens } from "@/server/ai/approved-work/tokens"
+
+import type { ActiveCellsByTable, ScreenMaterial } from "./material"
+import { hasRefusedWord } from "./refused-words"
+import type { ScreenAiAnswer, ScreenAiSuggested } from "./schema"
+import { isAtWarning } from "./warnings"
+
+// Pure checks on what the AI answered and what the app found itself for a screen.
+// Knows no workbook: every screen's behavior comes from its rule and kinds.
+
+const MOST_AI_SUGGESTIONS = 30
+
+const LONGEST_VALUE = 1000
+
+const LONGEST_WHY = 300
+
+export type CheckedScreenSuggestion = {
+  kind: string
+  mode: AiSuggestionMode
+  source: AiSuggestionSource
+  tableKey: string
+  rowId: string | null
+  secondRowId: string | null
+  cells: SuggestedCells
+  held: SuggestedCells
+  reason: string
+  quote: string
+}
+
+export type EarlierScreenSuggestion = Pick<
+  AiSuggestion,
+  | "kind"
+  | "mode"
+  | "source"
+  | "tableKey"
+  | "rowId"
+  | "secondRowId"
+  | "held"
+  | "state"
+>
+
+const plain = (text: string) => oneLine(text).toLowerCase()
+
+const escapeRegex = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+// Strips IDs of sent rows from text before checking numbers in a Why.
+export function withoutRowIds(
+  text: string,
+  rowIds: ReadonlySet<string>
+): string {
+  if (rowIds.size === 0) {
+    return text
+  }
+
+  const sorted = [...rowIds].toSorted((a, b) => b.length - a.length)
+  const pattern = sorted.map(escapeRegex).join("|")
+  const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, "gu")
+
+  return text.replace(regex, " ")
+}
+
+// Units that are also everyday words. A sentence that starts with "A" gives no amperes.
+const wordUnits = new Set(["a", "at", "in"])
+
+// Whole-word unit match, also right after a number: "V" matches "240V", "mm" matches
+// "<=1,150 mm", while "inch" does NOT match "pinch" and "m" does NOT match "mm". Capitals
+// count: mW is not MW. A unit that is also a word counts only after a number, or alone in
+// its cell.
+export function hasUnitWord(
+  unit: string,
+  studentTexts: readonly string[]
+): boolean {
+  const trimmed = unit.trim().replace(/\s+/g, " ")
+
+  if (trimmed === "") {
+    return false
+  }
+
+  const parts = trimmed.split(" ").map(escapeRegex).join("\\s+")
+  const startsWithLetter = /^\p{L}/u.test(trimmed)
+  const endsWithLetterOrDigit = /[\p{L}\p{N}]$/u.test(trimmed)
+
+  const isWord = wordUnits.has(trimmed.toLowerCase())
+  const wholeWord = startsWithLetter ? "(?<!\\p{L})" : ""
+  const prefix = isWord ? "(?<=\\d\\s*)" : wholeWord
+  const suffix = endsWithLetterOrDigit ? "(?![\\p{L}\\p{N}])" : ""
+  const regex = new RegExp(`${prefix}${parts}${suffix}`, "u")
+
+  return studentTexts.some(
+    (text) => text.trim() === trimmed || regex.test(text)
+  )
+}
+
+function rowsByKey(
+  tables: Readonly<Record<string, readonly SentRow[]>>
+): Map<string, Map<string, SentRow>> {
+  return new Map(
+    Object.entries(tables).map(([tableKey, rows]) => [
+      tableKey,
+      new Map(rows.map((row) => [row.key, row])),
+    ])
+  )
+}
+
+function targetRowIdsOf(
+  sources: readonly RowLinkSource[],
+  sent: SentAnswers
+) {
+  const ids = new Set<string>()
+  let multiple = false
+
+  for (const source of sources) {
+    if (source.multiple) {
+      multiple = true
+    }
+
+    const screenData =
+      source.toolId === undefined || source.toolId === sent.screen.toolId
+        ? sent.screen
+        : sent.otherScreens[source.toolId]
+
+    for (const row of screenData?.tables[source.table] ?? []) {
+      ids.add(row.key)
+    }
+  }
+
+  return { ids, multiple }
+}
+
+type Comparable = Pick<
+  EarlierScreenSuggestion,
+  "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "held"
+>
+
+// A note about two rows says the same whichever is named first. A change does not: its new
+// value is for the first row.
+function inOneOrder(suggestion: Comparable): Comparable {
+  const { mode, rowId, secondRowId, held } = suggestion
+
+  if (
+    mode !== "note" ||
+    rowId === null ||
+    secondRowId === null ||
+    rowId < secondRowId
+  ) {
+    return suggestion
+  }
+
+  const second = secondRowKey("")
+
+  return {
+    ...suggestion,
+    rowId: secondRowId,
+    secondRowId: rowId,
+    held: Object.fromEntries(
+      Object.entries(held).map(([key, value]) => [
+        key.startsWith(second) ? key.slice(second.length) : secondRowKey(key),
+        value,
+      ])
+    ),
+  }
+}
+
+function isSameSuggestion(one: Comparable, two: Comparable): boolean {
+  const candidate = inOneOrder(one)
+  const other = inOneOrder(two)
+
+  return (
+    candidate.mode === other.mode &&
+    candidate.kind === other.kind &&
+    candidate.tableKey === other.tableKey &&
+    candidate.rowId === other.rowId &&
+    candidate.secondRowId === other.secondRowId &&
+    isDeepStrictEqual(candidate.held, other.held)
+  )
+}
+
+// Several picks are the same in any order.
+function isSameValue(one: string, two: string, multiple: boolean): boolean {
+  if (!multiple) {
+    return one === two
+  }
+
+  return isDeepStrictEqual(new Set(picksOf(one)), new Set(picksOf(two)))
+}
+
+export type CheckScreenContext = {
+  rule: ScreenAiCheck
+  kinds: Readonly<Record<string, CheckKind>>
+  material: ScreenMaterial
+  // The screen and context screens as they are now (at store time).
+  now: {
+    sent: SentAnswers
+    activeCells: ActiveCellsByTable
+  }
+  findings: readonly AppFinding[]
+  earlier: readonly EarlierScreenSuggestion[]
+  // What fails on the screen now, dismissed or not.
+  warnings?: readonly ScreenWarning[]
+}
+
+// Filters and normalizes the AI's answer according to every rule in point 4, then runs
+// the screen's optional `checkSuggestion` hook.
+export function checkedScreenSuggestions(
+  { suggestions }: ScreenAiAnswer,
+  { rule, kinds, material, now, findings, earlier, warnings = [] }: CheckScreenContext
+): CheckedScreenSuggestion[] {
+  const sentTextsPlain = material.sentTexts.map(plain)
+
+  const studentTokens = material.studentTexts.map(tokensOf)
+
+  const whyTokens = [...studentTokens, ...material.workedParts.map(tokensOf)]
+
+  const readTables = rowsByKey(material.sent.screen.tables)
+  const nowTables = rowsByKey(now.sent.screen.tables)
+
+  const activeEarlier = earlier.filter(
+    ({ source, state }) =>
+      source === "ai" && (state === "pending" || state === "rejected")
+  )
+
+  const kept: CheckedScreenSuggestion[] = []
+  const claimedChangeCells = new Set<string>()
+
+  for (const raw of suggestions) {
+    if (kept.length >= MOST_AI_SUGGESTIONS) {
+      break
+    }
+
+    const candidate = checkOne(raw, {
+      rule,
+      kinds,
+      material,
+      now,
+      findings,
+      sentTextsPlain,
+      studentTokens,
+      whyTokens,
+      readTables,
+      nowTables,
+    })
+
+    if (
+      !candidate ||
+      (candidate.mode === "note" && isAtWarning(candidate, warnings))
+    ) {
+      continue
+    }
+
+    const isDuplicate = [...activeEarlier, ...kept].some((other) =>
+      isSameSuggestion(candidate, other)
+    )
+
+    if (isDuplicate) {
+      continue
+    }
+
+    if (candidate.mode === "change") {
+      const cellIds = Object.keys(candidate.cells).map(
+        (cell) => `${candidate.tableKey}\0${candidate.rowId ?? ""}\0${cell}`
+      )
+
+      if (cellIds.some((id) => claimedChangeCells.has(id))) {
+        continue
+      }
+
+      for (const id of cellIds) {
+        claimedChangeCells.add(id)
+      }
+    }
+
+    kept.push({ ...candidate, source: "ai" })
+  }
+
+  return kept
+}
+
+type InternalContext = {
+  rule: ScreenAiCheck
+  kinds: Readonly<Record<string, CheckKind>>
+  material: ScreenMaterial
+  now: { sent: SentAnswers; activeCells: ActiveCellsByTable }
+  findings: readonly AppFinding[]
+  sentTextsPlain: readonly string[]
+  studentTokens: readonly Tokens[]
+  // A Why may also name the numbers of results and limits. A new value never does.
+  whyTokens: readonly Tokens[]
+  readTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
+  nowTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
+}
+
+function checkOne(
+  raw: ScreenAiSuggested,
+  {
+    rule,
+    kinds,
+    material,
+    now,
+    findings,
+    sentTextsPlain,
+    studentTokens,
+    whyTokens,
+    readTables,
+    nowTables,
+  }: InternalContext
+): CandidateSuggestion | undefined {
+  // 1. Quote must be non-empty, contain a letter/digit, <= 1000 chars, and exist in sent text.
+  const quote = raw.quote.trim()
+
+  if (
+    quote === "" ||
+    quote.length > LONGEST_VALUE ||
+    !/[\p{L}\p{N}]/u.test(quote) ||
+    !sentTextsPlain.some((text) => text.includes(plain(quote)))
+  ) {
+    return undefined
+  }
+
+  // 2. Kind must be looked for on this screen.
+  const kindDef = rule.kinds.includes(raw.kind) ? kinds[raw.kind] : undefined
+
+  if (!kindDef) {
+    return undefined
+  }
+
+  // 3. Place and cells must belong to this screen and have been sent.
+  if (raw.cells.length === 0) {
+    return undefined
+  }
+
+  const seenCellKeys = new Set<string>()
+
+  for (const { cell } of raw.cells) {
+    if (cell.trim() === "" || seenCellKeys.has(cell)) {
+      return undefined
+    }
+
+    seenCellKeys.add(cell)
+  }
+
+  let tableKey: string
+  let rowId: string | null
+  let secondRowId: string | null
+  let readValueOf: (cell: string) => string
+  let secondValueOf: ((cell: string) => string) | undefined
+  let nowValueOf: (cell: string) => string
+  let editableSet: ReadonlySet<string>
+  let unitSet: ReadonlySet<string>
+  let rowLinksMap: Readonly<Record<string, readonly RowLinkSource[]>>
+
+  if (raw.table === null) {
+    if (
+      raw.row !== null ||
+      raw.secondRow !== null ||
+      raw.cells.length !== 1 ||
+      !rule.fields
+    ) {
+      return undefined
+    }
+
+    const sentFields = new Set(rule.fields.sent)
+    const { cell } = raw.cells[0]!
+
+    if (!sentFields.has(cell) || !(cell in material.sent.screen.fields)) {
+      return undefined
+    }
+
+    tableKey = ""
+    rowId = null
+    secondRowId = null
+    readValueOf = (key) => material.sent.screen.fields[key] ?? ""
+    nowValueOf = (key) => now.sent.screen.fields[key] ?? ""
+    editableSet = new Set(rule.fields.editable)
+    unitSet = new Set(rule.fields.unitFields ?? [])
+    rowLinksMap = rule.fields.rowLinks ?? {}
+  } else {
+    const tableRule = rule.tables?.[raw.table]
+    const trimmedRow = raw.row?.trim() ?? ""
+
+    if (!tableRule || trimmedRow === "") {
+      return undefined
+    }
+
+    const readRow = readTables.get(raw.table)?.get(trimmedRow)
+    const nowRow = nowTables.get(raw.table)?.get(trimmedRow)
+
+    if (!readRow || !nowRow) {
+      return undefined
+    }
+
+    let checkedSecondRow: string | null = null
+
+    if (raw.secondRow !== null) {
+      const trimmedSecond = raw.secondRow.trim()
+
+      if (
+        trimmedSecond === "" ||
+        trimmedSecond === trimmedRow ||
+        !readTables.get(raw.table)?.has(trimmedSecond) ||
+        !nowTables.get(raw.table)?.has(trimmedSecond)
+      ) {
+        return undefined
+      }
+
+      checkedSecondRow = trimmedSecond
+
+      const secondRow = readTables.get(raw.table)?.get(trimmedSecond)
+
+      secondValueOf = (key) => secondRow?.cells[key] ?? ""
+    }
+
+    const sentCols = new Set(tableRule.sent)
+    const readActive = material.activeCells[raw.table]?.get(trimmedRow)
+    const nowActive = now.activeCells[raw.table]?.get(trimmedRow)
+
+    for (const { cell } of raw.cells) {
+      if (
+        !sentCols.has(cell) ||
+        !readActive?.has(cell) ||
+        !nowActive?.has(cell)
+      ) {
+        return undefined
+      }
+    }
+
+    tableKey = raw.table
+    rowId = trimmedRow
+    secondRowId = checkedSecondRow
+    readValueOf = (key) => readRow.cells[key] ?? ""
+    nowValueOf = (key) => nowRow.cells[key] ?? ""
+    editableSet = new Set(tableRule.editable)
+    unitSet = new Set(tableRule.unitColumns ?? [])
+    rowLinksMap = tableRule.rowLinks ?? {}
+  }
+
+  // 4. Validate proposed values for a change, or make it a note where required.
+  let mode: AiSuggestionMode = raw.mode
+  let cells: SuggestedCells = {}
+
+  const heldOf = (keys: readonly string[]): SuggestedCells =>
+    Object.fromEntries(
+      keys.flatMap((key) => [
+        [key, readValueOf(key)],
+        ...(secondValueOf ? [[secondRowKey(key), secondValueOf(key)]] : []),
+      ])
+    )
+
+  let held = heldOf(raw.cells.map(({ cell }) => cell))
+
+  if (mode === "change") {
+    const proposed: [string, string][] = []
+
+    for (const { cell, value } of raw.cells) {
+      const trimmed = value?.trim() ?? ""
+
+      // Never empty a cell, and drop values over 1,000 characters.
+      if (trimmed === "" || trimmed.length > LONGEST_VALUE) {
+        return undefined
+      }
+
+      const linkSources = rowLinksMap[cell]
+
+      const multiple = linkSources?.some((source) => source.multiple) ?? false
+      const normalized = multiple ? joinPicks(picksOf(trimmed)) : trimmed
+
+      if (normalized === "") {
+        return undefined
+      }
+
+      // Skip cells whose proposed value equals the present value.
+      if (isSameValue(normalized, nowValueOf(cell).trim(), multiple)) {
+        continue
+      }
+
+      proposed.push([cell, normalized])
+    }
+
+    // All proposed values equalled the present ones -> drop.
+    if (proposed.length === 0) {
+      return undefined
+    }
+
+    held = heldOf(proposed.map(([cell]) => cell))
+
+    let downgradeToNote = Boolean(kindDef.noteOnly)
+
+    if (!downgradeToNote) {
+      for (const [cell, value] of proposed) {
+        if (!editableSet.has(cell)) {
+          downgradeToNote = true
+          break
+        }
+
+        const linkSources = rowLinksMap[cell]
+
+        if (linkSources) {
+          // The row must have been sent, and still be there: an ID the AI made up may have
+          // been given to a new row while it read.
+          const { ids: read, multiple } = targetRowIdsOf(
+            linkSources,
+            material.sent
+          )
+
+          const { ids: present } = targetRowIdsOf(linkSources, now.sent)
+          const picks = multiple ? picksOf(value) : [value]
+
+          if (
+            picks.length === 0 ||
+            picks.some((pick) => !read.has(pick) || !present.has(pick))
+          ) {
+            downgradeToNote = true
+            break
+          }
+
+          continue
+        }
+
+        if (unitSet.has(cell)) {
+          if (!hasUnitWord(value, material.studentTexts)) {
+            downgradeToNote = true
+            break
+          }
+
+          continue
+        }
+
+        // Ordinary text cell: every number, and every ID such as IP55, must be in the students' text.
+        if (!isBackedBy(value, studentTokens)) {
+          downgradeToNote = true
+          break
+        }
+      }
+    }
+
+    if (downgradeToNote) {
+      mode = "note"
+      cells = {}
+    } else {
+      cells = Object.fromEntries(proposed)
+    }
+  } else {
+    cells = {}
+  }
+
+  // 5. Check Why: empty, over 300 characters, inventing a number, or with a word this
+  // screen refuses -> fallback sentence.
+  const rawWhy = raw.why.trim()
+
+  const whyInventsNumber =
+    rawWhy !== "" &&
+    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), whyTokens)
+
+  const isWhyRefused =
+    rawWhy === "" ||
+    rawWhy.length > LONGEST_WHY ||
+    whyInventsNumber ||
+    hasRefusedWord(rawWhy, rule.refusedWords ?? [])
+
+  const reason = isWhyRefused ? kindDef.fallback : rawWhy
+
+  let candidate: CandidateSuggestion = {
+    kind: raw.kind,
+    mode,
+    tableKey,
+    rowId,
+    secondRowId,
+    cells,
+    held,
+    reason,
+    quote,
+  }
+
+  // 6. Optional workbook-specific further check.
+  if (rule.checkSuggestion) {
+    const verdict = rule.checkSuggestion(candidate, {
+      sent: material.sent,
+      findings,
+      isWhyRefused,
+    })
+
+    if (verdict === "drop") {
+      return undefined
+    }
+
+    if (verdict === "note") {
+      candidate = { ...candidate, mode: "note", cells: {} }
+    }
+  }
+
+  return candidate
+}
+
+const stringList = z.array(z.string()).catch([])
+
+function parseNamed(raw: string | undefined): string[] {
+  if (!raw) {
+    return []
+  }
+
+  try {
+    return stringList.parse(JSON.parse(raw))
+  } catch {
+    return []
+  }
+}
+
+// Filters app findings against earlier pending or dismissed app notes: once dismissed (or
+// still waiting), such a note comes back only when it names something it did not name before.
+export function newAppFindings(
+  findings: readonly AppFinding[],
+  earlier: readonly EarlierScreenSuggestion[]
+): CheckedScreenSuggestion[] {
+  const activeEarlier = earlier.filter(
+    ({ source, state }) =>
+      source === "app" && (state === "pending" || state === "rejected")
+  )
+
+  const kept: CheckedScreenSuggestion[] = []
+
+  for (const finding of findings) {
+    if (finding.named.length === 0) {
+      continue
+    }
+
+    const seen = new Set<string>()
+
+    for (const prev of activeEarlier) {
+      if (
+        prev.kind === finding.kind &&
+        prev.tableKey === finding.tableKey &&
+        finding.findingKey in prev.held
+      ) {
+        for (const item of parseNamed(prev.held[finding.findingKey])) {
+          seen.add(item)
+        }
+      }
+    }
+
+    if (!finding.named.some((item) => !seen.has(item))) {
+      continue
+    }
+
+    kept.push({
+      kind: finding.kind,
+      mode: "note",
+      source: "app",
+      tableKey: finding.tableKey,
+      rowId: null,
+      secondRowId: null,
+      cells: {},
+      held: { [finding.findingKey]: JSON.stringify(finding.named) },
+      reason: finding.reason,
+      quote: "",
+    })
+  }
+
+  return kept
+}

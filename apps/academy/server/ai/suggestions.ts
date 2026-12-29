@@ -1,8 +1,8 @@
-import { writeAudit, type Transaction } from "@imhogen/engine/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq, inArray, type SQL } from "drizzle-orm"
+import { and, asc, eq, type SQL } from "drizzle-orm"
 
 import type { AiPurpose } from "@/db/ai-lists"
 import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
@@ -71,16 +71,26 @@ async function suggestionsWhere(
   return found.map(({ suggestion }) => suggestion)
 }
 
-async function holdPendingWhere(
+// One that still waits, held until the transaction ends.
+export async function holdPending(
   transaction: Transaction,
-  id: string,
-  belongs: SQL
+  {
+    id,
+    ...isFor
+  }: { id: string } & ({ minutesId: string } | { recordId: string })
 ): Promise<AiSuggestion> {
   const [found] = isUuid(id)
     ? await transaction
         .select()
         .from(aiSuggestions)
-        .where(and(eq(aiSuggestions.id, id), belongs))
+        .where(
+          and(
+            eq(aiSuggestions.id, id),
+            "recordId" in isFor
+              ? eq(aiSuggestions.recordId, isFor.recordId)
+              : eq(aiSuggestions.minutesId, isFor.minutesId)
+          )
+        )
         .for("update")
     : []
 
@@ -98,22 +108,11 @@ async function holdPendingWhere(
   return found
 }
 
-// One that still waits on a set of minutes, held until the transaction ends.
-export const holdPending = (
-  transaction: Transaction,
-  { id, minutesId }: { id: string; minutesId: string }
-): Promise<AiSuggestion> =>
-  holdPendingWhere(transaction, id, eq(aiSuggestions.minutesId, minutesId))
-
-// One that still waits on the record of a screen, held until the transaction ends.
-export const holdPendingOnRecord = (
-  transaction: Transaction,
-  { id, recordId }: { id: string; recordId: string }
-): Promise<AiSuggestion> =>
-  holdPendingWhere(transaction, id, eq(aiSuggestions.recordId, recordId))
-
 export type Decision =
-  { state: "accepted"; row: string } | { state: "rejected" | "lapsed" }
+  | { state: "accepted"; row: string }
+  // With what a warning said as it was dismissed.
+  | { state: "rejected"; sentence?: string }
+  | { state: "lapsed" }
 
 export async function decide(
   transaction: Transaction,
@@ -127,49 +126,8 @@ export async function decide(
       decidedBy: by,
       decidedAt: now,
       acceptedRow: decision.state === "accepted" ? decision.row : null,
+      dismissedSentence:
+        decision.state === "rejected" ? decision.sentence : null,
     })
     .where(eq(aiSuggestions.id, id))
-}
-
-// Marks every pending suggestion on these records as lapsed, with its line in the audit
-// log under the person who submitted the phase.
-export async function lapseRecordSuggestions(
-  {
-    transaction,
-    projectId,
-    actor,
-  }: { transaction: Transaction; projectId: string; actor: string },
-  recordIds: readonly string[],
-  now: Date
-): Promise<void> {
-  if (recordIds.length === 0) {
-    return
-  }
-
-  const waiting = await transaction
-    .select({ id: aiSuggestions.id, recordId: aiSuggestions.recordId })
-    .from(aiSuggestions)
-    .where(
-      and(
-        inArray(aiSuggestions.recordId, [...recordIds]),
-        eq(aiSuggestions.state, "pending")
-      )
-    )
-    .orderBy(asc(aiSuggestions.id))
-    .for("update")
-
-  for (const { id, recordId } of waiting) {
-    await decide(transaction, { id, by: actor, now }, { state: "lapsed" })
-    await writeAudit(
-      transaction,
-      { recordId, projectId, actor, action: "updated", at: now },
-      [
-        {
-          field: `suggestions.${id}`,
-          oldValue: "pending",
-          newValue: "lapsed",
-        },
-      ]
-    )
-  }
 }

@@ -3,7 +3,7 @@ import { unsafeSubmitGroupIn } from "@imhogen/engine/records/record-group"
 import { and, eq, inArray, isNull } from "drizzle-orm"
 
 import { phaseSignatures, phaseSubmissions, projectDetails } from "@/db/schema"
-import { lapseRecordSuggestions } from "@/server/ai/suggestions"
+import { lapseScreenChecks } from "@/server/ai-check/lapse"
 import { sendQueued } from "@/server/email/queued-email"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { supervisorOn } from "@/server/projects/project-people"
@@ -129,14 +129,18 @@ export async function submitPhase({
           isNull(phaseSignatures.submissionId)
         )
       )
-    const recordIds = work.screens.flatMap(({ recordId }) => recordId ?? [])
-
     await unsafeSubmitGroupIn({
       ctx: { transaction, actor },
-      input: { projectId, recordIds },
+      input: {
+        projectId,
+        recordIds: work.screens.flatMap(({ recordId }) => recordId ?? []),
+      },
       now,
     })
-    await lapseRecordSuggestions({ transaction, projectId, actor }, recordIds, now)
+    await lapseScreenChecks(
+      { transaction, actor, projectId },
+      { toolIds: work.screens.map(({ toolId }) => toolId), now }
+    )
     await movePhase(
       { transaction, actor, projectId },
       {

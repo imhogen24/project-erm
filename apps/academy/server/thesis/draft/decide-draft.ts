@@ -21,7 +21,7 @@ import {
 } from "@/server/ai/approved-work/sources-match"
 import {
   decide,
-  holdPendingOnRecord,
+  holdPending,
   type Decision,
 } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
@@ -182,7 +182,7 @@ async function changeDraftSuggestion(
       throw new EngineError("NOT_FOUND", "This suggestion is not there.")
     }
 
-    const suggestion = await holdPendingOnRecord(transaction, {
+    const suggestion = await holdPending(transaction, {
       id: suggestionId,
       recordId: record.id,
     })

@@ -21,6 +21,8 @@ import {
 import {
   aiPurposes,
   aiRequestStates,
+  aiSuggestionModes,
+  aiSuggestionSources,
   aiSuggestionStates,
   type SuggestedCells,
   type SuggestionSource,
@@ -35,6 +37,16 @@ export const aiRequestStateEnum = pgEnum("ai_request_state", aiRequestStates)
 export const aiSuggestionStateEnum = pgEnum(
   "ai_suggestion_state",
   aiSuggestionStates
+)
+
+export const aiSuggestionModeEnum = pgEnum(
+  "ai_suggestion_mode",
+  aiSuggestionModes
+)
+
+export const aiSuggestionSourceEnum = pgEnum(
+  "ai_suggestion_source",
+  aiSuggestionSources
 )
 
 // Each time a project asked the AI (server/ai/requests.ts). It holds nothing of what was
@@ -70,6 +82,11 @@ export const aiRequests = pgTable(
   },
   (table) => [
     index("ai_requests_project_idx").on(table.projectId, table.askedAt),
+    index("ai_requests_project_purpose_idx").on(
+      table.projectId,
+      table.purpose,
+      table.askedAt
+    ),
     index("ai_requests_minutes_idx").on(table.minutesId),
     uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
@@ -82,13 +99,19 @@ export const aiRequests = pgTable(
       "ai_requests_failed",
       sql`(${table.state} = 'failed') = (${table.failureCode} IS NOT NULL)`
     ),
+    check(
+      "ai_requests_purpose_target",
+      sql`(${table.purpose} = 'minutes') = (${table.toolId} IS NULL)
+        AND (${table.toolId} IS NULL OR ${table.minutesId} IS NULL)`
+    ),
   ]
 )
 
 export type AiRequest = typeof aiRequests.$inferSelect
 
-// What the AI proposed. It changes nothing until a student accepts it. The database
-// refuses to change one that was decided, and what one proposes (0043_ai_suggestions.sql).
+// What the AI or the app proposed. It changes nothing until a student accepts it. The
+// database refuses to change one that was decided, and what one proposes
+// (0043_ai_suggestions.sql).
 export const aiSuggestions = pgTable(
   "ai_suggestions",
   {
@@ -105,15 +128,39 @@ export const aiSuggestions = pgTable(
     }),
     // Its place in the answer.
     place: integer().notNull(),
-    // The key of the form's table.
+    // The key of the form's table, or "" for a screen's top-level field.
     tableKey: text("table_key").notNull(),
-    // The row it changes, or none for a new row. A section of a chapter has no ID, so
-    // one is known by its heading.
+    // The row it changes or notes, or none for a new row, a field or a whole table. A section
+    // of a chapter has no ID, so one is known by its heading.
     rowId: text("row_id"),
+    // A second row of the same screen when a finding names two rows.
+    secondRowId: text("second_row_id"),
+    // Its table, for a warning whose second row is in another one.
+    secondTableKey: text("second_table_key"),
+    // The rest of a warning's place (`WarningPlace`): the column of its cell, or none for a
+    // whole table, and in a grid the item, "" for a cell of the row's own.
+    cellKey: text("cell_key"),
+    itemId: text("item_id"),
+    // Stored as text so a workbook's own kind needs no migration. Empty for minutes and drafts.
+    kind: text("kind"),
+    // Why it was flagged (the AI's reason or the app's sentence). Empty for minutes and drafts.
+    reason: text("reason"),
+    // Whether it proposes new cell values or only a note.
+    mode: aiSuggestionModeEnum().notNull().default("change"),
+    // Whether the AI or the app itself found it.
+    source: aiSuggestionSourceEnum().notNull().default("ai"),
+    // Only a warning has one: a note of the app that follows the numbers on the screen. It
+    // stays the same while they change: the ID of the row, or what a table warning is about.
+    warningKey: text("warning_key"),
+    // What the AI says to try about a warning, once checked. None where the app's own shows.
+    advice: text("advice"),
+    // What a warning said as it was dismissed, which may be newer than its reason. It stays
+    // away while it says the same.
+    dismissedSentence: text("dismissed_sentence"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
     held: jsonb().$type<SuggestedCells>().notNull(),
-    // The words it rests on.
+    // The words it rests on, "" for a note found by the app.
     quote: text().notNull(),
     // The rows of approved work a drafted text rests on. None for one that rests on the
     // words of its own screen.
@@ -134,6 +181,25 @@ export const aiSuggestions = pgTable(
       "ai_suggestions_for_one",
       sql`num_nonnulls(${table.minutesId}, ${table.recordId}) = 1`
     ),
+    // A draft from approved work, which has sources, says neither.
+    check(
+      "ai_suggestions_screen_fields",
+      sql`${table.recordId} IS NULL OR ${table.sources} IS NOT NULL OR (${table.kind} IS NOT NULL AND ${table.reason} IS NOT NULL)`
+    ),
+    check(
+      "ai_suggestions_note_cells",
+      sql`${table.mode} <> 'note' OR ${table.cells} = '{}'::jsonb`
+    ),
+    check(
+      "ai_suggestions_app_note",
+      sql`${table.source} <> 'app' OR (${table.mode} = 'note' AND ${table.quote} = '')`
+    ),
+    check(
+      "ai_suggestions_warning",
+      sql`CASE WHEN ${table.warningKey} IS NULL
+        THEN num_nonnulls(${table.advice}, ${table.dismissedSentence}, ${table.cellKey}, ${table.itemId}, ${table.secondTableKey}) = 0
+        ELSE ${table.source} = 'app' AND ${table.recordId} IS NOT NULL END`
+    ),
     check(
       "ai_suggestions_decided",
       sql`(${table.state} = 'pending') = (${table.decidedAt} IS NULL)
@@ -141,7 +207,8 @@ export const aiSuggestions = pgTable(
     ),
     check(
       "ai_suggestions_accepted",
-      sql`(${table.state} = 'accepted') = (${table.acceptedRow} IS NOT NULL)`
+      sql`(${table.state} <> 'accepted' AND ${table.acceptedRow} IS NULL)
+        OR (${table.state} = 'accepted' AND ${table.mode} = 'change' AND (${table.minutesId} IS NULL OR ${table.acceptedRow} IS NOT NULL))`
     ),
   ]
 )

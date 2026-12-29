@@ -14,45 +14,19 @@ import {
   type ShownSourcedSuggestion,
 } from "@/lib/sourced-suggestions"
 import { allChapters, isMarked } from "@/lib/thesis"
+import { screenAiRights } from "@/server/ai-check/access"
 import {
   currentRowsByName,
   sourceHref,
   sourcesStillMatch,
 } from "@/server/ai/approved-work/sources-match"
 import { suggestionsWithRequest } from "@/server/ai/suggestions"
-import {
-  helpsFromOutside,
-  isStudentRole,
-} from "@/server/projects/project-people"
 import { isActive, type OpenedProject } from "@/server/projects/with-project"
-import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
 import { limitationsOf } from "@/server/thesis/limitations"
 
 // Reads waiting drafted sections for a chapter screen, checks each against the approved
 // work in force and the chapter's sections, and counts accepted sections for Review.
-
-// Students, confirmed supervisor, co-supervisor and association mentor see waiting
-// drafted sections. Observers, unconfirmed supervisors and clients do not.
-export async function maySeeDraftSuggestions(
-  database: Reader,
-  actor: string,
-  { project, roles }: Pick<OpenedProject, "project" | "roles">
-): Promise<boolean> {
-  const isStudent = roles.some(isStudentRole)
-
-  if (isStudent || roles.some(helpsFromOutside)) {
-    return true
-  }
-
-  return (
-    roles.includes("SUP") &&
-    (await isConfirmedSupervisor(database, {
-      projectId: project.id,
-      personId: actor,
-    }))
-  )
-}
 
 // How many drafted sections were accepted on this chapter. Stays even if edited or
 // removed.
@@ -118,16 +92,24 @@ export async function readDraftSuggestions({
 
   const waiting = all.filter(({ suggestion }) => suggestion.state === "pending")
 
-  if (
-    waiting.length === 0 ||
-    phaseState !== "open" ||
-    !isActive(opened.project) ||
-    !(await maySeeDraftSuggestions(database, actor, opened))
-  ) {
+  if (waiting.length === 0) {
     return { lastAcceptedAt: lastAcceptedIso }
   }
 
-  const { project, roles } = opened
+  const rights = await screenAiRights(database, {
+    projectId: opened.project.id,
+    actor,
+    roles: opened.roles,
+    isPhaseOpen: phaseState === "open",
+    isProjectActive: isActive(opened.project),
+    hasRules: true,
+  })
+
+  if (!rights.maySee) {
+    return { lastAcceptedAt: lastAcceptedIso }
+  }
+
+  const { project } = opened
   const chapter = allChapters.find((each) => each.toolId === toolId)
   const work = await approvedWorkOf(database, project)
 
@@ -212,7 +194,7 @@ export async function readDraftSuggestions({
       suggestions,
       notRead,
       notMentioned: notMentionedLimitations(limitations, mentionedSources),
-      mayDecide: roles.some(isStudentRole),
+      mayDecide: rights.mayDecide,
     },
     lastAcceptedAt: lastAcceptedIso,
   }

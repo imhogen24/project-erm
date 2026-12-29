@@ -10,6 +10,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { Line } from "@/components/table-line"
+import { focusSoon } from "@/components/tools/focus-place"
 import type { DecideResult } from "@/lib/minutes/suggestions"
 import {
   sourcedSuggestionMessages,
@@ -131,8 +132,7 @@ export function SourcedSuggestionsBox({
       idsKey !== notice.beforeIds
     ) {
       clearDraftFocus(notice.id)
-      // After the dialog has closed and let go of focus.
-      setTimeout(() => document.getElementById(SOURCED_SUGGESTIONS_ID)?.focus())
+      focusSoon([SOURCED_SUGGESTIONS_ID])
     }
   }, [notice, suggestions.length, idsKey])
 
@@ -146,11 +146,7 @@ export function SourcedSuggestionsBox({
       decidedId.current = undefined
       nextFocus.current = undefined
       setWorking(undefined)
-      setTimeout(() =>
-        (
-          document.getElementById(target) ?? document.getElementById(sheetId)
-        )?.focus()
-      )
+      focusSoon([target, sheetId])
     }
   }, [suggestions, sheetId])
 
@@ -160,11 +156,7 @@ export function SourcedSuggestionsBox({
 
     if (target) {
       reloadFocus.current = undefined
-      setTimeout(() =>
-        (
-          document.getElementById(target) ?? document.getElementById(sheetId)
-        )?.focus()
-      )
+      focusSoon([target, sheetId])
     }
   }, [idsKey, sheetId])
 

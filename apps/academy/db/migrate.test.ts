@@ -270,3 +270,106 @@ describe("the migration that stores phases", () => {
     }
   })
 })
+
+describe("the migration for checks of a screen", () => {
+  const older = new URL(testDatabaseUrl())
+
+  older.pathname = `${older.pathname}_before_screen_check`
+
+  const olderUrl = older.toString()
+
+  const dropOlder = () =>
+    server.pool.query(`DROP DATABASE IF EXISTS "${databaseNameOf(olderUrl)}"`)
+
+  it("keeps every request and suggestion of minutes and chapters as it was", async () => {
+    await dropOlder()
+    await createDatabaseIfMissing(olderUrl)
+
+    const before = createDatabase(olderUrl)
+    const folder = migrationsBefore("0045_ai_screen_check")
+
+    const rowsOf = async (table: "ai_requests" | "ai_suggestions") => {
+      const { rows } = await before.pool.query<{ id: string; state: string }>(
+        `SELECT * FROM ${table} ORDER BY id`
+      )
+
+      return rows
+    }
+
+    try {
+      await migrate(before, {
+        migrationsFolder: folder,
+        migrationsSchema,
+        migrationsTable,
+      })
+      await before.pool.query(`
+        WITH person AS (
+          INSERT INTO people (name, email) VALUES ('Kwaku', 'kwaku@example.com') RETURNING id
+        ), project AS (
+          INSERT INTO projects (name, request_id, service_track) VALUES ('Machine', 'product', 'AC-PD') RETURNING id
+        ), minutes AS (
+          INSERT INTO meeting_minutes (project_id, form, title, created_by, created_at, saved_at)
+          SELECT project.id, 'MIN_TEAM_SYNC', 'Week 3', person.id, '2026-12-10T08:00:00Z', '2026-12-10T08:00:00Z' FROM project, person RETURNING id
+        ), request AS (
+          INSERT INTO ai_requests (project_id, purpose, minutes_id, asked_by, asked_at, state, model, tokens_in, tokens_out)
+          SELECT project.id, 'minutes', minutes.id, person.id, '2026-12-10T09:00:00Z', given.state::ai_request_state, 'fake', given.tokens, given.tokens
+          FROM project, minutes, person, (VALUES ('running', NULL::int), ('done', 30)) AS given (state, tokens)
+          RETURNING id, state
+        )
+        INSERT INTO ai_suggestions (request_id, minutes_id, place, table_key, row_id, cells, held, quote, state, decided_by, decided_at, accepted_row)
+        SELECT request.id, minutes.id, given.place, 'tasks', NULL, '{"task": "Weld the frame"}', '{}', 'Weld the frame', given.state::ai_suggestion_state,
+          CASE WHEN given.state <> 'pending' THEN person.id END,
+          CASE WHEN given.state <> 'pending' THEN '2026-12-10T10:00:00Z'::timestamptz END,
+          CASE WHEN given.state = 'accepted' THEN 'T-001' END
+        FROM request, minutes, person, (VALUES (0, 'pending'), (1, 'accepted'), (2, 'rejected'), (3, 'lapsed')) AS given (place, state)
+        WHERE request.state = 'done'`)
+
+      await before.pool.query(`
+        WITH record AS (
+          INSERT INTO tool_records (project_id, tool_id) SELECT id, '02G-CH-08' FROM projects RETURNING id
+        ), request AS (
+          INSERT INTO ai_requests (project_id, purpose, tool_id, not_read, asked_by, asked_at, state, model)
+          SELECT project_id, 'chapter_draft', '02G-CH-08', '[]', asked_by, asked_at, 'done', model FROM ai_requests WHERE state = 'done' RETURNING id
+        )
+        INSERT INTO ai_suggestions (request_id, record_id, place, table_key, cells, held, quote, sources)
+        SELECT request.id, record.id, 0, 'sections', '{"heading": "Tests"}', '{"heading": ""}', 'P6.3 TST-01', '[]' FROM request, record`)
+
+      const requests = await rowsOf("ai_requests")
+      const suggestions = await rowsOf("ai_suggestions")
+
+      expect(requests).toHaveLength(3)
+      expect(suggestions.map(({ state }) => state).toSorted()).toEqual([
+        "accepted",
+        "lapsed",
+        "pending",
+        "pending",
+        "rejected",
+      ])
+
+      await applyMigrations(olderUrl)
+
+      expect(await rowsOf("ai_requests")).toEqual(requests)
+      expect(await rowsOf("ai_suggestions")).toEqual(
+        suggestions.map((row) => ({
+          ...row,
+          second_row_id: null,
+          kind: null,
+          reason: null,
+          mode: "change",
+          source: "ai",
+          // Of the warnings of a screen (0046_screen_ai_warnings).
+          second_table_key: null,
+          cell_key: null,
+          item_id: null,
+          warning_key: null,
+          advice: null,
+          dismissed_sentence: null,
+        }))
+      )
+    } finally {
+      await before.pool.end()
+      rmSync(folder, { recursive: true })
+      await dropOlder()
+    }
+  })
+})

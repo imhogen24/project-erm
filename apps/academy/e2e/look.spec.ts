@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
 import { MASTER_SPEC } from "@/lib/tool-id"
+import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
 import {
   confirmSupervisorOf,
@@ -15,6 +16,7 @@ import {
   makeWorkspace,
   proposeFor,
   putOnPlan,
+  fillSignIn,
   signIn,
   withDatabase,
   writeOnRow,
@@ -723,6 +725,62 @@ test("on a phone, Close project stands beside the way back and clear of the titl
   expect(button!.y + button!.height).toBeLessThanOrEqual(title!.y + 2)
   // Still as high as a finger needs.
   expect(button!.height).toBeGreaterThanOrEqual(44)
+})
+
+test("on a small phone a target date stays in one piece, also beside a long state", async ({
+  page,
+}) => {
+  // The sample project whose first phase has a second version, and whose second used data
+  // that changed: the longest states there are.
+  const [project] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-008"))
+  )
+
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto("/sign-in")
+  await fillSignIn(page, "test.lead@university.example", SEED_PASSWORD)
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 30_000 })
+  await page.goto(`/projects/${project!.id}`)
+
+  const phases = page.getByRole("table", { name: "Phases" })
+
+  await expect(phases.getByText("Version 2")).toBeVisible()
+  await expect(phases.getByText("Data changed")).toBeVisible()
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+
+    const dates = await phases.locator(".look-phase-date").evaluateAll((all) =>
+      all.map((date) => {
+        const range = document.createRange()
+
+        range.selectNodeContents(date)
+
+        return {
+          said: date.textContent,
+          lines: new Set(
+            [...range.getClientRects()].map((line) => Math.round(line.top))
+          ).size,
+          // Its row, to know that it stands under the name.
+          under:
+            date.getBoundingClientRect().top -
+            date.parentElement!.firstElementChild!.getBoundingClientRect()
+              .bottom,
+        }
+      })
+    )
+
+    expect(dates).toHaveLength(7)
+
+    for (const { said, lines, under } of dates) {
+      expect(said, `at ${width}px`).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/)
+      expect(lines, `${said} at ${width}px`).toBe(1)
+      expect(under, `${said} at ${width}px`).toBeGreaterThanOrEqual(0)
+    }
+  }
 })
 
 test("a person has the same initials beside a project and beside their comment", async ({

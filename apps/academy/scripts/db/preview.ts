@@ -394,6 +394,20 @@ const screens: Preview[] = [
       'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in ink and the open one in orange. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
   },
   {
+    screen: "A table on a phone (RDP-479)",
+    loginAs: "meeting.lead@university.example",
+    path: "/projects/<the id of IGA-2026-464, from its tile>/meetings",
+    expect:
+      "At 390px each meeting is a card: Meeting, When, Where, People and Status, each label on the left and what it says beside it. The state is a small chip, as wide as its word and never a bar across the card. At 320px the day stands on one line and the times on the next, and the page does not scroll sideways. So it is for every table: on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
+  },
+  {
+    screen: "Target dates on a phone (RDP-479)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008, from its tile>",
+    expect:
+      'At 320px, under Phases, each phase has its gate and its date under its name, and a date such as 1 Feb 2027 stays in one piece, also in the rows that say "Data changed" or "Version 2".',
+  },
+  {
     screen: "The phases of a project (RDP-373)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",

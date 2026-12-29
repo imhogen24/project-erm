@@ -12,7 +12,7 @@ import {
   writeOnRow,
 } from "./support/data"
 import { makeMinutes, TITLE } from "./support/final-minutes"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 const SHOW = "Show"
 
@@ -297,6 +297,76 @@ test("on a phone a card has no label for an action that is not there", async ({
     expect(said!.x).toBeGreaterThan(label!.x + label!.width)
     expect(Math.abs(said!.y - label!.y)).toBeLessThanOrEqual(8)
   }
+})
+
+test("on a phone a button and a chip in a card are as wide as their words, and the lines of a cell start at one edge", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/reviews")
+
+  const card = page
+    .getByRole("table", { name: "Waiting for you" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: /^Review / }) })
+
+  // The room beside the label of the cell that holds this, and how much of it this takes.
+  const partOfItsRoom = (part: Locator) =>
+    part.evaluate((element) => {
+      const cell = element.closest('[role="cell"]')!
+      const label = cell.firstElementChild!
+
+      return (
+        element.getBoundingClientRect().width /
+        (cell.getBoundingClientRect().right -
+          label.getBoundingClientRect().right)
+      )
+    })
+
+  expect(
+    await partOfItsRoom(card.getByRole("link", { name: /^Review / }))
+  ).toBeLessThan(0.5)
+
+  // Project has a name and an ID, Submitted has three lines: each starts where the first does.
+  for (const name of ["Project", "Submitted"]) {
+    const cell = card.getByRole("cell").filter({
+      has: page.locator(":scope > :first-child", { hasText: name }),
+    })
+
+    const [label, ...lines] = await cell
+      .locator(":scope > *")
+      .evaluateAll((parts) =>
+        parts.map((part) => {
+          const { left, right, top } = part.getBoundingClientRect()
+
+          return { left, right, top }
+        })
+      )
+
+    expect(lines.length, name).toBeGreaterThan(1)
+
+    for (const line of lines) {
+      expect(line.left, name).toBe(lines[0]!.left)
+      expect(line.left, name).toBeGreaterThan(label!.right)
+    }
+
+    // The first of them stands beside the label.
+    expect(Math.abs(lines[0]!.top - label!.top), name).toBeLessThanOrEqual(8)
+  }
+
+  // The phase it opens has a table with a state in every card.
+  await card.getByRole("link", { name: /^Review / }).click()
+
+  const chip = page
+    .getByRole("table", { name: "Screens" })
+    .locator('[role="cell"] .state-badge')
+    .first()
+
+  await expect(chip).toBeVisible()
+  expect(await partOfItsRoom(chip)).toBeLessThan(0.5)
 })
 
 test("staff on no project have no link, and nothing in it", async ({

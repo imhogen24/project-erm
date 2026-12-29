@@ -89,7 +89,7 @@ export function SettleMark({
   const about = { "aria-describedby": markRowId(mark.markId) }
 
   return (
-    <div className="flex gap-2 @xl:flex-col">
+    <div className="flex flex-wrap gap-2 @xl:flex-col">
       <ChangeDialog
         title={`${title} still holds?`}
         trigger={<Button {...about}>Agree</Button>}

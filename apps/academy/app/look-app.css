@@ -549,6 +549,13 @@ body:not(:has(.look)) {
     font-variant-numeric: tabular-nums;
   }
 
+  /* A date is read in one piece. It has the room under the state too, so a long state
+     takes nothing from it. */
+  & .look-phase-date {
+    grid-column: 2 / -1;
+    white-space: nowrap;
+  }
+
   /* A part of the set-up: what is missing stands under its name where there is no room. */
   & .look-part {
     display: grid;
@@ -1835,7 +1842,9 @@ body:not(:has(.look)) {
   }
 }
 
-/* Narrow, each row is a card of facts, each a label beside what it says. */
+/* Narrow, each row is a card of facts, each a label beside what it says. The cell makes
+   room for its label with padding and sizes nothing else in it, so a chip, a button or a
+   link stays as wide as its words. */
 @container (max-width: 35.99rem) {
   body:not(:has(.look)) [data-slot="data-table"] > [role="table"] {
     & > [role="row"] {
@@ -1845,22 +1854,25 @@ body:not(:has(.look)) {
 
     /* The cell keeps the display the page gave it, so one that a page hides stays hidden. */
     & > [role="row"] > [role="cell"] {
-      flex-flow: row wrap;
-      align-items: baseline;
-      gap: 0 0.75rem;
+      gap: 0;
+      min-height: 1.5rem;
+      padding-inline-start: 7.25rem;
     }
 
+    /* The label stands in that padding and gives up one line of its height, so what it
+       says starts beside it. It is still part of the cell: a label on two lines makes the
+       cell taller, and what it says starts beside its last line. */
     & > [role="row"] > [role="cell"] > :first-child {
-      flex: 0 0 6.5rem;
+      flex: none;
+      width: 6.5rem;
+      margin-block: 0.25rem -1.25rem;
+      margin-inline-start: -7.25rem;
     }
 
-    & > [role="row"] > [role="cell"] > :not(:first-child) {
-      flex: 0 0 calc(100% - 7.25rem);
-      min-width: 0;
-    }
-
-    & > [role="row"] > [role="cell"] > :nth-child(n + 3) {
-      margin-inline-start: 7.25rem;
+    /* A button starts at the edge and ends with its words, also one whose page gave it no
+       width. One that a page made as wide as the cell keeps that. */
+    & > [role="row"] > [role="cell"] > :is(button, a)[data-variant][data-size] {
+      align-self: flex-start;
     }
   }
 }
@@ -1927,6 +1939,7 @@ body:not(:has(.look)) {
     }
 
     & .look-phase-date {
+      grid-column: auto;
       text-align: end;
     }
 

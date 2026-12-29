@@ -9,12 +9,20 @@ import {
 import { readAnswer } from "@/server/ai/read-answer"
 import { checkScreen } from "@/server/ai-check/check-screen"
 
+import { sendBackPhase } from "@/server/phases/decide-phase"
+import { readPhase } from "@/server/phases/read-phase"
+
 import {
+  approveFirstPhase,
   asPerson,
+  askToChange,
   joinAs,
   makePerson,
   makeReadyProject,
+  makeSubmittedPhase,
   putOnPlan,
+  recordOf,
+  reopenFirstPhase,
   saveAs,
   sidewaysScroll,
   signIn,
@@ -255,6 +263,151 @@ test("one that somebody else decided says so, and Reload shows their answer", as
   await isSaved(page)
   await page.reload()
   await expect(cell(page, 7, "unit")).toHaveValue("mm")
+})
+
+const unitStored = async (projectId: string) => {
+  const record = await recordOf(projectId, SPEC)
+
+  return tableOf(record!.payload, "specifications")[6]?.unit
+}
+
+for (const { step, says } of [
+  {
+    step: "Dismiss: Missing tolerance, DS-006, Comparison",
+    says: "Someone else saved this screen. Reload to see their changes.",
+  },
+  {
+    step: "Reject: Missing unit, DS-007, Unit",
+    says: "Someone already decided this suggestion.",
+  },
+]) {
+  test(`an older page loses nothing of a teammate after "${step}"`, async ({
+    page,
+  }) => {
+    test.slow()
+
+    const { project, leader, path } = await makeSuggested()
+
+    await signIn(page, leader.email)
+    await page.goto(path)
+    await expect(heading(page, 4)).toBeVisible()
+
+    const other = await page.context().newPage()
+
+    await other.goto(path)
+    await inBox(other, "Accept: Missing unit, DS-007, Unit").click()
+    await expect(cell(other, 7, "unit")).toHaveValue("mm")
+    await other.close()
+
+    await inBox(page, step).click()
+    await expect(box(page, 4).getByText(says)).toBeVisible()
+    await box(page, 4).getByRole("button", { name: "Reload" }).click()
+    await expect(heading(page, 3)).toBeVisible()
+    await expect(cell(page, 7, "unit")).toHaveValue("mm")
+
+    await cell(page, 1, "method").fill("Weigh the tubers")
+    await isSaved(page)
+    expect(await unitStored(project.id)).toBe("mm")
+  })
+}
+
+test("a sheet that is older than the page read again is not saved over a teammate's", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader, path } = await makeSuggested()
+
+  await signIn(page, leader.email)
+  await page.goto(path)
+  await expect(heading(page, 4)).toBeVisible()
+
+  // Somebody accepts after the check looked at the screen, and before its answer is here.
+  await page.route(
+    `**/api/projects/${project.id}/tools/${SPEC}/suggestions`,
+    async (request) => {
+      const response = await request.fetch()
+      const other = await page.context().newPage()
+
+      await other.goto(path)
+      await inBox(other, "Accept: Missing unit, DS-007, Unit").click()
+      await expect(cell(other, 7, "unit")).toHaveValue("mm")
+      await other.close()
+      await request.fulfill({ response })
+    }
+  )
+  await opener(page).click()
+  await check(page).click()
+  await expect(dialog(page).getByText("Nothing to point out.")).toBeVisible()
+  await dialog(page).getByRole("button", { name: "Cancel" }).click()
+  // The page was read again: what they decided is gone from the box.
+  await expect(heading(page, 3)).toBeVisible()
+
+  await cell(page, 1, "method").fill("Weigh the tubers")
+  await expect(
+    page.getByText("Someone else saved this record.").first()
+  ).toBeVisible()
+  expect(await unitStored(project.id)).toBe("mm")
+})
+
+test("a phase that was sent back can be checked again", async ({ page }) => {
+  test.slow()
+
+  const made = await makeSubmittedPhase()
+  const { project, leader, supervisor } = made
+  const at = { projectId: project.id, workbook: "02A" }
+
+  await putOnPlan(project.workspace.id, "studio_ai")
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${SPEC}`)
+  await expect(page.getByText("Feed hopper loading height")).toBeVisible()
+  await expect(opener(page)).toHaveCount(0)
+
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, supervisor)
+    const { waitingId } = await readPhase({ ctx, input: at })
+
+    await sendBackPhase({
+      ctx,
+      input: { ...at, submissionId: waitingId!, reason: "Say it with numbers" },
+    })
+  })
+  await page.reload()
+  await cell(page, 1, "parameter").fill("Weight on a very strong frame")
+  await opener(page).click()
+  await check(page).click()
+  await expect(anyBox(page)).toBeFocused()
+  await expect(
+    inBox(page, "Accept: Vague word, DS-001, Specification Parameter")
+  ).toBeVisible()
+
+  // The supervisor reads it in a phase that was sent back too.
+  await page.context().clearCookies()
+  await signIn(page, supervisor.email)
+  await page.goto(`${project.path}/tools/${SPEC}`)
+  await expect(anyBox(page)).toBeVisible()
+})
+
+test("a phase open for a change can be checked", async ({ page }) => {
+  test.slow()
+
+  const made = await makeSubmittedPhase()
+  const { project, leader } = made
+
+  await putOnPlan(project.workspace.id, "studio_ai")
+  await approveFirstPhase(made)
+  await askToChange(project, leader, "The frame is too heavy")
+  await reopenFirstPhase(made)
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${SPEC}`)
+  await cell(page, 1, "parameter").fill("Weight on a very strong frame")
+  await opener(page).click()
+  await check(page).click()
+  await expect(anyBox(page)).toBeFocused()
+  await expect(
+    inBox(page, "Accept: Vague word, DS-001, Specification Parameter")
+  ).toBeVisible()
 })
 
 test("a student checks a screen, and what was decided does not come back", async ({

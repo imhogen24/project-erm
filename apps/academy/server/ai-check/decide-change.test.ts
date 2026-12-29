@@ -75,6 +75,8 @@ const REMOVED = "This row was removed."
 
 const ONLY_STUDENTS = "Only a student on the project can do this."
 
+const STALE = "Someone else saved this screen. Reload to see their changes."
+
 const NOT_OPEN = "This phase is not open."
 
 const saved = { status: "saved" }
@@ -249,6 +251,19 @@ const storedOf = async (id: string) => {
 
   return found!
 }
+
+// The notes "Not traced" of the app, whatever became of them.
+const notesOfApp = async () =>
+  database
+    .select()
+    .from(aiSuggestions)
+    .where(
+      and(
+        eq(aiSuggestions.recordId, (await recordOf()).id),
+        eq(aiSuggestions.source, "app"),
+        eq(aiSuggestions.kind, "not_traced")
+      )
+    )
 
 describe("what waits on a screen", () => {
   it("says what it is, where, the new and the present value, why, and the words", async () => {
@@ -656,11 +671,72 @@ describe("who decides, and when", () => {
     ])
 
     // The note names more now than when it was stored, and the student read that.
-    await edit(team, team.kwaku, MASTER_SPEC, (payload) =>
-      rowsWith(payload, "DS-006", { sources: "" })
-    )
+    await edit(team, team.kwaku, "02A-P1.4", (payload) => ({
+      ...payload,
+      requirements: [
+        ...tableOf(payload, "requirements"),
+        {
+          systemElement: "Living Input",
+          statement: "Keep insects out of the hopper.",
+          priority: "S",
+        },
+      ],
+    }))
+    expect((await one("Not traced")).why).toContain("18 requirements")
     expect(await reject(traced.id)).toEqual(saved)
     expect(await titles()).not.toContain("Not traced")
+
+    // What it named more is dismissed in a line of its own, with its line in the log.
+    const added = (await notesOfApp()).filter(
+      ({ id: each }) => each !== traced.id
+    )
+
+    expect(added).toMatchObject([{ state: "rejected", decidedBy: team.kwaku }])
+    expect(await linesOf(added[0]!.id)).toEqual([
+      {
+        recordId: (await recordOf()).id,
+        action: "updated",
+        actorId: team.kwaku,
+        oldValue: null,
+        newValue: "rejected",
+      },
+    ])
+
+    await check([])
+    expect(
+      (await shown()).waiting.filter(({ why }) =>
+        why.includes("No specification comes from")
+      )
+    ).toEqual([])
+  })
+
+  it("dismisses and rejects nothing from a page older than what is stored", async () => {
+    await check([tolerance, unit])
+
+    const before = (await recordOf()).updatedAt
+    const note = await one("Missing tolerance")
+    const change = await one("Missing unit")
+
+    await edit(team, team.esi, MASTER_SPEC, (payload) =>
+      rowsWith(payload, "DS-001", { method: "Weigh the tubers" })
+    )
+
+    const now = (await recordOf()).updatedAt
+
+    const from = (id: string, expectedUpdatedAt: Date | null) =>
+      answered(
+        dismissScreenAi({
+          ctx: ctx(team.kwaku),
+          input: { ...at(id), expectedUpdatedAt },
+        })
+      )
+
+    for (const { id } of [note, change]) {
+      expect(await from(id, before)).toEqual(refused(STALE))
+      expect(await from(id, null)).toEqual(refused(STALE))
+      expect(await storedOf(id)).toMatchObject({ state: "pending" })
+      expect(await from(id, now)).toEqual(saved)
+    }
   })
 
   it("dismisses what the app says now, not only what it said when it was stored", async () => {

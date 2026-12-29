@@ -11,13 +11,22 @@ import type { ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { tableOf } from "@/lib/gate"
 import { routes } from "@/lib/project-routes"
-import { RESEARCH_PARITY, TAG_PARITY, VAULT_LOCK } from "@/lib/tool-id"
+import {
+  RESEARCH_PARITY,
+  RESEARCH_VAULT,
+  TAG_PARITY,
+  VAULT_LOCK,
+} from "@/lib/tool-id"
 import { AUDITS, tagAuditsTable } from "@/workbooks/03H/tag-tables"
 import { EFFORT_ROWS, effortTable } from "@/workbooks/03H/vault-tables"
 import {
   AUDITS as RESEARCH_AUDITS,
   researchAuditsTable,
 } from "@/workbooks/04H/parity-tables"
+import {
+  HOURS_ROWS,
+  hoursTable as researchHoursTable,
+} from "@/workbooks/04H/vault-tables"
 
 export { withoutUnneededCells, withUnneededRows }
 
@@ -47,6 +56,15 @@ const routeRows = new Map<string, readonly RouteRows[]>([
       {
         table: researchAuditsTable.key,
         needs: RESEARCH_AUDITS.map(({ needs }) => needs),
+      },
+    ],
+  ],
+  [
+    RESEARCH_VAULT,
+    [
+      {
+        table: researchHoursTable.key,
+        needs: HOURS_ROWS.map(({ needs }) => needs),
       },
     ],
   ],

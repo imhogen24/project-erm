@@ -123,13 +123,9 @@ const EXPERIMENTS = ["04F-P6.1", "04F-P6.2", "04F-P6.3", "04F-P6.4"].map(
   (id) => ["04F", id]
 )
 
-const PROOF = [
-  "04G-P7.1",
-  "04G-P7.2",
-  "04G-P7.3",
-  "04G-P7.4",
-  "04G-P7.5",
-].map((id) => ["04G", id])
+const PROOF = ["04G-P7.1", "04G-P7.2", "04G-P7.3", "04G-P7.4", "04G-P7.5"].map(
+  (id) => ["04G", id]
+)
 
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
@@ -140,6 +136,12 @@ const CLOSING_LINE = [
   ["03H", "03H-P8.1"],
   ["03H", "03H-P8.3"],
   ...thesisOf("03H"),
+]
+
+const CLOSING_RESEARCH = [
+  ["04H", "04H-P8.1"],
+  ["04H", "04H-P8.3"],
+  ...thesisOf("04H"),
 ]
 
 const BUILT = [
@@ -165,15 +167,15 @@ const BUILT = [
   ...FEASIBILITY,
   ...EXPERIMENTS,
   ...PROOF,
+  ...CLOSING_RESEARCH,
 ]
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 03H, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or thesis of another route", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 03H, 04A, 04B, 04C, 04D, 04E, 04F and 04H in production, with their rights, and no sample", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(registered.some(([workbook]) => workbook === "04H")).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -201,6 +203,7 @@ describe("the registered screens", () => {
       "04E",
       "04F",
       "04G",
+      "04H",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -251,13 +254,35 @@ describe("the registered screens", () => {
     expect(allGates["03E"]!.releases).toHaveLength(4)
   })
 
-  it("have those of unfinished workbooks beside them in development and in tests", async () => {
+  it("are the same in development and in tests, as no workbook is unfinished", async () => {
     for (const environment of ["development", "test"] as const) {
-      expect((await start(environment)).registered).toEqual([
-        ...BUILT,
-        ["04H", "04H-P8.1"],
-        ...thesisOf("04H"),
-      ])
+      expect((await start(environment)).registered).toEqual(BUILT)
+    }
+  })
+
+  // A stand-in for a workbook that still misses screens, which no real one is.
+  it("have those of an unfinished workbook beside them in development and in tests, and never in production", async () => {
+    for (const [environment, isThere] of [
+      ["development", true],
+      ["test", true],
+      ["production", false],
+    ] as const) {
+      await start(environment)
+
+      const { inUse, inUseByWorkbook } = await import("@/server/workbook-tools")
+
+      expect(inUse(["finished"], ["misses some"])).toEqual(
+        isThere ? ["finished", "misses some"] : ["finished"]
+      )
+      expect(
+        inUseByWorkbook<Record<string, string[]>>(
+          { finished: ["F-1"] },
+          { unfinished: ["U-1"] }
+        )
+      ).toEqual({
+        finished: ["F-1"],
+        ...(isThere && { unfinished: ["U-1"] }),
+      })
     }
   })
 })

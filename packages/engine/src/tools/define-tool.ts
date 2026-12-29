@@ -719,7 +719,9 @@ const columnRequired = {
   // never cut off, such as Evoked Ref on Academy's Function Structure.
   wraps: z.literal(true).optional(),
   // A system text cell that only holds a short answer, such as "72.2%", so its column
-  // is as narrow as one of numbers. Only shown.
+  // is as narrow as one of numbers. So does a text that the fixed rows give in a table of
+  // only those, such as the owner of a limit on Academy's Vault, Hours & Handoff. Only
+  // shown.
   isShort: z.literal(true).optional(),
   // A Copy button beside a system cell, such as D6.5.1's file name, to
   // paste it elsewhere.
@@ -2439,11 +2441,20 @@ const table = z
         })
       }
 
-      if (entry.isShort && (!entry.systemFilled || entry.type !== "text")) {
+      // Every row there can be has its text in the definition.
+      const isFixed =
+        value.onlyFixedRows === true &&
+        value.fixedRows?.every((row) => row[entry.key] !== undefined) === true
+
+      if (
+        entry.isShort &&
+        (!(entry.systemFilled || isFixed) || entry.type !== "text")
+      ) {
         context.addIssue({
           code: "custom",
           path: ["columns", index, "isShort"],
-          message: "Only a text cell the system fills is known to be short",
+          message:
+            "Only a text cell the system fills, or one fixed in every row, is known to be short",
         })
       }
 

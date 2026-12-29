@@ -8,9 +8,9 @@ import {
   MASTER_SPEC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
-import { comparisons, ederProperties, PRIORITIES } from "@/lib/spec-lists"
 
-import { CLOSED, completeRule, OPEN, targetCells } from "./fixed-rows"
+import { CLOSED, completeRule, OPEN } from "./fixed-rows"
+import { targetColumns } from "../target-columns"
 import { lastNumber, total } from "../totals"
 
 const requirements = [LIFE_PHASE_REQS, SYSTEM_REQS, ENV_REG_REQS].map(
@@ -51,53 +51,7 @@ export const masterDesignSpec = defineTool({
             keptIn: "lastSpecification",
           },
         },
-        {
-          key: "property",
-          label: "Eder Property (Pr1–Pr9)",
-          type: "select",
-          options: [...ederProperties],
-          required: true,
-        },
-        {
-          key: "parameter",
-          label: "Specification Parameter",
-          type: "text",
-          required: true,
-        },
-        {
-          key: "priority",
-          label: "F/S/W",
-          type: "select",
-          options: Object.keys(PRIORITIES),
-          optionNames: PRIORITIES,
-          required: true,
-        },
-        {
-          key: "comparison",
-          label: "Comparison",
-          type: "select",
-          options: [...comparisons],
-          required: true,
-        },
-        {
-          key: "target",
-          label: "Target Value",
-          type: "number",
-          usedWhen: targetCells.target,
-        },
-        {
-          key: "upTo",
-          label: "Up to",
-          type: "number",
-          usedWhen: targetCells.upTo,
-        },
-        {
-          key: "targetText",
-          label: "Target in words",
-          type: "text",
-          usedWhen: targetCells.targetText,
-        },
-        { key: "unit", label: "Unit", type: "text", required: true },
+        ...targetColumns,
         {
           key: "method",
           label: "Verification Method",

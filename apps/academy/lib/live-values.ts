@@ -116,6 +116,7 @@ import {
   resultProblems,
   resultValues,
 } from "@/lib/simulation"
+import type { ApprovedBalance } from "@/lib/motor-power"
 import { spaceProblems, spaceValues } from "@/lib/space-slp"
 import { releaseProblems, releaseValues } from "@/lib/sop-release"
 import { scopeProblems, scopeValues } from "@/lib/work-instructions"
@@ -290,6 +291,9 @@ export type Around = GateWork & {
   // What the machines of a new line must be sized for, "-" while the line is not
   // approved. Only for a screen with `peakLine`.
   peak?: string
+  // The approved streams and unit energies behind it, which the AI helper of P4.1 reads.
+  // Left out while the line is not approved, and in an earlier version.
+  balance?: ApprovedBalance
   // The numbers of the approved earlier phases that a simulation is compared on. Only for
   // a screen with `approvedFigures`, and never in an earlier version of it.
   approved?: ApprovedFigures
@@ -311,7 +315,8 @@ type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
   totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
-  // The other screens it reads, by their IDs, all of its own phase. A screen that names
+  // The other screens it reads, by their IDs. One of an earlier phase gives its answers as
+  // they are now, and an earlier version of this screen does not get them. A screen that names
   // itself gets its answers as they were saved, with what it copies from an earlier
   // phase and never shows.
   reads?: readonly string[]
@@ -648,8 +653,9 @@ const works = new Map<string, Work>([
     {
       totals: settingsValues,
       problems: settingsProblems,
-      // Itself, for what it holds of P5 and never shows.
-      reads: [PARAMS_AND_SAFETY, SCOPE_AND_TWI],
+      // Itself, for what it holds of P5 and never shows, and the hazards of P5 with
+      // their risks, for the AI helper.
+      reads: [PARAMS_AND_SAFETY, SCOPE_AND_TWI, HAZOP_MATRIX],
     },
   ],
   [

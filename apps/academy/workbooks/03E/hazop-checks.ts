@@ -2,6 +2,8 @@ import { allProblems, type GateCheck } from "@/lib/gate"
 import {
   hazardsOf,
   HIGH_RISK_FROM,
+  isLeftOpen,
+  isStillHigh,
   safetyLayersOf,
   uncoveredHazardsOf,
 } from "@/lib/hazop"
@@ -13,11 +15,7 @@ import {
   SAFETY_CLOSURE,
 } from "@/lib/tool-id"
 
-import {
-  CLOSED,
-  LEAST_HAZARDS,
-  LEAST_SIS_LAYERS,
-} from "./hazop-tables"
+import { LEAST_HAZARDS, LEAST_SIS_LAYERS } from "./hazop-tables"
 import { tooFew } from "./instrument-checks"
 
 // The checks of the gate PG-5 about P5.3 and P5.4.
@@ -32,9 +30,7 @@ export const hazopClosed: GateCheck = {
   run: ({ records }) => {
     const rows = hazardsOf(records[HAZOP_MATRIX])
 
-    const highOrCritical = rows.filter(
-      ({ resRisk }) => resRisk !== undefined && resRisk >= HIGH_RISK_FROM
-    )
+    const highOrCritical = rows.filter(isStillHigh)
 
     const closedCount = rows.filter(({ isClosed }) => isClosed).length
 
@@ -53,9 +49,7 @@ export const hazopClosed: GateCheck = {
         // One that is not complete is named as that alone.
         namedProblem(
           "Not closed",
-          rows.flatMap(({ id, isComplete, status }) =>
-            isComplete && status !== CLOSED ? [id] : []
-          )
+          rows.filter(isLeftOpen).map(({ id }) => id)
         )
       ),
     }

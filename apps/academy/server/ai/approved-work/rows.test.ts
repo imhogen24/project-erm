@@ -309,23 +309,54 @@ describe("what is never sent", () => {
   it.each([
     ["an email address", "Ask ama@x.example for it"],
     ["a phone number", "Call 024 123 4567 first"],
+    ["a phone number before 'in'", "Call 024 123 4567 in the morning"],
+    ["a solid phone number before 'in'", "Reach Ama on 0241234567 in Kumasi"],
+    ["a phone number before 'a'", "0241234567 a supervisor"],
+    ["a phone number before an initial", "024 123 4567 A. Mensah"],
+    ["a Ghana +233 number before 'in'", "+233 24 123 4567 in Accra"],
+    ["an international number before 'in'", "+44 20 7946 0958 in London"],
+    ["a phone number in brackets", "Call Yaw on (024) 123 4567"],
+    ["a country code in brackets", "(+233) 24 123 4567"],
+    ["a trunk zero in brackets", "(0)24 123 4567"],
+    ["a phone number with country code", "Call 233 24 123 4567 first"],
+    ["a 233 phone number with 3-digit groups", "233 244 123 456"],
+    ["a 233 number with bracketed zero", "233 (0)24 123 4567"],
+    ["a 233 number with spaced bracketed zero", "233 (0) 24 123 4567"],
+    ["a dotted 233 phone number", "233.24.123.4567"],
+    ["a 9-digit Ghana number without leading zero", "24 123 4567"],
+    ["a 233 number before an initial", "233 24 123 4567 G. Mensah"],
+    ["a solid 233 number before an initial", "233241234567 G. Mensah"],
+    ["a 9-digit number before an initial", "24 123 4567 G. Mensah"],
+    ["a 233 number before a short name", "233 24 123 4567 Kw. Mensah"],
+    ["a 233 number before Ma", "233 24 123 4567 Ma Afia"],
+    ["a solid 233 number before Pa", "233241234567 Pa Kwesi"],
+    ["a 233 number before a ministry", "233 24 123 4567 Min. of Works"],
+    ["groups of three before an initial", "233 244 123 456 G. Mensah"],
+    ["groups of three before a small initial", "233 244 123 456 g. mensah"],
+    ["groups of three before Ma", "233 244 123 456 Ma Afia"],
+    ["groups of three before Pa", "233 244 123 456 Pa Kwesi"],
+    ["a number of other groups before a unit", "233 24 123 4567 kg"],
+    ["groups of three with a plus before a unit", "+233 244 123 456 kg"],
     ["a phone number of another country", "Call +44 20 7946 0958"],
     ["somebody of the project", "Weighed by AMA  Osei, twice"],
   ])("is a cell with %s", (_name, value) => {
+    const kept = [
+      { label: "Mass", value: "168 kg on 2026-12-14, 150 to 1,150 kg" },
+      { label: "Runs", value: "Runs: 233 244 255 266 kg" },
+      { label: "Speed", value: "302 298 305 rpm" },
+      { label: "Masses", value: "Masses 501 502 503 g" },
+      { label: "Dwell", value: "Dwell 245 000 000 cycles" },
+    ]
+
     expect(
       read([
         {
           kind: "rows",
           title: "Tests",
-          rows: [
-            { label: "Note", value },
-            { label: "Mass", value: "168 kg on 2026-12-14, 150 to 1,150 kg" },
-          ],
+          rows: [{ label: "Note", value }, ...kept],
         },
       ]).rows
-    ).toEqual([
-      ["P6.3 Mass", { Mass: "168 kg on 2026-12-14, 150 to 1,150 kg" }],
-    ])
+    ).toEqual(kept.map(({ label, value: cell }) => [`P6.3 ${label}`, { [label]: cell }]))
   })
 
   it("is what a team types into a column for people, each of them there", () => {

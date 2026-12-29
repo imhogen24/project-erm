@@ -399,6 +399,29 @@ export function safetyLayersOf(
   })
 }
 
+// Still High or Critical (10 or more) after its safeguard.
+export const isStillHigh = ({ resRisk }: Pick<Hazard, "resRisk">) =>
+  resRisk !== undefined && resRisk >= HIGH_RISK_FROM
+
+// Complete, and not on Closed.
+export const isLeftOpen = ({
+  isComplete,
+  status,
+}: Pick<Hazard, "isComplete" | "status">) => isComplete && status !== CLOSED
+
+// Hazards whose initial risk is High or Critical (10 or more) and that no safety check of
+// P7.2 names, by their IDs.
+export const unguardedHazardsOf = (
+  hazards: readonly Pick<Hazard, "id" | "initRisk">[],
+  checks: readonly { hazards: readonly string[] }[]
+): string[] => {
+  const named = new Set(checks.flatMap(({ hazards: names }) => names))
+
+  return hazards.flatMap(({ id, initRisk }) =>
+    id !== "" && (initRisk ?? 0) >= HIGH_RISK_FROM && !named.has(id) ? [id] : []
+  )
+}
+
 // Hazards whose initial risk is High or Critical (10 or more) and that are named by
 // no complete, P&ID-synced, Verified safety layer on P5.4.
 export function uncoveredHazardsOf(

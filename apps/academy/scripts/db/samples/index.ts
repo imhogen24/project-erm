@@ -21,6 +21,8 @@ import { meetingSample } from "./rdp-464"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
+import { questionedScores } from "./rdp-485"
+import { draftedChaptersSample } from "./rdp-497"
 import { emailsSample } from "./rdp-466"
 import { importedPeeler } from "./rdp-463"
 import { returnedPeeler } from "./rdp-412"
@@ -31,6 +33,7 @@ import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
 import { workshopAiSample } from "./rdp-491"
 import { processAiSample } from "./rdp-492"
+import { hazardAiSample } from "./rdp-493"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
@@ -63,12 +66,15 @@ export const samples: Sample[] = [
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481
+  questionedScores, // RDP-485
+  draftedChaptersSample, // RDP-497
   emailsSample, // RDP-466
   importedPeeler, // RDP-463
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440
   instructedLine, // RDP-451
+  hazardAiSample, // RDP-493
   closingLines, // RDP-452
   finishedPeelerLine, // RDP-454
   fieldStudy, // RDP-419

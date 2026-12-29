@@ -38,6 +38,7 @@ export function AskFirst({
   readAgain = false,
   variant = "destructive",
   onRefusedClose,
+  before,
 }: {
   trigger: ReactNode
   title: string
@@ -58,11 +59,15 @@ export function AskFirst({
   // Called once a question that was refused is closed. It may give the focus to what is
   // wrong, and then answers true.
   onRefusedClose?: () => boolean
+  // What must be done before it asks, such as saving what was typed. False leaves the
+  // question closed.
+  before?: () => Promise<boolean>
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState<string>()
   const [running, setRunning] = useState(false)
+  const [preparing, setPreparing] = useState(false)
   const leaving = useRef(false)
   const wasRefused = useRef(false)
 
@@ -107,11 +112,28 @@ export function AskFirst({
     }
   }
 
+  async function prepare(first: () => Promise<boolean>) {
+    setPreparing(true)
+
+    const isReady = await first().catch(() => false)
+
+    setPreparing(false)
+
+    if (isReady) {
+      setMessage(undefined)
+      setOpen(true)
+    }
+  }
+
   return (
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!running) {
+        if (next && before) {
+          if (!preparing) {
+            void prepare(before)
+          }
+        } else if (!running) {
           if (!next && message && readAgain) {
             router.refresh()
           }

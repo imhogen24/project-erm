@@ -37,7 +37,7 @@ function section(page: Page, name: string) {
   return page.getByRole("region", { name, exact: true })
 }
 
-test("the list shows only projects that still need a PM or an OM", async ({
+test("the first list shows projects missing a PM or OM, and Other running projects shows crewed ones", async ({
   page,
 }) => {
   const bare = await makeProject(`Bare ${tag()}`)
@@ -48,13 +48,21 @@ test("the list shows only projects that still need a PM or an OM", async ({
   await signInAsAdmin(page)
   await page.goto("/admin/team")
 
-  const row = page.getByRole("listitem").filter({ hasText: bare.name })
+  const needing = section(page, "Projects that need a team")
+  const others = section(page, "Other running projects")
+
+  const row = needing.getByRole("listitem").filter({ hasText: bare.name })
 
   await expect(row).toBeVisible()
   await expect(row).toContainText("Tier 1")
   await expect(row).toContainText("Missing: PM, OM, Finance")
   await expect(row.getByRole("link", { name: "Assign" })).toBeVisible()
-  await expect(page.getByText(crewed.name)).toHaveCount(0)
+  await expect(needing.getByText(crewed.name)).toHaveCount(0)
+
+  const crewedRow = others.getByRole("listitem").filter({ hasText: crewed.name })
+
+  await expect(crewedRow).toBeVisible()
+  await expect(crewedRow.getByRole("link", { name: "Open team" })).toBeVisible()
 })
 
 test("a person who is not an IT/Admin is sent to / from both pages", async ({
@@ -178,9 +186,16 @@ test("removing the OM takes them off and lists the project as missing an OM", as
   await signInAsAdmin(page)
 
   await page.goto("/admin/team")
-  await expect(page.getByText(project.name)).toHaveCount(0)
+  await expect(
+    section(page, "Projects that need a team").getByText(project.name)
+  ).toHaveCount(0)
+  await section(page, "Other running projects")
+    .getByRole("listitem")
+    .filter({ hasText: project.name })
+    .getByRole("link", { name: "Open team" })
+    .click()
 
-  await page.goto(`/admin/team/${project.id}`)
+  await expect(page).toHaveURL(new RegExp(`/admin/team/${project.id}$`))
 
   const omSection = section(page, "Onboarding manager")
 
@@ -192,7 +207,9 @@ test("removing the OM takes them off and lists the project as missing an OM", as
   await page.goto("/admin/team")
 
   await expect(
-    page.getByRole("listitem").filter({ hasText: project.name })
+    section(page, "Projects that need a team")
+      .getByRole("listitem")
+      .filter({ hasText: project.name })
   ).toContainText(/Missing:.*OM/)
 })
 
@@ -220,24 +237,33 @@ test("a refusal from the server shows next to the PM choice", async ({
   ).toBeVisible()
 })
 
-test("engineers and the finance checker can be added several at a time", async ({
+test("lead engineer is one per project, while assigned engineers and finance checkers can be added several at a time", async ({
   page,
 }) => {
   const project = await makeProject()
   const lead = await makeQualified(`Lea ${tag()}`, ["LE"])
-  const assigned = await makeQualified(`Abu ${tag()}`, ["AE"])
+  const assignedOne = await makeQualified(`Abu ${tag()}`, ["AE"])
+  const assignedTwo = await makeQualified(`Bola ${tag()}`, ["AE"])
   const officer = await makeQualified(`Fay ${tag()}`, ["FO"])
 
   await signInAsAdmin(page)
   await page.goto(`/admin/team/${project.id}`)
 
-  const engineers = section(page, "Engineers")
+  const leadSection = section(page, "Lead engineer")
 
-  for (const person of [lead, assigned]) {
-    await engineers.getByRole("combobox").click()
+  await leadSection.getByRole("combobox").click()
+  await page.getByRole("option", { name: new RegExp(lead.name) }).click()
+  await leadSection.getByRole("button", { name: "Assign" }).click()
+  await expect(leadSection.getByText(lead.name)).toBeVisible()
+  await expect(leadSection.getByRole("combobox")).toHaveCount(0)
+
+  const assignedSection = section(page, "Assigned engineers")
+
+  for (const person of [assignedOne, assignedTwo]) {
+    await assignedSection.getByRole("combobox").click()
     await page.getByRole("option", { name: new RegExp(person.name) }).click()
-    await engineers.getByRole("button", { name: "Add engineer" }).click()
-    await expect(engineers.getByText(person.name)).toBeVisible()
+    await assignedSection.getByRole("button", { name: "Add engineer" }).click()
+    await expect(assignedSection.getByText(person.name)).toBeVisible()
   }
 
   const finance = section(page, "Finance checker")
@@ -247,6 +273,95 @@ test("engineers and the finance checker can be added several at a time", async (
   await finance.getByRole("button", { name: "Assign" }).click()
 
   await expect(finance.getByText(officer.name)).toBeVisible()
+})
+
+test("assigning a second LE or making the PM also the LE is refused on the team page", async ({
+  page,
+}) => {
+  const project = await makeProject(`Conflict ${tag()}`)
+  const ama = await makeQualified(`Ama ${tag()}`, ["PM", "LE"])
+  const kojo = await makeQualified(`Kojo ${tag()}`, ["LE"])
+  const esi = await makeQualified(`Esi ${tag()}`, ["LE"])
+
+  await giveRoles(ama.id, project.id, ["PM"])
+  await signInAsAdmin(page)
+  await page.goto(`/admin/team/${project.id}`)
+
+  const leSection = section(page, "Lead engineer")
+
+  await leSection.getByRole("combobox").click()
+  await page.getByRole("option", { name: new RegExp(ama.name) }).click()
+  await leSection.getByRole("button", { name: "Assign" }).click()
+
+  await expect(
+    leSection.getByText(
+      `${ama.name} is the Project Manager of this project, so they cannot be its Lead Engineer.`
+    )
+  ).toBeVisible()
+
+  // Picking another person clears the error.
+  await leSection.getByRole("combobox").click()
+  await page.getByRole("option", { name: new RegExp(esi.name) }).click()
+  await expect(
+    leSection.getByText(/cannot be its Lead Engineer/)
+  ).toHaveCount(0)
+
+  // Someone else becomes LE while the page is open.
+  await giveRoles(kojo.id, project.id, ["LE"])
+  await leSection.getByRole("button", { name: "Assign" }).click()
+
+  await expect(
+    leSection.getByText("This project already has a Lead Engineer.")
+  ).toBeVisible()
+})
+
+test("a project that already breaks the team rule shows both chips, opens normally, and lets IT/Admin remove one LE", async ({
+  page,
+}) => {
+  const project = await makeProject(`Broken ${tag()}`)
+  const ama = await makePerson(`Ama ${tag()}`)
+  const om = await makePerson(`Kwabena ${tag()}`)
+  const kojo = await makePerson(`Kojo ${tag()}`)
+
+  await giveRoles(ama.id, project.id, ["PM", "LE"])
+  await giveRoles(om.id, project.id, ["OM"])
+  await giveRoles(kojo.id, project.id, ["LE"])
+
+  await signInAsAdmin(page)
+  await page.goto("/admin/team")
+
+  const tile = section(page, "Other running projects")
+    .getByRole("listitem")
+    .filter({ hasText: project.name })
+
+  await expect(tile.getByText("More than one Lead Engineer")).toBeVisible()
+  await expect(tile.getByText("PM is also Lead Engineer")).toBeVisible()
+
+  await tile.getByRole("link", { name: "Open team" }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/team/${project.id}$`))
+
+  const leSection = section(page, "Lead engineer")
+
+  await expect(leSection.getByText("2 assigned")).toBeVisible()
+  await expect(leSection.getByText("2 assigned")).toHaveAttribute(
+    "data-open",
+    "true"
+  )
+  await expect(leSection.getByRole("combobox")).toHaveCount(0)
+  await expect(
+    leSection.getByRole("button", { name: `Remove ${ama.name}` })
+  ).toBeVisible()
+  await expect(
+    leSection.getByRole("button", { name: `Remove ${kojo.name}` })
+  ).toBeVisible()
+
+  await leSection.getByRole("button", { name: `Remove ${ama.name}` }).click()
+
+  await expect(leSection.getByText(ama.name)).toHaveCount(0)
+  await expect(leSection.getByText("Filled")).toBeVisible()
+  await expect(
+    leSection.getByRole("button", { name: `Remove ${kojo.name}` })
+  ).toBeFocused()
 })
 
 test("at 375px both pages do not scroll sideways and can be used", async ({
@@ -271,7 +386,8 @@ test("at 375px both pages do not scroll sideways and can be used", async ({
   for (const name of [
     "Project manager",
     "Onboarding manager",
-    "Engineers",
+    "Lead engineer",
+    "Assigned engineers",
     "Finance checker",
   ]) {
     await expect(section(page, name).getByRole("combobox")).toBeVisible()

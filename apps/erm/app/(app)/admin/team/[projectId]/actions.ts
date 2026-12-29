@@ -9,7 +9,7 @@ import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   NotQualifiedError,
   ProjectNotFoundError,
-  RoleTakenError,
+  TeamRuleError,
   WorkloadLimitError,
   assignStaff,
   unassignStaff,
@@ -46,7 +46,7 @@ async function run(
       error instanceof PermissionDeniedError ||
       error instanceof NotQualifiedError ||
       error instanceof ProjectNotFoundError ||
-      error instanceof RoleTakenError ||
+      error instanceof TeamRuleError ||
       error instanceof WorkloadLimitError
     ) {
       return { status: "error", message: error.message }

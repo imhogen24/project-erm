@@ -401,7 +401,10 @@ async function addRecords(
             submittedBy:
               record.state === "draft"
                 ? null
-                : (holderOf(team, writerOf(record.toolId)) ??
+                : ((record.submittedByHandle
+                    ? handles.get(record.submittedByHandle)
+                    : undefined) ??
+                  holderOf(team, writerOf(record.toolId)) ??
                   holderOf(team, "OM")),
             submittedAt: record.state === "draft" ? null : submitted,
             approvedBy: approvedOn
@@ -690,7 +693,11 @@ async function addNotifications(
         return
       }
 
-      if (record.state === "submitted" && approver) {
+      const submitter = record.submittedByHandle
+        ? handles.get(record.submittedByHandle)
+        : holderOf(entry.team, writerOf(record.toolId))
+
+      if (record.state === "submitted" && approver && approver !== submitter) {
         notes.push({
           personId: approver,
           kind: "approval_needed",
@@ -832,13 +839,14 @@ async function addPerson(
 // The roles each person holds on the project. "everyone" is one person for
 // every role, and every project has its client.
 export function rolesOnProject(project: SeedProject) {
-  if (project.team === "nobody") {
-    return []
-  }
+  const base =
+    project.team === "nobody"
+      ? []
+      : staff
+          .filter((person) => person.role !== "IT/Admin")
+          .map((person) => ({ handle: person.handle, role: person.role }))
 
-  return staff
-    .filter((person) => person.role !== "IT/Admin")
-    .map((person) => ({ handle: person.handle, role: person.role }))
+  return [...base, ...(project.extraRoles ?? [])]
 }
 
 async function giveProjectRole(

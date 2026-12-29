@@ -15,14 +15,16 @@ export function SheetActions({
 }) {
   return (
     <div className="flex flex-col gap-3 border-t border-foreground/20 pt-6 @md:flex-row @md:items-center @md:justify-between">
-      <div className="min-w-0">
-        {message && (
+      {message && (
+        <div className="min-w-0">
           <p role="status" className="text-sm">
             {message}
           </p>
-        )}
+        </div>
+      )}
+      <div className="flex flex-col gap-3 @md:flex-1 @md:flex-row @md:items-center @md:justify-end">
+        {children}
       </div>
-      <div className="flex flex-col gap-3 @md:flex-row">{children}</div>
     </div>
   )
 }
@@ -35,7 +37,7 @@ export function ActionButton({
     <Button
       type="button"
       size="lg"
-      className={cn("h-12 w-full px-8 text-base @md:w-fit", className)}
+      className={cn("h-12 w-full shrink-0 px-8 text-base @md:w-fit", className)}
       {...props}
     />
   )

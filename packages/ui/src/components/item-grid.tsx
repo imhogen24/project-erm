@@ -389,9 +389,12 @@ export function ItemGrid({
   const withMessage = (
     id: string,
     message: string | undefined,
-    held: ReactNode
+    held: ReactNode,
+    // The IDs of its item ("" for a cell of the row's own), row and column, so an app can
+    // lead the keyboard to it.
+    at: readonly [item: string, row: string, column: string]
   ) => (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1" data-grid-cell={at.join("/")}>
       {held}
       {message && (
         <p id={id} className="text-sm text-destructive">
@@ -455,7 +458,8 @@ export function ItemGrid({
             }
           />
         </>
-      )
+      ),
+      ["", row.id, column.key]
     )
   }
 
@@ -501,7 +505,8 @@ export function ItemGrid({
           value={isGridPick(held) ? held : undefined}
           row={row}
         />
-      )
+      ),
+      [item.id, row.id, cell.key]
     )
   }
 
@@ -551,6 +556,7 @@ export function ItemGrid({
                     size="sm"
                     variant={id === current?.id ? "default" : "secondary"}
                     aria-pressed={id === current?.id}
+                    data-grid-item={id}
                     onClick={() => setActive(id)}
                   >
                     {id}

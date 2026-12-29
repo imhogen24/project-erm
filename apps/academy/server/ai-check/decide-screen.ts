@@ -1,37 +1,28 @@
-import { writeAudit, type Transaction } from "@imhogen/engine/audit"
+import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { EngineError } from "@imhogen/engine/errors"
 import type { ToolRecord } from "@imhogen/engine/records/record"
-import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
-import { getTool, listTools } from "@imhogen/engine/tools/registry"
+import { getTool } from "@imhogen/engine/tools/registry"
 
 import { screenCheckMessages } from "@/lib/ai-check"
-import { shownAiCheckOf } from "@/lib/ai-checks"
+import { screenAiCheckOf } from "@/lib/ai-checks"
 import {
   applyScreenSuggestion,
   screenSuggestionMessages,
   screenTextIn,
   whyNotAcceptScreen,
-  type ShownScreenSuggestion,
 } from "@/lib/ai-suggestions-shown"
 import { tableOf } from "@/lib/gate"
-import { decide, holdPending, waitingChecksOn } from "@/server/ai/suggestions"
+import { decide, holdPending } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
-import { writeRefusal } from "@/server/phases/write-refusal"
-import { isStudentRole } from "@/server/projects/project-people"
 import { openProject } from "@/server/projects/with-project"
 import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
-import { assertScreenStudent } from "./access"
-import { pendingShownSuggestions, shownScreenSuggestion } from "./shown"
-
-export type OneScreenSuggestion = {
-  projectId: string
-  toolId: string
-  suggestionId: string
-}
+import { assertOpenScreen, assertStudent } from "./check-screen"
+import type { DismissScreenAiInput } from "./dismiss"
+import { proposalOf } from "./proposals"
 
 export class StaleScreenAcceptError extends EngineError {
   constructor() {
@@ -91,11 +82,11 @@ export async function acceptScreenSuggestion({
   now = new Date(),
 }: {
   ctx: ActionContext
-  input: OneScreenSuggestion & { expectedUpdatedAt: Date | null }
+  input: DismissScreenAiInput & { expectedUpdatedAt: Date | null }
   now?: Date
-}): Promise<{ saved: ToolRecord; suggestions: ShownScreenSuggestion[] }> {
+}): Promise<ToolRecord> {
   const tool = getTool(toolId)
-  const resolved = shownAiCheckOf(toolId)
+  const resolved = screenAiCheckOf(toolId)
 
   if (!tool || !resolved) {
     throw new EngineError("NOT_FOUND", "This suggestion is not there.")
@@ -107,19 +98,10 @@ export async function acceptScreenSuggestion({
       input: { projectId },
     })
 
-    assertScreenStudent(opened.roles.some(isStudentRole))
+    assertStudent(opened.roles)
 
     // Lock project (key share) and phase (share) first, matching saveScreen lock order.
-    const refused = await writeRefusal(
-      transaction,
-      actor,
-      { projectId, toolId },
-      { hold: true }
-    )
-
-    if (refused !== undefined) {
-      throw new RecordNotEditableError(refused)
-    }
+    await assertOpenScreen(transaction, actor, { projectId, toolId })
 
     const record = await holdChapterRecord(transaction, projectId, toolId)
 
@@ -145,8 +127,8 @@ export async function acceptScreenSuggestion({
     }
 
     const currentPayload = record.payload
-    const shown = shownScreenSuggestion(tool, resolved, suggestion)
-    const stop = whyNotAcceptScreen(shown, currentPayload)
+    const proposal = proposalOf(tool, resolved.rule, suggestion)
+    const stop = whyNotAcceptScreen(proposal, currentPayload)
 
     if (stop) {
       throw new EngineError("INVALID_STATE", stop)
@@ -154,7 +136,7 @@ export async function acceptScreenSuggestion({
 
     const applied = applyScreenSuggestion(
       sendablePayload(tool, currentPayload),
-      shown
+      proposal
     )
 
     const saved = await saveScreen({
@@ -169,10 +151,10 @@ export async function acceptScreenSuggestion({
 
     let acceptedRow = applied.acceptedRow
 
-    if (shown.addition?.to === "table") {
-      const added = tableOf(saved.payload, shown.tableKey).at(-1)
+    if (proposal.addition?.to === "table") {
+      const added = tableOf(saved.payload, proposal.tableKey).at(-1)
 
-      acceptedRow = added ? screenTextIn(added, "id") : shown.tableKey
+      acceptedRow = added ? screenTextIn(added, "id") : proposal.tableKey
     }
 
     await decide(
@@ -193,7 +175,7 @@ export async function acceptScreenSuggestion({
       },
       [
         {
-          field: `screen.${toolId}.suggestions.${suggestion.id}`,
+          field: `suggestions.${suggestion.id}`,
           oldValue: "pending",
           newValue: {
             state: "accepted",
@@ -206,131 +188,6 @@ export async function acceptScreenSuggestion({
       ]
     )
 
-    const suggestions = await pendingShownSuggestions(transaction, {
-      projectId,
-      toolId,
-    })
-
-    return { saved, suggestions }
+    return saved
   })
-}
-
-// Rejects a change/addition or dismisses a note. Nothing in the screen changes.
-export async function rejectScreenSuggestion({
-  ctx: { database, actor },
-  input: { projectId, toolId, suggestionId },
-  now = new Date(),
-}: {
-  ctx: ActionContext
-  input: OneScreenSuggestion
-  now?: Date
-}): Promise<{ suggestions: ShownScreenSuggestion[] }> {
-  return database.transaction(async (transaction) => {
-    const opened = await openProject({
-      ctx: { database: transaction, actor },
-      input: { projectId },
-    })
-
-    assertScreenStudent(opened.roles.some(isStudentRole))
-
-    const refused = await writeRefusal(
-      transaction,
-      actor,
-      { projectId, toolId },
-      { hold: true }
-    )
-
-    if (refused !== undefined) {
-      throw new RecordNotEditableError(refused)
-    }
-
-    const record = await holdChapterRecord(transaction, projectId, toolId)
-
-    if (!record) {
-      throw new EngineError("NOT_FOUND", "This suggestion is not there.")
-    }
-
-    const suggestion = await holdPending(transaction, {
-      id: suggestionId,
-      recordId: record.id,
-    })
-
-    await decide(
-      transaction,
-      { id: suggestion.id, by: actor, now },
-      { state: "rejected" }
-    )
-
-    await writeAudit(
-      transaction,
-      {
-        recordId: null,
-        projectId,
-        actor,
-        action: "updated",
-        at: now,
-      },
-      [
-        {
-          field: `screen.${toolId}.suggestions.${suggestion.id}`,
-          oldValue: "pending",
-          newValue: suggestion.mode === "note" ? "dismissed" : "rejected",
-        },
-      ]
-    )
-
-    const suggestions = await pendingShownSuggestions(transaction, {
-      projectId,
-      toolId,
-    })
-
-    return { suggestions }
-  })
-}
-
-// Marks all waiting screen suggestions of a phase as lapsed when the phase is submitted,
-// inside the submission transaction.
-export async function lapsePhaseSuggestions(
-  transaction: Transaction,
-  {
-    projectId,
-    workbook,
-    actor,
-    now,
-  }: { projectId: string; workbook: string; actor: string; now: Date }
-): Promise<void> {
-  const toolIds = listTools()
-    .filter((tool) => tool.workbook === workbook)
-    .map((tool) => tool.id)
-
-  const waiting = await waitingChecksOn(transaction, {
-    projectId,
-    toolIds,
-  })
-
-  for (const suggestion of waiting) {
-    await decide(
-      transaction,
-      { id: suggestion.id, by: actor, now },
-      { state: "lapsed" }
-    )
-
-    await writeAudit(
-      transaction,
-      {
-        recordId: null,
-        projectId,
-        actor,
-        action: "updated",
-        at: now,
-      },
-      [
-        {
-          field: `screen.${suggestion.toolId}.suggestions.${suggestion.id}`,
-          oldValue: "pending",
-          newValue: "lapsed",
-        },
-      ]
-    )
-  }
 }

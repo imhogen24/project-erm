@@ -3,17 +3,21 @@ import { describe, expect, it } from "vitest"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
-import { heldTexts, type CheckKind, type ScreenAiCheck } from "@/lib/ai-check"
+import {
+  heldTexts,
+  type CheckKind,
+  type ScreenAiCheck,
+  type ScreenProposal,
+} from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
 import {
   applyScreenSuggestion,
   isNoteActive,
   listNextSlot,
-  resolvedOptionLetters,
+  notedItemsIn,
   screenSuggestionMessages,
   screenTextIn,
   whyNotAcceptScreen,
-  type ShownScreenSuggestion,
 } from "@/lib/ai-suggestions-shown"
 
 import {
@@ -476,14 +480,15 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
         expect(
           isNoteActive(
             {
-              mode: "note",
-              tableKey: "widgets",
-              rowId: "WID-01",
-              columnKey: "title",
+              place: {
+                type: "rowCell",
+                field: "widgets",
+                rowId: "WID-01",
+                column: "title",
+              },
               held: { title: "Instant" },
-              itemTexts: [],
             },
-            withTitle(title)
+            tableOf(withTitle(title), "widgets")[0]
           )
         ).toBe(isShown)
       }
@@ -586,21 +591,14 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
       letter: "B",
     })
 
-    const addition: ShownScreenSuggestion = {
-      id: "s1",
+    const addition: ScreenProposal = {
       mode: "addition",
-      kind: "new_idea",
-      kindLabel: "New idea",
       tableKey: "widgets",
-      tableLabel: "Widgets",
       rowId: "WID-01",
-      columnLabel: "Ideas",
       cells: { ideas: "Copper heat pipe" },
       held: { title: "Cool the motor to 40 C" },
       columnKey: "ideas",
-      reason: "Quiet.",
-      quote: "Cool the motor to 40 C",
-      itemTexts: [],
+      columns: [],
       addition: {
         to: "list",
         part: "text",
@@ -651,25 +649,25 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
   })
 
   it("tracks option notes by text so removing another option shifts letters while editing the text hides the note", () => {
-    const note: ShownScreenSuggestion = {
-      id: "n1",
-      mode: "note",
-      kind: "flag",
-      kindLabel: "Check this",
-      tableKey: "widgets",
-      tableLabel: "Widgets",
+    const place = {
+      type: "rowCell" as const,
+      field: "widgets",
       rowId: "WID-01",
-      columnLabel: "Ideas",
-      cells: {},
-      held: {},
-      columnKey: "ideas",
-      reason: "Same idea.",
-      quote: "Water jacket",
-      itemTexts: ["Aluminum fins", "Water jacket"],
-      listPart: "text",
-      listLabels: "letters",
-      listItemName: "idea",
+      column: "ideas",
     }
+
+    const items = {
+      texts: ["Aluminum fins", "Water jacket"],
+      part: "text",
+      itemName: "idea",
+      labels: "letters" as const,
+    }
+
+    const isActive = (values: JsonObject) =>
+      isNoteActive({ place, items }, tableOf(values, "widgets")[0])
+
+    const lettersIn = (values: JsonObject) =>
+      notedItemsIn(items, tableOf(values, "widgets")[0]?.ideas)
 
     const initial = {
       widgets: [
@@ -685,8 +683,8 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
       ],
     }
 
-    expect(isNoteActive(note, initial)).toBe(true)
-    expect(resolvedOptionLetters(note, initial)).toEqual([
+    expect(isActive(initial)).toBe(true)
+    expect(lettersIn(initial)).toEqual([
       { index: 0, letter: "A", text: "Aluminum fins" },
       { index: 2, letter: "C", text: "Water jacket" },
     ])
@@ -702,8 +700,8 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
       ],
     }
 
-    expect(isNoteActive(note, afterRemoveB)).toBe(true)
-    expect(resolvedOptionLetters(note, afterRemoveB)).toEqual([
+    expect(isActive(afterRemoveB)).toBe(true)
+    expect(lettersIn(afterRemoveB)).toEqual([
       { index: 0, letter: "A", text: "Aluminum fins" },
       { index: 1, letter: "B", text: "Water jacket" },
     ])
@@ -719,6 +717,6 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
       ],
     }
 
-    expect(isNoteActive(note, afterEdit)).toBe(false)
+    expect(isActive(afterEdit)).toBe(false)
   })
 })

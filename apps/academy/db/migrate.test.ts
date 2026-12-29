@@ -357,6 +357,13 @@ describe("the migration for checks of a screen", () => {
           reason: null,
           mode: "change",
           source: "ai",
+          // Of the warnings of a screen (0046_screen_ai_warnings).
+          second_table_key: null,
+          cell_key: null,
+          item_id: null,
+          warning_key: null,
+          advice: null,
+          dismissed_sentence: null,
         }))
       )
     } finally {

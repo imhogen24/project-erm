@@ -12,15 +12,19 @@ import {
 } from "@imhogen/engine/fields/list-cell"
 import { z } from "zod"
 
-import type { AiSuggestionMode, SuggestedCells } from "@/db/ai-lists"
-import { secondRowKey } from "@/lib/ai-check"
+import {
+  secondRowKey,
+  type NotedItems,
+  type ScreenProposal,
+  type ShownScreenNote,
+  type ShownScreenProposal,
+  type StoredScreenAiEntry,
+} from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
 
-export type { JsonObject }
-
-// The suggestions of a screen check as the page shows and applies them: pure, for the
+// What a screen check proposes and notes, as the page shows and applies it: pure, for the
 // browser and the server. Knows no workbook: what a suggestion is about comes with it
-// (server/ai-check/shown.ts).
+// (server/ai-check/proposals.ts). The warnings of the app are in ai-warnings.ts.
 
 const text = z.string().catch("")
 
@@ -46,65 +50,16 @@ export const sameWords = (one: string, other: string) => {
 }
 
 export const screenSuggestionMessages = {
-  notSaved: "Your latest changes are not saved yet.",
-  nothingToPointOut: "Nothing to point out.",
   rowChanged: "This row was changed since.",
   rowRemoved: "This row was removed.",
   alreadyThere: "This is there already.",
   cannotAcceptNote: "A note cannot be accepted.",
 }
 
-export type ShownAdditionMeta =
-  | {
-      to: "list"
-      part: string
-      itemName: string
-      labels: ListColumn["labels"]
-    }
-  | {
-      to: "table"
-      firstColumn: string
-      columns: { key: string; label: string; required: boolean }[]
-      parents?: { table: string; nameColumn: string }
-    }
-
-export type ShownScreenSuggestion = {
-  id: string
-  mode: AiSuggestionMode
-  kind: string
-  kindLabel: string
-  tableKey: string
-  tableLabel: string
-  rowId: string | null
-  columnKey: string | null
-  columnLabel: string | null
-  cells: SuggestedCells
-  held: SuggestedCells
-  reason: string
-  quote: string
-  // The items of a list a note is about, by their texts.
-  itemTexts: string[]
-  // The text part of an item, where the column holds a list.
-  listPart?: string
-  listLabels?: ListColumn["labels"]
-  listItemName?: string
-  addition?: ShownAdditionMeta
-  changeColumns?: { key: string; label: string }[]
-}
-
-export type ScreenDecideResult =
-  | {
-      status: "saved"
-      suggestions: ShownScreenSuggestion[]
-      recordId?: string
-      updatedAt?: string
-      values?: JsonObject
-    }
-  | { status: "refused"; message: string; isStale?: boolean }
-
-export type WaitingScreenSuggestions =
-  | { status: "read"; suggestions: ShownScreenSuggestion[] }
-  | { status: "refused"; message: string }
+const letterAt = (index: number, labels: ListColumn["labels"]) =>
+  labels === "numbers"
+    ? itemLabel(undefined, index, "numbers")
+    : letterOf(index)
 
 export type ListSlot = { index: number; letter: string }
 
@@ -120,10 +75,7 @@ export function listNextSlot(
 
   return {
     index,
-    letter:
-      labels === "numbers"
-        ? itemLabel(undefined, index, "numbers")
-        : letterOf(index),
+    letter: letterAt(index, labels),
   }
 }
 
@@ -138,36 +90,17 @@ export function rowById(
   return index >= 0 ? { row: rows[index]!, index } : undefined
 }
 
-// Current letters and indices of list options referenced by a note. Returns undefined if
-// the row or any referenced option text is gone.
-export function resolvedOptionLetters(
-  suggestion: Pick<
-    ShownScreenSuggestion,
-    "tableKey" | "rowId" | "columnKey" | "itemTexts" | "listPart" | "listLabels"
-  >,
-  values: JsonObject
-): { index: number; letter: string; text: string }[] | undefined {
-  if (
-    !suggestion.rowId ||
-    !suggestion.columnKey ||
-    !suggestion.listPart ||
-    suggestion.itemTexts.length === 0
-  ) {
-    return undefined
-  }
+export type FoundItem = { index: number; letter: string; text: string }
 
-  const found = rowById(values, suggestion.tableKey, suggestion.rowId)
+// Where the items of a note are now, with their letters, or none once one of them is gone.
+export function notedItemsIn(
+  { texts, part, labels }: Omit<NotedItems, "itemName">,
+  cell: JsonValue | undefined
+): FoundItem[] | undefined {
+  const items = parseListCell(cell)
+  const found: FoundItem[] = []
 
-  if (!found) {
-    return undefined
-  }
-
-  const part = suggestion.listPart
-  const labels = suggestion.listLabels ?? "letters"
-  const items = parseListCell(found.row[suggestion.columnKey])
-  const resolved: { index: number; letter: string; text: string }[] = []
-
-  for (const wanted of suggestion.itemTexts) {
+  for (const wanted of texts) {
     // Exactly, as the checks compare it: once a note is hidden, a new one may come.
     const index = items.findIndex(
       (item) => textPartOf(item, part).trim() === wanted
@@ -177,69 +110,112 @@ export function resolvedOptionLetters(
       return undefined
     }
 
-    resolved.push({
-      index,
-      letter:
-        labels === "numbers"
-          ? itemLabel(undefined, index, "numbers")
-          : letterOf(index),
-      text: textPartOf(items[index]!, part).trim(),
-    })
+    found.push({ index, letter: letterAt(index, labels), text: wanted })
   }
 
-  return resolved.toSorted((one, other) => one.index - other.index)
+  return found.toSorted((one, other) => one.index - other.index)
 }
 
-// Whether a pending note still applies to the screen as it is now. A note about an
-// option goes as soon as that text is no longer in the row; a note about a cell goes
-// when the row is gone or the cell changed.
+type StoredNote = Extract<StoredScreenAiEntry, { entryKind: "note" }>
+
+// Whether a waiting note still applies to its row as it is now. One about the items of a
+// list goes as soon as one of the texts does, and one about a cell once the cell changed.
 export function isNoteActive(
-  suggestion: Pick<
-    ShownScreenSuggestion,
-    | "mode"
-    | "tableKey"
-    | "rowId"
-    | "columnKey"
-    | "held"
-    | "itemTexts"
-    | "listPart"
-    | "listLabels"
-  >,
-  values: JsonObject
+  { place, held = {}, items }: Pick<StoredNote, "place" | "held" | "items">,
+  row: JsonObject | undefined
 ): boolean {
-  if (suggestion.mode !== "note") {
+  if (place.type !== "rowCell") {
     return true
   }
 
-  if (suggestion.rowId === null) {
-    return true
-  }
-
-  const found = rowById(values, suggestion.tableKey, suggestion.rowId)
-
-  if (!found) {
+  if (!row) {
     return false
   }
 
-  if (suggestion.itemTexts.length > 0) {
-    return resolvedOptionLetters(suggestion, values) !== undefined
+  if (items) {
+    return notedItemsIn(items, row[place.column]) !== undefined
   }
 
   // Exactly, as the checks compare it: once a note is hidden, a new one may come.
-  return Object.entries(suggestion.held).every(
+  return Object.entries(held).every(
     ([column, was]) =>
-      column.startsWith(secondRowKey("")) ||
-      screenTextIn(found.row, column) === was
+      column.startsWith(secondRowKey("")) || screenTextIn(row, column) === was
   )
+}
+
+const capitalised = (word: string) =>
+  `${word.charAt(0).toUpperCase()}${word.slice(1)}`
+
+// What the box shows of a note about items of a list, with their letters of now.
+export function shownItems(
+  { place, items }: Pick<StoredNote, "place" | "items">,
+  row: JsonObject | undefined
+): Pick<ShownScreenNote, "about" | "item"> & { whereLabel?: string } {
+  if (!items || place.type !== "rowCell") {
+    return {}
+  }
+
+  const found = notedItemsIn(items, row?.[place.column]) ?? []
+  const one = capitalised(items.itemName)
+  const label = found.length > 1 ? `${one}s` : one
+  const letters = found.map(({ letter }) => letter).join(" and ")
+
+  return {
+    whereLabel: `${place.rowId}, ${label} ${letters}`,
+    about: {
+      label,
+      texts: found.map(({ letter, text }) => `${one} ${letter}: ${text}`),
+    },
+    ...(found[0] && { item: { index: found[0].index, part: items.part } }),
+  }
+}
+
+// What the box shows of a proposal for the answers as they are typed.
+export function shownProposal(
+  proposal: ScreenProposal,
+  values: JsonObject
+): Pick<ShownScreenProposal, "gives" | "stop" | "item"> {
+  const { addition, cells, held, columns, tableKey, rowId, columnKey } =
+    proposal
+
+  const stop = whyNotAcceptScreen(proposal, values)
+
+  if (addition?.to === "list" && rowId && columnKey) {
+    const row = rowById(values, tableKey, rowId)?.row
+    const { part, itemName, labels } = addition
+
+    const { index, letter } = listNextSlot(
+      parseListCell(row?.[columnKey]),
+      part,
+      labels
+    )
+
+    return {
+      gives: [
+        {
+          label: `New ${itemName}`,
+          text: `${capitalised(itemName)} ${letter}: ${cells[columnKey] ?? ""}`,
+        },
+      ],
+      stop,
+      item: { index, part },
+    }
+  }
+
+  return {
+    gives: columns.map(({ key, label }) => ({
+      label,
+      text: cells[key] ?? "",
+      ...(!addition && { was: held[key] ?? "" }),
+    })),
+    stop,
+  }
 }
 
 // Why a change or addition cannot be accepted against `values`. Used both live in the
 // box as the student types and on the server inside the accept transaction.
 export function whyNotAcceptScreen(
-  suggestion: Pick<
-    ShownScreenSuggestion,
-    "mode" | "tableKey" | "rowId" | "columnKey" | "cells" | "held" | "addition"
-  >,
+  suggestion: ScreenProposal,
   values: JsonObject
 ): string | undefined {
   if (suggestion.mode === "note") {
@@ -342,10 +318,7 @@ export type AppliedSuggestion = { values: JsonObject; acceptedRow: string }
 // `values`. New rows carry a `waitingId()` stand-in so `saveScreen` assigns the next ID.
 export function applyScreenSuggestion(
   values: JsonObject,
-  suggestion: Pick<
-    ShownScreenSuggestion,
-    "mode" | "tableKey" | "rowId" | "columnKey" | "cells" | "addition"
-  >
+  suggestion: ScreenProposal
 ): AppliedSuggestion {
   const rows = tableOf(values, suggestion.tableKey)
 

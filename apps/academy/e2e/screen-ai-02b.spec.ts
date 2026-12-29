@@ -149,7 +149,7 @@ test("Function Structure: a new row, a new name and a note", async ({
     ["Unit", "Not given"],
     ["Target", "Not given"],
     ["Mitigation / Organ Need", "Rubber pads under the frame"],
-    ["From your text", "“SHS 304 Frame”"],
+    ["From the sheet", "“SHS 304 Frame”"],
   ] as const) {
     await expect(
       addition.locator("dl > div").filter({
@@ -178,7 +178,7 @@ test("Function Structure: a new row, a new name and a note", async ({
     await expect.poll(() => isUncovered(page, "Evoked functions *")).toBe(true)
   }
 
-  // With the keyboard: the focus goes to the next one, and to the sheet after the last.
+  // With the keyboard: the focus goes to the next one, and to the button after the last.
   await button(page, "Not a function", "Accept").press("Enter")
   await expect(box(page, 2)).toBeVisible()
   await expect(page.locator("#functions-7-name")).toHaveValue(
@@ -207,10 +207,7 @@ test("Function Structure: a new row, a new name and a note", async ({
 
   await button(page, "Missing number", "Dismiss").press("Enter")
   await expect(anyBox(page)).toHaveCount(0)
-  await expect(page.locator("#screen-ai-sheet")).toBeFocused()
-  await expect
-    .poll(() => isUncovered(page, "Main & assisting functions *"))
-    .toBe(true)
+  await expect(checkButton(page)).toBeFocused()
 
   // Nothing but the two that were accepted changed.
   const { payload } = (await recordOf(project.id, FUNCTION_STRUCTURE))!

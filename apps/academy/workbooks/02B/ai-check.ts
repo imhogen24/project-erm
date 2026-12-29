@@ -101,7 +101,7 @@ const practiceOnFunctions = ({ screen }: SentAnswers): AnsweredSuggestion[] =>
 
 const functionStructure: ScreenAiCheck = {
   toolId: FUNCTION_STRUCTURE,
-  whatIsSent:
+  sentText:
     "The functions, evoked functions, transformation stages and morph matrix options are sent to Anthropic, an AI service.",
   otherScreens: [
     {
@@ -220,7 +220,7 @@ const practiceOnMatrix = ({ screen }: SentAnswers): AnsweredSuggestion[] =>
 
 const morphMatrix: ScreenAiCheck = {
   toolId: MORPH_MATRIX,
-  whatIsSent:
+  sentText:
     "The morph matrix rows and options, and the functions and evoked functions, are sent to Anthropic, an AI service.",
   otherScreens: [
     {

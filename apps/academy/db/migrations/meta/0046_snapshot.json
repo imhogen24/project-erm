@@ -1,5 +1,5 @@
 {
-  "id": "30322e63-cad5-4355-b457-c75587b67749",
+  "id": "10ebf9ee-f091-421d-86bf-594412704e7b",
   "prevId": "700dfc5f-d042-467d-9130-1ab827899694",
   "version": "7",
   "dialect": "postgresql",
@@ -7979,6 +7979,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "second_table_key": {
+          "name": "second_table_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cell_key": {
+          "name": "cell_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -8006,6 +8024,24 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'ai'"
+        },
+        "warning_key": {
+          "name": "warning_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "advice": {
+          "name": "advice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dismissed_sentence": {
+          "name": "dismissed_sentence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "cells": {
           "name": "cells",
@@ -8197,13 +8233,17 @@
           "name": "ai_suggestions_app_note",
           "value": "\"ai_suggestions\".\"source\" <> 'app' OR (\"ai_suggestions\".\"mode\" = 'note' AND \"ai_suggestions\".\"quote\" = '')"
         },
+        "ai_suggestions_warning": {
+          "name": "ai_suggestions_warning",
+          "value": "CASE WHEN \"ai_suggestions\".\"warning_key\" IS NULL\n        THEN num_nonnulls(\"ai_suggestions\".\"advice\", \"ai_suggestions\".\"dismissed_sentence\", \"ai_suggestions\".\"cell_key\", \"ai_suggestions\".\"item_id\", \"ai_suggestions\".\"second_table_key\") = 0\n        ELSE \"ai_suggestions\".\"source\" = 'app' AND \"ai_suggestions\".\"record_id\" IS NOT NULL END"
+        },
         "ai_suggestions_decided": {
           "name": "ai_suggestions_decided",
           "value": "(\"ai_suggestions\".\"state\" = 'pending') = (\"ai_suggestions\".\"decided_at\" IS NULL)\n        AND (\"ai_suggestions\".\"decided_at\" IS NULL) = (\"ai_suggestions\".\"decided_by\" IS NULL)"
         },
         "ai_suggestions_accepted": {
           "name": "ai_suggestions_accepted",
-          "value": "(\"ai_suggestions\".\"state\" <> 'accepted' AND \"ai_suggestions\".\"accepted_row\" IS NULL)\n        OR (\"ai_suggestions\".\"state\" = 'accepted' AND \"ai_suggestions\".\"mode\" <> 'note' AND (\"ai_suggestions\".\"minutes_id\" IS NULL OR \"ai_suggestions\".\"accepted_row\" IS NOT NULL))"
+          "value": "(\"ai_suggestions\".\"state\" <> 'accepted' AND \"ai_suggestions\".\"accepted_row\" IS NULL)\n        OR (\"ai_suggestions\".\"state\" = 'accepted' AND \"ai_suggestions\".\"mode\" = 'change' AND (\"ai_suggestions\".\"minutes_id\" IS NULL OR \"ai_suggestions\".\"accepted_row\" IS NOT NULL))"
         }
       },
       "isRLSEnabled": false
@@ -11747,8 +11787,7 @@
       "schema": "public",
       "values": [
         "change",
-        "note",
-        "addition"
+        "note"
       ]
     },
     "public.ai_suggestion_source": {

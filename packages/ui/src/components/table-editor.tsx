@@ -699,8 +699,6 @@ export function TableEditor({
     <div ref={box} className="@container w-full">
       <div className={look("table-scroll @md:overflow-x-auto")}>
         <div
-          id={`${idPrefix}${field.key}`}
-          tabIndex={-1}
           role="table"
           aria-label={field.label}
           style={vars({

@@ -1,452 +1,274 @@
 "use client"
 
 import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { useRouter } from "next/navigation"
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react"
 
 import { saveAll } from "@imhogen/ui/components/leave-guard"
+import { RecordForm } from "@imhogen/ui/components/record-form"
 import {
   screenCheckMessages,
-  screenCheckPath,
-  type AskedForScreenCheck,
+  type AcceptScreenAiResult,
+  type DismissScreenAiResult,
+  type ShownScreenAiEntry,
+  type StoredScreenAiEntry,
 } from "@/lib/ai-check"
-import {
-  listNextSlot,
-  parseListCell,
-  resolvedOptionLetters,
-  rowById,
-  screenSuggestionMessages,
-  type JsonObject,
-  type ScreenDecideResult,
-  type ShownScreenSuggestion,
-  type WaitingScreenSuggestions,
-} from "@/lib/ai-suggestions-shown"
+import { screenAiCheckOf } from "@/lib/ai-checks"
+import { reconcileScreenAi } from "@/lib/ai-warnings"
+import type { Around } from "@/lib/live-values"
+import { givenIds, typedValues, type ScreenValues } from "@/lib/typed-values"
 
-export const SCREEN_SUGGESTIONS_ID = "screen-ai-suggestions"
+import { focusSoon, focusWarningPlace } from "./focus-place"
 
-export const SCREEN_SHEET_ID = "screen-ai-sheet"
+export const SCREEN_AI_BOX_ID = "screen-ai-suggestions"
 
-type AcceptAction = (input: {
+export const CHECK_AI_ID = "screen-check-with-ai"
+
+// "lost" for what may be tried again as it is.
+type DismissAnswer = DismissScreenAiResult | { status: "lost"; message: string }
+
+type AcceptAnswer = AcceptScreenAiResult | { status: "lost"; message: string }
+
+type SuggestionInput = {
   projectId: string
   toolId: string
   suggestionId: string
-  expectedUpdatedAt: string | null
-}) => Promise<ScreenDecideResult>
+}
 
-type WaitingAction = (input: {
-  projectId: string
-  toolId: string
-}) => Promise<WaitingScreenSuggestions>
+type RecordFormProps = ComponentProps<typeof RecordForm>
 
-type RejectAction = (input: {
-  projectId: string
-  toolId: string
-  suggestionId: string
-}) => Promise<ScreenDecideResult>
-
-export type RefusedDecision = { id: string; message: string; isStale: boolean }
-
-type ScreenAiState = {
-  projectId: string
-  toolId: string
-  mayAsk: boolean
+type ScreenAi = {
   mayDecide: boolean
-  whatIsSent: string
-  suggestions: ShownScreenSuggestion[]
-  sheetValues: FormValues
-  typedValues: JsonObject
-  recordId?: string
-  updatedAt?: string
-  sheetGeneration: number
-  working: boolean
-  setWorking: (working: boolean) => void
-  // Why the last decision was refused.
-  refused?: RefusedDecision
-  setRefused: (refused?: RefusedDecision) => void
-  onValues: (values: FormValues) => void
-  onSaved: (record: { recordId: string; updatedAt: string }) => void
-  checkWithAi: () => Promise<AskedForScreenCheck>
-  accept: (
-    suggestionId: string,
-    nextFocusId?: string
-  ) => Promise<ScreenDecideResult>
-  reject: (
-    suggestionId: string,
-    nextFocusId?: string
-  ) => Promise<ScreenDecideResult>
-  focusTarget: (suggestion: ShownScreenSuggestion) => void
+  entries: ShownScreenAiEntry[]
+  focusPlace: (entry: ShownScreenAiEntry) => void
+  // Reads the page again. With `movesFocus` the keyboard then goes on to the box.
+  readAgain: (movesFocus: boolean) => void
+  dismiss: (id: string) => Promise<DismissAnswer>
+  takeAway: (id: string) => void
+  // Puts its values on the sheet, then the focus on the first of `next` that is there.
+  accept: (id: string, next: readonly string[]) => Promise<AcceptAnswer>
+  // When what is on the page was saved last, null for a screen with no record yet.
+  savedAt: () => string | null
+  form: Pick<RecordFormProps, "onValuesChange" | "onSaved" | "working">
+  // What the sheet begins with again once a suggestion was accepted.
+  accepted?: Accepted
 }
 
-const ScreenAiContext = createContext<ScreenAiState | null>(null)
-
-export function useScreenAi() {
-  return useContext(ScreenAiContext)
+type Accepted = {
+  times: number
+  values: ScreenValues
+  updatedAt: string
 }
 
-function focusElement(element: HTMLElement | null) {
-  if (!element) {
-    return
-  }
+const ScreenAiContext = createContext<ScreenAi | null>(null)
 
-  element.focus({ preventScroll: true })
-  // The middle of something taller than the window, such as a table on a phone, shows
-  // neither its title nor the focus around it. Its start does.
-  const isTall = element.offsetHeight > window.innerHeight * 0.6
+export const useScreenAi = () => useContext(ScreenAiContext)
 
-  element.scrollIntoView({
-    block: isTall ? "start" : "center",
-    inline: "nearest",
-  })
-}
-
+// What the button Check with AI in the top bar, the box AI suggestions and the form of a
+// screen share: the box follows what is typed.
 export function ScreenAiProvider({
   projectId,
-  toolId,
-  mayAsk,
+  tool,
+  around,
+  values: read,
+  stored,
+  isWriting,
   mayDecide,
-  whatIsSent,
-  initialSuggestions,
-  initialValues,
-  initialRecordId,
-  initialUpdatedAt,
-  waitingAction,
-  acceptAction,
-  rejectAction,
+  updatedAt,
+  dismiss: dismissOnServer,
+  accept: acceptOnServer,
   children,
 }: {
   projectId: string
-  toolId: string
-  mayAsk: boolean
+  tool: ToolDefinition
+  around: Around
+  // The answers as the page read them.
+  values: ScreenValues
+  stored: StoredScreenAiEntry[]
+  // Whether the person types here. The form then keeps the answers it began with.
+  isWriting: boolean
   mayDecide: boolean
-  whatIsSent: string
-  initialSuggestions: ShownScreenSuggestion[]
-  initialValues: FormValues
-  initialRecordId?: string
-  initialUpdatedAt?: string
-  waitingAction: WaitingAction
-  acceptAction: AcceptAction
-  rejectAction: RejectAction
+  // When the answers the page read were saved.
+  updatedAt?: string
+  dismiss: (input: SuggestionInput) => Promise<DismissScreenAiResult>
+  accept: (
+    input: SuggestionInput & { expectedUpdatedAt: string | null }
+  ) => Promise<AcceptScreenAiResult>
   children: ReactNode
 }) {
   const router = useRouter()
-  const [suggestions, setSuggestions] = useState(initialSuggestions)
-  const [sheetValues, setSheetValues] = useState<FormValues>(initialValues)
+  const [opened, setOpened] = useState({ values: read, updatedAt })
+  const [typed, setTyped] = useState<ScreenValues>()
+  // Gone from the box before the page was read again.
+  const [taken, setTaken] = useState<ReadonlySet<string>>(new Set())
+  const movesFocus = useRef(false)
+  const [accepted, setAccepted] = useState<Accepted>()
+  const [isAccepting, setIsAccepting] = useState(false)
+  const nextFocus = useRef<readonly string[]>([])
+  const savedAt = useRef(updatedAt)
+  const [wasWriting, setWasWriting] = useState(isWriting)
 
-  // SAFETY: FormValues holds JsonValue-compatible values from the screen form.
-  const [typedValues, setTypedValues] = useState<JsonObject>(
-    initialValues as JsonObject
-  )
-
-  const [recordId, setRecordId] = useState(initialRecordId)
-  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt)
-  const [sheetGeneration, setSheetGeneration] = useState(0)
-  const [working, setWorking] = useState(false)
-  const [refused, setRefused] = useState<RefusedDecision>()
-  const pendingFocus = useRef<string | undefined>(undefined)
-
-  const latestRecord = useRef({
-    recordId: initialRecordId,
-    updatedAt: initialUpdatedAt,
-  })
-
-  // While the screen is closed the page shows what the server sends. Once it opens again,
-  // the sheet starts from that too: what it began with before is older than what was saved
-  // since. Done while drawing, so no sheet with the old answers is ever there.
-  const [couldDecide, setCouldDecide] = useState(mayDecide)
-  const [reopened, setReopened] = useState<typeof latestRecord.current>()
-
-  if (couldDecide !== mayDecide) {
-    setCouldDecide(mayDecide)
-
-    if (mayDecide) {
-      setSuggestions(initialSuggestions)
-      setSheetValues(initialValues)
-      // SAFETY: FormValues holds JsonValue-compatible values from the screen form.
-      setTypedValues(initialValues as JsonObject)
-      setRecordId(initialRecordId)
-      setUpdatedAt(initialUpdatedAt)
-      setRefused(undefined)
-      setReopened({ recordId: initialRecordId, updatedAt: initialUpdatedAt })
-    }
+  // A sheet that opens again on the same page, such as after its phase was given back,
+  // begins with what the page read then, as the form does.
+  if (wasWriting !== isWriting) {
+    setWasWriting(isWriting)
+    setOpened({ values: read, updatedAt })
+    setTyped(undefined)
+    setAccepted(undefined)
   }
 
   useEffect(() => {
-    if (reopened) {
-      latestRecord.current = reopened
-    }
-  }, [reopened])
+    savedAt.current = opened.updatedAt
+  }, [opened])
 
-  // For read-only viewers, always follow the latest server-rendered props directly.
-  const shownSuggestions = mayDecide ? suggestions : initialSuggestions
-  const currentSheetValues = mayDecide ? sheetValues : initialValues
-
-  // SAFETY: FormValues holds JsonValue-compatible values from the screen form.
-  const currentTypedValues = mayDecide
-    ? typedValues
-    : (initialValues as JsonObject)
-
-  const currentRecordId = mayDecide ? recordId : initialRecordId
-  const currentUpdatedAt = mayDecide ? updatedAt : initialUpdatedAt
-
+  // The form is a new one by now, with the box in it.
   useEffect(() => {
-    const target = pendingFocus.current
-
-    if (!target) {
-      return
+    if (accepted) {
+      focusSoon(nextFocus.current)
     }
+  }, [accepted])
 
-    pendingFocus.current = undefined
-    requestAnimationFrame(() => {
-      // The next one may be gone by now, such as a note about what just changed.
-      focusElement(
-        document.getElementById(target) ??
-          document.getElementById(SCREEN_SUGGESTIONS_ID) ??
-          document.getElementById(SCREEN_SHEET_ID)
-      )
-    })
-  }, [suggestions, sheetGeneration])
+  const values = useMemo(
+    () => (isWriting ? typedValues(tool, read, typed ?? opened.values) : read),
+    [isWriting, tool, read, typed, opened]
+  )
 
-  const onValues = useCallback((values: FormValues) => {
-    // SAFETY: FormValues holds JsonValue-compatible values from the screen form.
-    setTypedValues(values as JsonObject)
-    // Typing may have put right what was refused. An older page stays old.
-    setRefused((last) => (last?.isStale ? last : undefined))
-  }, [])
+  const resolved = useMemo(() => screenAiCheckOf(tool.id), [tool.id])
 
-  const onSaved = useCallback(
-    (record: { recordId: string; updatedAt: string }) => {
-      latestRecord.current = record
-      setRecordId(record.recordId)
-      setUpdatedAt(record.updatedAt)
+  const entries = useMemo(
+    () =>
+      resolved
+        ? reconcileScreenAi({
+            resolved,
+            tool,
+            values,
+            around,
+            stored: stored.filter(({ id }) => !taken.has(id)),
+          })
+        : [],
+    [resolved, tool, values, around, stored, taken]
+  )
+
+  const waiting = stored.map(({ id }) => id).join()
+
+  // A check stores its entries anew, so the page that shows them has other IDs.
+  useEffect(() => {
+    if (movesFocus.current) {
+      movesFocus.current = false
+      focusSoon([SCREEN_AI_BOX_ID, CHECK_AI_ID])
+    }
+  }, [waiting])
+
+  const onValuesChange = useCallback<
+    NonNullable<RecordFormProps["onValuesChange"]>
+  >((held, given) => setTyped(givenIds(held, given)), [])
+
+  const onSaved = useCallback<NonNullable<RecordFormProps["onSaved"]>>(
+    (record) => {
+      savedAt.current = record.updatedAt
     },
     []
   )
 
-  const checkWithAi = useCallback(async (): Promise<AskedForScreenCheck> => {
+  async function acceptSaved(
+    suggestionId: string,
+    next: readonly string[]
+  ): Promise<AcceptAnswer> {
     if (!(await saveAll())) {
-      return { status: "refused", message: screenSuggestionMessages.notSaved }
+      return { status: "lost", message: screenCheckMessages.notSaved }
     }
 
-    try {
-      const response = await fetch(screenCheckPath(projectId, toolId), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          expectedUpdatedAt: latestRecord.current.updatedAt ?? null,
-        }),
-      })
+    const result = await acceptOnServer({
+      projectId,
+      toolId: tool.id,
+      suggestionId,
+      expectedUpdatedAt: savedAt.current ?? null,
+    })
 
-      // SAFETY: only our route answers here in AskedForScreenCheck shape.
-      const answer = (await response.json()) as AskedForScreenCheck
+    if (result.status === "saved") {
+      const { values: now, updatedAt: at } = result
 
-      if (answer.status === "done" && answer.count > 0) {
-        const waiting = await waitingAction({ projectId, toolId })
-
-        if (waiting.status === "refused") {
-          return waiting
-        }
-
-        setSuggestions(waiting.suggestions)
-      }
-
-      return answer
-    } catch {
-      return { status: "refused", message: screenCheckMessages.failed }
+      savedAt.current = at
+      nextFocus.current = next
+      setTyped(now)
+      setTaken((before) => new Set([...before, suggestionId]))
+      setAccepted((before) => ({
+        times: (before?.times ?? 0) + 1,
+        values: now,
+        updatedAt: at,
+      }))
+      router.refresh()
     }
-  }, [projectId, toolId, waitingAction])
 
-  const accept = useCallback(
-    async (
-      suggestionId: string,
-      nextFocusId?: string
-    ): Promise<ScreenDecideResult> => {
+    return result
+  }
+
+  const shared: ScreenAi = {
+    mayDecide,
+    entries,
+    focusPlace: (entry) =>
+      focusWarningPlace(
+        entry.place,
+        tool,
+        values,
+        entry.entryKind === "warning" ? undefined : entry.item
+      ),
+    readAgain: (moves) => {
+      movesFocus.current = moves
+      router.refresh()
+    },
+    dismiss: async (suggestionId) => {
+      // The server looks at what is saved to know what the warning says now.
       if (!(await saveAll())) {
-        return { status: "refused", message: screenSuggestionMessages.notSaved }
+        return { status: "lost", message: screenCheckMessages.notSaved }
       }
 
-      const result = await acceptAction({
-        projectId,
-        toolId,
-        suggestionId,
-        expectedUpdatedAt: latestRecord.current.updatedAt ?? null,
-      })
-
-      if (result.status === "saved") {
-        setSuggestions(result.suggestions)
-
-        if (result.values) {
-          // SAFETY: server-returned screen payload matches FormValues for this tool.
-          setSheetValues(result.values as FormValues)
-          setTypedValues(result.values)
-        }
-
-        if (result.recordId && result.updatedAt) {
-          latestRecord.current = {
-            recordId: result.recordId,
-            updatedAt: result.updatedAt,
-          }
-          setRecordId(result.recordId)
-          setUpdatedAt(result.updatedAt)
-        }
-
-        pendingFocus.current = nextFocusId ?? SCREEN_SHEET_ID
-        setSheetGeneration((count) => count + 1)
-        router.refresh()
-      }
-
-      return result
+      return dismissOnServer({ projectId, toolId: tool.id, suggestionId })
     },
-    [acceptAction, projectId, toolId, router]
-  )
-
-  const reject = useCallback(
-    async (
-      suggestionId: string,
-      nextFocusId?: string
-    ): Promise<ScreenDecideResult> => {
-      const result = await rejectAction({ projectId, toolId, suggestionId })
-
-      if (result.status === "saved") {
-        pendingFocus.current = nextFocusId ?? SCREEN_SHEET_ID
-        setSuggestions(result.suggestions)
-        router.refresh()
-      }
-
-      return result
+    takeAway: (id) => {
+      setTaken((before) => new Set([...before, id]))
+      router.refresh()
     },
-    [rejectAction, projectId, toolId, router]
-  )
+    accept: (id, next) => {
+      setIsAccepting(true)
 
-  const focusTarget = useCallback(
-    (suggestion: ShownScreenSuggestion) => {
-      // Table-row addition: focus the table itself.
-      if (suggestion.rowId === null) {
-        focusElement(document.getElementById(suggestion.tableKey))
-
-        return
-      }
-
-      const found = rowById(
-        currentTypedValues,
-        suggestion.tableKey,
-        suggestion.rowId
-      )
-
-      if (!found) {
-        focusElement(document.getElementById(suggestion.tableKey))
-
-        return
-      }
-
-      if (!suggestion.columnKey) {
-        focusElement(document.getElementById(suggestion.tableKey))
-
-        return
-      }
-
-      const cellId = `${suggestion.tableKey}-${found.index}-${suggestion.columnKey}`
-
-      // List cell (e.g. Morph Matrix options): focus the specific option or Add option.
-      if (suggestion.listPart) {
-        const part = suggestion.listPart
-
-        if (suggestion.itemTexts.length > 0) {
-          const resolved = resolvedOptionLetters(suggestion, currentTypedValues)
-          const firstIndex = resolved?.[0]?.index
-
-          if (firstIndex !== undefined) {
-            const input = document.getElementById(
-              `${cellId}-${firstIndex}-${part}`
-            )
-
-            if (input) {
-              focusElement(input)
-
-              return
-            }
-          }
-        }
-
-        if (suggestion.addition?.to === "list") {
-          const items = parseListCell(found.row[suggestion.columnKey])
-          const slot = listNextSlot(items, part, suggestion.addition.labels)
-
-          const slotInput = document.getElementById(
-            `${cellId}-${slot.index}-${part}`
-          )
-
-          if (slotInput) {
-            focusElement(slotInput)
-
-            return
-          }
-        }
-
-        const container = document.getElementById(cellId)
-
-        // Where the new item would go, then the first one there is.
-        const target =
-          container?.querySelector<HTMLElement>("[data-add-item]") ??
-          container?.querySelector<HTMLElement>("textarea, input, button") ??
-          container
-
-        if (target && !target.matches("input, textarea, select, button")) {
-          target.tabIndex = -1
-        }
-
-        focusElement(target)
-
-        return
-      }
-
-      const cell = document.getElementById(cellId)
-
-      if (cell) {
-        focusElement(cell)
-
-        return
-      }
-
-      focusElement(document.getElementById(suggestion.tableKey))
+      return acceptSaved(id, next).finally(() => setIsAccepting(false))
     },
-    [currentTypedValues]
-  )
+    savedAt: () => savedAt.current ?? null,
+    form: { onValuesChange, onSaved, working: isAccepting },
+    accepted,
+  }
+
+  return <ScreenAiContext value={shared}>{children}</ScreenAiContext>
+}
+
+// The record form, which tells the box what is typed. It keeps the answers it began with,
+// so a new one takes its place once a suggestion was accepted.
+export function ScreenRecordForm(props: RecordFormProps) {
+  const ai = useScreenAi()
+  const accepted = props.canWrite ? ai?.accepted : undefined
 
   return (
-    <ScreenAiContext.Provider
-      value={{
-        projectId,
-        toolId,
-        mayAsk,
-        mayDecide,
-        whatIsSent,
-        suggestions: shownSuggestions,
-        sheetValues: currentSheetValues,
-        typedValues: currentTypedValues,
-        recordId: currentRecordId,
-        updatedAt: currentUpdatedAt,
-        sheetGeneration,
-        working,
-        setWorking,
-        refused,
-        setRefused,
-        onValues,
-        onSaved,
-        checkWithAi,
-        accept,
-        reject,
-        focusTarget,
-      }}
-    >
-      {children}
-    </ScreenAiContext.Provider>
+    <RecordForm
+      key={accepted?.times ?? 0}
+      {...props}
+      {...ai?.form}
+      {...(accepted && {
+        // SAFETY: the server checked these against the tool's definition as it saved them.
+        values: accepted.values as FormValues,
+        updatedAt: accepted.updatedAt,
+      })}
+    />
   )
 }

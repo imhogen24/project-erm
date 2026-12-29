@@ -56,7 +56,6 @@ export function FormDialog({
   isWide = false,
   startsOpen = false,
   asksBeforeClosing = false,
-  focusOnceSaved,
   onClose,
   children,
 }: {
@@ -71,8 +70,6 @@ export function FormDialog({
   startsOpen?: boolean
   // The form then says whether it has changes, with the third thing it is given.
   asksBeforeClosing?: boolean
-  // The ID of what the focus goes on to once it is saved, in place of the trigger.
-  focusOnceSaved?: string
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog, and what
@@ -93,14 +90,12 @@ export function FormDialog({
   const [hasChanges, setHasChanges] = useState(false)
   // The last thing in the dialog that had the focus.
   const lastFocused = useRef<Element>(null)
-  const [hasSaved, setHasSaved] = useState(false)
 
   function change(next: boolean) {
     setOpen(next)
     setMessage(undefined)
 
     if (next) {
-      setHasSaved(false)
       setIsSaved(false)
     } else {
       onClose?.()
@@ -128,8 +123,6 @@ export function FormDialog({
     setSaving(false)
 
     if (result.status === "saved") {
-      setHasSaved(true)
-
       if (addsToSearched && window.location.search !== "") {
         router.replace(pathname, { scroll: false })
       }
@@ -167,17 +160,6 @@ export function FormDialog({
         {...(description === undefined
           ? { "aria-describedby": undefined }
           : {})}
-        onCloseAutoFocus={(event) => {
-          const next =
-            hasSaved && focusOnceSaved
-              ? document.getElementById(focusOnceSaved)
-              : null
-
-          if (next) {
-            event.preventDefault()
-            next.focus()
-          }
-        }}
         // The last refusal goes as soon as an answer is typed or the form is sent
         // again, also when its own checks stop it before it is saved. Not while
         // capturing input: that draws the field again before it has what was typed.

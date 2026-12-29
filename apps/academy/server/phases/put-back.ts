@@ -11,11 +11,11 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { changeMessages } from "@/lib/phase-changes"
 import { putBackFields, type PutBackFields } from "@/lib/phase-fields"
+import { lapseScreenChecks } from "@/server/ai-check/lapse"
 import { sendQueued } from "@/server/email/queued-email"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
-import { lapsePhaseSuggestions } from "@/server/ai-check/decide-screen"
 import { endSilence } from "@/server/supervisors/replacements"
 import { hasTestPlan } from "@/server/test-plan/plan-state"
 import { takePlanBack } from "@/server/test-plan/take-back"
@@ -125,6 +125,10 @@ export async function putVersionBack({
       },
       now,
     })
+    await lapseScreenChecks(
+      { transaction, actor, projectId },
+      { toolIds: records.map(({ toolId }) => toolId), now }
+    )
 
     const waiting = await waitingSubmission(transaction, at)
 
@@ -153,12 +157,6 @@ export async function putVersionBack({
 
     const by = { transaction, actor, projectId }
 
-    await lapsePhaseSuggestions(transaction, {
-      projectId,
-      workbook: phase.workbook,
-      actor,
-      now,
-    })
     await dropSignatures(by, { workbook: phase.workbook, reason })
     await putReleasesBack(by, { workbook: phase.workbook, now, reason })
     await saveExplanations(by, {

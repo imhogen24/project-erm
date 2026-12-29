@@ -29,6 +29,38 @@ export const aiSuggestionSources = ["ai", "app"] as const
 
 export type AiSuggestionSource = (typeof aiSuggestionSources)[number]
 
+// A second row that a warning also points to.
+export type SecondRow = {
+  field: string
+  rowId: string
+  label?: string
+}
+
+// Where on a screen a warning or note sits: a cell of a row, a cell of a grid, or a whole
+// table.
+export type WarningPlace =
+  | {
+      type: "rowCell"
+      field: string
+      rowId: string
+      column: string
+      secondRow?: SecondRow
+    }
+  | {
+      type: "gridCell"
+      field: string
+      // "" for a cell of the row's own, before or after the items.
+      itemId: string
+      rowId: string
+      column: string
+      secondRow?: SecondRow
+    }
+  | {
+      type: "table"
+      field: string
+      secondRow?: SecondRow
+    }
+
 // What a suggestion gives a row, by the keys of the form's cells.
 export type SuggestedCells = Record<string, string>
 

@@ -1,86 +1,76 @@
-import type { ActionContext } from "@imhogen/engine/context"
-import { EngineError } from "@imhogen/engine/errors"
 import type { Reader } from "@imhogen/engine/permissions"
+import { eq } from "drizzle-orm"
 
-import { screenCheckMessages } from "@/lib/ai-check"
-import { shownAiCheckOf } from "@/lib/ai-checks"
+import { projectDetails, type Role } from "@/db/schema"
 import { canAskAi } from "@/server/ai/ai-mode"
-import { phaseOfTool } from "@/server/phases/read-phases"
 import {
   helpsFromOutside,
   isStudentRole,
 } from "@/server/projects/project-people"
-import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { planIncludes } from "@/server/workspaces/plan-includes"
 
-export type ScreenAiAccess = {
-  isStudent: boolean
-  // Students, confirmed supervisors, co-supervisors and association mentors see waiting
-  // suggestions. Observers, unconfirmed supervisors and clients do not.
+// Who sees screen AI warnings/notes, who can dismiss them, and who gets Check with AI.
+// - Student (any student role): sees, dismisses, and asks when plan includes aiHelpers & AI is on.
+// - Confirmed supervisor, co-supervisor, association mentor: sees without buttons.
+// - Observer, unconfirmed supervisor, client: sees nothing.
+
+async function includesAiHelpers(
+  database: Reader,
+  projectId: string
+): Promise<boolean> {
+  const [details] = await database
+    .select({ workspaceId: projectDetails.workspaceId })
+    .from(projectDetails)
+    .where(eq(projectDetails.projectId, projectId))
+
+  return (
+    details !== undefined &&
+    planIncludes(database, details.workspaceId, "aiHelpers")
+  )
+}
+
+export type ScreenAiRights = {
   maySee: boolean
-  // Only students decide suggestions, while the phase is open and project is active.
   mayDecide: boolean
-  // Only students on Studio AI (aiHelpers), while the phase is open, project is active,
-  // this screen shows suggestions, and AI is connected.
   mayAsk: boolean
 }
 
-export function assertScreenStudent(isStudent: boolean) {
-  if (!isStudent) {
-    throw new EngineError("FORBIDDEN", screenCheckMessages.onlyStudents)
-  }
-}
-
-export async function screenAiAccessOf(
+export async function screenAiRights(
   database: Reader,
   {
-    opened,
+    projectId,
     actor,
-    toolId,
+    roles,
+    isPhaseOpen,
+    isProjectActive,
+    hasRules,
   }: {
-    opened: Pick<OpenedProject, "project" | "details" | "roles">
+    projectId: string
     actor: string
-    toolId: string
+    roles: readonly Role[]
+    isPhaseOpen: boolean
+    isProjectActive: boolean
+    hasRules: boolean
   }
-): Promise<ScreenAiAccess> {
-  const { project, details, roles } = opened
+): Promise<ScreenAiRights> {
+  if (!hasRules || !isPhaseOpen || !isProjectActive) {
+    return { maySee: false, mayDecide: false, mayAsk: false }
+  }
+
   const isStudent = roles.some(isStudentRole)
 
-  const supervises =
-    !isStudent &&
-    roles.includes("SUP") &&
-    (await isConfirmedSupervisor(database, {
-      projectId: project.id,
-      personId: actor,
-    }))
+  if (isStudent) {
+    const mayAsk = canAskAi() && (await includesAiHelpers(database, projectId))
 
-  const maySee = isStudent || roles.some(helpsFromOutside) || supervises
-
-  if (!shownAiCheckOf(toolId)) {
-    return { isStudent, maySee: false, mayDecide: false, mayAsk: false }
+    return { maySee: true, mayDecide: true, mayAsk }
   }
 
-  const phase = await phaseOfTool(database, project.id, toolId)
-  const isOpen = project.status === "active" && phase?.state === "open"
-  const mayDecide = isStudent && isOpen
+  const supervises =
+    roles.includes("SUP") &&
+    (await isConfirmedSupervisor(database, { projectId, personId: actor }))
 
-  const mayAsk =
-    mayDecide &&
-    canAskAi() &&
-    (await planIncludes(database, details.workspaceId, "aiHelpers"))
+  const maySee = supervises || roles.some(helpsFromOutside)
 
-  return { isStudent, maySee, mayDecide, mayAsk }
-}
-
-export async function readScreenAiAccess(
-  ctx: ActionContext,
-  { projectId, toolId }: { projectId: string; toolId: string }
-): Promise<ScreenAiAccess> {
-  const opened = await openProject({
-    ctx,
-    input: { projectId },
-  })
-
-  return screenAiAccessOf(ctx.database, { opened, actor: ctx.actor, toolId })
+  return { maySee, mayDecide: false, mayAsk: false }
 }

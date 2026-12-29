@@ -1,20 +1,22 @@
 "use client"
 
-import { SparkleIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
+import { saveAll } from "@imhogen/ui/components/leave-guard"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   DialogForm,
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import { screenSuggestionMessages } from "@/lib/ai-suggestions-shown"
+import {
+  screenCheckMessages,
+  screenCheckPath,
+  type AskedForScreenCheck,
+} from "@/lib/ai-check"
 import type { SaveResult } from "@/lib/run-change"
 
-import { SCREEN_SUGGESTIONS_ID, useScreenAi } from "./screen-ai-context"
-
-export const CHECK_WITH_AI_ID = "screen-check-with-ai"
+import { CHECK_AI_ID, useScreenAi } from "./screen-ai-context"
 
 const refused = (message: string): SaveResult => ({
   status: "refused",
@@ -22,99 +24,126 @@ const refused = (message: string): SaveResult => ({
   errors: {},
 })
 
+async function ask(
+  projectId: string,
+  toolId: string,
+  // So a page that is older than what is stored says so.
+  expectedUpdatedAt: string | null
+): Promise<AskedForScreenCheck> {
+  const response = await fetch(screenCheckPath(projectId, toolId), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expectedUpdatedAt }),
+  })
+
+  // SAFETY: only this route answers here, in this shape (server/ai-check/answer-check.ts).
+  return (await response.json()) as AskedForScreenCheck
+}
+
 function CheckForm({
-  whatIsSent,
-  checkWithAi,
+  projectId,
+  toolId,
+  sentText,
+  savedAt,
+  onChecked,
   save,
   onCancel,
 }: {
-  whatIsSent: string
-  checkWithAi: () => ReturnType<
-    NonNullable<ReturnType<typeof useScreenAi>>["checkWithAi"]
-  >
+  projectId: string
+  toolId: string
+  sentText: string
+  savedAt: () => string | null
+  onChecked: (count: number) => void
   save: SaveForm
   onCancel: () => void
 }) {
-  const [busy, setBusy] = useState(false)
+  const [isBusy, setIsBusy] = useState(false)
   const [isNothing, setIsNothing] = useState(false)
 
-  async function onSubmit() {
-    if (busy) {
-      return
+  async function runCheck(): Promise<SaveResult> {
+    if (!(await saveAll())) {
+      return refused(screenCheckMessages.notSaved)
     }
 
+    const answer = await ask(projectId, toolId, savedAt()).catch(
+      (): AskedForScreenCheck => ({
+        status: "refused",
+        message: screenCheckMessages.failed,
+      })
+    )
+
+    if (answer.status === "refused") {
+      return refused(answer.message)
+    }
+
+    onChecked(answer.count)
+
+    if (answer.count === 0) {
+      setIsNothing(true)
+
+      return { status: "refused", errors: {} }
+    }
+
+    return { status: "saved" }
+  }
+
+  function submit() {
     setIsNothing(false)
-    setBusy(true)
+    setIsBusy(true)
 
-    try {
-      await save(
-        async () => {
-          const answer = await checkWithAi()
-
-          if (answer.status === "refused") {
-            return refused(answer.message)
-          }
-
-          if (answer.count === 0) {
-            setIsNothing(true)
-
-            // Nothing is wrong: dialog stays open showing the status line.
-            return { status: "refused", errors: {} }
-          }
-
-          return { status: "saved" }
-        },
-        () => {}
-      )
-    } finally {
-      setBusy(false)
-    }
+    void save(runCheck, () => {}).finally(() => setIsBusy(false))
   }
 
   return (
     <DialogForm
-      busy={busy}
+      busy={isBusy}
       button="Check"
       busyButton="Checking…"
       keep={{ label: "Cancel", onKeep: onCancel }}
-      onSubmit={() => void onSubmit()}
+      onSubmit={submit}
     >
-      <p className="text-sm text-muted-foreground">{whatIsSent}</p>
+      <p className="text-sm text-muted-foreground">{sentText}</p>
       <p role="status" className="text-sm empty:hidden">
-        {isNothing && screenSuggestionMessages.nothingToPointOut}
+        {isNothing && screenCheckMessages.nothingToPointOut}
       </p>
     </DialogForm>
   )
 }
 
-// The Check with AI button in the top bar of a workbook screen, and its dialog.
-export function CheckWithAi() {
+// Button in the top bar of a screen with AI rules, opening the Check with AI dialog.
+export function CheckWithAi({
+  projectId,
+  toolId,
+  sentText,
+}: {
+  projectId: string
+  toolId: string
+  sentText: string
+}) {
   const ai = useScreenAi()
-
-  if (!ai?.mayAsk) {
-    return null
-  }
 
   return (
     <FormDialog
       title="Check with AI"
-      focusOnceSaved={SCREEN_SUGGESTIONS_ID}
       trigger={
         <Button
-          id={CHECK_WITH_AI_ID}
+          id={CHECK_AI_ID}
           type="button"
           variant="secondary"
-          disabled={ai.working}
+          className="h-10 px-4"
         >
-          <SparkleIcon aria-hidden />
           Check with AI
         </Button>
       }
     >
       {(save, close) => (
         <CheckForm
-          whatIsSent={ai.whatIsSent}
-          checkWithAi={ai.checkWithAi}
+          projectId={projectId}
+          toolId={toolId}
+          sentText={sentText}
+          savedAt={() => ai?.savedAt() ?? null}
+          // Also after a check that found nothing, which ends what waited before.
+          onChecked={(count) => ai?.readAgain(count > 0)}
           save={save}
           onCancel={close}
         />

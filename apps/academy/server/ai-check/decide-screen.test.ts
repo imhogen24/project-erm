@@ -26,7 +26,7 @@ import { NOW } from "@/server/projects/testing"
 
 import { checkScreen } from "./check-screen"
 import { acceptScreenSuggestion } from "./decide-screen"
-import { readWaitingScreenSuggestions } from "./shown"
+import { waitingOn } from "./testing-screens"
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 })
 
@@ -95,9 +95,9 @@ async function check(toolId: string, suggestion: JsonObject) {
     now: NOW,
   })
 
-  const [waiting] = await readWaitingScreenSuggestions({
-    ctx: ctx(team.kwaku),
-    input: { projectId: team.id, toolId },
+  const [waiting] = await waitingOn(ctx(team.kwaku), {
+    projectId: team.id,
+    toolId,
   })
 
   return { ai, suggestion: waiting! }

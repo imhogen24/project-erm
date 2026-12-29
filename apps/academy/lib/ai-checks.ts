@@ -34,12 +34,3 @@ export function screenAiCheckOf(
 
   return undefined
 }
-
-// The same, for a screen that shows its suggestions to people.
-export function shownAiCheckOf(
-  toolId: string
-): ResolvedScreenAiCheck | undefined {
-  const resolved = screenAiCheckOf(toolId)
-
-  return resolved?.rule.whatIsSent === undefined ? undefined : resolved
-}

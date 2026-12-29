@@ -145,10 +145,13 @@ type Props = {
   reviewing?: boolean
   // Per-row pick options for conceptGrid fields, by field key.
   conceptOptions?: Map<string, ConceptGridRowOptions>
-  // Called whenever form values change, so surrounding UI (such as AI suggestions)
-  // can react live as the person types. Called once they are saved too, as a new row has
-  // its real ID only then.
-  onValues?: (values: FormValues) => void
+  // Told what is typed, so something beside the form can follow it, such as Academy's
+  // warnings. A row added since the page opened is in it under its stand-in, whose ID is
+  // in `given` once it is saved. Keep it the same function between renders.
+  onValuesChange?: (
+    values: FormValues,
+    given: ReadonlyMap<string, string>
+  ) => void
   // Called once autosave finishes with the record's latest ID and timestamp.
   onSaved?: (record: { recordId: string; updatedAt: string }) => void
   // While something beside the form runs that replaces what it shows, such as accepting a
@@ -240,7 +243,7 @@ export function RecordForm({
   heldBack = [],
   reviewing = false,
   conceptOptions,
-  onValues,
+  onValuesChange,
   onSaved,
   working = false,
 }: Props) {
@@ -288,8 +291,6 @@ export function RecordForm({
 
   // The newest values typed, so a step saves them first.
   const typed = useRef<FormValues | null>(null)
-  // The same as the form holds them, with what is never sent.
-  const shownValues = useRef<FormValues | null>(null)
   const rowComments = useRowComments()
 
   // Whether a row with comments was removed here since the page was read, or came
@@ -319,10 +320,6 @@ export function RecordForm({
     grids: itemGridsOf(tool.fields),
     picks: ownIdPicksOf(tool.fields),
     onSaved: () => {
-      if (shownValues.current) {
-        onValues?.(sheet.outgoing(shownValues.current))
-      }
-
       if (sheet.latest.current.recordId && sheet.latest.current.updatedAt) {
         onSaved?.({
           recordId: sheet.latest.current.recordId,
@@ -335,6 +332,17 @@ export function RecordForm({
       }
     },
   })
+
+  // What was typed last, as the form handed it on. A save that gives a new row its ID
+  // changes nothing typed, so it is told by itself.
+  const lastHeld = useRef<FormValues | null>(null)
+  const { given } = sheet
+
+  useEffect(() => {
+    if (lastHeld.current) {
+      onValuesChange?.(lastHeld.current, given)
+    }
+  }, [given, onValuesChange])
 
   // After a refused step the first thing marked is brought into view, once the
   // marks are drawn and the form can be used again: on a phone it can be far
@@ -587,10 +595,10 @@ export function RecordForm({
               setDecision(held[decides.field])
             }
 
-            shownValues.current = held
-            onValues?.(held)
             typed.current = sendable(tool, held)
             sheet.changed(typed.current)
+            lastHeld.current = held
+            onValuesChange?.(held, sheet.given)
           }}
           onSubmit={(held) => {
             // Enter in a field sends the form too. With no Submit there is

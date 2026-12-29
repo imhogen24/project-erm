@@ -327,8 +327,15 @@
     {
       "idx": 46,
       "version": "7",
-      "when": 1798552119477,
-      "tag": "0046_ai_additions",
+      "when": 1798552014928,
+      "tag": "0046_screen_ai_warnings",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798553985895,
+      "tag": "0047_ai_additions",
       "breakpoints": true
     }
   ]

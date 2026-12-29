@@ -37,11 +37,11 @@ import { createReviewWorld, refused } from "@/server/phases/testing"
 import { NOW } from "@/server/projects/testing"
 import { env } from "@/env"
 
-import { readScreenAiAccess } from "./access"
 import { answerScreenCheck } from "./answer-check"
 import { checkScreen } from "./check-screen"
-import { acceptScreenSuggestion, rejectScreenSuggestion } from "./decide-screen"
-import { readWaitingScreenSuggestions } from "./shown"
+import { acceptScreenSuggestion } from "./decide-screen"
+import { dismissScreenAi } from "./dismiss"
+import { rightsOn, waitingOn } from "./testing-screens"
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 })
 
@@ -123,10 +123,7 @@ async function checkAndRead(asked: Parameters<typeof checkScreen>[0]) {
 
   return {
     count,
-    suggestions: await readWaitingScreenSuggestions({
-      ctx: asked.ctx,
-      input: asked.input,
-    }),
+    suggestions: await waitingOn(asked.ctx, asked.input),
   }
 }
 
@@ -167,25 +164,25 @@ describe("screen AI server flows (02B)", () => {
 
     // Button only on P3b and P4.1, not P3a or Organ & Topology.
     expect(
-      await readScreenAiAccess(ctx(team.kwaku), {
+      await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
         toolId: FUNCTION_STRUCTURE,
       })
-    ).toEqual({ isStudent: true, maySee: true, mayDecide: true, mayAsk: true })
+    ).toEqual({ maySee: true, mayDecide: true, mayAsk: true })
     expect(
-      await readScreenAiAccess(ctx(team.kwaku), {
+      await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
         toolId: MORPH_MATRIX,
       })
-    ).toEqual({ isStudent: true, maySee: true, mayDecide: true, mayAsk: true })
+    ).toEqual({ maySee: true, mayDecide: true, mayAsk: true })
     expect(
-      await readScreenAiAccess(ctx(team.kwaku), {
+      await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
         toolId: TRANSFORMATION,
       })
     ).toMatchObject({ mayAsk: false, maySee: false })
     expect(
-      await readScreenAiAccess(ctx(team.kwaku), {
+      await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
         toolId: ORGANS,
       })
@@ -194,12 +191,11 @@ describe("screen AI server flows (02B)", () => {
     // Confirmed supervisor, co-supervisor, mentor: see only, no ask/decide.
     for (const reader of [team.lecturer, coSup, mentor]) {
       expect(
-        await readScreenAiAccess(ctx(reader), {
+        await rightsOn(ctx(reader), {
           projectId: team.id,
           toolId: MORPH_MATRIX,
         })
       ).toEqual({
-        isStudent: false,
         maySee: true,
         mayDecide: false,
         mayAsk: false,
@@ -208,12 +204,11 @@ describe("screen AI server flows (02B)", () => {
 
     // Observer: sees nothing.
     expect(
-      await readScreenAiAccess(ctx(observer), {
+      await rightsOn(ctx(observer), {
         projectId: team.id,
         toolId: MORPH_MATRIX,
       })
     ).toEqual({
-      isStudent: false,
       maySee: false,
       mayDecide: false,
       mayAsk: false,
@@ -256,15 +251,15 @@ describe("screen AI server flows (02B)", () => {
 
     // Supervisor reads it; observer reads empty; supervisor cannot check or accept.
     expect(
-      await readWaitingScreenSuggestions({
-        ctx: ctx(team.lecturer),
-        input: { projectId: team.id, toolId: MORPH_MATRIX },
+      await waitingOn(ctx(team.lecturer), {
+        projectId: team.id,
+        toolId: MORPH_MATRIX,
       })
     ).toHaveLength(1)
     expect(
-      await readWaitingScreenSuggestions({
-        ctx: ctx(observer),
-        input: { projectId: team.id, toolId: MORPH_MATRIX },
+      await waitingOn(ctx(observer), {
+        projectId: team.id,
+        toolId: MORPH_MATRIX,
       })
     ).toEqual([])
 
@@ -308,7 +303,7 @@ describe("screen AI server flows (02B)", () => {
         .where(eq(workspaces.id, details.workspaceId))
 
       expect(
-        await readScreenAiAccess(ctx(team.kwaku), {
+        await rightsOn(ctx(team.kwaku), {
           projectId: team.id,
           toolId: MORPH_MATRIX,
         })
@@ -530,9 +525,7 @@ describe("screen AI server flows (02B)", () => {
       .orderBy(desc(auditLog.createdAt))
 
     const acceptLog = logs.find(
-      (line) =>
-        line.field ===
-        `screen.${FUNCTION_STRUCTURE}.suggestions.${p3bChecked.suggestions[0]!.id}`
+      (line) => line.field === `suggestions.${p3bChecked.suggestions[0]!.id}`
     )
 
     expect(acceptLog).toBeDefined()
@@ -657,7 +650,7 @@ describe("screen AI server flows (02B)", () => {
       cells: { options: "Practice way to Transfer Peeled Tubers" },
     })
 
-    await rejectScreenSuggestion({
+    await dismissScreenAi({
       ctx: ctx(team.kwaku),
       input: {
         projectId: team.id,

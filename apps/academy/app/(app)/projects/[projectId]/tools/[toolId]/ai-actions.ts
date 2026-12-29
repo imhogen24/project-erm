@@ -1,60 +1,47 @@
 "use server"
 
 import { isEngineError } from "@imhogen/engine/errors"
-import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import "@/lib/tools"
-import { screenCheckMessages } from "@/lib/ai-check"
-import type {
-  ScreenDecideResult,
-  WaitingScreenSuggestions,
-} from "@/lib/ai-suggestions-shown"
-import { requireSession } from "@/lib/session"
-import { getDatabase } from "@/server/database"
 import {
-  acceptScreenSuggestion,
-  rejectScreenSuggestion,
-} from "@/server/ai-check/decide-screen"
-import { readWaitingScreenSuggestions } from "@/server/ai-check/shown"
+  screenCheckMessages,
+  type AcceptScreenAiResult,
+  type DismissScreenAiResult,
+} from "@/lib/ai-check"
+import { toolPath } from "@/lib/project-paths"
+import { requireSession } from "@/lib/session"
+import { acceptScreenSuggestion } from "@/server/ai-check/decide-screen"
+import { dismissScreenAi } from "@/server/ai-check/dismiss"
+import { getDatabase } from "@/server/database"
 import { readShownScreen } from "@/server/phases/shown-screen"
 
-// Strict schemas: the browser sends ONLY which suggestion and its copy timestamp,
-// never any cell value of its own.
-const acceptInput = z.strictObject({
-  projectId: z.uuid(),
-  toolId: z.string().min(1),
-  suggestionId: z.uuid(),
-  expectedUpdatedAt: z.iso.datetime().nullable(),
-})
-
-const rejectInput = z.strictObject({
+const dismissInput = z.object({
   projectId: z.uuid(),
   toolId: z.string().min(1),
   suggestionId: z.uuid(),
 })
 
-const waitingInput = rejectInput.omit({ suggestionId: true })
-
-// What waits on a screen, asked for once a check has found something.
-export async function waitingScreenSuggestionsAction(
-  raw: z.input<typeof waitingInput>
-): Promise<WaitingScreenSuggestions> {
+export async function dismissScreenAiAction(
+  input: z.input<typeof dismissInput>
+): Promise<DismissScreenAiResult> {
   const session = await requireSession()
-  const parsed = waitingInput.safeParse(raw)
+  const parsed = dismissInput.safeParse(input)
 
   if (!parsed.success) {
-    return { status: "refused", message: screenCheckMessages.failed }
+    return { status: "refused", message: screenCheckMessages.dismissFailed }
   }
 
   try {
-    const suggestions = await readWaitingScreenSuggestions({
+    await dismissScreenAi({
       ctx: { database: getDatabase(), actor: session.user.id },
       input: parsed.data,
     })
 
-    return { status: "read", suggestions }
+    revalidatePath(toolPath(parsed.data.projectId, parsed.data.toolId))
+
+    return { status: "saved" }
   } catch (error) {
     if (isEngineError(error)) {
       return { status: "refused", message: error.message }
@@ -64,21 +51,26 @@ export async function waitingScreenSuggestionsAction(
   }
 }
 
-export async function acceptScreenSuggestionAction(
-  raw: z.input<typeof acceptInput>
-): Promise<ScreenDecideResult> {
+// The browser sends which one and how old its copy is, never a value of its own.
+const acceptInput = dismissInput.extend({
+  expectedUpdatedAt: z.iso.datetime().nullable(),
+})
+
+export async function acceptScreenAiAction(
+  input: z.input<typeof acceptInput>
+): Promise<AcceptScreenAiResult> {
   const session = await requireSession()
-  const parsed = acceptInput.safeParse(raw)
+  const parsed = acceptInput.safeParse(input)
 
   if (!parsed.success) {
-    return { status: "refused", message: screenCheckMessages.failed }
+    return { status: "refused", message: screenCheckMessages.acceptFailed }
   }
 
   const { projectId, toolId, suggestionId, expectedUpdatedAt } = parsed.data
   const ctx = { database: getDatabase(), actor: session.user.id }
 
   try {
-    const { saved, suggestions } = await acceptScreenSuggestion({
+    const saved = await acceptScreenSuggestion({
       ctx,
       input: {
         projectId,
@@ -92,50 +84,17 @@ export async function acceptScreenSuggestionAction(
 
     const shown = await readShownScreen({ ctx, input: { projectId, toolId } })
 
+    // Other screens show what this one holds.
     revalidatePath("/projects/[projectId]", "layout")
 
     return {
       status: "saved",
-      suggestions,
-      recordId: saved.id,
       updatedAt: saved.updatedAt.toISOString(),
       values: shown?.values ?? saved.payload,
     }
   } catch (error) {
-    if (error instanceof RecordNotEditableError || isEngineError(error)) {
-      // The box offers only what can be done, so the page shows an older state.
-      return { status: "refused", message: error.message, isStale: true }
-    }
-
-    throw error
-  }
-}
-
-export async function rejectScreenSuggestionAction(
-  raw: z.input<typeof rejectInput>
-): Promise<ScreenDecideResult> {
-  const session = await requireSession()
-  const parsed = rejectInput.safeParse(raw)
-
-  if (!parsed.success) {
-    return { status: "refused", message: screenCheckMessages.failed }
-  }
-
-  const ctx = { database: getDatabase(), actor: session.user.id }
-
-  try {
-    const { suggestions } = await rejectScreenSuggestion({
-      ctx,
-      input: parsed.data,
-    })
-
-    revalidatePath("/projects/[projectId]", "layout")
-
-    return { status: "saved", suggestions }
-  } catch (error) {
-    if (error instanceof RecordNotEditableError || isEngineError(error)) {
-      // The box offers only what can be done, so the page shows an older state.
-      return { status: "refused", message: error.message, isStale: true }
+    if (isEngineError(error)) {
+      return { status: "refused", message: error.message }
     }
 
     throw error

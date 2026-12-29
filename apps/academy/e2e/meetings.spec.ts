@@ -190,7 +190,7 @@ test("the leader plans a meeting, changes it and confirms it, and the others rea
 
   await expect(state).toBeVisible()
   await expect(state).toBeFocused()
-  await expect(button(page, "Change")).toHaveCount(0)
+  await expect(button(page, "Confirm meeting")).toHaveCount(0)
   await expect(button(page, "Delete")).toHaveCount(0)
 
   await box(page, "Minutes")

@@ -1,6 +1,7 @@
 import type { MeetingMinutes } from "@/db/schema"
 
 import type { Invitable, MeetingForm, MeetingValues } from "./fields"
+import type { InvitationState } from "./invitation-state"
 import type { MeetingStatus } from "./meeting"
 
 // What the server gives the pages of the meetings, and what their buttons send back.
@@ -45,6 +46,9 @@ export type ShownMeetings = {
 
 export type MeetingToChange = MeetingOptions & {
   plannerId: string
+  // What it belongs to and its kind, as text, once its minutes have started and neither
+  // can change.
+  fixed: { belongsTo: string; form: string } | undefined
   values: MeetingValues
 }
 
@@ -61,11 +65,25 @@ export type ShownMeeting = {
   link: string | undefined
   agenda: string
   plannedBy: string
-  people: { id: string; name: string; role: string }[]
+  people: {
+    id: string
+    name: string
+    role: string
+    // How the last email to them went. Only while the meeting is confirmed, for whoever
+    // runs it.
+    invitation: InvitationState | undefined
+  }[]
+  // Once it is cancelled.
+  cancelled: { reason: string; by: string; on: string } | undefined
   // Null once they were deleted. Undefined for someone who may not read them, and before
   // the meeting is confirmed.
   minutes: Pick<MeetingMinutes, "id" | "title" | "state"> | null | undefined
-  may: { confirm: boolean; delete: boolean }
+  may: {
+    confirm: boolean
+    delete: boolean
+    cancel: boolean
+    sendAgain: boolean
+  }
   // For whoever may change it now.
   change: MeetingToChange | undefined
 }

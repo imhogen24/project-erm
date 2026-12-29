@@ -1,6 +1,6 @@
 // What a planned meeting can be, for the database and the screens.
 
-export const meetingStates = ["planned", "confirmed"] as const
+export const meetingStates = ["planned", "confirmed", "cancelled"] as const
 
 export type MeetingState = (typeof meetingStates)[number]
 

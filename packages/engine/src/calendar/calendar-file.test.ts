@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { addressOf, calendarFile } from "./calendar-file"
+import { addressOf, calendarFile, calendarFileType } from "./calendar-file"
 
 describe("the calendar file", () => {
   const file = calendarFile({
@@ -134,6 +134,51 @@ it("names another app and organizer, and asks for no reply", () => {
   )
   expect(file).toContain("RSVP=FALSE:mailto:k@example.com")
   expect(file).not.toContain("RSVP=TRUE")
+})
+
+it("takes a meeting out of a calendar", () => {
+  const event = {
+    uid: "abc@academy.imhogen",
+    sequence: 3,
+    start: new Date("2026-11-17T14:00:00Z"),
+    minutes: 40,
+    summary: "Meeting",
+    description: "",
+    location: "Online",
+    app: "Academy",
+    organizer: { name: "IMHOGEN Academy", email: "noreply@imhogen.com" },
+    attendees: [{ name: "Kwaku", email: "k@example.com" }],
+    asksReply: false,
+    now: new Date("2026-11-12T09:00:00Z"),
+  }
+
+  const lines = calendarFile({ ...event, method: "CANCEL" }).split("\r\n")
+
+  expect(lines).toEqual(
+    expect.arrayContaining([
+      "METHOD:CANCEL",
+      "STATUS:CANCELLED",
+      "UID:abc@academy.imhogen",
+      "SEQUENCE:3",
+    ])
+  )
+  // Nothing else in it differs from an invite.
+  expect(
+    lines.map((line) =>
+      line
+        .replace("METHOD:CANCEL", "METHOD:REQUEST")
+        .replace("STATUS:CANCELLED", "STATUS:CONFIRMED")
+    )
+  ).toEqual(calendarFile(event).split("\r\n"))
+})
+
+it("names the same method in the type of the attachment", () => {
+  expect(calendarFileType()).toBe(
+    "text/calendar; method=REQUEST; charset=UTF-8"
+  )
+  expect(calendarFileType("CANCEL")).toBe(
+    "text/calendar; method=CANCEL; charset=UTF-8"
+  )
 })
 
 it("takes the address out of a sender", () => {

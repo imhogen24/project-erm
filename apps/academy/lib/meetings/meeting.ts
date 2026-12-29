@@ -42,19 +42,24 @@ export const hasEnded = (meeting: MeetingTime, now: Date) =>
   hasCome(endOf(meeting), now)
 
 export type MeetingStatus =
-  "planned" | "not_confirmed" | "confirmed" | "took_place"
+  "planned" | "not_confirmed" | "confirmed" | "took_place" | "cancelled"
 
 export const meetingStatusNames = {
   planned: "Planned",
   not_confirmed: "Not confirmed",
   confirmed: "Confirmed",
   took_place: "Took place",
+  cancelled: "Cancelled",
 } as const satisfies Record<MeetingStatus, string>
 
 export function statusOf(
   meeting: MeetingTime & { state: MeetingState },
   now: Date
 ): MeetingStatus {
+  if (meeting.state === "cancelled") {
+    return "cancelled"
+  }
+
   return meeting.state === "planned"
     ? hasStarted(meeting, now)
       ? "not_confirmed"

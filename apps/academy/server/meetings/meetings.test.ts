@@ -556,12 +556,7 @@ describe("confirming", () => {
       .from(meetingPeople)
       .where(eq(meetingPeople.meetingId, id))
 
-    expect(people.map(({ lastSequence }) => lastSequence)).toEqual([
-      null,
-      null,
-      null,
-      null,
-    ])
+    expect(people.map(({ lastSequence }) => lastSequence)).toEqual([0, 0, 0, 0])
   })
 
   it("changes nothing when the minutes cannot be made", async () => {
@@ -680,12 +675,12 @@ describe("two people at once", () => {
     expect(await stored(id)).toMatchObject({ title: "Renamed", version: 2 })
   })
 
-  it("changes and deletes nothing once it is confirmed", async () => {
+  it("deletes nothing once it is confirmed, and changes nothing on an older version", async () => {
     const id = await plan(team.kwaku)
 
     await confirm(team.kwaku, id)
 
-    expect(await refused(change(team.kwaku, id, {}, 2))).toBe(CHANGED)
+    expect(await refused(change(team.kwaku, id, {}))).toBe(CHANGED)
     expect(
       await refused(deleteMeeting({ ctx: ctx(team.kwaku), input: seen(id, 2) }))
     ).toBe(CHANGED)

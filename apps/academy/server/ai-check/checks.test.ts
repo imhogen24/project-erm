@@ -4,7 +4,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { describe, expect, it } from "vitest"
 
-import type { WorkbookAiCheck } from "@/lib/ai-check"
+import type { ScreenAiCheck, WorkbookAiCheck } from "@/lib/ai-check"
 import { screenAiCheckOf } from "@/lib/ai-checks"
 import { tableOf } from "@/lib/gate"
 import "@/lib/tools"
@@ -15,6 +15,7 @@ import {
   MASTER_SPEC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
+import { practiceHelper } from "@/server/ai/practice"
 import { sampleBrief } from "@/samples/brief"
 import {
   sampleEnvRegReqs,
@@ -32,7 +33,11 @@ import {
   type EarlierScreenSuggestion,
 } from "./checks"
 import { materialOfScreen, snapshotOfScreen } from "./material"
-import type { ScreenAiSuggested } from "./schema"
+import {
+  instructionsForScreen,
+  screenCheckSchema,
+  type ScreenAiSuggested,
+} from "./schema"
 
 const designBrief = getTool(DESIGN_BRIEF)!
 
@@ -116,6 +121,28 @@ describe("number and unit helpers", () => {
     expect(extractNumbers("<=3.0 seconds")).toEqual(["3"])
   })
 
+  it("keeps the sign and a leading point, and reads a range as two positive numbers", () => {
+    expect(extractNumbers("-5 to 20")).toEqual(["-5", "20"])
+    expect(extractNumbers("at \u221220 °C (-3.50) >=-1,150")).toEqual([
+      "-20",
+      "-3.5",
+      "-1150",
+    ])
+    expect(extractNumbers(".5 mm, <.25, -.75")).toEqual([
+      "0.5",
+      "0.25",
+      "-0.75",
+    ])
+    expect(extractNumbers("max.5 kg")).toEqual(["5"])
+    expect(extractNumbers("220-240 and 220–240")).toEqual([
+      "220",
+      "240",
+      "220",
+      "240",
+    ])
+    expect(extractNumbers("LP-002, -0")).toEqual(["002", "0"])
+  })
+
   it("strips sent row IDs before checking Why", () => {
     const cleaned = withoutRowIds(
       "Use SR-009 instead of SR-012 (not SR-099)",
@@ -133,6 +160,17 @@ describe("number and unit helpers", () => {
       false
     )
     expect(hasUnitWord("m", ["<=1,150 mm"])).toBe(false)
+  })
+
+  it("minds capitals, and takes an everyday word for a unit only after a number or alone", () => {
+    expect(hasUnitWord("Mm", ["1 mm"])).toBe(false)
+    expect(hasUnitWord("MW", ["5 mW"])).toBe(false)
+    expect(hasUnitWord("A", ["a frame"])).toBe(false)
+    expect(hasUnitWord("A", ["A frame of 5 mm"])).toBe(false)
+    expect(hasUnitWord("in", ["fits in a 2 m room"])).toBe(false)
+    expect(hasUnitWord("A", ["at most 16A"])).toBe(true)
+    expect(hasUnitWord("in", ["a 12 in blade"])).toBe(true)
+    expect(hasUnitWord("A", ["A"])).toBe(true)
   })
 })
 
@@ -211,6 +249,72 @@ describe("what is sent (materialOfScreen)", () => {
 
     expect(material.text).not.toContain("Unsaved waiting row text")
     expect(material.sentRowIds.has("new:1")).toBe(false)
+  })
+})
+
+describe("empty cells in what is sent", () => {
+  it("names the empty unit of DS-007, and not a cell the row does not use", () => {
+    const { material } = specContext(
+      withSpecRow(sampleDS, "DS-007", { unit: "", sources: "" })
+    )
+
+    const row = material.text
+      .split("### row: ")
+      .find((each) => each.startsWith("DS-007"))!
+
+    expect(row).toContain("[empty: unit | ")
+    expect(row).toContain("[empty: sources | ")
+    expect(row).not.toContain(": upTo")
+    expect(row).not.toContain(": targetText")
+    expect(material.sentTexts.join("\n")).not.toContain("[empty")
+    expect(material.studentTexts).not.toContain("")
+  })
+
+  it("names an empty brief text, and an empty brief is still not filled in", () => {
+    const { rule } = screenAiCheckOf(DESIGN_BRIEF)!
+
+    const sent = (values: JsonObject) =>
+      materialOfScreen({ screen: { tool: designBrief, values }, rule })
+
+    expect(sent({ ...sampleBrief, successCriteria: "" })!.text).toContain(
+      "[empty: successCriteria | "
+    )
+    expect(sent({})).toBeUndefined()
+  })
+
+  it("tells the AI that an empty cell may be filled", () => {
+    const { rule, kinds } = screenAiCheckOf(MASTER_SPEC)!
+
+    expect(instructionsForScreen(rule, kinds)).toContain(
+      '"[empty: unit | Unit]"'
+    )
+  })
+
+  it("ends a text at an empty cell for the practice helper", async () => {
+    const { rule } = screenAiCheckOf(LIFE_PHASE_REQS)!
+
+    const { text } = materialOfScreen({
+      screen: {
+        tool: lifePhaseReqs,
+        values: given(lifePhaseReqs, {
+          requirements: [{ statement: "a very stiff frame", rationale: "" }],
+        }),
+      },
+      rule,
+    })!
+
+    const { answer } = await practiceHelper.ask({
+      instructions: "",
+      text,
+      schema: screenCheckSchema,
+    })
+
+    expect(answer.suggestions).toMatchObject([
+      {
+        quote: "a very stiff frame",
+        cells: [{ cell: "statement", value: "a stiff frame" }],
+      },
+    ])
   })
 })
 
@@ -585,6 +689,86 @@ describe("point 4: every example on all rows of the 02A sample", () => {
     )
 
     expect(res).toEqual([])
+  })
+})
+
+describe("point 4: units, sources and numbers that only look right", () => {
+  const checkOn = (
+    { resolved, ...context }: ReturnType<typeof specContext>,
+    patch: Parameters<typeof suggested>[0]
+  ) =>
+    checkedScreenSuggestions(
+      { suggestions: [suggested({ mode: "change", ...patch })] },
+      { rule: resolved.rule, kinds: resolved.kinds, ...context, earlier: [] }
+    )
+
+  it.each(["A", "a", "in", "MM", "cm"])(
+    "makes the unit %s for DS-007 a note",
+    (unit) => {
+      const context = specContext(withSpecRow(sampleDS, "DS-007", { unit: "" }))
+
+      expect(
+        checkOn(context, {
+          kind: "missing_unit",
+          cells: [{ cell: "unit", value: unit }],
+          quote: "<=1,150 mm",
+        })
+      ).toMatchObject([{ mode: "note", cells: {} }])
+    }
+  )
+
+  it("drops the same sources in another order, and keeps one more source", () => {
+    const context = specContext(
+      withSpecRow(sampleDS, "DS-012", { sources: "SR-009, ER-006" })
+    )
+
+    const link = (value: string) =>
+      checkOn(context, {
+        kind: "does_not_fit_source",
+        row: "DS-012",
+        cells: [{ cell: "sources", value }],
+        quote: "to <=78 dBA under load",
+      })
+
+    expect(link("ER-006, SR-009")).toEqual([])
+    expect(link("ER-006, SR-009, SR-012")).toMatchObject([
+      { mode: "change", cells: { sources: "ER-006, SR-009, SR-012" } },
+    ])
+  })
+
+  it("makes a link to a requirement that was added while the AI read a note", () => {
+    const context = specContext()
+    const { rule } = context.resolved
+
+    const now = snapshotOfScreen({
+      screen: { tool: masterDesignSpec, values: sampleDS },
+      otherScreens: {
+        [LIFE_PHASE_REQS]: {
+          tool: lifePhaseReqs,
+          values: {
+            requirements: [
+              ...tableOf(sampleLP, "requirements"),
+              { id: "LP-013", statement: "Added meanwhile" },
+            ],
+          },
+        },
+        [SYSTEM_REQS]: { tool: systemReqs, values: sampleSR },
+        [ENV_REG_REQS]: { tool: envRegReqs, values: sampleER },
+      },
+      rule,
+    })
+
+    expect(
+      checkOn(
+        { ...context, now },
+        {
+          kind: "does_not_fit_source",
+          row: "DS-012",
+          cells: [{ cell: "sources", value: "LP-013" }],
+          quote: "to <=78 dBA under load",
+        }
+      )
+    ).toMatchObject([{ mode: "note", cells: {} }])
   })
 })
 
@@ -1092,5 +1276,167 @@ describe("workbook-agnostic checks with a made-up file of rules", () => {
         reason: "NOTE_ME downgrade.",
       }),
     ])
+  })
+
+  it("compares what both rows held, and a note's pair in either order", () => {
+    const resolved = screenAiCheckOf("99Z-C1", [madeUpWorkbook])!
+
+    const checkedWith = (
+      second: string,
+      patch: Partial<ScreenAiSuggested>,
+      earlier: EarlierScreenSuggestion[] = []
+    ) => {
+      const screen = {
+        tool: customTool,
+        values: given(customTool, {
+          items: [
+            { text: "Valve opens quickly", ref: "" },
+            { text: second, ref: "" },
+          ],
+        }),
+      }
+
+      const now = snapshotOfScreen({ screen, rule: resolved.rule })
+
+      return checkedScreenSuggestions(
+        {
+          suggestions: [
+            suggested({
+              kind: "pair_clash",
+              table: "items",
+              row: "IT-01",
+              secondRow: "IT-02",
+              cells: [{ cell: "text", value: null }],
+              quote: "Valve opens quickly",
+              ...patch,
+            }),
+          ],
+        },
+        {
+          rule: resolved.rule,
+          kinds: resolved.kinds,
+          material: materialOfScreen({ screen, rule: resolved.rule })!,
+          now,
+          findings: resolved.rule.appFindings!(now.sent),
+          earlier,
+        }
+      )
+    }
+
+    const swapped = { row: "IT-02", secondRow: "IT-01" }
+    const [note] = checkedWith("Valve stays closed", {})
+
+    expect(note!.held).toEqual({
+      text: "Valve opens quickly",
+      "second:text": "Valve stays closed",
+    })
+
+    const rejected: EarlierScreenSuggestion[] = [{ ...note!, state: "rejected" }]
+
+    expect(checkedWith("Valve stays closed", {}, rejected)).toEqual([])
+    expect(checkedWith("Valve stays closed", swapped, rejected)).toEqual([])
+    expect(checkedWith("Valve stays half open", {}, rejected)).toHaveLength(1)
+    expect(checkedWith("Valve stays half open", swapped, rejected)).toHaveLength(
+      1
+    )
+
+    // A change fills a cell of its first row, so the other way round is another change.
+    const change = {
+      mode: "change" as const,
+      cells: [{ cell: "text", value: "Valve moves" }],
+    }
+
+    const [first] = checkedWith("Valve stays closed", change)
+    const earlier: EarlierScreenSuggestion[] = [{ ...first!, state: "rejected" }]
+
+    expect(first!.mode).toBe("change")
+    expect(checkedWith("Valve stays closed", change, earlier)).toEqual([])
+    expect(
+      checkedWith("Valve stays closed", { ...change, ...swapped }, earlier)
+    ).toHaveLength(1)
+  })
+
+  it("does not take a text the screen fixes for the students' own", () => {
+    const fixedTool = defineTool({
+      id: "99Z-C2",
+      name: "Fixed Matrix",
+      workbook: "02A",
+      tier: "both",
+      fields: [
+        {
+          key: "checks",
+          label: "Checks",
+          type: "table",
+          fixedRows: [{ name: "Height", rule: "Below 77 cm" }],
+          onlyFixedRows: true,
+          columns: [
+            { key: "name", label: "Name", type: "text" },
+            { key: "rule", label: "Rule", type: "text" },
+            { key: "text", label: "Text", type: "text" },
+            { key: "unit", label: "Unit", type: "text" },
+          ],
+        },
+      ],
+    })
+
+    const rule: ScreenAiCheck = {
+      toolId: "99Z-C2",
+      tables: {
+        checks: {
+          sent: ["name", "rule", "text", "unit"],
+          editable: ["text", "unit"],
+          unitColumns: ["unit"],
+        },
+      },
+      kinds: ["missing_unit"],
+      instructions: "Check units.",
+    }
+
+    const { kinds } = screenAiCheckOf("99Z-C1", [madeUpWorkbook])!
+
+    const screen = {
+      tool: fixedTool,
+      values: {
+        checks: [
+          { name: "Height", rule: "Below 77 cm", text: "Low", unit: "" },
+        ],
+      },
+    }
+
+    const material = materialOfScreen({ screen, rule })!
+
+    const cells = [
+      { cell: "text", value: "Below 77" },
+      { cell: "unit", value: "cm" },
+    ]
+
+    expect(material.studentTexts).toEqual(["Low"])
+
+    for (const cell of cells) {
+      expect(
+        checkedScreenSuggestions(
+          {
+            suggestions: [
+              suggested({
+                kind: "missing_unit",
+                mode: "change",
+                table: "checks",
+                row: "Height",
+                cells: [cell],
+                quote: "Below 77 cm",
+              }),
+            ],
+          },
+          {
+            rule,
+            kinds,
+            material,
+            now: snapshotOfScreen({ screen, rule }),
+            findings: [],
+            earlier: [],
+          }
+        )
+      ).toMatchObject([{ mode: "note", cells: {} }])
+    }
   })
 })

@@ -5,14 +5,15 @@ import { z } from "zod"
 
 import type { AiSuggestionMode, AiSuggestionSource, SuggestedCells } from "@/db/ai-lists"
 import type { AiSuggestion } from "@/db/schema"
-import type {
-  AppFinding,
-  CandidateSuggestion,
-  CheckKind,
-  RowLinkSource,
-  ScreenAiCheck,
-  SentAnswers,
-  SentRow,
+import {
+  secondRowKey,
+  type AppFinding,
+  type CandidateSuggestion,
+  type CheckKind,
+  type RowLinkSource,
+  type ScreenAiCheck,
+  type SentAnswers,
+  type SentRow,
 } from "@/lib/ai-check"
 
 import type { ActiveCellsByTable, ScreenMaterial } from "./material"
@@ -58,8 +59,14 @@ const escapeRegex = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 // Normalizes a number token so "1,150" === "1150" and "3.0" === "3", while keeping
-// leading-zero ID-like digits (such as "002") distinct from "2".
+// leading-zero ID-like digits (such as "002") distinct from "2". ".5" is "0.5".
 function normalizeNumber(raw: string): string {
+  if (/^[-−–]/.test(raw)) {
+    const size = normalizeNumber(raw.slice(1))
+
+    return size === "0" ? size : `-${size}`
+  }
+
   const withoutCommas = raw.replaceAll(",", "")
 
   if (/^0\d+/.test(withoutCommas)) {
@@ -69,11 +76,15 @@ function normalizeNumber(raw: string): string {
   return String(Number(withoutCommas))
 }
 
+// A minus belongs to a number at the start or after a space, an opening bracket or a
+// comparison sign, so "220-240" is two positive numbers. A point starts a number unless it
+// ends a word or another number, as in "max.5".
+const numberPattern =
+  /(?:(?<=^|[\s([{<>=≤≥≈~])[-−–])?(?:\d+(?:,\d{3})*(?:\.\d+)?|(?<![\p{L}\p{N}.])\.\d+)/gu
+
 // Extracts whole numbers from text. "2" is not in "12" or "2.5", while "1,150" is "1150".
 export function extractNumbers(text: string): string[] {
-  const matches = text.match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? []
-
-  return matches.map(normalizeNumber)
+  return (text.match(numberPattern) ?? []).map(normalizeNumber)
 }
 
 // Strips IDs of sent rows from text before checking numbers in a Why.
@@ -92,8 +103,13 @@ export function withoutRowIds(
   return text.replace(regex, " ")
 }
 
+// Units that are also everyday words. A sentence that starts with "A" gives no amperes.
+const wordUnits = new Set(["a", "at", "in"])
+
 // Whole-word unit match, also right after a number: "V" matches "240V", "mm" matches
-// "<=1,150 mm", while "inch" does NOT match "pinch" and "m" does NOT match "mm".
+// "<=1,150 mm", while "inch" does NOT match "pinch" and "m" does NOT match "mm". Capitals
+// count: mW is not MW. A unit that is also a word counts only after a number, or alone in
+// its cell.
 export function hasUnitWord(
   unit: string,
   studentTexts: readonly string[]
@@ -108,11 +124,15 @@ export function hasUnitWord(
   const startsWithLetter = /^\p{L}/u.test(trimmed)
   const endsWithLetterOrDigit = /[\p{L}\p{N}]$/u.test(trimmed)
 
-  const prefix = startsWithLetter ? "(?<!\\p{L})" : ""
+  const isWord = wordUnits.has(trimmed.toLowerCase())
+  const wholeWord = startsWithLetter ? "(?<!\\p{L})" : ""
+  const prefix = isWord ? "(?<=\\d\\s*)" : wholeWord
   const suffix = endsWithLetterOrDigit ? "(?![\\p{L}\\p{N}])" : ""
-  const regex = new RegExp(`${prefix}${parts}${suffix}`, "iu")
+  const regex = new RegExp(`${prefix}${parts}${suffix}`, "u")
 
-  return studentTexts.some((text) => regex.test(text))
+  return studentTexts.some(
+    (text) => text.trim() === trimmed || regex.test(text)
+  )
 }
 
 function rowsByKey(
@@ -128,7 +148,7 @@ function rowsByKey(
 
 function targetRowIdsOf(
   sources: readonly RowLinkSource[],
-  nowSent: SentAnswers
+  sent: SentAnswers
 ) {
   const ids = new Set<string>()
   let multiple = false
@@ -139,9 +159,9 @@ function targetRowIdsOf(
     }
 
     const screenData =
-      source.toolId === undefined || source.toolId === nowSent.screen.toolId
-        ? nowSent.screen
-        : nowSent.otherScreens[source.toolId]
+      source.toolId === undefined || source.toolId === sent.screen.toolId
+        ? sent.screen
+        : sent.otherScreens[source.toolId]
 
     for (const row of screenData?.tables[source.table] ?? []) {
       ids.add(row.key)
@@ -151,16 +171,44 @@ function targetRowIdsOf(
   return { ids, multiple }
 }
 
-function isSameSuggestion(
-  candidate: Pick<
-    CheckedScreenSuggestion,
-    "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "held"
-  >,
-  other: Pick<
-    EarlierScreenSuggestion,
-    "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "held"
-  >
-): boolean {
+type Comparable = Pick<
+  EarlierScreenSuggestion,
+  "mode" | "kind" | "tableKey" | "rowId" | "secondRowId" | "held"
+>
+
+// A note about two rows says the same whichever is named first. A change does not: its new
+// value is for the first row.
+function inOneOrder(suggestion: Comparable): Comparable {
+  const { mode, rowId, secondRowId, held } = suggestion
+
+  if (
+    mode !== "note" ||
+    rowId === null ||
+    secondRowId === null ||
+    rowId < secondRowId
+  ) {
+    return suggestion
+  }
+
+  const second = secondRowKey("")
+
+  return {
+    ...suggestion,
+    rowId: secondRowId,
+    secondRowId: rowId,
+    held: Object.fromEntries(
+      Object.entries(held).map(([key, value]) => [
+        key.startsWith(second) ? key.slice(second.length) : secondRowKey(key),
+        value,
+      ])
+    ),
+  }
+}
+
+function isSameSuggestion(one: Comparable, two: Comparable): boolean {
+  const candidate = inOneOrder(one)
+  const other = inOneOrder(two)
+
   return (
     candidate.mode === other.mode &&
     candidate.kind === other.kind &&
@@ -169,6 +217,15 @@ function isSameSuggestion(
     candidate.secondRowId === other.secondRowId &&
     isDeepStrictEqual(candidate.held, other.held)
   )
+}
+
+// Several picks are the same in any order.
+function isSameValue(one: string, two: string, multiple: boolean): boolean {
+  if (!multiple) {
+    return one === two
+  }
+
+  return isDeepStrictEqual(new Set(picksOf(one)), new Set(picksOf(two)))
 }
 
 export type CheckScreenContext = {
@@ -320,6 +377,7 @@ function checkOne(
   let rowId: string | null
   let secondRowId: string | null
   let readValueOf: (cell: string) => string
+  let secondValueOf: ((cell: string) => string) | undefined
   let nowValueOf: (cell: string) => string
   let editableSet: ReadonlySet<string>
   let unitSet: ReadonlySet<string>
@@ -380,6 +438,10 @@ function checkOne(
       }
 
       checkedSecondRow = trimmedSecond
+
+      const secondRow = readTables.get(raw.table)?.get(trimmedSecond)
+
+      secondValueOf = (key) => secondRow?.cells[key] ?? ""
     }
 
     const sentCols = new Set(tableRule.sent)
@@ -410,9 +472,15 @@ function checkOne(
   let mode: AiSuggestionMode = raw.mode
   let cells: SuggestedCells = {}
 
-  let held: SuggestedCells = Object.fromEntries(
-    raw.cells.map(({ cell }) => [cell, readValueOf(cell)])
-  )
+  const heldOf = (keys: readonly string[]): SuggestedCells =>
+    Object.fromEntries(
+      keys.flatMap((key) => [
+        [key, readValueOf(key)],
+        ...(secondValueOf ? [[secondRowKey(key), secondValueOf(key)]] : []),
+      ])
+    )
+
+  let held = heldOf(raw.cells.map(({ cell }) => cell))
 
   if (mode === "change") {
     const proposed: [string, string][] = []
@@ -427,17 +495,15 @@ function checkOne(
 
       const linkSources = rowLinksMap[cell]
 
-      const normalized =
-        linkSources?.some((source) => source.multiple)
-          ? joinPicks(picksOf(trimmed))
-          : trimmed
+      const multiple = linkSources?.some((source) => source.multiple) ?? false
+      const normalized = multiple ? joinPicks(picksOf(trimmed)) : trimmed
 
       if (normalized === "") {
         return undefined
       }
 
       // Skip cells whose proposed value equals the present value.
-      if (normalized === nowValueOf(cell).trim()) {
+      if (isSameValue(normalized, nowValueOf(cell).trim(), multiple)) {
         continue
       }
 
@@ -449,9 +515,7 @@ function checkOne(
       return undefined
     }
 
-    held = Object.fromEntries(
-      proposed.map(([cell]) => [cell, readValueOf(cell)])
-    )
+    held = heldOf(proposed.map(([cell]) => cell))
 
     let downgradeToNote = Boolean(kindDef.noteOnly)
 
@@ -465,10 +529,20 @@ function checkOne(
         const linkSources = rowLinksMap[cell]
 
         if (linkSources) {
-          const { ids, multiple } = targetRowIdsOf(linkSources, now.sent)
+          // The row must have been sent, and still be there: an ID the AI made up may have
+          // been given to a new row while it read.
+          const { ids: read, multiple } = targetRowIdsOf(
+            linkSources,
+            material.sent
+          )
+
+          const { ids: present } = targetRowIdsOf(linkSources, now.sent)
           const picks = multiple ? picksOf(value) : [value]
 
-          if (picks.length === 0 || picks.some((pick) => !ids.has(pick))) {
+          if (
+            picks.length === 0 ||
+            picks.some((pick) => !read.has(pick) || !present.has(pick))
+          ) {
             downgradeToNote = true
             break
           }

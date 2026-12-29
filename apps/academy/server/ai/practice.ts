@@ -109,7 +109,7 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
       continue
     }
 
-    if (/^\[(pick|number|value): /.test(line)) {
+    if (/^\[(pick|number|value|empty): /.test(line)) {
       flush()
       continue
     }

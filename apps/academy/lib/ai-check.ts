@@ -119,6 +119,9 @@ export type AppFinding = {
   reason: string
 }
 
+// The key in `held` for what the second row had in a cell. No column's key has a colon.
+export const secondRowKey = (cell: string) => `second:${cell}`
+
 export type CandidateSuggestion = {
   kind: string
   mode: AiSuggestionMode
@@ -126,6 +129,7 @@ export type CandidateSuggestion = {
   rowId: string | null
   secondRowId: string | null
   cells: SuggestedCells
+  // What the cells held when they were read, and the second row's under `secondRowKey`.
   held: SuggestedCells
   reason: string
   quote: string

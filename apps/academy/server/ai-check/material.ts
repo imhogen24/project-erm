@@ -46,6 +46,10 @@ const isTextType = (type: Field["type"] | Column["type"]) =>
 const isNumericType = (type: Field["type"] | Column["type"]) =>
   type === "number" || type === "currency" || type === "percentage"
 
+// An empty cell is sent by its name, so the AI can say that it is empty and fill it. It is
+// no text a quote may rest on, and it does not make a row or a screen filled in.
+const emptyLine = (key: string, label: string) => `[empty: ${key} | ${label}]`
+
 function formatNumberWithCommas(raw: string): string | undefined {
   const num = Number(raw)
 
@@ -103,6 +107,7 @@ function extractScreen(
     fields[fieldKey] = text
 
     if (text === "") {
+      lines.push(emptyLine(fieldKey, field.label))
       continue
     }
 
@@ -187,14 +192,20 @@ function extractScreen(
 
         cells[colKey] = value
 
-        if (colKey === keyColumn || value === "") {
+        if (colKey === keyColumn) {
           continue
         }
 
-        // Fixed cells alone (like a pre-filled dimension label) do not count as filled in.
-        const fixedValue = field.fixedRows?.[index]?.[colKey]
+        if (value === "") {
+          cellLines.push(emptyLine(colKey, column.label))
+          continue
+        }
 
-        if (fixedValue === undefined || fixedValue !== value) {
+        // A text the screen fixes, such as a dimension's label, is not the students' own: it
+        // does not make the row filled in, and its numbers and units prove nothing.
+        const isFixed = field.fixedRows?.[index]?.[colKey]?.trim() === value
+
+        if (!isFixed) {
           rowHasContent = true
         }
 
@@ -207,7 +218,7 @@ function extractScreen(
             !linkColumns.has(colKey)) ||
           isNumericType(column.type)
 
-        if (isStudentCell) {
+        if (isStudentCell && !isFixed) {
           studentTexts.push(value)
         }
 
@@ -340,7 +351,9 @@ export function materialOfScreen({
       sentRowIds.add(id)
     }
 
-    contextLines.push(...extracted.lines)
+    if (extracted.hasContent) {
+      contextLines.push(...extracted.lines)
+    }
   }
 
   const blocks = [

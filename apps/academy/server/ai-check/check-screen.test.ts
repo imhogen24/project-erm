@@ -17,7 +17,9 @@ import {
   auditLog,
   people,
   personProjectRoles,
+  projects,
   toolRecords,
+  workspaces,
 } from "@/db/schema"
 import {
   screenCheckMessages,
@@ -231,9 +233,6 @@ describe("what is sent, prompt injection, app findings and audit log", () => {
 
     const sentBrief = ai.sent[0]!.text
 
-    expect(sentBrief).not.toContain("Cassava Peeler")
-    expect(sentBrief).not.toContain("Kwaku")
-    expect(sentBrief).not.toContain("Esi")
     expect(sentBrief).not.toContain("Agro-Processing Operator")
     expect(sentBrief).not.toContain("Upstream washing")
 
@@ -287,7 +286,6 @@ describe("what is sent, prompt injection, app findings and audit log", () => {
 
     expect(sentSpec).not.toContain("CNF-01")
     expect(sentSpec).not.toContain("dog-clutch")
-    expect(sentSpec).not.toContain("Kwaku")
 
     const [untraced] = await suggestionsOn(MASTER_SPEC)
 
@@ -301,6 +299,54 @@ describe("what is sent, prompt injection, app findings and audit log", () => {
       reason:
         "No specification comes from 16 requirements: LP-005, LP-006, LP-007, LP-008, LP-009 and 11 more.",
     })
+  })
+
+  it("sends no name of the project, workspace or a person, and no email address, on any of the five screens", async () => {
+    await save(team, team.kwaku, DESIGN_BRIEF, sampleBrief)
+    await saveAllSpecScreens()
+
+    await database
+      .update(projects)
+      .set({ name: "Zebrafish Project" })
+      .where(eq(projects.id, team.id))
+    await database
+      .update(workspaces)
+      .set({ name: "Quokka Workspace" })
+      .where(eq(workspaces.id, team.workspace))
+
+    const members = [team.kwaku, team.esi, team.abena, team.lecturer]
+
+    for (const [index, id] of members.entries()) {
+      await database
+        .update(people)
+        .set({
+          name: `Xylophone${index} Wombat${index}`,
+          email: `narwhal${index}@pangolin.example`,
+        })
+        .where(eq(people.id, id))
+    }
+
+    const screens = [
+      DESIGN_BRIEF,
+      LIFE_PHASE_REQS,
+      SYSTEM_REQS,
+      ENV_REG_REQS,
+      MASTER_SPEC,
+    ]
+
+    for (const toolId of screens) {
+      expect(
+        await post(team.kwaku, toolId, { provider: ai.provider })
+      ).toMatchObject({ status: 200 })
+    }
+
+    expect(ai.sent).toHaveLength(screens.length)
+
+    for (const { instructions, text } of ai.sent) {
+      expect(`${instructions}\n${text}`).not.toMatch(
+        /zebrafish|quokka|xylophone|wombat|narwhal|pangolin|\S@\S/i
+      )
+    }
   })
 
   it("never turns prompt injection for status or target number into a change", async () => {
@@ -942,6 +988,10 @@ describe("made-up workbook rules through the route", () => {
         mode: "note",
         rowId: "DS-001",
         secondRowId: "DS-002",
+        held: {
+          parameter: "Continuous cassava peeling & grating throughput",
+          "second:parameter": "Maximum useful tuber flesh peel loss",
+        },
       },
       {
         kind: "duplicate_spec",

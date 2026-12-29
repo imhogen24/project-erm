@@ -88,6 +88,7 @@ Strict rules:
 - Never make up a number, a unit, a source row ID, or a fact that is not in the students' text. If only the team can know the right value, set mode to "note" and each cell's value to null.
 - Never suggest adding a row, removing a row, or emptying a cell.
 - Only refer to tables, rows and cells present inside <screen>. Use <context> only to check traceability, units and consistency.
+- A line such as "[empty: unit | Unit]" is a cell of that row, or a field, that is present and still empty. You may point at it, and a change may fill it where the guidance above allows that cell. Its words are not a quote: quote the words of another cell that show what belongs there.
 - quote must be copied word for word from one sent cell (in <screen> or <context>) and kept short while proving the finding.
 - why must be plain, specific and at most 300 characters, without inventing numbers.
 - Return at most 30 suggestions. If there are no issues, return an empty suggestions list.`

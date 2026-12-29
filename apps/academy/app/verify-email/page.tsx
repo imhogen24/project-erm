@@ -5,7 +5,7 @@ import { ConfirmSignUpForm } from "@imhogen/ui/components/confirm-sign-up-form"
 import { ResendVerification } from "@imhogen/ui/components/resend-verification"
 import { env } from "@/env"
 import { personaFrom, type Persona } from "@/lib/account-details"
-import { authPage, NAME_RULES, pathAs, WELCOME_PATH } from "@/lib/auth-page"
+import { authPage, NAME_RULES, pathAs } from "@/lib/auth-page"
 import { getDatabase } from "@/server/database"
 import { readConfirmLink } from "@imhogen/engine/auth/waiting-sign-up"
 
@@ -58,7 +58,7 @@ async function ChoosePassword({
         token={token}
         name={link.person.name}
         nameRules={NAME_RULES}
-        confirmPath={pathAs(WELCOME_PATH, as)}
+        confirmPath={pathAs("/", as)}
       />
     </AuthFrame>
   )
@@ -104,10 +104,7 @@ export default async function Page({
         to confirm your email and sign in.
       </p>
       {email && (
-        <ResendVerification
-          email={email}
-          confirmPath={pathAs(WELCOME_PATH, as)}
-        />
+        <ResendVerification email={email} confirmPath={pathAs("/", as)} />
       )}
     </AuthFrame>
   )

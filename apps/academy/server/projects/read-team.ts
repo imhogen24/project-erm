@@ -14,6 +14,7 @@ import type { ImhogenReason } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import type { InvitationKind, InvitationStatus } from "@/lib/invitation-fields"
 import type { TeamRow } from "@/lib/team-row"
+import { activeClientsOn } from "@/server/clients/open-as-client"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import {
   earlierSupervisorsOf,
@@ -47,10 +48,21 @@ export type TeamSupervisor = {
     | { status: "refused"; reason: string }
 }
 
+export type TeamClients = {
+  rows: TeamRow[]
+  // Whether the plan in force includes the client portal.
+  hasPortal: boolean
+  // Only for the leader, on an active project, while the plan includes it.
+  mayInvite: boolean
+  // For the leader, also on a finished or closed project and after the plan ended.
+  mayRemove: boolean
+}
+
 export type Team = {
   students: TeamRow[]
   coSupervisors: TeamRow[]
   observers: TeamRow[]
+  clients: TeamClients
   supervisor?: TeamSupervisor
   replacement: TeamReplacement
   earlierSupervisors: EarlierSupervisor[]
@@ -143,9 +155,22 @@ export async function readTeam({
     )
     .orderBy(asc(projectInvitations.invitedAt), asc(projectInvitations.id))
 
+  const activeClients = await activeClientsOn(database, projectId)
+
   const isActiveNow = isActive(project)
   const emails = mayReadEmails(roles)
   const shown = (email: string) => (emails ? email : undefined)
+
+  const clientRows: TeamRow[] = activeClients.map((client) => ({
+    id: client.id,
+    isOnProject: true,
+    name: client.name,
+    email: shown(client.email),
+    roles: [],
+    kind: "client",
+    status: "accepted",
+    since: client.addedAt,
+  }))
 
   const onProject = [...Map.groupBy(members, ({ id }) => id).values()].map(
     (same): TeamRow => {
@@ -175,9 +200,9 @@ export async function readTeam({
   )
 
   const invited = latestOf(invitations).flatMap((each): TeamRow[] => {
-    const isHere = members.some(
-      ({ email }) => inboxOf(email) === inboxOf(each.email)
-    )
+    const isHere =
+      members.some(({ email }) => inboxOf(email) === inboxOf(each.email)) ||
+      activeClients.some(({ email }) => inboxOf(email) === inboxOf(each.email))
 
     // An accepted one is a person above, or someone who left since.
     if (each.status === "accepted" || isHere) {
@@ -213,6 +238,12 @@ export async function readTeam({
   const isSupervisor = roles.includes("SUP")
   const replacement = await openReplacementOf(database, projectId)
 
+  const hasClientPortal = await planIncludes(
+    database,
+    details.workspaceId,
+    "clientPortal"
+  )
+
   return {
     earlierSupervisors: await earlierSupervisorsOf(database, projectId),
     students,
@@ -220,6 +251,15 @@ export async function readTeam({
     observers: rows.filter(
       ({ kind }) => kind === "observer" || kind === "mentor"
     ),
+    clients: {
+      rows: [
+        ...clientRows,
+        ...invited.filter(({ kind }) => kind === "client"),
+      ],
+      hasPortal: hasClientPortal,
+      mayInvite: isLeader && isActiveNow && hasClientPortal,
+      mayRemove: isLeader,
+    },
     supervisor: request && {
       ...(await supervisorOf(ctx, request)),
       name: request.supervisorName,

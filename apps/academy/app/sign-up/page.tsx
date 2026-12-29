@@ -2,13 +2,7 @@ import Link from "next/link"
 
 import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
-import {
-  authPage,
-  EXAMPLE_EMAIL,
-  NAME_RULES,
-  pathAs,
-  WELCOME_PATH,
-} from "@/lib/auth-page"
+import { authPage, EXAMPLE_EMAIL, NAME_RULES, pathAs } from "@/lib/auth-page"
 import { personaFrom } from "@/lib/account-details"
 
 // Students and lecturers make their own account here. Which of the two they
@@ -38,7 +32,7 @@ export default async function Page({
       }
     >
       <SignUpForm
-        confirmPath={pathAs(WELCOME_PATH, as)}
+        confirmPath={pathAs("/", as)}
         checkEmailPath={pathAs("/verify-email", as)}
         exampleEmail={EXAMPLE_EMAIL}
         nameRules={NAME_RULES}

@@ -15,6 +15,7 @@ import {
   portfolioPath,
   projectPath,
   REVIEWS_PATH,
+  SHARED_PATH,
   teamPath,
   workPath,
 } from "@/lib/project-paths"
@@ -26,7 +27,14 @@ import { workspacePath } from "@/lib/workspace-path"
 // for each `key`.
 
 export type WorkLink = {
-  key: "projects" | "reviews" | "invitations" | "teams" | "standards" | "plan"
+  key:
+    | "projects"
+    | "reviews"
+    | "invitations"
+    | "shared"
+    | "teams"
+    | "standards"
+    | "plan"
   href: string
   label: string
   // How many wait behind it.
@@ -59,6 +67,8 @@ export function appLinks({
   supervisorLinks,
   financeLinks = [],
   isOnProject,
+  isShared = false,
+  isSetUp = true,
   inbox,
   invitations,
   reviews,
@@ -76,6 +86,10 @@ export function appLinks({
   financeLinks?: FinanceLink[]
   // Whether they hold a role on any project.
   isOnProject: boolean
+  // Whether they are or ever were a client of a project.
+  isShared?: boolean
+  // Whether they have set up a student, lecturer or staff account.
+  isSetUp?: boolean
   // How many things wait in their inbox.
   inbox: number
   // How many invitations wait for them.
@@ -84,11 +98,11 @@ export function appLinks({
   reviews: { supervises: boolean; waiting: number }
 }): AppLinks {
   // Whoever confirms supervisors or is finance staff, and has no workspace, gets it
-  // with their first project.
+  // with their first project. Somebody who is only a client (not set up) does not.
   const hasProjects =
     workspaces.length > 0 ||
-    (supervisorLinks.length === 0 && financeLinks.length === 0) ||
-    isOnProject
+    isOnProject ||
+    (isSetUp && supervisorLinks.length === 0 && financeLinks.length === 0)
 
   const work: WorkLink[] = []
 
@@ -112,6 +126,10 @@ export function appLinks({
       label: "Invitations",
       count: invitations,
     })
+  }
+
+  if (isShared) {
+    work.push({ key: "shared", href: SHARED_PATH, label: "Shared with me" })
   }
 
   if (openWorkspace !== undefined) {

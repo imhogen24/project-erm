@@ -14,6 +14,7 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { ClientsBox } from "@/components/clients/clients-box"
 import { CoSupervisorsBox } from "@/components/projects/co-supervisors-box"
 import {
   InviteObserver,
@@ -574,6 +575,7 @@ export default async function Page({
     students,
     coSupervisors,
     observers,
+    clients,
     supervisor,
     replacement,
     earlierSupervisors,
@@ -634,6 +636,15 @@ export default async function Page({
             mayChange={may.changeTeam}
             asksKind={takesMentors(details)}
           />
+          {(clients.hasPortal || clients.rows.length > 0) && (
+            <ClientsBox
+              projectId={projectId}
+              clients={clients.rows}
+              mayInvite={clients.mayInvite}
+              mayChangePending={may.changeTeam}
+              mayRemove={clients.mayRemove}
+            />
+          )}
         </div>
       </PageSheet>
     </AppFrame>

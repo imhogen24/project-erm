@@ -6,12 +6,14 @@ import {
   POC_EVAL,
   PRE_TRIAL,
   PROOF_AND_BOUNDARY,
+  RESEARCH_PARITY,
   TRIAL_LOG,
 } from "@/lib/tool-id"
 import { withNumber, withRow } from "@/samples/test-data"
 import { sampleEval, sampleFailedEval } from "@/scripts/db/seed-proof"
 
 import { whyNotLinked } from "./read-road"
+import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
 import { createTestsWorld, on, TARGET, WHY } from "./testing-failed-tests"
 
@@ -122,6 +124,22 @@ it("a proof of concept whose trial fails gets a thesis-only pass, and a full one
   expect(await world.statesNow(["04H"])).toEqual({ "04H": "open" })
   expect(await listed()).toEqual([["04G", "TRL-04", WHY]])
   expect(await linked()).toBeDefined()
+
+  // P8.1 needs every audit, as nothing was skipped.
+  const { worked } = (await readShownScreen({
+    ctx: world.ctx(team.kwaku),
+    input: { projectId: team.id, toolId: RESEARCH_PARITY },
+  }))!
+
+  expect(tableOf(worked, "phases")[6]).toEqual(
+    expect.objectContaining({
+      status: "Verified, thesis only",
+      whySkipped: "-",
+    })
+  )
+  expect(tableOf(worked, "audits").map(({ needed }) => needed)).toEqual(
+    Array.from({ length: 5 }, () => "Yes")
+  )
 
   await world.reopenAt(20)
   await setMoisture(12.2, false)

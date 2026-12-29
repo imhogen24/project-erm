@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { screenPdfPath } from "@/lib/project-paths"
 import type { SupervisorLink } from "@/lib/my-groups"
+import type { Standard } from "@/lib/standards"
 
 import {
   commandGroupsOf,
@@ -156,6 +157,44 @@ describe("what a search finds", () => {
       Screens: ["P4.3 Believe & Pugh, Concepts"],
       "Standards and methods": [expect.stringContaining("Pugh")],
     })
+  })
+
+  it("finds the workspace's own standards first, each with the workspace's name", () => {
+    const own: Standard = {
+      key: "own-1",
+      kind: "method",
+      code: "ISO 12100",
+      name: "Machine guards in our workshop",
+      usedFor: "Guards on every machine we build",
+      workspace: "Dryer Works",
+    }
+
+    const uncoded: Standard = {
+      ...own,
+      key: "own-2",
+      code: undefined,
+      name: "Moisture check",
+    }
+
+    const rowsFor = (search: string) =>
+      commandGroupsOf(inside, extras, search, undefined, [own, uncoded]).find(
+        ({ heading }) => heading === "Standards and methods"
+      )?.rows
+
+    expect(rowsFor("iso12100")).toMatchObject([
+      {
+        name: "ISO 12100",
+        detail: "Machine guards in our workshop, Dryer Works",
+        action: { kind: "standards", key: "own-1" },
+      },
+      { detail: expect.not.stringContaining("Dryer Works") },
+    ])
+    expect(rowsFor("moisture")).toMatchObject([
+      {
+        name: "Moisture check",
+        detail: "Guards on every machine we build, Dryer Works",
+      },
+    ])
   })
 
   it("finds another project by its ID, whatever the accents, and nothing", () => {
@@ -369,13 +408,27 @@ describe("the links of the menus", () => {
       "Plan",
       "Inbox",
     ])
-    // Team overview stands before Plan for an owner on a plan that includes it.
+    // Just before Plan, once the workspace has the page.
+    expect(labels({ openWorkspace: "1", hasLibrary: true })).toEqual([
+      "Your projects",
+      "Standards library",
+      "Plan",
+      "Inbox",
+    ])
+    expect(labels({ hasLibrary: true })).toEqual(["Your projects", "Inbox"])
+    // Team overview stands before Standards library and Plan for an owner on a plan that includes it.
     expect(
-      labels({ openWorkspace: "1", hasTeamOverview: true, invitations: 1 })
+      labels({
+        openWorkspace: "1",
+        hasTeamOverview: true,
+        hasLibrary: true,
+        invitations: 1,
+      })
     ).toEqual([
       "Your projects",
       "Invitations",
       "Team overview",
+      "Standards library",
       "Plan",
       "Inbox",
     ])

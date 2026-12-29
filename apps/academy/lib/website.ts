@@ -50,7 +50,7 @@ export const comingSoon = {
   emailBuilder: true,
   aiHelpers: true,
   aiMinutesSuggestions: true,
-  ownStandardsLibrary: true,
+  ownStandardsLibrary: false,
   teamOverview: false,
   clientPortal: true,
 } satisfies Record<string, boolean>

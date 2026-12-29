@@ -18,7 +18,12 @@ import {
 } from "@/lib/project-paths"
 import { phaseTitle, routes, type ServiceTrack } from "@/lib/project-routes"
 import type { ProjectState } from "@/lib/project-state"
-import { findStandards, lettersAndDigits, standards } from "@/lib/standards"
+import {
+  findStandards,
+  lettersAndDigits,
+  standards,
+  type Standard,
+} from "@/lib/standards"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 // What the command menu offers: the groups and rows of a search, worked out from what
@@ -353,15 +358,23 @@ const isFound = ({ name, detail, words, code = "" }: Entry, search: string) => {
   )
 }
 
-// Found as the panel finds them, in its order.
-const standardsFound = (search: string): CommandRows<Entry> => ({
+// Found as the panel finds them, in its order: the workspace's own first.
+const standardsFound = (
+  search: string,
+  own: readonly Standard[]
+): CommandRows<Entry> => ({
   heading: "Standards and methods",
-  rows: (["Standards", "Methods"] as const)
-    .flatMap((show) => findStandards(standards, search, show))
-    .map(({ key, code, name, usedFor }) => ({
+  rows: [own, standards]
+    .flatMap((entries) =>
+      (["Standards", "Methods"] as const).flatMap((show) =>
+        findStandards(entries, search, show)
+      )
+    )
+    .map(({ key, code, name, usedFor, workspace }) => ({
       id: `standard:${key}`,
       name: code ?? name,
-      detail: code === undefined ? usedFor : name,
+      // Two entries can have one code, so an own one says whose it is.
+      detail: together(code === undefined ? usedFor : name, workspace),
       action: { kind: "standards", key },
     })),
 })
@@ -382,7 +395,9 @@ export function commandGroupsOf(
   source: CommandSource,
   extras: CommandExtras,
   typed: string,
-  here?: ScreenHere
+  here?: ScreenHere,
+  // The own entries of the workspace whose page is open.
+  own: readonly Standard[] = []
 ): CommandRows<AcademyRow>[] {
   const search = typed.trim()
   const groups = allGroups(source, extras, search, here)
@@ -402,7 +417,7 @@ export function commandGroupsOf(
   found.splice(
     found.findIndex(({ heading }) => heading === "Meeting minutes"),
     0,
-    standardsFound(search)
+    standardsFound(search, own)
   )
 
   return found

@@ -26,16 +26,14 @@ import { SheetActions } from "@imhogen/ui/components/sheet-actions"
 import { WithdrawRecord } from "@imhogen/ui/components/withdraw-record"
 import { ClientEmailView } from "@/components/client-email"
 import { ClientRequestForm } from "@/components/client-request-form"
-import {
-  ClientRequestTables,
-  type ChangedFile,
-} from "@/components/client-request-tables"
+import { ClientRequestTables } from "@/components/client-request-tables"
 import { RetryEmail } from "@/components/retry-email"
 import { ToolNoAccess } from "@/components/tool-no-access"
 import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { TriageScreen } from "@/components/triage-screen"
+import { changedFilesOf } from "@/lib/changed-files"
 import { clientFilesPayload } from "@/lib/client-files"
 import { renamedTool } from "@/lib/renamed-tools"
 import { plural } from "@/lib/plural"
@@ -57,7 +55,6 @@ import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import {
   clientAnswersOf,
   clientChangesOf,
-  type ClientChanges,
 } from "@/server/intake/client-requests"
 import { getClientRequestPreview } from "@/server/intake/preview"
 import { agendaOf } from "@/lib/calendar-agenda"
@@ -397,33 +394,6 @@ function unnumbered(title: string) {
 // A record's state as stored. The screen's "notStarted" has no record.
 function toState(state: string): RecordState {
   return recordStates.find((each) => each === state) ?? "draft"
-}
-
-// D1.1's files the client added or took off the last time they sent it again,
-// by name. An added file is named from D1.1's current list.
-function changedFilesOf(
-  changes: ClientChanges | null,
-  values: FormValues
-): ChangedFile[] {
-  if (!changes) {
-    return []
-  }
-
-  const current = clientFilesPayload.parse(values).attachedFiles
-
-  const removed = clientFilesPayload.parse({
-    attachedFiles: changes.removedFiles,
-  }).attachedFiles
-
-  return [
-    ...current
-      .filter((file) => changes.addedFiles.includes(file.fileLink))
-      .map((file) => ({ name: file.label, change: "Added" as const })),
-    ...removed.map((file) => ({
-      name: file.label,
-      change: "Removed" as const,
-    })),
-  ]
 }
 
 // What a tool with no record yet starts its writer from. Empty for a tool

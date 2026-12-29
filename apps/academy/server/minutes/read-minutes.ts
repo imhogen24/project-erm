@@ -15,6 +15,8 @@ import type {
 import { openTasks } from "@/lib/minutes/sums"
 import { usualForm } from "@/lib/minutes/usual-form"
 import { phaseOfRoute, phaseTitle, routes } from "@/lib/project-routes"
+import { canAskAi } from "@/server/ai/ai-mode"
+import { planIncludes } from "@/server/workspaces/plan-includes"
 
 import {
   doerOf,
@@ -35,6 +37,7 @@ import {
   rolesInFull,
 } from "./minutes-people"
 import { linkNamesOf, valuesOf, withRows } from "./minutes-values"
+import { waitingFor } from "./waiting-suggestions"
 
 const isWorkbook = (text: string | undefined): text is Workbook =>
   workbooks.some((workbook) => workbook === text)
@@ -173,6 +176,7 @@ export async function readMinutes({
 
   const linkNames = linkNamesOf(stored)
   const targets = await linkTargets(database, projectId, opened.phases)
+  const me = doerOf(opened, actor)
 
   const phase =
     minutes.workbook &&
@@ -237,8 +241,23 @@ export async function readMinutes({
         })
       : targets,
     linkNames,
-    me: doerOf(opened, actor),
+    me,
     standing: standingOf(opened, minutes),
+    maySuggest:
+      canWrite &&
+      me.isStudent &&
+      canAskAi() &&
+      (await planIncludes(
+        database,
+        opened.details.workspaceId,
+        "aiMinutesSuggestions"
+      )),
+    suggestions: isFinal
+      ? []
+      : await waitingFor(database, stored, {
+          members: people.members,
+          targets,
+        }),
     ...(isFinal && {
       final: await finalOf(database, minutes, people.confirmed),
     }),

@@ -36,6 +36,8 @@ export * from "./meetings"
 
 export * from "./minutes"
 
+export * from "./ai"
+
 export * from "./project-emails"
 
 export * from "./project-email-files"

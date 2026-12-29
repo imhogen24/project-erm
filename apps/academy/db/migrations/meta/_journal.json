@@ -302,6 +302,13 @@
       "when": 1798532303087,
       "tag": "0042_project_email_files",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798537887709,
+      "tag": "0043_ai_suggestions",
+      "breakpoints": true
     }
   ]
 }

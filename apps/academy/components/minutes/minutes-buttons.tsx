@@ -12,6 +12,8 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { SUGGEST_ID, SuggestItems } from "@/components/minutes/suggest-items"
+import { SUGGESTIONS_ID } from "@/components/minutes/suggestions-box"
 import { ReasonField } from "@/components/projects/reason-field"
 import {
   approveMinutesAction,
@@ -27,6 +29,7 @@ import {
   whyNotCorrect,
   whyNotFinalize,
 } from "@/lib/minutes/steps"
+import { notUsed } from "@/lib/minutes/suggestions"
 import { minutesPdfPath } from "@/lib/project-paths"
 import type { SaveResult } from "@/lib/run-change"
 
@@ -140,6 +143,7 @@ export function MinutesButtons({
   minutes,
   noteTakerId,
   finalize,
+  saveFirst,
   onRefusedFinal,
   onReload,
 }: {
@@ -147,12 +151,15 @@ export function MinutesButtons({
   // As it is picked now, saved or not.
   noteTakerId: string
   finalize: () => Promise<SaveResult>
+  // Saves what is typed, and says when. Undefined when it could not.
+  saveFirst: () => Promise<string | undefined>
   // Once the question is closed after a refusal: true when the focus was given away.
   onRefusedFinal: () => boolean
   onReload: (focusId: string) => void
 }) {
   const { id, projectId, me, state, standing, form } = minutes
   const now = { state, standing, form: form.code, noteTakerId }
+  const waiting = minutes.suggestions.length
 
   return (
     <div className="flex flex-wrap gap-2 pt-2">
@@ -160,13 +167,24 @@ export function MinutesButtons({
         <AskFirst
           trigger={<Button type="button">Finalize</Button>}
           title="Finalize these minutes?"
-          consequence="The text can no longer change."
+          consequence={[
+            "The text can no longer change.",
+            ...(waiting === 0 ? [] : [notUsed(waiting)]),
+          ].join(" ")}
           keep="Keep the draft"
           button="Finalize"
           busyButton="Finalizing…"
           variant="default"
           onRefusedClose={onRefusedFinal}
           run={finalize}
+        />
+      )}
+      {minutes.maySuggest && (
+        <SuggestItems
+          minutes={minutes}
+          saveFirst={saveFirst}
+          onSuggested={() => onReload(SUGGESTIONS_ID)}
+          onClosed={() => onReload(SUGGEST_ID)}
         />
       )}
       {!whyNotApprove(now, me) && (

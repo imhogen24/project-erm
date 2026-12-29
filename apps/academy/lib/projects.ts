@@ -4,6 +4,8 @@ import { cache } from "react"
 
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
+import { isSetUp } from "@/server/accounts/is-set-up"
+import { isOrWasClient } from "@/server/clients/open-as-client"
 import { originOf } from "@/server/linked/read-origin"
 import { countReviews } from "@/server/phases/read-reviews"
 import { listMyProjects } from "@/server/projects/list-projects"
@@ -57,4 +59,16 @@ export const countMyInvitations = cache(async () => {
 // them, for the menu.
 export const countMyReviews = cache(async () =>
   countReviews({ ctx: await myContext() })
+)
+
+// Whether the signed-in person is or ever was a client of any project.
+export const isMyClientPortalShown = cache(async () => {
+  const { database, actor } = await myContext()
+
+  return isOrWasClient(database, actor)
+})
+
+// Whether the signed-in person has set up a student, lecturer or staff account.
+export const isAccountSetUp = cache(async () =>
+  isSetUp({ ctx: await myContext() })
 )

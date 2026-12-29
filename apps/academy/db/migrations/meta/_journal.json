@@ -281,6 +281,13 @@
       "when": 1798505055811,
       "tag": "0039_meeting_cancelled",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798512843153,
+      "tag": "0040_project_clients",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,8 @@ export * from "./vouchers"
 
 export * from "./projects"
 
+export * from "./project-clients"
+
 export * from "./portfolios"
 
 export * from "./closing-payments"

@@ -28,6 +28,25 @@ export async function suggestionsFor(
   return found.map(({ suggestion }) => suggestion)
 }
 
+// All there ever were for a screen's record, the oldest request first.
+export async function suggestionsForRecord(
+  database: Reader,
+  recordId: string
+): Promise<AiSuggestion[]> {
+  const found = await database
+    .select({ suggestion: aiSuggestions })
+    .from(aiSuggestions)
+    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
+    .where(eq(aiSuggestions.recordId, recordId))
+    .orderBy(
+      asc(aiRequests.askedAt),
+      asc(aiRequests.id),
+      asc(aiSuggestions.place)
+    )
+
+  return found.map(({ suggestion }) => suggestion)
+}
+
 // One that still waits, held until the transaction ends.
 export async function holdPending(
   transaction: Transaction,

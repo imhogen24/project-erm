@@ -2,14 +2,18 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
 import { and, count, eq, gt, lte } from "drizzle-orm"
 
-import type { AiPurpose } from "@/db/ai-lists"
 import { aiRequests } from "@/db/schema"
+import {
+  MOST_SCREEN_CHECKS_IN_A_DAY,
+  screenCheckMessages,
+} from "@/lib/ai-check"
 
 import type { AiTokens } from "./ai-error"
 
-// How often a project may ask, for every helper together: once at a time, and so many
-// times in any 24 hours, those that failed too. The caller holds the project, so two
-// people never both start one.
+// How often a project may ask: minutes and screen checks are counted apart. Minutes allow
+// once at a time per project and 20 times in any 24 hours. Screen checks allow once at a
+// time per screen and 30 times in any 24 hours across all screens, failed ones included.
+// The caller holds the project, so two people never both start one for the same target.
 
 export const MOST_IN_A_DAY = 20
 
@@ -27,6 +31,10 @@ export const aiMessages = {
   failed: "The suggestions could not be made. Try again.",
 }
 
+type RequestTarget =
+  | { purpose: "minutes"; minutesId: string }
+  | { purpose: "screen_check"; toolId: string }
+
 export async function startRequest(
   transaction: Transaction,
   {
@@ -34,15 +42,32 @@ export async function startRequest(
     ...request
   }: {
     projectId: string
-    purpose: AiPurpose
-    minutesId: string
     askedBy: string
     model: string
     now: Date
-  }
+  } & RequestTarget
 ): Promise<string> {
-  const ofProject = eq(aiRequests.projectId, request.projectId)
-  const running = and(ofProject, eq(aiRequests.state, "running"))
+  const ofProjectAndPurpose = and(
+    eq(aiRequests.projectId, request.projectId),
+    eq(aiRequests.purpose, request.purpose)
+  )
+
+  const running =
+    request.purpose === "screen_check"
+      ? and(
+          ofProjectAndPurpose,
+          eq(aiRequests.toolId, request.toolId),
+          eq(aiRequests.state, "running")
+        )
+      : and(ofProjectAndPurpose, eq(aiRequests.state, "running"))
+
+  const limit =
+    request.purpose === "screen_check"
+      ? MOST_SCREEN_CHECKS_IN_A_DAY
+      : MOST_IN_A_DAY
+
+  const messages =
+    request.purpose === "screen_check" ? screenCheckMessages : aiMessages
 
   await transaction
     .update(aiRequests)
@@ -60,18 +85,21 @@ export async function startRequest(
     .where(running)
 
   if (other) {
-    throw new EngineError("INVALID_STATE", aiMessages.running)
+    throw new EngineError("INVALID_STATE", messages.running)
   }
 
   const [asked] = await transaction
     .select({ times: count() })
     .from(aiRequests)
     .where(
-      and(ofProject, gt(aiRequests.askedAt, new Date(now.getTime() - DAY_MS)))
+      and(
+        ofProjectAndPurpose,
+        gt(aiRequests.askedAt, new Date(now.getTime() - DAY_MS))
+      )
     )
 
-  if (asked!.times >= MOST_IN_A_DAY) {
-    throw new EngineError("LIMIT_EXCEEDED", aiMessages.tooMany)
+  if (asked!.times >= limit) {
+    throw new EngineError("LIMIT_EXCEEDED", messages.tooMany)
   }
 
   const [started] = await transaction

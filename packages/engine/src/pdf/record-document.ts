@@ -435,13 +435,15 @@ function rowsOf(field: TableField, answer: Answer): Row[] {
     return startingFixedRows(field)
   }
 
-  if (saved.length > 0 || !field.prefilledRows) {
+  const labels = field.prefilledRows ?? field.lockedRows
+
+  if (saved.length > 0 || !labels) {
     return saved
   }
 
   const first = field.columns[0]!.key
 
-  return field.prefilledRows.map((label) => ({ [first]: label }))
+  return labels.map((label) => ({ [first]: label }))
 }
 
 function totalOf(field: TableField, rows: Row[], key: string) {

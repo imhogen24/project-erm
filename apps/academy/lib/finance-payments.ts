@@ -190,6 +190,8 @@ export type WholeRefund =
   | {
       kind: "plan"
       paymentId: string
+      // The purchase that is refunded, "Capstone Pro, 16 weeks".
+      pass: string
       amount: string
       payers: string[]
       // "Academy Free today" or "Capstone Pro until 25 Apr 2027".

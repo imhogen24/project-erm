@@ -4,8 +4,12 @@ import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { commercialCriteria, technicalCriteria } from "@/lib/capability"
 import { capabilityValues } from "@/server/capability/capability"
+import { sectionsOf } from "@imhogen/engine/pdf/record-document"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { ValidationError } from "@imhogen/engine/records/validate"
+import {
+  validateRecord,
+  ValidationError,
+} from "@imhogen/engine/records/validate"
 import { approveRecord } from "@imhogen/engine/records/approve-record"
 import { signField } from "@imhogen/engine/records/sign-field"
 import { submitRecord } from "@imhogen/engine/records/submit-record"
@@ -159,5 +163,94 @@ describe("submitting and approving D1.10", () => {
         input: { recordId: id, fieldKey: "assessorSignature" },
       })
     ).rejects.toThrow(PermissionDeniedError)
+  })
+})
+
+describe("rows the LE adds", () => {
+  const added = {
+    criterion: "Import Duty on Parts",
+    status: "Partial",
+    justification: "The duty rate is not confirmed yet",
+  }
+
+  const withRow = (row: JsonObject) => ({
+    ...complete,
+    commercialAlignment: [...complete.commercialAlignment, row],
+  })
+
+  it("submits a commercial row under the five fixed ones", async () => {
+    const id = await addRecord(withRow(added))
+
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "assessorSignature" },
+    })
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
+
+    expect(submitted.payload.commercialAlignment).toEqual(
+      withRow(added).commercialAlignment
+    )
+  })
+
+  it.each(["criterion", "status", "justification"])(
+    "refuses to submit a commercial row without its %s, and marks that cell",
+    async (column) => {
+      const rest = Object.fromEntries(
+        Object.entries(added).filter(([key]) => key !== column)
+      )
+
+      const id = await addRecord(withRow(rest))
+
+      await expect(
+        submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+      ).rejects.toMatchObject({
+        errors: expect.arrayContaining([
+          {
+            field: "commercialAlignment",
+            row: 5,
+            column,
+            message: "Required",
+          },
+        ]),
+      })
+    }
+  )
+
+  it("keeps the fixed criteria, and takes no added technical row", () => {
+    const save = (payload: JsonObject) =>
+      validateRecord("D1.10", payload, { forSubmit: false }).ok
+
+    expect(save(withRow({}))).toBe(true)
+    expect(
+      save({
+        ...complete,
+        commercialAlignment: complete.commercialAlignment.slice(1),
+      })
+    ).toBe(false)
+    expect(
+      save({
+        ...complete,
+        technicalCapability: [...complete.technicalCapability, added],
+      })
+    ).toBe(false)
+  })
+
+  it("prints the added row last, and the fixed names of an empty draft", () => {
+    const commercial = (values: JsonObject) =>
+      sectionsOf(d110, values).flatMap((section) =>
+        section.kind === "table" &&
+        section.rows.some(([name]) => name === commercialCriteria[0])
+          ? [section.rows.map(([name]) => name)]
+          : []
+      )
+
+    expect(commercial(withRow(added))).toEqual([
+      [...commercialCriteria, added.criterion],
+    ])
+    expect(commercial({})).toEqual([commercialCriteria])
   })
 })

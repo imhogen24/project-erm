@@ -48,7 +48,7 @@ export const inOneLine = (...parts: (string | undefined)[]) =>
 // the item's ID and the cell's label, "C1 Score", and all of an item's by its ID.
 function gridColumn(
   field: ItemGridField,
-  items: readonly { id: string }[],
+  itemIds: ReadonlySet<string>,
   column: string
 ): string {
   const own = [...field.before, ...field.after].find(
@@ -59,10 +59,13 @@ function gridColumn(
     return own.label
   }
 
-  const item = items.find(({ id }) => column.startsWith(`${id} `))
-  const cell = field.cells.find(({ key }) => column === `${item?.id} ${key}`)
+  const itemOf = (key: string) => column.slice(0, -key.length - 1)
 
-  return item && cell ? `${item.id} ${cell.label}` : column
+  const cell = field.cells.find(
+    ({ key }) => column.endsWith(` ${key}`) && itemIds.has(itemOf(key))
+  )
+
+  return cell ? `${itemOf(cell.key)} ${cell.label}` : column
 }
 
 // How the errors of one field are named. Its rows are read and named once, however many
@@ -74,12 +77,13 @@ function namingOf(
   if (field.type === "itemGrid") {
     const { items, rows } = gridSourcesOf(field, values)
     const names = rowNamesOf(field, rows)
+    const itemIds = new Set(items.map(({ id }) => id))
 
     return ({ row, column }) =>
       inOneLine(
         field.label,
         row === undefined ? undefined : names[row],
-        column === undefined ? undefined : gridColumn(field, items, column)
+        column === undefined ? undefined : gridColumn(field, itemIds, column)
       )
   }
 

@@ -75,6 +75,18 @@ export type Import = {
   notTaken: NotTaken[]
 }
 
+// What the file names, by key at every depth: it may name any number of parts, and each
+// is looked up once for every row.
+type Spoken = ReadonlyMap<string, { label: string; parts: Spoken }>
+
+const spokenOf = (fields: readonly DataField[] = []): Spoken =>
+  new Map(
+    fields.map(({ key, label, columns }) => [
+      key,
+      { label, parts: spokenOf(columns) },
+    ])
+  )
+
 type Asked = {
   // As the screen shows it, with its lists and the rows its grids follow.
   tool: ToolDefinition
@@ -85,9 +97,14 @@ type Asked = {
   uploads: ReadonlyMap<string, string>
 }
 
-const text = z.string().catch("")
+// Each made once, as they are asked of every cell of a file.
+const someText = z.string()
+
+const text = someText.catch("")
 
 const object = z.record(z.string(), z.json())
+
+const cellsIn = object.catch({})
 
 const isEmpty = (value: Value) =>
   value === undefined ||
@@ -177,7 +194,7 @@ const gridValue = z.looseObject({
 export function answersOver({ tool, current, file, uploads }: Asked): Import {
   const { live } = current
   const known = new Map(fieldsOf(tool).map((field) => [field.key, field]))
-  const spoken = new Map(file.fields.map((field) => [field.key, field]))
+  const spoken = spokenOf(file.fields)
   const values: JsonObject = {}
   const named: JsonObject = {}
   const errors: FieldError[] = []
@@ -238,7 +255,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
     value: JsonValue,
     held: Value,
     words: () => string,
-    parts?: readonly DataField[]
+    parts?: Spoken
   ): Value {
     switch (each.type) {
       case "text":
@@ -277,7 +294,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
 
       case "checklist": {
         const answers = object.safeParse(value).data
-        const now = object.catch({}).parse(held)
+        const now = cellsIn.parse(held)
 
         if (!answers) {
           return value
@@ -293,10 +310,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
           Object.fromEntries(
             each.items.map((item) => [
               item,
-              answers[item] ??
-                (parts?.some(({ key }) => key === item)
-                  ? undefined
-                  : now[item]),
+              answers[item] ?? (parts?.has(item) ? undefined : now[item]),
             ])
           )
         )
@@ -325,9 +339,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
                 const before = now[index]?.[part.key]
 
                 if (answer === undefined || isEmpty(answer)) {
-                  const isEmptied =
-                    part.key in item ||
-                    parts?.some(({ key }) => key === part.key)
+                  const isEmptied = part.key in item || parts?.has(part.key)
 
                   return [part.key, isEmptied ? undefined : before]
                 }
@@ -403,7 +415,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
     words: () => string
   ) {
     const pick = picks.get(`${table}.${column}`)
-    const held = z.string().safeParse(value).data
+    const held = someText.safeParse(value).data
 
     if (!pick || held === undefined) {
       return value
@@ -449,7 +461,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
     words: (cell: string) => string
   }) {
     const columns = known.get(field.key)?.columns ?? []
-    const spokenColumns = spoken.get(field.key)?.columns ?? []
+    const spokenColumns = spoken.get(field.key)?.parts
     const fixed = field.fixedRows?.[index] ?? {}
     const cells: JsonObject = {}
     const apps: Column[] = []
@@ -491,7 +503,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
         continue
       }
 
-      const named = spokenColumns.find((each) => each.key === key)
+      const named = spokenColumns?.get(key)
 
       const next =
         value === undefined || isEmpty(value)
@@ -506,7 +518,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
                 value,
                 before,
                 () => words(column.label),
-                named?.columns
+                named?.parts
               ) ?? "",
               () => words(column.label)
             )
@@ -578,10 +590,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
         (isWritten(column) && !columns.some((each) => each.key === key))
       ) {
         leaveOut(
-          inOneLine(
-            field.label,
-            spokenColumns.find((each) => each.key === key)?.label ?? key
-          ),
+          inOneLine(field.label, spokenColumns?.get(key)?.label ?? key),
           reasons.noField
         )
       }
@@ -602,14 +611,10 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
     const news = new Map<string, { waits: string; place: number }>()
 
     const ids = rows.map((row, place) => {
-      const id = object.catch({}).parse(row)[column]
-      const given = z.string().safeParse(id).data ?? ""
+      const id = cellsIn.parse(row)[column]
+      const given = someText.safeParse(id).data ?? ""
 
-      if (
-        id !== undefined &&
-        id !== null &&
-        !z.string().safeParse(id).success
-      ) {
+      if (id !== undefined && id !== null && !someText.safeParse(id).success) {
         // No text, which the check says.
         return id
       }
@@ -698,13 +703,21 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
       const places = new Map<string, number>()
       const added: Row[] = []
 
+      // Made once: a file may name as many rows as the other screen has. Of two with one
+      // key the first counts.
+      const heldPlaces = new Map(
+        held
+          .map((row, place) => [text.parse(row[keyedBy]), place] as const)
+          .toReversed()
+      )
+
       rowsIn(value).forEach((row, index) => {
         const key = text.parse(row[keyedBy])
-        const place = held.findIndex((each) => each[keyedBy] === row[keyedBy])
+        const place = heldPlaces.get(key)
 
         if (key === "" && field.rowsFrom?.addRows) {
           added.push(over(index, undefined))
-        } else if (key === "" || place === -1) {
+        } else if (key === "" || place === undefined) {
           leaveOut(
             inOneLine(field.label, key || nameOf(index)),
             reasons.goneRow
@@ -788,7 +801,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
       return (
         column &&
         isWritten(column) &&
-        (spoken.get(field.key)?.columns?.some((each) => each.key === key) ||
+        (spoken.get(field.key)?.parts.has(key) ||
           rows.some((row) => key in row))
       )
     })
@@ -1089,7 +1102,7 @@ export function answersOver({ tool, current, file, uploads }: Asked): Import {
     } else {
       keep(
         key,
-        taken(field, value, held, () => label, spoken.get(key)?.columns)
+        taken(field, value, held, () => label, spoken.get(key)?.parts)
       )
     }
   }

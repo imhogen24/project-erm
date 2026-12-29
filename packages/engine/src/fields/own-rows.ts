@@ -17,7 +17,9 @@ import { isUsed } from "./used-cells"
 
 type Values<Value> = Readonly<Record<string, Value>>
 
-const rows = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
+const cellsOf = z.record(z.string(), z.unknown()).catch({})
+
+const rows = z.array(cellsOf).catch([])
 
 const text = z.string().catch("")
 
@@ -216,7 +218,7 @@ export function rowNameOf(table: TableField, row: unknown, index: number) {
   if (!rule) return undefined
 
   const numbered = table.columns.find((each) => each.key === rule.column)
-  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
+  const rec = cellsOf.parse(row)
   const shown = numbered ? rowNumber(numbered, index, rec) : undefined
 
   if (shown !== undefined) {
@@ -225,10 +227,37 @@ export function rowNameOf(table: TableField, row: unknown, index: number) {
       : `${rule.fallback} ${shown}`
   }
 
-  const value = z.string().catch("").parse(rec[rule.column]).trim()
+  const value = text.parse(rec[rule.column]).trim()
 
   return value === "" ? `${rule.fallback} ${index + 1}` : value
 }
+
+// The rows that hold one value in a column whose values must differ, read trimmed and
+// in any case: for each such value, all of them.
+function rowsAlike<Value>(
+  table: TableField,
+  held: readonly Values<Value>[]
+): { column: Column; rows: number[] }[] {
+  return table.columns
+    .filter((column) => column.unique)
+    .flatMap((column) => {
+      const byValue = Map.groupBy(held.keys(), (index) =>
+        text.parse(held[index]![column.key]).trim().toLowerCase()
+      )
+
+      return [...byValue].flatMap(([value, alike]) =>
+        value !== "" && alike.length > 1 ? [{ column, rows: alike }] : []
+      )
+    })
+}
+
+// The rows `repeatedValues` names, by their places. For whoever needs no words: those
+// of a long table that says one thing in every row are longer than the table.
+export const repeatedRows = <Value>(
+  table: TableField,
+  value: JsonValue | readonly Values<Value>[] | undefined
+): ReadonlySet<number> =>
+  new Set(rowsAlike(table, rows.parse(value)).flatMap((alike) => alike.rows))
 
 // A column whose values must differ, such as D6.5.2's Part Number or
 // Academy's CAD File Name: each row holding a value another row holds too,
@@ -242,30 +271,23 @@ export function repeatedValues<Value>(
   const nameOf = (index: number) =>
     rowNameOf(table, held[index], index) ?? `Row ${index + 1}`
 
-  return table.columns
-    .filter((column) => column.unique)
-    .flatMap((column) => {
-      const cells = held.map((row) =>
-        text.parse(row[column.key]).trim().toLowerCase()
-      )
+  const order = new Map(table.columns.map(({ key }, index) => [key, index]))
 
-      return cells.flatMap((cell, index) => {
-        const others = cells.flatMap((other, at) =>
-          cell !== "" && other === cell && at !== index ? [nameOf(at)] : []
-        )
+  return rowsAlike(table, held)
+    .flatMap(({ column, rows: alike }) => {
+      const names = alike.map(nameOf)
 
-        return others.length === 0
-          ? []
-          : [
-              {
-                field: table.key,
-                row: index,
-                column: column.key,
-                message: `${nameOf(index)}: the same ${column.label} as ${others.join(", ")}`,
-              },
-            ]
-      })
+      return alike.map((row, at) => ({
+        field: table.key,
+        row,
+        column: column.key,
+        message: `${names[at]}: the same ${column.label} as ${names.toSpliced(at, 1).join(", ")}`,
+      }))
     })
+    .toSorted(
+      (one, other) =>
+        order.get(one.column)! - order.get(other.column)! || one.row - other.row
+    )
 }
 
 // What the server would refuse in the tables as they are typed: fewer rows than a

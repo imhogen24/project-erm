@@ -10,6 +10,9 @@ type Read =
   | { data: ScreenData; problem?: undefined }
   | { data?: undefined; problem: string }
 
+// Made once: it is asked of every value in a file.
+const someText = z.string()
+
 const numbered = z.object({ schema_version: z.number() })
 
 function parsed(content: string): JsonValue | undefined {
@@ -27,7 +30,7 @@ const isStorable = (text: string) => text.isWellFormed() && !text.includes("\0")
 // Whether the database can hold every text of it. No answer saved in Academy has one it
 // cannot, so such a file is none of ours.
 function mayBeStored(value: JsonValue): boolean {
-  const text = z.string().safeParse(value)
+  const text = someText.safeParse(value)
 
   if (text.success) {
     return isStorable(text.data)

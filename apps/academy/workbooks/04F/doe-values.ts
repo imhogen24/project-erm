@@ -1,12 +1,10 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import {
-  gridCellKey,
-  gridNumber,
-  itemGridOf,
-} from "@imhogen/engine/fields/item-grid"
+import { gridCellKey, itemGridOf } from "@imhogen/engine/fields/item-grid"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import { firstById } from "@/lib/first-by-id"
 import { tableOf } from "@/lib/gate"
+import { numbersByRow } from "@/lib/grid-numbers"
 import { rounded } from "@/lib/project-limits"
 
 import { rowStates } from "../settled-tables"
@@ -79,26 +77,27 @@ function signOf(levels: Levels, level: number): Sign | undefined {
 // Every run of the plan, in the order the tests are done.
 export function plannedRuns(payload: Payload): PlannedRun[] {
   const all = factorsIn(payload)
-  const { cells } = itemGridOf(payload?.[LEVELS])
+  const factorById = firstById(all)
+
+  const levelsIn = numbersByRow(
+    itemGridOf(payload?.[LEVELS]).cells,
+    factorById.keys(),
+    LEVEL
+  )
+
   const states = rowStates(runs, payload)
 
   return tableOf(payload, runs.field.key).map((row, index) => {
     const id = textOf(row, "id")
 
     const levels = new Map(
-      all.flatMap((factor) => {
-        const level = gridNumber(cells[factor.id]?.[id]?.[LEVEL])
-
-        return level === undefined ? [] : [[factor.id, rounded(level)] as const]
-      })
+      [...levelsIn(id)].map(([factor, level]) => [factor, rounded(level)])
     )
 
-    const found = all.flatMap((factor) => {
-      const level = levels.get(factor.id)
+    const found = [...levels].flatMap(([factor, level]) => {
+      const known = factorById.get(factor)?.levels
 
-      return factor.levels && level !== undefined
-        ? (signOf(factor.levels, level) ?? [])
-        : []
+      return known ? (signOf(known, level) ?? []) : []
     })
 
     const signs =
@@ -136,7 +135,7 @@ export function runType({ signs, isFactorial, isCenter }: PlannedRun): string {
 export function standardOrders(
   planned: readonly PlannedRun[]
 ): (number | undefined)[] {
-  const centers = planned.filter(({ isCenter }) => isCenter)
+  let centers = 0
 
   return planned.map((run) => {
     const { signs, isFactorial, isCenter } = run
@@ -146,7 +145,9 @@ export function standardOrders(
     }
 
     if (isCenter) {
-      return 2 ** signs.length + centers.indexOf(run) + 1
+      centers += 1
+
+      return 2 ** signs.length + centers
     }
 
     return isFactorial
@@ -188,36 +189,71 @@ export function planTotals(payload: Payload): PlanTotals {
   }
 }
 
-// The IDs of the finished runs a hypothesis is judged on, in the order of the plan. It
-// goes by the level that was planned, never by the one that was measured. P6.4 judges
-// the results with it.
-export function runsJudgedBy(
-  hypothesis: JsonObject,
-  payload: Payload
-): string[] {
-  const judged = textOf(hypothesis, "runs")
-  const named = textOf(hypothesis, "levelOf")
+// The runs planned at a level of a factor, in the order of the plan. Each run is read
+// once, however many factors are asked for.
+export function runsByLevel(
+  planned: readonly PlannedRun[]
+): (factor: string, level: number | undefined) => readonly PlannedRun[] {
+  const byFactor = new Map<string, Map<number, PlannedRun[]>>()
 
-  const levels = factorsIn(payload).find(({ id }) => id === named)?.levels
+  for (const run of planned) {
+    for (const [factor, level] of run.levels) {
+      const byLevel = byFactor.get(factor) ?? new Map<number, PlannedRun[]>()
+      const among = byLevel.get(level) ?? []
 
-  const isJudged = (run: PlannedRun) => {
-    switch (judged) {
-      case RUNS_JUDGED.all:
-        return true
-      case RUNS_JUDGED.center:
-        return run.isCenter
-      case RUNS_JUDGED.low:
-        return levels !== undefined && run.levels.get(named) === levels.low
-      case RUNS_JUDGED.high:
-        return levels !== undefined && run.levels.get(named) === levels.high
-      default:
-        return false
+      among.push(run)
+      byLevel.set(level, among)
+      byFactor.set(factor, byLevel)
     }
   }
 
-  return plannedRuns(payload).flatMap((run) =>
-    run.isFinished && isJudged(run) ? run.id : []
-  )
+  return (factor, level) =>
+    level === undefined ? [] : (byFactor.get(factor)?.get(level) ?? [])
+}
+
+// The IDs of the finished runs each hypothesis is judged on, in the order of the plan. It
+// goes by the level that was planned, never by the one that was measured. P6.4 judges
+// the results with it. The plan is read once, and hypotheses judged on the same runs get
+// the very same list.
+export function runsJudgedIn(
+  payload: Payload
+): (hypothesis: JsonObject) => readonly string[] {
+  const finished = plannedRuns(payload).filter(({ isFinished }) => isFinished)
+  const factorById = firstById(factorsIn(payload))
+  const runsAt = runsByLevel(finished)
+  const known = new Map<string, readonly string[]>()
+
+  const runsOf = (judged: string, named: string): readonly string[] => {
+    const levels = factorById.get(named)?.levels
+
+    const runsJudged = () => {
+      switch (judged) {
+        case RUNS_JUDGED.all:
+          return finished
+        case RUNS_JUDGED.center:
+          return finished.filter(({ isCenter }) => isCenter)
+        case RUNS_JUDGED.low:
+          return runsAt(named, levels?.low)
+        case RUNS_JUDGED.high:
+          return runsAt(named, levels?.high)
+        default:
+          return []
+      }
+    }
+
+    return runsJudged().map(({ id }) => id)
+  }
+
+  return (hypothesis) => {
+    const judged = textOf(hypothesis, "runs")
+    const named = textOf(hypothesis, "levelOf")
+    const key = JSON.stringify([judged, named])
+    const held = known.get(key) ?? runsOf(judged, named)
+
+    known.set(key, held)
+
+    return held
+  }
 }
 
 export function doePlanValues(payload: JsonObject): JsonObject {

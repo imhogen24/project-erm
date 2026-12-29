@@ -16,6 +16,7 @@ import { RETEST_FIRST } from "@/lib/change-orders"
 import { NOT_RUN } from "@/lib/failed-tests"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateTest, type GateWork } from "@/lib/gate"
+import { numbersByRow } from "@/lib/grid-numbers"
 import type { Around } from "@/lib/live-values"
 import { shortNumber } from "@/lib/parameter-numbers"
 import { NOT_SET, rounded } from "@/lib/project-limits"
@@ -164,7 +165,8 @@ export type PocTrial = {
   // Formatted readings of each missed criterion (only on Fail).
   found?: string
   wrong: { column: string; message: string }[]
-  missingInputs: string[]
+  // Whether every set input was typed.
+  hasInputs: boolean
   missingReadings: string[]
   extraReadings: string[]
   isComplete: boolean
@@ -179,6 +181,15 @@ const pickedInstrumentsOn = (preTrial: JsonObject | undefined): string[] => [
   ),
 ]
 
+// The inputs of the rig, and what was set of them in a trial.
+function setInputsIn(payload: JsonObject | undefined) {
+  const ids = tableOf(payload, rigInputs.key).map((row) => textIn(row, "id"))
+  const inputIds = [...new Set(ids)].filter((id) => id !== "")
+  const { cells } = itemGridOf(payload?.[inputsSet.key])
+
+  return { inputIds, inputsOf: numbersByRow(cells, inputIds, VALUE) }
+}
+
 export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
   const payload = records[TRIAL_LOG]
   const proof = records[PROOF_AND_BOUNDARY]
@@ -187,15 +198,29 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
   const allCriteria = criteriaListOf(proof)
   const criteriaMap = new Map(allCriteria.map((each) => [each.id, each]))
 
-  const inputIds = tableOf(payload, rigInputs.key)
-    .map((row) => textIn(row, "id"))
-    .filter((id) => id !== "")
-
-  const inputsCells = itemGridOf(payload?.[inputsSet.key]).cells
+  const { inputIds, inputsOf } = setInputsIn(payload)
   const readingsCells = itemGridOf(payload?.[readingsGrid.key]).cells
+  const readingsOf = numbersByRow(readingsCells, criteriaMap.keys(), VALUE)
 
   const register = instrumentsIn(preTrial)
   const pickedInstruments = pickedInstrumentsOn(preTrial)
+
+  // Every trial has the same instruments, so a day is judged once.
+  const lateByDay = new Map<string, string[]>()
+
+  const lateOn = (trialDate: string) => {
+    const late =
+      lateByDay.get(trialDate) ??
+      uncalibratedOn(
+        { [instrumentPick.key]: pickedInstruments.join(", "), trialDate },
+        "trialDate",
+        register
+      )
+
+    lateByDay.set(trialDate, late)
+
+    return late
+  }
 
   const finished = finishedRows(withCriteriaOptions(proof), payload)
 
@@ -203,14 +228,11 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
     const id = textIn(row, "id")
     const scenario = textIn(row, "scenario")
     const checkedIds = picksOf(textIn(row, "criteria"))
+    const isChecked = new Set(checkedIds)
     const ran = textIn(row, "ran")
     const isRun = ran === RUN
 
-    const missingInputs = isRun
-      ? inputIds.filter(
-          (inputId) => gridNumber(inputsCells[inputId]?.[id]?.[VALUE]) === undefined
-        )
-      : []
+    const hasInputs = inputsOf(id).size === inputIds.length
 
     const missingReadings = isRun
       ? checkedIds.filter(
@@ -220,13 +242,9 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
         )
       : []
 
-    const extraReadings = allCriteria
-      .map((each) => each.id)
-      .filter(
-        (critId) =>
-          !checkedIds.includes(critId) &&
-          gridNumber(readingsCells[critId]?.[id]?.[VALUE]) !== undefined
-      )
+    const extraReadings = [...readingsOf(id).keys()].filter(
+      (critId) => !isChecked.has(critId)
+    )
 
     const wrong: { column: string; message: string }[] = []
 
@@ -236,14 +254,7 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
       if (date === "") {
         wrong.push({ column: "trialDate", message: PICK_DATE })
       } else if (pickedInstruments.length > 0) {
-        const late = uncalibratedOn(
-          {
-            [instrumentPick.key]: pickedInstruments.join(", "),
-            trialDate: date,
-          },
-          "trialDate",
-          register
-        )
+        const late = lateOn(date)
 
         if (late.length > 0) {
           wrong.push({ column: "trialDate", message: notCalibrated(late) })
@@ -327,7 +338,7 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
     const isComplete =
       finished[index]! &&
       wrong.length === 0 &&
-      missingInputs.length === 0 &&
+      (hasInputs || !isRun) &&
       missingReadings.length === 0 &&
       extraReadings.length === 0
 
@@ -341,7 +352,7 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
       needed,
       ...(found !== undefined && { found }),
       wrong,
-      missingInputs,
+      hasInputs,
       missingReadings,
       extraReadings,
       isComplete,
@@ -487,17 +498,24 @@ function readingsFootOf(
   criteriaList: readonly Criterion[],
   readingsCells: ReturnType<typeof itemGridOf>["cells"]
 ) {
+  const readings = Map.groupBy(
+    trials.flatMap((trial) =>
+      trial.ran !== RUN
+        ? []
+        : [...new Set(trial.criteria)].flatMap((id) => {
+            const reading = gridNumber(readingsCells[id]?.[trial.id]?.[VALUE])
+
+            return reading === undefined
+              ? []
+              : [{ id, value: rounded(reading) }]
+          })
+    ),
+    ({ id }) => id
+  )
+
   const stats = new Map(
     criteriaList.map(({ id }) => {
-      const values = trials.flatMap((trial) => {
-        if (trial.ran !== RUN || !trial.criteria.includes(id)) {
-          return []
-        }
-
-        const reading = gridNumber(readingsCells[id]?.[trial.id]?.[VALUE])
-
-        return reading === undefined ? [] : [rounded(reading)]
-      })
+      const values = (readings.get(id) ?? []).map(({ value }) => value)
 
       if (values.length === 0) {
         return [id, undefined] as const
@@ -625,12 +643,18 @@ export function trialProblems(
   const records = typedRecords(payload, around)
   const trials = pocTrialsOf(records)
   const issues = pocIssuesOf(records)
+  const { inputIds, inputsOf } = setInputsIn(payload)
+
+  const missingInputs = ({ id, ran, hasInputs }: PocTrial) =>
+    ran !== RUN || hasInputs
+      ? []
+      : inputIds.filter((inputId) => !inputsOf(id).has(inputId))
 
   return [
     ...trials.flatMap(
-      ({ id, wrong, missingInputs, missingReadings, extraReadings }, row) => [
+      ({ id, wrong, missingReadings, extraReadings }, row) => [
         ...wrong.map((each) => ({ field: trialsTable.key, row, ...each })),
-        ...missingInputs.map((inputId) => ({
+        ...missingInputs(trials[row]!).map((inputId) => ({
           field: inputsSet.key,
           row,
           column: gridCellKey(inputId, VALUE),

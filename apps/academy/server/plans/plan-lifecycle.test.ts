@@ -191,11 +191,13 @@ describe("plan end notices in the hourly job", () => {
 describe("what changes when a plan ends with 3 projects and 6 students", () => {
   it("keeps existing projects and students open while refusing a 4th project and 7th student", async () => {
     const team = await world.begin()
+
     const s5 = await world.addPerson(
       "Kofi Five",
       "five@plan.example",
       "student"
     )
+
     const s6 = await world.addPerson("Ama Six", "six@plan.example", "student")
 
     const s7 = await world.addPerson(

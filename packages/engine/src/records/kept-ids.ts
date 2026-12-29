@@ -68,10 +68,14 @@ export function withIdsGivenBy(
       .parse(stored?.[table])
       .map((row) => text.parse(row[column]))
 
-    const last = Math.max(
-      number.parse(stored?.[keptIn]),
-      ...idsNow.map((id) => numberOfId(kept, id))
+    // Not with `Math.max` of them all, which cannot take as many as a table may have.
+    const last = idsNow.reduce(
+      (highest, id) => Math.max(highest, numberOfId(kept, id)),
+      number.parse(stored?.[keptIn])
     )
+
+    const known = new Set(idsNow)
+    const seen = new Set<string>()
 
     const sent = rowsOf.parse(values[table])
     const ids = sent.map((row) => text.parse(row[column]))
@@ -90,9 +94,11 @@ export function withIdsGivenBy(
 
       const id = ids[index]!
 
-      if (!idsNow.includes(id) || ids.indexOf(id) !== index) {
+      if (!known.has(id) || seen.has(id)) {
         errors.push({ field: table, row: index, column, message: WRONG_ID })
       }
+
+      seen.add(id)
 
       return row
     })

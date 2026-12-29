@@ -26,10 +26,11 @@ import type { DataField } from "@/lib/screen-data"
 
 type Row = Record<string, JsonValue>
 
-const row = z.record(z.string(), z.json())
+const cellsIn = z.record(z.string(), z.json()).catch({})
 
-const rowsOf = (value: JsonValue | undefined): Row[] =>
-  z.array(row.catch({})).catch([]).parse(value)
+const rowsIn = z.array(cellsIn).catch([])
+
+const rowsOf = (value: JsonValue | undefined): Row[] => rowsIn.parse(value)
 
 const isEmpty = (value: JsonValue | undefined) =>
   value === undefined || value === null || value === ""
@@ -351,13 +352,11 @@ function answerIn(
   if (type === BY_ROW || type === BY_ITEM || type === BY_ITEM_AND_ROW) {
     const inner = { type: type === BY_ITEM_AND_ROW ? BY_ROW : "row", columns }
 
-    const held = Object.entries(row.catch({}).parse(value)).flatMap(
-      ([id, each]) => {
-        const answer = answerIn(each, inner)
+    const held = Object.entries(cellsIn.parse(value)).flatMap(([id, each]) => {
+      const answer = answerIn(each, inner)
 
-        return answer === undefined ? [] : [[id, answer] as const]
-      }
-    )
+      return answer === undefined ? [] : [[id, answer] as const]
+    })
 
     return held.length > 0 ? Object.fromEntries(held) : undefined
   }
@@ -368,7 +367,7 @@ function answerIn(
     return rows.some((each) => Object.keys(each).length > 0) ? rows : undefined
   }
 
-  const parts = answersIn(row.catch({}).parse(value), columns)
+  const parts = answersIn(cellsIn.parse(value), columns)
 
   return Object.keys(parts).length > 0 ? parts : undefined
 }

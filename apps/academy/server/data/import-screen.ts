@@ -71,9 +71,12 @@ async function mayImport(
   await requireImport(transaction, screen.projectId)
 }
 
+// Made once: it is asked of every value in a file.
+const someText = z.string()
+
 // Every upload a file names, at any depth.
 function uploadsNamed(value: JsonValue | undefined): string[] {
-  const text = z.string().safeParse(value)
+  const text = someText.safeParse(value)
 
   if (text.success) {
     const id = fileIdOf(text.data)

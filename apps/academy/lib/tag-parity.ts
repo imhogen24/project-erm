@@ -12,6 +12,7 @@ import {
 } from "@/lib/des-simulation"
 import { basisValue, unitOperationsOf } from "@/lib/design-basis"
 import { machinesOf } from "@/lib/equipment"
+import { firstById } from "@/lib/first-by-id"
 import {
   tableOf,
   type GateCheck,
@@ -213,11 +214,14 @@ const unnamed = (
 
 type Naming = { id: string; names: readonly string[] }
 
-// "EQ-04, named by SOP-03" for each name that is not among `known`.
-const goneFrom = (known: readonly string[], naming: readonly Naming[]) =>
-  naming.flatMap(({ id, names }) =>
-    names.flatMap((name) => (known.includes(name) ? [] : [namedBy(name, id)]))
+// "EQ-04, named by SOP-03" for each name that is not among `ids`.
+const goneFrom = (ids: readonly string[], naming: readonly Naming[]) => {
+  const known = new Set(ids)
+
+  return naming.flatMap(({ id, names }) =>
+    names.flatMap((name) => (known.has(name) ? [] : [namedBy(name, id)]))
   )
+}
 
 // The message of an earlier phase's own check, run again on its version in force with the
 // limits kept then. Nothing when it passes, or for a screen without answers.
@@ -467,7 +471,10 @@ function tagsNotInIndex(work: Work): OpenPoint[] {
 
       for (const tag of tagsIn(texts.join("\n"))) {
         if (!index.has(tag)) {
-          rowsOfTag.set(tag, [...(rowsOfTag.get(tag) ?? []), textIn(row, "id")])
+          const named = rowsOfTag.get(tag) ?? []
+
+          named.push(textIn(row, "id"))
+          rowsOfTag.set(tag, named)
         }
       }
     }
@@ -491,7 +498,7 @@ function instructionsAndControls(work: Work) {
 
   const limits = controlVariablesOf(records[CONTROL_LIMITS])
   // The limits as P7.2 held them when it was submitted.
-  const held = controlVariablesOf(settings)
+  const held = firstById(controlVariablesOf(settings))
   const hazards = hazardsOf(records[HAZOP_MATRIX])
 
   const parameters = settingsOf(records).map(
@@ -523,7 +530,7 @@ function instructionsAndControls(work: Work) {
       ...goneFrom(idsOf(hazards), guards),
     ],
     changed: limits.flatMap((limit) => {
-      const kept = held.find(({ id }) => id === limit.id)
+      const kept = held.get(limit.id)
 
       return kept && !sameLimit(limit, kept) ? [limit.id] : []
     }),

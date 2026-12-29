@@ -344,9 +344,10 @@ export function simulationChangesOf(
   const missingHotspots: string[] = []
   const notInPartsList: string[] = []
   let inPartsListCount = 0
+  const rowsOf = Map.groupBy(rows, ({ hotspot }) => hotspot)
 
   for (const { id } of hotspots) {
-    const matches = rows.filter((row) => row.hotspot === id)
+    const matches = rowsOf.get(id) ?? []
 
     if (matches.length === 0) {
       missingHotspots.push(id)

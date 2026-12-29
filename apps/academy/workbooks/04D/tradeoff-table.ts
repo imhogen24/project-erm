@@ -19,17 +19,20 @@ const written = z.string().catch("")
 const optionOf = (row: JsonObject) => written.parse(row.alternative).trim()
 
 // Each option has one row, or two could say different things of it.
-function wrongOption(row: JsonObject, payload: JsonObject | undefined) {
-  const option = optionOf(row)
+function wrongOptions(payload: JsonObject | undefined) {
+  const byOption = Map.groupBy(tableOf(payload, FIELD), optionOf)
 
-  const isTwice =
-    option !== "" &&
-    tableOf(payload, FIELD).filter((each) => optionOf(each) === option).length >
-      1
+  return (row: JsonObject) => {
+    const option = optionOf(row)
+    const isTwice = option !== "" && (byOption.get(option)?.length ?? 0) > 1
 
-  return isTwice
-    ? { column: "alternative", message: `${option} is already in another row.` }
-    : undefined
+    return isTwice
+      ? {
+          column: "alternative",
+          message: `${option} is already in another row.`,
+        }
+      : undefined
+  }
 }
 
 export const tradeoffs = register({
@@ -38,7 +41,7 @@ export const tradeoffs = register({
   least: 4,
   plural: "trade-offs",
   settledWhen: {},
-  wrongIn: wrongOption,
+  wrongAmong: wrongOptions,
   count: { key: "tradeoffsComplete", label: "Trade-offs complete" },
   columns: [
     keptId("Trade ID", "TRD-", "lastTradeoff"),
@@ -71,9 +74,12 @@ export const tradeoffs = register({
   ],
 })
 
-export const tradeoffProblems = (payload: JsonObject): FieldError[] =>
-  tableOf(payload, FIELD).flatMap((row, index) => {
-    const wrong = wrongOption(row, payload)
+export function tradeoffProblems(payload: JsonObject): FieldError[] {
+  const wrongOption = wrongOptions(payload)
+
+  return tableOf(payload, FIELD).flatMap((row, index) => {
+    const wrong = wrongOption(row)
 
     return wrong ? [{ field: FIELD, row: index, ...wrong }] : []
   })
+}

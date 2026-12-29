@@ -11,6 +11,7 @@ import {
   itemGridOf,
   pickText,
   type GridAnswer,
+  type GridItem,
 } from "@imhogen/engine/fields/item-grid"
 import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
 import { itemLabel } from "@imhogen/engine/fields/list-cell"
@@ -389,6 +390,8 @@ function itemGridChanges(
     return {
       items,
       rows,
+      itemIds: new Set(items.map(({ id }) => id)),
+      rowIds: new Set(rows.map(({ id }) => id)),
       names: rowNamesOf(field, rows),
       value: itemGridOf(values[field.key]),
     }
@@ -397,17 +400,38 @@ function itemGridChanges(
   const [old, now] = [sideOf(before), sideOf(after)]
 
   // Those there are now, then those that went.
-  const both = <Of extends { id: string }>(news: Of[], olds: Of[]) => [
-    ...news,
-    ...olds.filter(({ id }) => !news.some((each) => each.id === id)),
-  ]
+  const both = <Of extends { id: string }>(
+    news: Of[],
+    olds: Of[],
+    ids: ReadonlySet<string>
+  ) => [...news, ...olds.filter(({ id }) => !ids.has(id))]
 
-  const items = both(now.items, old.items)
+  // The items that hold something in a row, on either side. A long list of rows under a
+  // long list of items is mostly empty.
+  const itemsOfRow = new Map<string, GridItem[]>()
+
+  for (const item of both(now.items, old.items, now.itemIds)) {
+    const held = new Set(
+      [old, now].flatMap(({ value }) => Object.keys(value.cells[item.id] ?? {}))
+    )
+
+    for (const row of held) {
+      const items = itemsOfRow.get(row)
+
+      if (items) {
+        items.push(item)
+      } else {
+        itemsOfRow.set(row, [item])
+      }
+    }
+  }
+
   const isAdded = "added" in field.rows
 
   const rows = both(
     now.rows.map(({ id }, index) => ({ id, name: now.names[index] })),
-    old.rows.map(({ id }, index) => ({ id, name: old.names[index] }))
+    old.rows.map(({ id }, index) => ({ id, name: old.names[index] })),
+    now.rowIds
   )
 
   const changes = rows.flatMap(({ id, name }): AnswerChange[] => {
@@ -425,7 +449,7 @@ function itemGridChanges(
 
     const cells = [
       ...own(field.before),
-      ...items.flatMap((item) =>
+      ...(itemsOfRow.get(id) ?? []).flatMap((item) =>
         field.cells.flatMap(({ key, label }): ChangedCell[] => {
           const was = old.value.cells[item.id]?.[id]?.[key]
           const is = now.value.cells[item.id]?.[id]?.[key]
@@ -445,8 +469,8 @@ function itemGridChanges(
       ...own(field.after),
     ]
 
-    const isNew = !old.rows.some((row) => row.id === id)
-    const isGone = !now.rows.some((row) => row.id === id)
+    const isNew = !old.rowIds.has(id)
+    const isGone = !now.rowIds.has(id)
 
     const note = !isAdded
       ? undefined
@@ -462,9 +486,7 @@ function itemGridChanges(
   })
 
   const order = ({ rows: from }: typeof old, other: typeof old) =>
-    from.flatMap(({ id }) =>
-      other.rows.some((row) => row.id === id) ? [id] : []
-    )
+    from.flatMap(({ id }) => (other.rowIds.has(id) ? [id] : []))
 
   return isAdded && !isDeepStrictEqual(order(old, now), order(now, old))
     ? [...changes, anotherOrder]

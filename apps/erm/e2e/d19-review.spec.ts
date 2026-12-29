@@ -4,6 +4,7 @@ import {
   addClientRequest,
   addRecord,
   giveRoles,
+  makeChangeRequest,
   makePerson,
   makeProject,
   sidewaysScroll,
@@ -124,4 +125,144 @@ test("at 375px the OM's sheet does not scroll sideways", async ({ page }) => {
     page.getByRole("button", { name: "Submit for approval" })
   ).toBeVisible()
   expect(await sidewaysScroll(page)).toBe(0)
+})
+
+const fixedReviews = [
+  "Technical Feasibility",
+  "Resource Availability",
+  "Commercial & Scope Alignment",
+  "Solution Suitability & Value Engineering",
+]
+
+const reviewed = {
+  primaryObjective: "Check the request is realistic.",
+  priority: "High",
+  reviews: fixedReviews.map((category) => ({
+    category,
+    reviewer: "Kwesi Appiah",
+    focus: "Is it feasible?",
+    status: "Passed",
+  })),
+}
+
+const reviewsOf = (page: Page) =>
+  page.getByRole("table", { name: "Specific review directives & assignments" })
+
+test("the OM adds a review, is told what it still needs, and the HE reads it", async ({
+  browser,
+}) => {
+  test.slow()
+
+  const { project, om, he } = await setUp()
+
+  // As saved before the table took added rows.
+  await addRecord(project.id, "D1.9", "draft", { payload: reviewed })
+
+  const omPage = await browser.newPage()
+
+  await open(omPage, om.email, project.id)
+
+  const table = reviewsOf(omPage)
+
+  const cell = (label: string, row = 5) =>
+    table.getByLabel(`${label}, row ${row}`, { exact: true })
+
+  const removes = table.getByRole("button", { name: /^Remove row/ })
+  const add = table.getByRole("button", { name: "Add row" })
+
+  await expect(table.getByText(fixedReviews[3]!)).toBeVisible()
+  await expect(removes).toHaveCount(0)
+  await expect(cell("Review Category", 4)).toHaveCount(0)
+
+  // Two rows, the second taken away again.
+  await add.click()
+  await add.click()
+  await table.getByRole("button", { name: "Remove row 6" }).click()
+  await expect(removes).toHaveCount(1)
+  await expect(
+    table.getByRole("button", { name: "Remove row 5" })
+  ).toBeFocused()
+
+  await omPage.getByRole("button", { name: "Submit for approval" }).click()
+
+  for (const label of [
+    "Review Category",
+    "Assigned Reviewer",
+    "Specific Focus / Question for Reviewer",
+    "Status",
+  ]) {
+    await expect(cell(label)).toHaveAttribute("aria-invalid", "true")
+  }
+
+  await cell("Review Category").fill("Site Access & Safety")
+  await cell("Assigned Reviewer").fill("Kojo Antwi")
+  await cell("Specific Focus / Question for Reviewer").fill(
+    "Can the crane reach the mill floor?"
+  )
+  await cell("Status").click()
+  await omPage.getByRole("option", { name: "Required", exact: true }).click()
+  await omPage.getByRole("button", { name: "Submit for approval" }).click()
+  await expect(omPage.getByText("Submitted.")).toBeVisible()
+  await omPage.close()
+
+  const hePage = await browser.newPage()
+
+  await open(hePage, he.email, project.id)
+  await expect(reviewsOf(hePage).getByRole("row").last()).toContainText(
+    "Can the crane reach the mill floor?"
+  )
+  await expect(
+    reviewsOf(hePage).getByRole("button", { name: /Add row|Remove row/ })
+  ).toHaveCount(0)
+  await hePage.close()
+})
+
+test("after an approved change the added review is still there, and another fits at 375px", async ({
+  browser,
+}) => {
+  test.slow()
+
+  const { project, om, pm } = await setUp()
+
+  const recordId = await addRecord(project.id, "D1.9", "locked", {
+    payload: {
+      ...reviewed,
+      reviews: [
+        ...reviewed.reviews,
+        { ...reviewed.reviews[0]!, category: "Site Access & Safety" },
+      ],
+    },
+  })
+
+  await makeChangeRequest(om.id, recordId, "One more review is needed")
+
+  const pmPage = await browser.newPage()
+
+  await signIn(pmPage, pm.email)
+  await pmPage.goto(`/projects/${project.id}`, { waitUntil: "networkidle" })
+
+  const waiting = pmPage.getByRole("button", { name: "Approve" })
+
+  await waiting.click()
+  await expect(waiting).toHaveCount(0)
+  await pmPage.close()
+
+  const page = await browser.newPage({ viewport: { width: 375, height: 800 } })
+
+  await open(page, om.email, project.id)
+
+  const table = reviewsOf(page)
+
+  const name = (row: number) =>
+    table.getByLabel(`Review Category, row ${row}`, { exact: true })
+
+  await expect(name(5)).toHaveValue("Site Access & Safety")
+  await table.getByRole("button", { name: "Add row" }).click()
+  await name(6).fill("Power supply")
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+  expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0)
+
+  await page.reload()
+  await expect(name(6)).toHaveValue("Power supply")
+  await page.close()
 })

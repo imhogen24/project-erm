@@ -215,32 +215,35 @@ describe("laying out a record", () => {
     expect(sections[4]).toMatchObject({ text: "Signed by Pat on 6 Nov 2026" })
   })
 
-  it("shows a table's fixed rows before anything is saved", () => {
-    const fixed = defineTool({
-      id: "D9.8",
-      name: "Fixed",
-      workbook: "wb02",
-      fields: [
-        {
-          key: "risks",
-          label: "Risks",
-          type: "table",
-          prefilledRows: ["Scope", "Time"],
-          columns: [
-            { key: "area", label: "Area", type: "text" },
-            { key: "level", label: "Level", type: "text" },
-          ],
-        },
-      ],
-    })
+  it.each(["prefilledRows", "lockedRows"])(
+    "shows a table's %s before anything is saved",
+    (rows) => {
+      const fixed = defineTool({
+        id: "D9.8",
+        name: "Fixed",
+        workbook: "wb02",
+        fields: [
+          {
+            key: "risks",
+            label: "Risks",
+            type: "table",
+            [rows]: ["Scope", "Time"],
+            columns: [
+              { key: "area", label: "Area", type: "text" },
+              { key: "level", label: "Level", type: "text" },
+            ],
+          },
+        ],
+      })
 
-    expect(sectionsOf(fixed, {})[0]).toMatchObject({
-      rows: [
-        ["Scope", EMPTY],
-        ["Time", EMPTY],
-      ],
-    })
-  })
+      expect(sectionsOf(fixed, {})[0]).toMatchObject({
+        rows: [
+          ["Scope", EMPTY],
+          ["Time", EMPTY],
+        ],
+      })
+    }
+  )
 
   it("numbers rows and fills the bracketed names of fixed rows", () => {
     const template = defineTool({

@@ -84,7 +84,6 @@ describe("the plans on the website", () => {
     expect(
       rows.filter(({ isComing }) => isComing).map(({ name }) => name)
     ).toEqual([
-      "Email builder",
       "AI helpers",
       "AI suggestions from minutes",
       "Client portal",

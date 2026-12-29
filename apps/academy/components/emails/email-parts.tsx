@@ -66,7 +66,13 @@ export function EmailBody({
 }
 
 // A draft as the recipient would get it now.
-export function EmailPreview({ email }: { email: EmailShown }) {
+export function EmailPreview({
+  email,
+  files = [],
+}: {
+  email: EmailShown
+  files?: readonly { name: string }[]
+}) {
   return (
     <TableBox title="Preview">
       <FieldGrid>
@@ -82,6 +88,11 @@ export function EmailPreview({ email }: { email: EmailShown }) {
         <FieldItem label="Subject">
           <Line typed>{email.subject || "-"}</Line>
         </FieldItem>
+        {files.length > 0 && (
+          <FieldItem label="PDFs" wide>
+            <Line typed>{files.map(({ name }) => name).join("\n")}</Line>
+          </FieldItem>
+        )}
       </FieldGrid>
       <div className="border-t border-foreground/20">
         <EmailBody {...email} />

@@ -16,7 +16,14 @@ import {
   OPEN,
   OPTIONAL,
 } from "../closing-tables"
-import { keptId, list, longText, rolePick, text } from "../settled-tables"
+import {
+  keptId,
+  list,
+  longText,
+  rolePick,
+  text,
+  workedOut,
+} from "../settled-tables"
 import { targetColumns } from "../target-columns"
 import { EARLIER_PHASES, NEEDED, NOT_NEEDED } from "./parity-tables"
 
@@ -189,6 +196,20 @@ export const NEW_LINE = routes["AC-PR-B"].name
 // Work that becomes no project, such as a maintenance manual.
 export const LATER_WORK = "Later work"
 
+// What became of a handoff, worked out by the app (lib/handoff-status.ts). The ID of its
+// project follows Started and Finished.
+export const NO_PROJECT = "No project"
+
+export const BLOCKED = "Blocked"
+
+export const AFTER_APPROVAL = "After final approval"
+
+export const READY = "Ready to start"
+
+export const STARTED = "Started"
+
+export const FINISHED = "Finished"
+
 // The rows of approved work a handoff can build on, by the screen they are on.
 export const BUILDS_ON = [
   { tool: POC_EVAL, field: "evaluations", describedBy: "capability" },
@@ -221,6 +242,10 @@ export const handoffsTable: TableField = {
     },
     list("priority", "Priority", ["High", "Medium", "Low"]),
     rolePick("owner", "Owner"),
+    {
+      ...workedOut("status", "Status"),
+      tones: { [BLOCKED]: "bad", [STARTED]: "done", [FINISHED]: "done" },
+    },
   ],
 }
 

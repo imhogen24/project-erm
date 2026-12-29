@@ -7,6 +7,7 @@ import { planSample } from "./rdp-460"
 import { endingPlanSample } from "./rdp-461"
 import { ownStandardsSample } from "./rdp-468"
 import { teamOverviewSample } from "./rdp-469"
+import { clientPortalSample } from "./rdp-470"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
 import { controlledLine } from "./rdp-430"
@@ -32,6 +33,7 @@ import { experimentSample } from "./rdp-442"
 import { proofSample } from "./rdp-455"
 import { failedProofSample } from "./rdp-456"
 import { closingResearch } from "./rdp-457"
+import { finishedResearch } from "./rdp-459"
 import type { Sample } from "./sample"
 
 // Every file in this folder, one line each. How to add one is in
@@ -46,6 +48,7 @@ export const samples: Sample[] = [
   endingPlanSample, // RDP-461
   ownStandardsSample, // RDP-468
   teamOverviewSample, // RDP-469
+  clientPortalSample, // RDP-470
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   checkedSlicer, // RDP-462
@@ -70,5 +73,6 @@ export const samples: Sample[] = [
   proofSample, // RDP-455
   failedProofSample, // RDP-456
   closingResearch, // RDP-457
+  finishedResearch, // RDP-459
   layoutSample, // RDP-397
 ]

@@ -30,7 +30,7 @@ type Asker = Pick<ActionContext, "database" | "actor">
 
 type Opened = Pick<OpenedProject, "project" | "details" | "roles" | "isLeader">
 
-const isStudentOn = ({ roles }: Pick<Opened, "roles">) =>
+export const isStudentOn = ({ roles }: Pick<Opened, "roles">) =>
   roles.some(isStudentRole)
 
 // Whether this person reads drafts, and the addresses of every email: a student and the
@@ -49,10 +49,10 @@ export const readsDrafts = async (
 
 // Emails are written while the project is active, and after its final approval, so a team
 // can share its result. One that was closed early only shows them.
-const takesEmails = ({ status }: Pick<Project, "status">) =>
+export const takesEmails = ({ status }: Pick<Project, "status">) =>
   status === "active" || status === "completed"
 
-async function workspaceOf(
+export async function workspaceOf(
   database: Reader,
   { details }: Pick<Opened, "details">
 ) {

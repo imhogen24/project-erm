@@ -20,5 +20,7 @@ export function rolesOfInvitation({
       return ["Observer"]
     case "mentor":
       return ["Mentor"]
+    case "client":
+      return []
   }
 }

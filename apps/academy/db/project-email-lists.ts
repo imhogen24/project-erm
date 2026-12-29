@@ -20,3 +20,12 @@ export const projectEmailStates = [
 ] as const
 
 export type ProjectEmailState = (typeof projectEmailStates)[number]
+
+export const emailPickKinds = [
+  "screen",
+  "upload",
+  "thesis",
+  "minutes",
+] as const
+
+export type EmailPickKind = (typeof emailPickKinds)[number]

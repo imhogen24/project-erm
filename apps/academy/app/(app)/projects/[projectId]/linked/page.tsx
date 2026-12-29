@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { AppFrame } from "@/components/app-frame"
 import { OriginBoxes } from "@/components/linked/origin-boxes"
+import { PaidDesignLine } from "@/components/linked/paid-design-line"
 import { ResultsTable } from "@/components/linked/results-table"
 import { linkedPath, projectPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
@@ -54,6 +55,7 @@ export default async function Page({
       >
         <div className="flex flex-col gap-6">
           {origin && <OriginBoxes origin={origin} />}
+          {linked?.paidDesign && <PaidDesignLine {...linked.paidDesign} />}
           {linked && (
             <ResultsTable
               projectId={projectId}

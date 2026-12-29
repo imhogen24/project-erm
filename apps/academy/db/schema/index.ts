@@ -16,6 +16,8 @@ export * from "./vouchers"
 
 export * from "./projects"
 
+export * from "./project-clients"
+
 export * from "./portfolios"
 
 export * from "./closing-payments"
@@ -35,6 +37,8 @@ export * from "./meetings"
 export * from "./minutes"
 
 export * from "./project-emails"
+
+export * from "./project-email-files"
 
 export * from "./reviews"
 

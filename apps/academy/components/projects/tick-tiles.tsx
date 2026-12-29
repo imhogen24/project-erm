@@ -26,6 +26,8 @@ export function TickTiles<Value extends string>({
   onBlur,
   firstRef,
   wrapsNames = false,
+  stacksDetail = false,
+  disabled = false,
   error,
 }: {
   label: string
@@ -37,10 +39,14 @@ export function TickTiles<Value extends string>({
   onChange: (value: Value[]) => void
   onBlur: () => void
   // Takes the focus when none is ticked. It is on the first tile that can be changed.
-  firstRef: Ref<HTMLButtonElement>
+  firstRef?: Ref<HTMLButtonElement>
   // For names of any length, such as a person's: the words after one that does not fit
   // beside it go under it.
   wrapsNames?: boolean
+  // Puts the detail line under the name, as in Attach PDFs.
+  stacksDetail?: boolean
+  // Disables every tile while a save is running.
+  disabled?: boolean
   error?: { message?: string }
 }) {
   const id = useId()
@@ -77,23 +83,34 @@ export function TickTiles<Value extends string>({
               aria-label={[tile.name, tile.detail].filter(Boolean).join(" ")}
               aria-invalid={error !== undefined}
               checked={tile.isLocked || value.includes(tile.value)}
-              disabled={tile.isLocked}
-              onCheckedChange={(checked) =>
+              disabled={disabled || tile.isLocked}
+              onCheckedChange={(checked) => {
+                if (disabled) {
+                  return
+                }
+
                 onChange(
                   checked
                     ? [...value, tile.value]
                     : value.filter((each) => each !== tile.value)
                 )
-              }
+              }}
               onBlur={onBlur}
             />
             <span
               className={cn(
                 "flex min-w-0 gap-x-2 text-sm",
-                wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
+                stacksDetail
+                  ? "flex-col [overflow-wrap:anywhere]"
+                  : wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
               )}
             >
-              <span className={cn("font-semibold", !wrapsNames && "shrink-0")}>
+              <span
+                className={cn(
+                  "font-semibold",
+                  !wrapsNames && !stacksDetail && "shrink-0"
+                )}
+              >
                 {tile.name}
               </span>
               {tile.detail && (

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import {
   closingCharges,
@@ -6,9 +6,12 @@ import {
   projectDetails,
   projectPhases,
   projects,
+  toolRecords,
 } from "@/db/schema"
 import type { ClosingChoice, PayWhat } from "@/lib/closing-choice"
+import { RESEARCH_VAULT } from "@/lib/tool-id"
 import { createFakeProvider } from "@/server/payments/fake"
+import { saveScreen } from "@/server/phases/save-screen"
 import { createPortfolioWorld } from "@/server/portfolio/testing"
 
 import { payFee } from "./pay-fee"
@@ -114,10 +117,40 @@ export function createClosingFeeWorld() {
       .insert(projectPhases)
       .values({ projectId: id, workbook: "04H", openedAt: PAID_AT })
 
+  // What P8.3 of research says should follow, one row for each. Kwaku leads it, and its
+  // last phase is open.
+  const nameHandoffs = async (
+    { id, kwaku }: { id: string; kwaku: string },
+    ...becomes: string[]
+  ) => {
+    const [saved] = await database
+      .select({ updatedAt: toolRecords.updatedAt })
+      .from(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, id),
+          eq(toolRecords.toolId, RESEARCH_VAULT)
+        )
+      )
+
+    await saveScreen({
+      ctx: ctx(kwaku),
+      input: {
+        projectId: id,
+        toolId: RESEARCH_VAULT,
+        values: {
+          handoffs: becomes.map((each) => ({ name: "Dryer", becomes: each })),
+        },
+        expectedUpdatedAt: saved?.updatedAt,
+      },
+    })
+  }
+
   return {
     ...world,
     startProject,
     openThesis,
+    nameHandoffs,
     provider: () => provider,
     // Its first phase is approved, and the last has not opened.
     early: world.begin,

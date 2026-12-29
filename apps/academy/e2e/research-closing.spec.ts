@@ -272,6 +272,12 @@ test("research goes from its last open points to a shared portfolio", async ({
   const wrong = page.getByText("Enter a number above 0.")
 
   await expect(rowOf(page, CHECKLIST, "ARC-05")).toContainText("Done")
+  await expect(
+    rowOf(page, CHECKLIST, "ARC-05").locator('[data-tone="done"]')
+  ).toHaveText("Done")
+  await expect(rowOf(page, HANDOFFS, "HND-01")).toContainText(
+    "After final approval"
+  )
   await type(page, sixth, "0")
   await expect(wrong).toBeVisible()
   await type(page, sixth, "")

@@ -206,3 +206,50 @@ test("a button pressed on an old page says why, and the page is read again", asy
   ).toBeVisible()
   await expect(button(page, "Cancel meeting")).toBeFocused()
 })
+
+test("a failed invitation message sits under the buttons at desktop width", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeReadyProject()
+  const bad = await makePerson("Bad Address")
+
+  await joinProject(project.id, leader, bad, "student")
+  await putOnPlan(project.workspace.id, "capstone_pro")
+
+  const meetingId = await confirmedMeeting(project.id, leader.id, [
+    leader.id,
+    supervisor.id,
+    bad.id,
+  ])
+
+  // Make the meeting title short and give one invited person an invalid address so Send again fails for them.
+  await withDatabase(async (database) => {
+    await database.pool.query(
+      "UPDATE meetings SET title = 'Sync' WHERE id = $1",
+      [meetingId]
+    )
+    await database.pool.query(
+      "UPDATE people SET email = $1 WHERE id = $2",
+      [`not-an-email-${bad.id}`, bad.id]
+    )
+  })
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/meetings/${meetingId}`)
+  await button(page, "Send again").click()
+
+  const message = main(page).getByText("1 not sent. Try again later.")
+
+  await expect(message).toBeVisible()
+
+  const changeBox = await button(page, "Change").boundingBox()
+  const messageBox = await message.boundingBox()
+
+  expect(changeBox).not.toBeNull()
+  expect(messageBox).not.toBeNull()
+  // Strictly under the buttons, never standing beside Change.
+  expect(messageBox!.y).toBeGreaterThanOrEqual(
+    changeBox!.y + changeBox!.height - 1
+  )
+})

@@ -1,7 +1,12 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { and, desc, eq, ne, sql } from "drizzle-orm"
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm"
 
-import { people, projectEmails, type ProjectEmail } from "@/db/schema"
+import {
+  people,
+  projectEmailFiles,
+  projectEmails,
+  type ProjectEmail,
+} from "@/db/schema"
 import {
   isInTime,
   stateNow,
@@ -22,7 +27,9 @@ import {
   mayOnEmails,
   readsDrafts,
 } from "./access"
+import { attachableFor } from "./attachable"
 import { emailNotFound } from "./email-errors"
+import { draftFilesOf, frozenFilesOf } from "./files"
 import { confirmedSupervisorOn } from "./send-email"
 
 // What the pages of the official emails show, and nothing more: whoever may not read the
@@ -61,11 +68,28 @@ export async function listEmails({
       )
       .orderBy(desc(at), desc(projectEmails.id))
 
+    const ids = rows.map(({ email }) => email.id)
+
+    const counts =
+      ids.length === 0
+        ? []
+        : await database
+            .select({
+              emailId: projectEmailFiles.emailId,
+              total: count(),
+            })
+            .from(projectEmailFiles)
+            .where(inArray(projectEmailFiles.emailId, ids))
+            .groupBy(projectEmailFiles.emailId)
+
+    const countById = new Map(counts.map(({ emailId, total }) => [emailId, total]))
+
     return rows.map(({ email, changedBy }) => ({
       id: email.id,
       subject: email.sentSubject ?? email.subject,
       recipientName: email.recipientName,
       organisation: email.organisation,
+      pdfCount: countById.get(email.id) ?? 0,
       by: email.senderName ?? changedBy,
       at: email.sentAt ?? email.lastTriedAt ?? email.savedAt,
       state: stateNow(email, now),
@@ -110,14 +134,21 @@ export async function readEmail({
   const state = stateNow(email, now)
 
   if (state === "draft") {
+    const [{ groups, byKey }, facts, supervisor] = await Promise.all([
+      attachableFor(ctx, opened),
+      factsOf(database, opened),
+      confirmedSupervisorOn(database, projectId),
+    ])
+
     return {
       kind: "draft",
       id: email.id,
       savedAt: email.savedAt.toISOString(),
       values: valuesOf(email),
-      facts: await factsOf(database, opened),
-      hasSupervisor:
-        (await confirmedSupervisorOn(database, projectId)) !== undefined,
+      facts,
+      hasSupervisor: supervisor !== undefined,
+      files: await draftFilesOf(database, email.id, byKey),
+      attachable: may.write ? groups : [],
       may,
     }
   }
@@ -133,6 +164,7 @@ export async function readEmail({
     senderLine: email.senderLine!,
     sentBy: email.senderName!,
     sentAt: email.sentAt,
+    files: await frozenFilesOf(database, email.id),
     ...(seesAll && {
       recipientEmail: email.recipientEmail,
       copies: email.sentCopies!,
@@ -140,5 +172,6 @@ export async function readEmail({
       replyLine: email.replyLine!,
     }),
     mayTryAgain: may.send && state === "not_sent" && isInTime(email, now),
+    mayCopy: may.write && (state === "sent" || state === "not_sent"),
   }
 }

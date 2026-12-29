@@ -70,6 +70,7 @@ import {
 import { cadDfmaProblems, cadDfmaValues } from "@/lib/cad-dfma"
 import { chapterProblems } from "@/lib/chapter-problems"
 import type { CustomMachine } from "@/lib/custom-machines"
+import type { HandoffsNow } from "@/lib/handoff-status"
 import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import {
@@ -295,6 +296,9 @@ export type Around = GateWork & {
   // What became of each custom machine, as that is today. Only for a screen with
   // `customMachines`.
   customMachines?: readonly CustomMachine[]
+  // What became of each handoff of a research project, as that is today. Only for a
+  // screen with `handoffs`.
+  handoffs?: HandoffsNow
 } & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
@@ -327,6 +331,8 @@ type Work = {
   approvedFigures?: true
   // Whether it shows the project's custom machines.
   customMachines?: true
+  // Whether it shows what became of the project's handoffs.
+  handoffs?: true
 }
 
 const works = new Map<string, Work>([
@@ -484,6 +490,7 @@ const works = new Map<string, Work>([
       problems: researchVaultProblems,
       readsApproved: researchVaultApprovedScreens,
       standing: researchVaultStanding,
+      handoffs: true,
     },
   ],
   [
@@ -862,6 +869,9 @@ export const peakLineOf = (toolId: string) => works.get(toolId)?.peakLine
 
 export const showsApprovedFigures = (toolId: string) =>
   works.get(toolId)?.approvedFigures === true
+
+export const showsHandoffs = (toolId: string) =>
+  works.get(toolId)?.handoffs === true
 
 export const showsCustomMachines = (toolId: string) =>
   works.get(toolId)?.customMachines === true

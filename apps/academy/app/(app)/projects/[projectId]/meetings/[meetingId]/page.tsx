@@ -51,17 +51,35 @@ export default async function Page({
         title={meeting.title}
         below={<MeetingChip id={MEETING_STATE_ID} status={meeting.status} />}
         actions={
-          (may.confirm || may.delete || may.cancel || change) && (
+          (may.confirm || may.delete || may.cancel || change) &&
+          (may.sendAgain ? (
+            <SendInvitationsAgain
+              seen={seen}
+              before={
+                <>
+                  {may.delete && <DeleteMeeting seen={seen} />}
+                  {may.cancel && <CancelMeeting seen={seen} />}
+                </>
+              }
+              after={
+                <>
+                  {change && <ChangeMeeting {...seen} change={change} />}
+                  {may.confirm && (
+                    <ConfirmMeeting seen={seen} people={people.length} />
+                  )}
+                </>
+              }
+            />
+          ) : (
             <>
               {may.delete && <DeleteMeeting seen={seen} />}
               {may.cancel && <CancelMeeting seen={seen} />}
-              {may.sendAgain && <SendInvitationsAgain seen={seen} />}
               {change && <ChangeMeeting {...seen} change={change} />}
               {may.confirm && (
                 <ConfirmMeeting seen={seen} people={people.length} />
               )}
             </>
-          )
+          ))
         }
       >
         <div className="@container relative flex flex-col gap-6">

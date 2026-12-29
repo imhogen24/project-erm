@@ -40,6 +40,7 @@ export function EmailsBox({
           columns={[
             "Subject",
             "To",
+            "PDFs",
             "By",
             "When",
             ...(hasStatus ? ["Status"] : []),
@@ -47,6 +48,7 @@ export function EmailsBox({
           widths={widthsOf([
             "long",
             "text",
+            "short",
             "standard",
             "short",
             ...(hasStatus ? (["short"] as const) : []),
@@ -61,6 +63,11 @@ export function EmailsBox({
               </DataCell>
               <DataCell label="To">
                 <Line typed>{recipientText(email)}</Line>
+              </DataCell>
+              <DataCell label="PDFs">
+                <span className="tabular-nums">
+                  {email.pdfCount > 0 ? email.pdfCount : "-"}
+                </span>
               </DataCell>
               <DataCell label="By">
                 <Line typed>{email.by}</Line>

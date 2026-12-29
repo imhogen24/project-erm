@@ -8,9 +8,16 @@ import type { Database } from "@/db"
 import { env } from "@/env"
 import { personaFrom } from "@/lib/account-details"
 import { pathAs, WELCOME_PATH } from "@/lib/auth-page"
-import { PAYMENT_MESSAGES_PATH, PUBLIC_PORTFOLIOS } from "@/lib/project-paths"
+import {
+  INVITATIONS_PATH,
+  PAYMENT_MESSAGES_PATH,
+  PUBLIC_PORTFOLIOS,
+  SHARED_API_PREFIX,
+  SHARED_PATH,
+} from "@/lib/project-paths"
 import { PLANS_PATH } from "@/lib/website-theme"
 import { isSetUp } from "@/server/accounts/is-set-up"
+import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
@@ -52,9 +59,35 @@ export function createProxy(auth: Auth, database: Database) {
         pathname.startsWith(PUBLIC_PORTFOLIOS) ||
         (pathname === "/verify-email" && searchParams.has("token"))
 
-      return isFree || (await isSetUp({ ctx: { database, actor: user.id } }))
-        ? undefined
-        : pathAs(WELCOME_PATH, personaFrom(as.length === 1 ? as[0] : undefined))
+      if (isFree || (await isSetUp({ ctx: { database, actor: user.id } }))) {
+        return undefined
+      }
+
+      if (await maySkipSetUp(database, user.id)) {
+        if (
+          pathname === "/sign-up" ||
+          pathname === "/sign-in" ||
+          pathname === "/verify-email"
+        ) {
+          return "/"
+        }
+
+        const isClientPath =
+          pathname === "/" ||
+          pathname === INVITATIONS_PATH ||
+          pathname === SHARED_PATH ||
+          pathname.startsWith(`${SHARED_PATH}/`) ||
+          pathname.startsWith(SHARED_API_PREFIX)
+
+        if (isClientPath) {
+          return undefined
+        }
+      }
+
+      return pathAs(
+        WELCOME_PATH,
+        personaFrom(as.length === 1 ? as[0] : undefined)
+      )
     },
     production: env.NODE_ENV === "production",
   })

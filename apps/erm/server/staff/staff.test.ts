@@ -6,6 +6,7 @@ import { PermissionDeniedError, rolesOn } from "@imhogen/engine/permissions"
 
 import {
   NotQualifiedError,
+  RoleConflictError,
   RoleTakenError,
   WorkloadLimitError,
   assignStaff,
@@ -240,7 +241,7 @@ describe("assignStaff", () => {
     await expect(assign(second, project, "OM")).rejects.toThrow(RoleTakenError)
   })
 
-  it("allows several engineers on one project", async () => {
+  it("refuses a second LE on the same project", async () => {
     const first = await addPerson("Ama")
     const second = await addPerson("Kofi")
     const project = await addProject()
@@ -248,9 +249,85 @@ describe("assignStaff", () => {
     await qualify(first, "LE")
     await qualify(second, "LE")
     await assign(first, project, "LE")
-    await assign(second, project, "LE")
 
-    expect(await rolesOn(database, second, project)).toEqual(["LE"])
+    await expect(assign(second, project, "LE")).rejects.toThrow(RoleTakenError)
+    await expect(assign(second, project, "LE")).rejects.toThrow(
+      "This project already has a Lead Engineer."
+    )
+  })
+
+  it("refuses making the PM the LE or the LE the PM on the same project", async () => {
+    const ama = await addPerson("Ama Owusu")
+    const kojo = await addPerson("Kojo Antwi")
+    const firstProject = await addProject()
+    const secondProject = await addProject()
+
+    await qualify(ama, "PM", "LE")
+    await qualify(kojo, "PM", "LE")
+
+    await assign(ama, firstProject, "PM")
+    await expect(assign(ama, firstProject, "LE")).rejects.toThrow(
+      RoleConflictError
+    )
+    await expect(assign(ama, firstProject, "LE")).rejects.toThrow(
+      "Ama Owusu is the Project Manager of this project, so they cannot be its Lead Engineer."
+    )
+
+    await assign(kojo, secondProject, "LE")
+    await expect(assign(kojo, secondProject, "PM")).rejects.toThrow(
+      RoleConflictError
+    )
+    await expect(assign(kojo, secondProject, "PM")).rejects.toThrow(
+      "Kojo Antwi is the Lead Engineer of this project, so they cannot be its Project Manager."
+    )
+  })
+
+  it("never refuses reassigning a role the person already holds, even on a broken project", async () => {
+    const ama = await addPerson("Ama Owusu")
+    const kojo = await addPerson("Kojo Antwi")
+    const project = await addProject()
+
+    await qualify(ama, "PM", "LE")
+    await qualify(kojo, "LE")
+
+    await database.pool.query(
+      "INSERT INTO person_project_roles (person_id, project_id, role) VALUES ($1, $3, 'PM'), ($1, $3, 'LE'), ($2, $3, 'LE')",
+      [ama, kojo, project]
+    )
+
+    await expect(assign(ama, project, "PM")).resolves.toBeUndefined()
+    await expect(assign(ama, project, "LE")).resolves.toBeUndefined()
+    await expect(assign(kojo, project, "LE")).resolves.toBeUndefined()
+  })
+
+  it("allows several assigned engineers on one project", async () => {
+    const first = await addPerson("Ama")
+    const second = await addPerson("Kofi")
+    const project = await addProject()
+
+    await qualify(first, "AE")
+    await qualify(second, "AE")
+    await assign(first, project, "AE")
+    await assign(second, project, "AE")
+
+    expect(await rolesOn(database, second, project)).toEqual(["AE"])
+  })
+
+  it("lets only one of two simultaneous LE assignments on the same project through", async () => {
+    const first = await addPerson("Ama")
+    const second = await addPerson("Kofi")
+    const project = await addProject()
+
+    await qualify(first, "LE")
+    await qualify(second, "LE")
+
+    const results = await Promise.allSettled([
+      assign(first, project, "LE"),
+      assign(second, project, "LE"),
+    ])
+
+    expect(results.filter((each) => each.status === "fulfilled")).toHaveLength(1)
+    expect(results.filter((each) => each.status === "rejected")).toHaveLength(1)
   })
 
   it("lets only one of two simultaneous assignments past the limit through", async () => {

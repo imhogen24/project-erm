@@ -4,7 +4,11 @@ import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
-import { projectsNeedingTeam, teamOf } from "./team"
+import {
+  otherRunningProjects,
+  projectsNeedingTeam,
+  teamOf,
+} from "./team"
 
 const database = createTestDatabase()
 
@@ -121,6 +125,64 @@ describe("projectsNeedingTeam", () => {
     await holds(pm, projectId, "PM")
 
     await expect(projectsNeedingTeam(database, pm)).rejects.toBeInstanceOf(
+      PermissionDeniedError
+    )
+  })
+
+  it("reports broken team rules on projects that still need a team", async () => {
+    const projectId = await addProject("Broken Bare")
+    const ama = await addPerson("Ama")
+    const kojo = await addPerson("Kojo")
+
+    await holds(ama, projectId, "PM")
+    await holds(ama, projectId, "LE")
+    await holds(kojo, projectId, "LE")
+
+    const listed = await projectsNeedingTeam(database, admin)
+
+    expect(listed[0]?.problems).toEqual(["multiple_le", "pm_is_le"])
+  })
+})
+
+describe("otherRunningProjects", () => {
+  it("lists active and on-hold projects that already have a PM and an OM, newest first, with broken rules", async () => {
+    const bare = await addProject("Bare", "active", new Date("2026-03-01T00:00:00Z"))
+    const older = await addProject("Older", "active", new Date("2026-01-01T00:00:00Z"))
+    const paused = await addProject("Paused", "on_hold", new Date("2026-02-01T00:00:00Z"))
+    const closed = await addProject("Closed", "closed", new Date("2026-04-01T00:00:00Z"))
+
+    const ama = await addPerson("Ama")
+    const om = await addPerson("Kwabena")
+    const kojo = await addPerson("Kojo")
+
+    await holds(ama, older, "PM")
+    await holds(om, older, "OM")
+    await holds(ama, older, "LE")
+    await holds(kojo, older, "LE")
+
+    await holds(ama, paused, "PM")
+    await holds(om, paused, "OM")
+
+    await holds(ama, closed, "PM")
+    await holds(om, closed, "OM")
+
+    // Bare still needs a team, so it stays out of otherRunningProjects.
+    await holds(ama, bare, "PM")
+
+    const listed = await otherRunningProjects(database, admin)
+
+    expect(listed.map((project) => project.name)).toEqual(["Paused", "Older"])
+    expect(listed[0]?.problems).toEqual([])
+    expect(listed[1]?.problems).toEqual(["multiple_le", "pm_is_le"])
+  })
+
+  it("refuses anyone but a company-wide IT/Admin", async () => {
+    const projectId = await addProject("Aquaresh")
+    const pm = await addPerson("Pat")
+
+    await holds(pm, projectId, "PM")
+
+    await expect(otherRunningProjects(database, pm)).rejects.toBeInstanceOf(
       PermissionDeniedError
     )
   })

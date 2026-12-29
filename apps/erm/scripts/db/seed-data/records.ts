@@ -330,6 +330,7 @@ import {
   client,
   currentToolFor,
   NEEDS_TEAM,
+  BROKEN_TEAM_PROJECT,
   requestIdOf,
   routeOf,
   seedProjectNamed,
@@ -365,6 +366,9 @@ export type SeedRecord = {
   payload: JsonObject
   // Why an approver sent a draft back, shown to the writer on the tool page.
   sentBackReason?: string
+  // Handle of the person who submitted the record, when it is not the default
+  // writer of the tool (e.g. a PM who also held LE).
+  submittedByHandle?: string
 }
 
 export type SeedChangeRequest = {
@@ -14473,6 +14477,30 @@ const recordsOf = new Map<string, SeedRecord[]>([
       [project.name, testRecords(project, toolId)] as const
   ),
   [NEEDS_TEAM, [{ ...unlocked(NEEDS_TEAM)[0]!, state: "locked" }]],
+  [
+    BROKEN_TEAM_PROJECT,
+    (() => {
+      const all = tier1Records(BROKEN_TEAM_PROJECT)
+      const at = all.findIndex((record) => record.toolId === "D1.11")
+      const risk = all[at]!
+
+      return [
+        ...all.slice(0, at),
+        {
+          ...risk,
+          state: "submitted" as const,
+          submittedByHandle: "pm",
+          payload: {
+            ...risk.payload,
+            assessorSignature: {
+              signedBy: "handle:pm",
+              signedAt: "2026-10-02T10:00:00.000Z",
+            },
+          },
+        },
+      ]
+    })(),
+  ],
   [`${DEV_LOCKED} (Tier 1)`, tier1Records(`${DEV_LOCKED} (Tier 1)`)],
   [ACCEPTED_AS_IS_PROJECT, tier1Records(ACCEPTED_AS_IS_PROJECT)],
   [PAPER_SIGNED_PROJECT, tier1Records(PAPER_SIGNED_PROJECT)],

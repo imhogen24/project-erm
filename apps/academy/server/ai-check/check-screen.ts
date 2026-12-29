@@ -22,10 +22,7 @@ import {
   type InProject,
 } from "@/server/projects/with-project"
 import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
-import {
-  screenAiCheckOf,
-  type ResolvedScreenAiCheck,
-} from "@/lib/ai-checks"
+import { screenAiCheckOf, type ResolvedScreenAiCheck } from "@/lib/ai-checks"
 
 import { checkedScreenSuggestions, newAppFindings } from "./checks"
 import {
@@ -51,6 +48,9 @@ import {
 export type CheckScreenInput = {
   projectId: string
   toolId: string
+  // When the copy on the asking page was saved, null for one with no record yet. Left out,
+  // the screen is checked as it is stored.
+  expectedUpdatedAt?: Date | null
 }
 
 const couldNotBeChecked = () =>
@@ -111,12 +111,19 @@ const start = (
       await assertOpenScreen(transaction, actor, input)
       await assertPlanIncludes(transaction, details.workspaceId, "aiHelpers")
 
-      const { recordId, screen, around, otherScreens } =
+      const { recordId, updatedAt, screen, around, otherScreens } =
         await readScreenForCheck(transaction, {
           actor,
           project,
           rule: resolved.rule,
         })
+
+      if (
+        input.expectedUpdatedAt !== undefined &&
+        input.expectedUpdatedAt?.getTime() !== updatedAt?.getTime()
+      ) {
+        throw new EngineError("INVALID_STATE", screenCheckMessages.stale)
+      }
 
       const material = recordId
         ? materialOfScreen({
@@ -128,7 +135,10 @@ const start = (
         : undefined
 
       if (!recordId || !material) {
-        throw new EngineError("INVALID_INPUT", screenCheckMessages.nothingFilled)
+        throw new EngineError(
+          "INVALID_INPUT",
+          screenCheckMessages.nothingFilled
+        )
       }
 
       const { tool, values } = screen
@@ -214,11 +224,7 @@ const store = (
       // Every warning is stored anew, so one that passes now waits no longer.
       for (const { id, warningKey, state } of onRecord) {
         if (warningKey !== null && state === "pending") {
-          await decide(
-            transaction,
-            { id, by: actor, now },
-            { state: "lapsed" }
-          )
+          await decide(transaction, { id, by: actor, now }, { state: "lapsed" })
         }
       }
 
@@ -333,9 +339,19 @@ async function askFor(
       .join("\n\n"),
   }
 
-  return rule.warnings
-    ? provider.ask({ ...asked, schema: warningCheckSchema })
-    : provider.ask({ ...asked, schema: screenCheckSchema })
+  if (rule.warnings) {
+    return provider.ask({ ...asked, schema: warningCheckSchema })
+  }
+
+  const { practice } = rule
+
+  return provider.ask({
+    ...asked,
+    schema: screenCheckSchema,
+    ...(practice && {
+      practice: () => ({ suggestions: practice(material.sent) }),
+    }),
+  })
 }
 
 // Runs an AI check on one screen. Nothing on the screen changes: every finding waits as a
@@ -354,12 +370,19 @@ export async function checkScreen({
   checks?: readonly WorkbookAiCheck[]
   now?: Date
 }): Promise<{ count: number }> {
-  const opened = await openProject({ ctx, input: { projectId: input.projectId } })
+  const opened = await openProject({
+    ctx,
+    input: { projectId: input.projectId },
+  })
 
   assertStudent(opened.roles)
 
   const defined = getTool(input.toolId)
-  const phase = phaseOfRoute(opened.project.serviceTrack, defined?.workbook ?? "")
+
+  const phase = phaseOfRoute(
+    opened.project.serviceTrack,
+    defined?.workbook ?? ""
+  )
 
   if (!defined || !phase) {
     throw projectNotFound()

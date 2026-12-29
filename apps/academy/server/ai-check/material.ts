@@ -1,7 +1,17 @@
-import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { namedRows, rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
+import {
+  listItems,
+  markOf,
+  textPartOf,
+  type ListColumn,
+} from "@imhogen/engine/fields/list-cell"
 import { isUsed } from "@imhogen/engine/fields/used-cells"
-import type { Column, Field, ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import type {
+  Column,
+  Field,
+  ToolDefinition,
+} from "@imhogen/engine/tools/define-tool"
 
 import type {
   ScreenAiCheck,
@@ -59,6 +69,26 @@ const isNumericType = (type: Field["type"] | Column["type"]) =>
 // no text a quote may rest on, and it does not make a row or a screen filled in.
 const emptyLine = (key: string, label: string) => `[empty: ${key} | ${label}]`
 
+// The filled items of a list, each with the letter or number it has on the screen. The mark
+// tells the AI which is which. It is no text of the students, so it can not be quoted.
+function listLinesOf(column: ListColumn, held: JsonValue | undefined) {
+  const items = listItems.parse(held).flatMap((item, index) => {
+    const text = column.fields
+      .flatMap((part) =>
+        part.type === "drawing" ? [] : [textPartOf(item, part.key).trim()]
+      )
+      .filter((each) => each !== "")
+      .join(" / ")
+
+    return text === "" ? [] : [{ mark: markOf(index, column.labels), text }]
+  })
+
+  return {
+    texts: items.map(({ text }) => text),
+    lines: items.map(({ mark, text }) => `${mark}: ${text}`),
+  }
+}
+
 function formatNumberWithCommas(raw: string): string | undefined {
   const num = Number(raw)
 
@@ -109,7 +139,12 @@ function extractScreen(
   for (const fieldKey of fieldsSent) {
     const field = tool.fields.find((each) => each.key === fieldKey)
 
-    if (!field || field.type === "table" || field.hidden || field.systemFilled) {
+    if (
+      !field ||
+      field.type === "table" ||
+      field.hidden ||
+      field.systemFilled
+    ) {
       continue
     }
 
@@ -178,6 +213,7 @@ function extractScreen(
       }
 
       const cells: Record<string, string> = {}
+      const items: Record<string, readonly string[]> = {}
       const active = new Set<string>()
       const cellLines: string[] = []
       const rowRawParts: string[] = []
@@ -196,6 +232,25 @@ function extractScreen(
         }
 
         active.add(colKey)
+
+        if (column.type === "list") {
+          const { texts, lines: itemLines } = listLinesOf(column, row[colKey])
+
+          items[colKey] = texts
+
+          if (texts.length === 0) {
+            cellLines.push(emptyLine(colKey, column.label))
+            continue
+          }
+
+          rowHasContent = true
+          sentTexts.push(...texts)
+          studentTexts.push(...texts)
+          cellLines.push(
+            `[list: ${colKey} | ${column.label}]\n${itemLines.join("\n")}`
+          )
+          continue
+        }
 
         const value =
           colKey === keyColumn
@@ -269,7 +324,11 @@ function extractScreen(
         sentTexts.push(rowFormattedParts.join(" "))
       }
 
-      tableRows.push({ key: meta.key, cells })
+      tableRows.push({
+        key: meta.key,
+        cells,
+        ...(Object.keys(items).length > 0 && { items }),
+      })
       rowActiveMap.set(meta.key, active)
       tableLines.push([`### row: ${meta.key}`, ...cellLines].join("\n"))
     }

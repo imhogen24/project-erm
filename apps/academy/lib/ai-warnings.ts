@@ -14,10 +14,12 @@ import type {
   ScreenWarning,
   ShownScreenAiEntry,
   ShownScreenNote,
+  ShownScreenProposal,
   ShownScreenWarning,
   StoredScreenAiEntry,
 } from "./ai-check"
 import type { ResolvedScreenAiCheck } from "./ai-checks"
+import { isNoteActive, shownItems, shownProposal } from "./ai-suggestions-shown"
 
 // Which warning is which, where it is, and what the box shows for the answers as they are
 // typed. Pure functions the server and the browser share.
@@ -216,7 +218,7 @@ export function placeLabel(
 }
 
 // Reconciles stored pending entries against what the app finds on the screen right now.
-// Warnings always stand above notes, in the order of the rows.
+// Warnings always stand above the rest, in the order of the rows.
 export function reconcileScreenAi({
   resolved: { rule, kinds },
   tool,
@@ -237,7 +239,7 @@ export function reconcileScreenAi({
     Extract<StoredScreenAiEntry, { entryKind: "warning" }>
   >()
 
-  const notes: ShownScreenNote[] = []
+  const others: (ShownScreenNote | ShownScreenProposal)[] = []
 
   for (const entry of stored) {
     if (entry.entryKind === "warning") {
@@ -249,16 +251,31 @@ export function reconcileScreenAi({
         }),
         entry
       )
-    } else {
-      notes.push({
-        id: entry.id,
-        entryKind: "note",
-        title: entry.title,
-        place: entry.place,
-        whereLabel: placeLabel(entry.place, tool, values),
-        why: entry.why,
-        quote: entry.quote,
+
+      continue
+    }
+
+    const { id, title, place, why, quote } = entry
+    const whereLabel = placeLabel(place, tool, values)
+    const shared = { id, title, place, whereLabel, why, quote }
+
+    if (entry.entryKind === "proposal") {
+      others.push({
+        ...shared,
+        entryKind: "proposal",
+        ...shownProposal(entry.proposal, values),
       })
+
+      continue
+    }
+
+    const row =
+      place.type === "rowCell"
+        ? tableOf(values, place.field)[rowIndexOf(tool, values, place)]
+        : undefined
+
+    if (isNoteActive(entry, row)) {
+      others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })
     }
   }
 
@@ -301,5 +318,5 @@ export function reconcileScreenAi({
     })
   }
 
-  return [...warnings, ...notes]
+  return [...warnings, ...others]
 }

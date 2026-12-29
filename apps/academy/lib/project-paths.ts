@@ -21,6 +21,22 @@ export const SHARED_API_PREFIX = "/api/shared/"
 export const sharedProjectPath = (projectId: string) =>
   `${SHARED_PATH}/${projectId}`
 
+export const sharedPhasePath = (projectId: string, workbook: Workbook) =>
+  `${sharedProjectPath(projectId)}/phases/${workbook}`
+
+export const sharedToolPath = (projectId: string, toolId: string) =>
+  `${sharedProjectPath(projectId)}/tools/${toolId}`
+
+// Start of the client file address; AcademyRecordApp appends `/<toolId>?ref=…`.
+export const sharedFilesBase = (projectId: string) =>
+  `${SHARED_API_PREFIX}${projectId}/files`
+
+export const sharedScreenPdfPath = (projectId: string, toolId: string) =>
+  `${SHARED_API_PREFIX}${projectId}/tools/${encodeURIComponent(toolId)}/pdf`
+
+export const sharedThesisPdfPath = (projectId: string) =>
+  `${SHARED_API_PREFIX}${projectId}/thesis/pdf`
+
 export const projectPath = (projectId: string) =>
   projectId === DEMO_PROJECT_ID ? DEMO_PATH : `${PROJECTS_PATH}/${projectId}`
 

@@ -52,7 +52,7 @@ export const comingSoon = {
   aiMinutesSuggestions: true,
   ownStandardsLibrary: false,
   teamOverview: false,
-  clientPortal: true,
+  clientPortal: false,
 } satisfies Record<string, boolean>
 
 // The sections the top bar leads to.

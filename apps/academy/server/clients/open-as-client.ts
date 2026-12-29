@@ -1,4 +1,3 @@
-import type { ActionContext } from "@imhogen/engine/context"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, asc, eq, isNull } from "drizzle-orm"
@@ -30,7 +29,7 @@ export async function openAsClient({
   ctx: { database, actor },
   input: { projectId },
 }: {
-  ctx: ActionContext
+  ctx: { database: Reader; actor: string }
   input: { projectId: string }
 }): Promise<ClientProject> {
   if (!isUuid(projectId)) {

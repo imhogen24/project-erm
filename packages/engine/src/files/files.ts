@@ -167,7 +167,7 @@ function isHttps(link: string): boolean {
 // A file uploaded in the ERM opens through a fresh short-lived link, and only
 // from a record on the project it was sent with.
 async function uploadedLink(
-  database: Database,
+  database: Pick<Database, "select">,
   projectId: string,
   id: string,
   storage: Storages
@@ -191,15 +191,85 @@ export type OlderCopies = (
   recordId: string
 ) => Promise<JsonObject[]>
 
-// The record holding `reference`, now or in an older copy, if this person may read
-// it. Every refusal is the same FileNotFoundError.
-async function recordHolding(
+// Checks that `reference` is stored in at least one of these payloads for the
+// tool. Every refusal is the same FileNotFoundError.
+function assertStoredReference(
+  toolId: string,
+  payloads: readonly JsonObject[],
+  reference: string
+) {
+  if (!payloads.some((payload) => storedLinks(toolId, payload).includes(reference))) {
+    throw new FileNotFoundError()
+  }
+}
+
+// The link for a file stored in one of these payloads, without checking who may
+// read it: the caller has already checked. Every refusal is FileNotFoundError.
+export async function unsafeFileLinkFrom(
+  database: Pick<Database, "select">,
+  {
+    projectId,
+    toolId,
+    payloads,
+  }: {
+    projectId: string
+    toolId: string
+    payloads: readonly JsonObject[]
+  },
+  reference: string,
+  storage: Storages = storages
+): Promise<string> {
+  assertStoredReference(toolId, payloads, reference)
+
+  const uploaded = fileIdOf(reference)
+
+  if (uploaded) {
+    return uploadedLink(database, projectId, uploaded, storage)
+  }
+
+  if (!isHttps(reference)) {
+    throw new FileNotFoundError()
+  }
+
+  return reference
+}
+
+// The bytes of an uploaded file stored in one of these payloads, without
+// checking who may read it: the caller has already checked. Every refusal is
+// FileNotFoundError.
+export async function unsafeFileContentFrom(
+  database: Pick<Database, "select">,
+  {
+    projectId,
+    toolId,
+    payloads,
+  }: {
+    projectId: string
+    toolId: string
+    payloads: readonly JsonObject[]
+  },
+  reference: string,
+  storage: Storages = storages
+): Promise<{ bytes: Buffer; contentType: string }> {
+  assertStoredReference(toolId, payloads, reference)
+
+  const uploaded = fileIdOf(reference)
+
+  if (!uploaded) {
+    throw new FileNotFoundError()
+  }
+
+  return uploadedFileContent(database, projectId, uploaded, storage)
+}
+
+// The record and every copy of it this person may read, if `reference` is in
+// one of them. Every refusal is the same FileNotFoundError.
+async function readablePayloads(
   database: Database,
   actor: string,
   recordId: string,
-  reference: string,
   olderCopies?: OlderCopies
-) {
+): Promise<{ projectId: string; toolId: string; payloads: JsonObject[] }> {
   if (!z.uuid().safeParse(recordId).success) {
     throw new FileNotFoundError()
   }
@@ -219,19 +289,13 @@ async function recordHolding(
     throw error
   }
 
-  if (storedLinks(record.toolId, record.payload).includes(reference)) {
-    return record
-  }
+  const payloads: JsonObject[] = [record.payload]
 
   for (const payload of (await olderCopies?.(database, recordId)) ?? []) {
-    const copy = await copyShownTo(database, actor, record, payload)
-
-    if (storedLinks(record.toolId, copy).includes(reference)) {
-      return record
-    }
+    payloads.push(await copyShownTo(database, actor, record, payload))
   }
 
-  throw new FileNotFoundError()
+  return { projectId: record.projectId, toolId: record.toolId, payloads }
 }
 
 // The link to send a person to for a file on a record. The reference must be
@@ -247,25 +311,14 @@ export async function fileLinkFor(
   storage: Storages = storages,
   olderCopies?: OlderCopies
 ): Promise<string> {
-  const record = await recordHolding(
+  const readable = await readablePayloads(
     database,
     actor,
     recordId,
-    reference,
     olderCopies
   )
 
-  const uploaded = fileIdOf(reference)
-
-  if (uploaded) {
-    return uploadedLink(database, record.projectId, uploaded, storage)
-  }
-
-  if (!isHttps(reference)) {
-    throw new FileNotFoundError()
-  }
-
-  return reference
+  return unsafeFileLinkFrom(database, readable, reference, storage)
 }
 
 // The names people know these uploads of a project by, by their IDs, for a caller that
@@ -289,7 +342,7 @@ export async function uploadNames(
 // The bytes of a file uploaded in the ERM to the project, such as a drawing's
 // picture for the PDF, for a caller that has already checked who may read it.
 export async function uploadedFileContent(
-  database: Database,
+  database: Pick<Database, "select">,
   projectId: string,
   id: string,
   storage: Storages = storages
@@ -324,19 +377,12 @@ export async function fileContentFor(
   storage: Storages = storages,
   olderCopies?: OlderCopies
 ): Promise<{ bytes: Buffer; contentType: string }> {
-  const record = await recordHolding(
+  const readable = await readablePayloads(
     database,
     actor,
     recordId,
-    reference,
     olderCopies
   )
 
-  const uploaded = fileIdOf(reference)
-
-  if (!uploaded) {
-    throw new FileNotFoundError()
-  }
-
-  return uploadedFileContent(database, record.projectId, uploaded, storage)
+  return unsafeFileContentFrom(database, readable, reference, storage)
 }

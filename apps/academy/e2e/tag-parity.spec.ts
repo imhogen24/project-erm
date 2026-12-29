@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { projects, type JsonObject, type ServiceTrack } from "@/db/schema"
+import { tableOf } from "@/lib/gate"
 import { PASS, PENDING } from "@/lib/phase-audit"
 import { TAG_PARITY } from "@/lib/tool-id"
 import { handInPhases } from "@/scripts/db/hand-in-phases"
@@ -223,7 +224,23 @@ test("a new line explains its last open points with the keyboard alone, and both
   await expect(audit(page, "QA-01")).toContainText("Say what must be done.")
   await pick(page, cell(page, "Team's check", 1), PASS)
   await expect(audit(page, "QA-01")).not.toContainText("Say what must be done.")
-  await keeps(project.id, /CAL-01 is of the old line/)
+  await expect
+    .poll(
+      async () => {
+        const audits = tableOf(
+          (await recordOf(project.id, TAG_PARITY))?.payload,
+          "audits"
+        )
+
+        return {
+          qa01Check: audits.find((entry) => entry.id === "QA-01")?.check,
+          qa05Explanation: audits.find((entry) => entry.id === "QA-05")
+            ?.explanation,
+        }
+      },
+      { timeout: 15_000 }
+    )
+    .toEqual({ qa01Check: PASS, qa05Explanation: ALL_SIX })
 
   await page.goto(phase)
 

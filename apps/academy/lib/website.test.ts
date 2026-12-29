@@ -85,8 +85,12 @@ describe("the plans on the website", () => {
       "Email builder",
       "AI helpers",
       "AI suggestions from minutes",
-      "Client portal",
     ])
+    expect(rows.find(({ name }) => name === "Client portal")).toEqual({
+      name: "Client portal",
+      isComing: false,
+      cells: ["-", "-", "Yes"],
+    })
   })
 
   it("follows every limit of db/plans.ts, whichever way it is set", () => {

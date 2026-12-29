@@ -256,14 +256,35 @@ const follows = new Map<string, Follows>([
   ],
 ])
 
-const becomesProblems = (values: JsonObject): FieldError[] =>
-  tableOf(values, handoffsTable.key).flatMap(({ id, becomes }, row) => {
-    const rule = follows.get(textOf(becomes) ?? "")
+function becomesProblems(values: JsonObject): FieldError[] {
+  // Index each target table once by `for` ID for rows matching the rule.
+  const matchedByKind = new Map<string, Set<string>>()
 
-    return !rule ||
-      tableOf(values, rule.table).some(
-        (each) => textOf(id) !== undefined && each.for === id && rule.isIt(each)
-      )
+  for (const [kind, rule] of follows) {
+    const ids = new Set<string>()
+
+    for (const each of tableOf(values, rule.table)) {
+      const target = textOf(each.for)
+
+      if (target !== undefined && rule.isIt(each)) {
+        ids.add(target)
+      }
+    }
+
+    matchedByKind.set(kind, ids)
+  }
+
+  return tableOf(values, handoffsTable.key).flatMap(({ id, becomes }, row) => {
+    const kind = textOf(becomes) ?? ""
+    const rule = follows.get(kind)
+
+    if (!rule) {
+      return []
+    }
+
+    const handoffId = textOf(id)
+
+    return handoffId !== undefined && matchedByKind.get(kind)!.has(handoffId)
       ? []
       : [
           {
@@ -274,6 +295,7 @@ const becomesProblems = (values: JsonObject): FieldError[] =>
           },
         ]
   })
+}
 
 // The first pick of a handoff that is in no approved work now, such as one of a phase that
 // was skipped after somebody had started it. Where nobody read that work nothing is said.
@@ -312,6 +334,8 @@ function lineBasisProblems(values: JsonObject): FieldError[] {
     )
   )
 
+  const seen = new Map<string, Set<string>>()
+
   return rows.flatMap((cells, row): FieldError[] => {
     const basis = basisRows.find(
       ({ parameter }) => parameter === cells.parameter
@@ -322,14 +346,18 @@ function lineBasisProblems(values: JsonObject): FieldError[] {
       return []
     }
 
-    const isThere =
-      lines.has(textOf(cells.for) ?? "") &&
-      rows
-        .slice(0, row)
-        .some(
-          (other) =>
-            other.for === cells.for && other.parameter === cells.parameter
-        )
+    const target = textOf(cells.for)
+    const inLines = target !== undefined && lines.has(target)
+    const seenForTarget = target !== undefined ? seen.get(target) : undefined
+    const isThere = inLines && (seenForTarget?.has(basis.parameter) ?? false)
+
+    if (target !== undefined) {
+      if (seenForTarget) {
+        seenForTarget.add(basis.parameter)
+      } else {
+        seen.set(target, new Set([basis.parameter]))
+      }
+    }
 
     const rule = basisRules[basis.id]
 

@@ -8,6 +8,7 @@ import {
   projectPhases,
   projects,
 } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import {
   clientPhaseOf,
   clientProgress,
@@ -25,10 +26,14 @@ import { openAsClient } from "./open-as-client"
 
 export type ClientPhaseRow = {
   sn: number
+  workbook: Workbook
   name: string
   state: ClientPhaseState
   version: number | null
   approvedOn: string | null
+  // Only approved phases before the last open as pages; the last phase's
+  // output is the thesis PDF.
+  canOpen: boolean
 }
 
 // Everything the client's project page shows. Every field is picked by name so
@@ -41,6 +46,7 @@ export type ShownClientProject = {
   route: string
   status: "completed" | "closed" | null
   finishedOn: string | null
+  hasThesis: boolean
   leader: string
   supervisor: string | null
   phases: ClientPhaseRow[]
@@ -101,10 +107,13 @@ async function clientPhasesOf(
 
     return {
       sn: index + 1,
+      workbook,
       name: phaseTitle(each.phase),
       state: shown.state,
       version: shown.version,
       approvedOn: shown.approvedOn,
+      canOpen:
+        shown.state === "approved" || shown.state === "approved_thesis_only",
     }
   })
 
@@ -132,10 +141,12 @@ async function clientPhasesOf(
     ...beforeLast,
     {
       sn: routePhases.length,
+      workbook: lastPhase.workbook,
       name: phaseTitle(lastPhase),
       state: lastShown.state,
       version: lastShown.version,
       approvedOn: lastShown.approvedOn,
+      canOpen: false,
     },
   ]
 }
@@ -178,37 +189,40 @@ export async function listSharedProjects({
   )
 }
 
-// What the client's page of one project shows, gated by openAsClient.
+// What the client's page of one project shows, gated by openAsClient, all read
+// at one moment so a phase approved meanwhile is never half of each.
 export async function readClientProject({
-  ctx,
+  ctx: { database, actor },
   input: { projectId },
 }: {
   ctx: ActionContext
   input: { projectId: string }
 }): Promise<ShownClientProject> {
-  const { project, details } = await openAsClient({
-    ctx,
-    input: { projectId },
-  })
+  return database.transaction(
+    async (transaction) => {
+      const { project, details } = await openAsClient({
+        ctx: { database: transaction, actor },
+        input: { projectId },
+      })
 
-  const { database } = ctx
+      const leader = await leaderOf(transaction, project.id)
+      const supervisor = await supervisorOn(transaction, project.id)
+      const finalApproval = await finalApprovalOf(transaction, project)
+      const phases = await clientPhasesOf(transaction, project)
 
-  const [leader, supervisor, finalApproval, phases] = await Promise.all([
-    leaderOf(database, project.id),
-    supervisorOn(database, project.id),
-    finalApprovalOf(database, project),
-    clientPhasesOf(database, project),
-  ])
-
-  return {
-    id: project.id,
-    title: project.name,
-    code: project.requestId,
-    route: routeName(details),
-    status: shownStatus(project.status),
-    finishedOn: finalApproval ? dayOf(finalApproval.at) : null,
-    leader: leader?.name ?? "-",
-    supervisor: supervisor?.name ?? null,
-    phases,
-  }
+      return {
+        id: project.id,
+        title: project.name,
+        code: project.requestId,
+        route: routeName(details),
+        status: shownStatus(project.status),
+        finishedOn: finalApproval ? dayOf(finalApproval.at) : null,
+        hasThesis: finalApproval !== undefined,
+        leader: leader?.name ?? "-",
+        supervisor: supervisor?.name ?? null,
+        phases,
+      }
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  )
 }

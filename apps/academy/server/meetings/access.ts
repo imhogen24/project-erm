@@ -11,6 +11,7 @@ import {
   workspaces,
   type Meeting,
 } from "@/db/schema"
+import { hasStarted } from "@/lib/meetings/meeting"
 import type { SeenMeeting } from "@/lib/meetings/shown"
 import {
   holdPhases,
@@ -22,7 +23,13 @@ import {
 import { projectNotFound } from "@/server/projects/project-errors"
 import { checkLimit, limitsOf } from "@/server/workspaces/check-limit"
 
-import { changedMeanwhile, mayNotPlan, meetingNotThere } from "./meeting-errors"
+import {
+  changedMeanwhile,
+  isCancelled,
+  mayNotPlan,
+  meetingNotThere,
+  meetingStarted,
+} from "./meeting-errors"
 
 // Who may read and change the meetings of a project, and when.
 
@@ -64,7 +71,9 @@ export const hasMeetingsPage = async (database: Reader, projectId: string) =>
   hasMeeting(database, projectId)
 
 export type MeetingsProject = MinutesProject & {
-  // The leader or the confirmed supervisor, while the project is under way.
+  // The leader or the confirmed supervisor, also once the project is closed.
+  isPlanner: boolean
+  // The same, while the project is under way.
   mayDelete: boolean
   // The same, while the plan includes meetings too.
   mayPlan: boolean
@@ -94,25 +103,39 @@ export async function openMeetings({
 
   const mayDelete = isPlanner(opened) && whyShut(opened) === undefined
 
-  return { ...opened, mayDelete, mayPlan: mayDelete && isIncluded }
+  return {
+    ...opened,
+    isPlanner: isPlanner(opened),
+    mayDelete,
+    mayPlan: mayDelete && isIncluded,
+  }
 }
 
 // Whether this person may read a meeting. Those who read minutes read every one, and an
-// observer or a supervisor who is not confirmed only the confirmed ones.
+// observer or a supervisor who is not confirmed only those that were confirmed, also once
+// they are cancelled.
 export const mayReadMeeting = (
   { isWriter }: Pick<MinutesProject, "isWriter">,
   { state }: Pick<Meeting, "state">
-) => isWriter || state === "confirmed"
+) => isWriter || state !== "planned"
 
 // The gate for everything written about meetings. The project and its phases are held as
 // changeMinutes holds them, so nobody leaves, closes the project or takes a phase away in
-// between. Then comes the meeting, and its minutes last. Only deleting needs no plan.
+// between. Then comes the meeting, and its minutes last. Deleting and
+// cancelling need no plan, and only cancelling is possible on a project that is shut, so
+// nobody keeps a meeting in their calendar that will not take place.
 export async function changeMeetings<Result>(
   {
     ctx: { database, actor },
     projectId,
     needsPlan = true,
-  }: { ctx: ActionContext; projectId: string; needsPlan?: boolean },
+    alsoShut = false,
+  }: {
+    ctx: ActionContext
+    projectId: string
+    needsPlan?: boolean
+    alsoShut?: boolean
+  },
   change: (inside: InMinutes) => Promise<Result>
 ): Promise<Result> {
   return database.transaction(async (transaction) => {
@@ -136,7 +159,7 @@ export async function changeMeetings<Result>(
 
     const shut = whyShut(opened)
 
-    if (shut) {
+    if (shut && !alsoShut) {
       throw shut
     }
 
@@ -151,9 +174,9 @@ export async function changeMeetings<Result>(
   })
 }
 
-// The planned meeting, held until the transaction ends. Refused once somebody else
-// changed, confirmed or deleted it.
-export async function holdPlanned(
+// The meeting, held until the transaction ends. Refused once it was cancelled, or somebody
+// else changed, confirmed or deleted it.
+export async function holdMeeting(
   transaction: Transaction,
   { projectId, meetingId, version }: SeenMeeting
 ): Promise<Meeting> {
@@ -171,8 +194,45 @@ export async function holdPlanned(
     throw meetingNotThere()
   }
 
-  if (meeting?.version !== version || meeting.state !== "planned") {
+  if (meeting?.state === "cancelled") {
+    throw isCancelled()
+  }
+
+  if (meeting?.version !== version) {
     throw changedMeanwhile()
+  }
+
+  return meeting
+}
+
+// The same for what is done only before a meeting is confirmed.
+export async function holdPlanned(
+  transaction: Transaction,
+  seen: SeenMeeting
+): Promise<Meeting> {
+  const meeting = await holdMeeting(transaction, seen)
+
+  if (meeting.state !== "planned") {
+    throw changedMeanwhile()
+  }
+
+  return meeting
+}
+
+// The same for what is done only once it is confirmed, until its start.
+export async function holdConfirmed(
+  transaction: Transaction,
+  seen: SeenMeeting,
+  now: Date
+): Promise<Meeting> {
+  const meeting = await holdMeeting(transaction, seen)
+
+  if (meeting.state !== "confirmed") {
+    throw changedMeanwhile()
+  }
+
+  if (hasStarted(meeting, now)) {
+    throw meetingStarted()
   }
 
   return meeting

@@ -46,6 +46,19 @@ export type PlannedDraft = {
   noteTakerId: string
 }
 
+// Somebody's row in the attendance, before the meeting. From the team are the students and
+// whoever accepted to supervise.
+export const attendeeRow = (
+  person: MinutesPerson,
+  supervisorId: string | undefined
+) => ({
+  personId: person.id,
+  isFromTeam: person.roles.some(isStudentRole) || person.id === supervisorId,
+  name: person.name,
+  role: rolesInFull(person.roles),
+  notes: "",
+})
+
 // Starts a draft: the one way minutes are made. Its attendance is the team as it is
 // now, the leader leads the meeting and whoever starts it takes the notes.
 export async function createMinutes({
@@ -113,10 +126,6 @@ export async function startDraft(
   const { team, supervisor } = await minutesPeople(transaction, projectId)
   const attendees = planned?.people ?? team
 
-  // From the team are the students and whoever accepted to supervise.
-  const isFromTeam = (person: MinutesPerson) =>
-    person.roles.some(isStudentRole) || person.id === supervisor?.id
-
   const facilitatorId = planned
     ? planned.facilitatorId
     : (await leaderOf(transaction, projectId))?.id
@@ -146,13 +155,9 @@ export async function startDraft(
   if (attendees.length > 0) {
     await transaction.insert(minutesAttendees).values(
       attendees.map((person, place) => ({
+        ...attendeeRow(person, supervisor?.id),
         minutesId: id,
         place,
-        personId: person.id,
-        isFromTeam: isFromTeam(person),
-        name: person.name,
-        role: rolesInFull(person.roles),
-        notes: "",
       }))
     )
   }

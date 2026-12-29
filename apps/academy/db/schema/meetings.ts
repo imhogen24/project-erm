@@ -42,7 +42,8 @@ export const meetings = pgTable(
     state: meetingStateEnum().notNull().default("planned"),
     // Goes up with every change. A change carries the one the person saw.
     version: integer().notNull().default(1),
-    // The version of the invitation, for calendars. The first one sent has 0.
+    // The version of the invitation, for calendars. The first one sent has 0, and every
+    // change and the cancellation of a confirmed meeting add 1.
     sequence: integer().notNull().default(0),
     workbook: workbookEnum(),
     form: minutesFormEnum().notNull(),
@@ -65,6 +66,9 @@ export const meetings = pgTable(
     // Whom its draft minutes were made with.
     facilitatorId: personColumn("facilitator_id"),
     noteTakerId: personColumn("note_taker_id"),
+    cancelledBy: personColumn("cancelled_by"),
+    cancelledAt: timeColumn("cancelled_at"),
+    cancelReason: text("cancel_reason"),
   },
   (table) => [
     index("meetings_project_idx").on(table.projectId),
@@ -91,6 +95,13 @@ export const meetings = pgTable(
       sql`(${table.state} = 'planned') = (${table.confirmedAt} IS NULL)
         AND num_nonnulls(${table.confirmedBy}, ${table.confirmedAt}, ${table.facilitatorId}, ${table.noteTakerId}) IN (0, 4)`
     ),
+    // As text: a migration cannot use a new value of an enum it has just added.
+    check(
+      "meetings_cancelled",
+      sql`(${table.state}::text = 'cancelled') = (${table.cancelledAt} IS NOT NULL)
+        AND num_nonnulls(${table.cancelledBy}, ${table.cancelledAt}, ${table.cancelReason}) IN (0, 3)
+        AND (${table.cancelReason} IS NULL OR char_length(${table.cancelReason}) BETWEEN 1 AND 500)`
+    ),
   ]
 )
 
@@ -104,8 +115,11 @@ export const meetingPeople = pgTable(
       .notNull()
       .references(() => meetings.id, { onDelete: "cascade" }),
     personId: personColumn("person_id").notNull(),
-    // The sequence of the last invitation that went out to them. Empty until one did.
+    // The sequence of the last email meant for them, saved with the change it is about.
+    // Whether it arrived is in the email log. Empty until the meeting is confirmed.
     lastSequence: integer("last_sequence"),
+    // The one they were invited with. A later one is an update.
+    invitedSequence: integer("invited_sequence"),
   },
   (table) => [primaryKey({ columns: [table.meetingId, table.personId] })]
 )

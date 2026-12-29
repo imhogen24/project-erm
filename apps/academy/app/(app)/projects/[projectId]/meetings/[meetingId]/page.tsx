@@ -12,12 +12,15 @@ import {
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import {
+  CancelMeeting,
   ConfirmMeeting,
   DeleteMeeting,
+  SendInvitationsAgain,
 } from "@/components/meetings/meeting-buttons"
 import { MeetingChip } from "@/components/meetings/meeting-chip"
 import { ChangeMeeting } from "@/components/meetings/meeting-dialog"
 import { Line, LineLink } from "@/components/table-line"
+import { invitationStateNames } from "@/lib/meetings/invitation-state"
 import { MEETING_STATE_ID } from "@/lib/meetings/page"
 import { minutesStateNames } from "@/lib/minutes/words"
 import { meetingPath, meetingsPath } from "@/lib/project-paths"
@@ -39,6 +42,7 @@ export default async function Page({
 
   const { version, people, minutes, may, change } = meeting
   const seen = { projectId, meetingId, version }
+  const hasInvitations = people.some(({ invitation }) => invitation)
 
   return (
     <AppFrame project={opened} current={meetingsPath(projectId)}>
@@ -47,9 +51,11 @@ export default async function Page({
         title={meeting.title}
         below={<MeetingChip id={MEETING_STATE_ID} status={meeting.status} />}
         actions={
-          (may.confirm || may.delete || change) && (
+          (may.confirm || may.delete || may.cancel || change) && (
             <>
               {may.delete && <DeleteMeeting seen={seen} />}
+              {may.cancel && <CancelMeeting seen={seen} />}
+              {may.sendAgain && <SendInvitationsAgain seen={seen} />}
               {change && <ChangeMeeting {...seen} change={change} />}
               {may.confirm && (
                 <ConfirmMeeting seen={seen} people={people.length} />
@@ -89,13 +95,34 @@ export default async function Page({
               <FieldItem label="Planned by">
                 <Line typed>{meeting.plannedBy}</Line>
               </FieldItem>
+              {meeting.cancelled && (
+                <>
+                  <FieldItem label="Cancelled by">
+                    <Line typed>{meeting.cancelled.by}</Line>
+                  </FieldItem>
+                  <FieldItem label="Cancelled on">
+                    <Line>{meeting.cancelled.on}</Line>
+                  </FieldItem>
+                  <FieldItem label="Reason" wide>
+                    <Line typed>{meeting.cancelled.reason}</Line>
+                  </FieldItem>
+                </>
+              )}
             </FieldGrid>
           </TableBox>
           <TableBox title="People">
             <DataTable
               label="People"
-              columns={["Name", "Role"]}
-              widths={widthsOf(["text", "text"])}
+              columns={[
+                "Name",
+                "Role",
+                ...(hasInvitations ? ["Invitation"] : []),
+              ]}
+              widths={widthsOf([
+                "text",
+                "text",
+                ...(hasInvitations ? (["short"] as const) : []),
+              ])}
             >
               {people.map((person) => (
                 <DataRow key={person.id}>
@@ -105,6 +132,11 @@ export default async function Page({
                   <DataCell label="Role">
                     <Line>{person.role}</Line>
                   </DataCell>
+                  {person.invitation && (
+                    <DataCell label="Invitation">
+                      <Line>{invitationStateNames[person.invitation]}</Line>
+                    </DataCell>
+                  )}
                 </DataRow>
               ))}
             </DataTable>

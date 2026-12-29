@@ -8,9 +8,9 @@ import {
   notifications,
   phaseSubmissions,
   projectPhases,
+  projects,
   workspaces,
 } from "@/db/schema"
-import { dayOf } from "@/lib/project-calendar"
 import { DESIGN_BRIEF } from "@/lib/tool-id"
 import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 import { startPayment } from "@/server/closing-fee/start-payment"
@@ -31,13 +31,10 @@ import { createPlanWorld, DAY, SPLIT, WHOLE } from "./testing"
 
 const world = createPlanWorld()
 
-const review = createReviewWorld()
-
 const { database, ctx } = world
 
 afterAll(async () => {
   await database.pool.end()
-  await review.database.pool.end()
 })
 
 const at = (day: string, hour = 10) =>
@@ -192,18 +189,20 @@ describe("plan end notices in the hourly job", () => {
 })
 
 describe("what changes when a plan ends with 3 projects and 6 students", () => {
-  it("keeps existing projects and students while refusing a 4th project and 7th student", async () => {
+  it("keeps existing projects and students open while refusing a 4th project and 7th student", async () => {
     const team = await world.begin()
-
     const s5 = await world.addPerson(
       "Kofi Five",
       "five@plan.example",
       "student"
     )
-
     const s6 = await world.addPerson("Ama Six", "six@plan.example", "student")
 
-    await world.addPerson("Esi Seven", "seven@plan.example", "student")
+    const s7 = await world.addPerson(
+      "Esi Seven",
+      "seven@plan.example",
+      "student"
+    )
 
     await world.put(team.id, { plan: "capstone_pro", planEndsOn: "2027-04-25" })
     await addWorkspaceMember({
@@ -217,8 +216,8 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
 
     // Start 3 active projects while on Capstone Pro.
     const p1 = await world.startProject(team.abla, team.id)
-    await world.startProject(team.abla, team.id)
-    await world.startProject(team.abla, team.id)
+    const p2 = await world.startProject(team.abla, team.id)
+    const p3 = await world.startProject(team.abla, team.id)
 
     // Put 6 students on p1.
     for (const [person, role] of [
@@ -270,55 +269,101 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
         },
       })
     ).rejects.toThrow(/Academy Free allows 4 students in a team/)
+
+    // All three stay open, and the seventh student is on none of them.
+    const open = await database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.status, "active"))
+
+    expect(open.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([p1, p2, p3])
+    )
+    expect(await world.rolesOf(p1, s7)).toEqual([])
   })
 
-  it("lets a team of six go on with its 3 open projects: save, submit and be approved", async () => {
-    const team = await review.setUp()
-    const { kwaku, workspace } = team
+  it("lets a team of six with three open projects save, submit and be approved", async () => {
+    const review = createReviewWorld()
+    const db = review.database
 
-    await review.setWorkspace(workspace, { plan: "capstone_pro" })
+    try {
+      const team = await review.setUp()
 
-    const others = [
-      await review.start(kwaku, workspace),
-      await review.start(kwaku, workspace),
-    ]
+      await review.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
-    const sixth = await review.addPerson(
-      "Ama Six",
-      "six@plan.example",
-      "student"
-    )
+      const others = [
+        await review.start(team.kwaku, team.workspace),
+        await review.start(team.kwaku, team.workspace),
+      ]
 
-    for (const person of [team.yaw, team.kofi, sixth]) {
-      await review.join(team.id, kwaku, person, ["TE"])
-    }
+      const more = [
+        await review.addPerson("Kofi Five", "five@plan.example", "student"),
+        await review.addPerson("Ama Six", "six@plan.example", "student"),
+      ]
 
-    for (const id of others) {
-      await review.makeReady(id, kwaku, team.lecturer)
-    }
+      for (const person of [team.yaw, ...more]) {
+        await review.join(team.id, team.kwaku, person, ["TE"])
+      }
 
-    await review.setWorkspace(workspace, {
-      planEndsOn: dayOf(new Date(Date.now() - 24 * 60 * 60 * 1000)),
-    })
+      const six = [team.kwaku, team.esi, team.abena, team.yaw, ...more]
 
-    // Nothing new can be started, so the plan has ended.
-    await expect(review.start(kwaku, workspace)).rejects.toThrow(
-      /Academy Free allows 1 active project/
-    )
+      const rolesNow = () =>
+        Promise.all(six.map((person) => review.rolesOf(team.id, person)))
 
-    // Fills in every screen, signs and submits.
-    await review.submitted(team)
-    await review.approve(team, team.lecturer)
-    expect((await review.view(team, kwaku)).state).toBe("approved")
+      const before = await rolesNow()
 
-    for (const id of others) {
-      const saved = await review.save({ id }, kwaku, DESIGN_BRIEF, {
-        primaryObjective: "Peel 150 kg/hr",
+      for (const id of others) {
+        await review.makeReady(id, team.kwaku, team.lecturer)
+      }
+
+      await review.setWorkspace(team.workspace, {
+        plan: "capstone_pro",
+        planEndsOn: new Date(Date.now() - 86_400_000)
+          .toISOString()
+          .slice(0, 10),
       })
 
-      expect(saved.payload.primaryObjective).toBe("Peel 150 kg/hr")
+      // Every screen of the first phase is saved, then submitted and approved.
+      await review.submitted(team)
+      await review.approve(team, team.lecturer)
+
+      const [phase] = await db
+        .select({ state: projectPhases.state })
+        .from(projectPhases)
+        .where(
+          and(
+            eq(projectPhases.projectId, team.id),
+            eq(projectPhases.workbook, "02A")
+          )
+        )
+
+      expect(phase?.state).toBe("approved")
+      expect(before.every((roles) => roles.length > 0)).toBe(true)
+      expect(await rolesNow()).toEqual(before)
+
+      const states = await db
+        .select({ status: projects.status })
+        .from(projects)
+        .where(inArray(projects.id, [team.id, ...others]))
+
+      expect(states.map(({ status }) => status)).toEqual([
+        "active",
+        "active",
+        "active",
+      ])
+
+      // The other two can still be written in.
+      for (const id of others) {
+        const saved = await review.save({ id }, team.kwaku, DESIGN_BRIEF, {
+          primaryObjective: "Peel 150 kg/hr",
+        })
+
+        expect(saved.payload.primaryObjective).toBe("Peel 150 kg/hr")
+      }
+    } finally {
+      await db.pool.end()
     }
-  })
+  }, 60_000)
 })
 
 describe("closing fee grace period after a plan ends", () => {
@@ -472,6 +517,48 @@ describe("closing fee grace period after a plan ends", () => {
 
     expect(await closingFeeOf(db, team2.id)).toBe("owed")
   })
+})
+
+it("still names the running plan on the page Closing fee after the final approval", async () => {
+  const finishing = createPortfolioWorld()
+
+  try {
+    const { id, workspace, kwaku, lecturer } = await finishing.almostFinished()
+
+    await finishing.setWorkspace(workspace, { plan: "capstone_pro" })
+
+    const freeOf = async () =>
+      (
+        await readClosingFee({
+          ctx: finishing.ctx(kwaku),
+          input: { projectId: id },
+        })
+      ).freeOf
+
+    expect(await freeOf()).toBe("Capstone Pro includes the closing fee.")
+
+    const [waiting] = await finishing.database
+      .select({ id: phaseSubmissions.id })
+      .from(phaseSubmissions)
+      .where(
+        and(
+          eq(phaseSubmissions.projectId, id),
+          eq(phaseSubmissions.workbook, "02G"),
+          isNull(phaseSubmissions.decision)
+        )
+      )
+
+    await approvePhase({
+      ctx: finishing.ctx(lecturer),
+      input: { projectId: id, workbook: "02G", submissionId: waiting!.id },
+      checkClosingFee: true,
+    })
+
+    expect(await closingFeeOf(finishing.database, id)).toBe("settled")
+    expect(await freeOf()).toBe("Capstone Pro includes the closing fee.")
+  } finally {
+    await finishing.database.pool.end()
+  }
 })
 
 describe("leftover fixes from earlier issues", () => {

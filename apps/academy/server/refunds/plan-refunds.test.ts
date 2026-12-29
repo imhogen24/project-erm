@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from "vitest"
 
 import { createFakeTransport } from "@imhogen/engine/email"
 import {
+  closingCharges,
   closingRefunds,
   notifications,
   phaseSubmissions,
@@ -304,9 +305,23 @@ describe("refunding a plan", () => {
     expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(
       1
     )
-    expect(results.filter(({ status }) => status === "rejected")).toHaveLength(
-      1
-    )
+    expect(
+      results.flatMap((result) =>
+        result.status === "rejected" ? result.reason.message : []
+      )
+    ).toEqual(["This was refunded already."])
+
+    // The money went back once.
+    expect(
+      await database
+        .select({ id: closingRefunds.id })
+        .from(closingRefunds)
+        .innerJoin(
+          closingCharges,
+          eq(closingCharges.id, closingRefunds.chargeId)
+        )
+        .where(eq(closingCharges.paymentId, second.id))
+    ).toHaveLength(1)
 
     // Workspace went back to Purchase 1's Capstone Pro until 25 Apr 2027!
     expect(await world.workspaceOf(team.id)).toMatchObject({

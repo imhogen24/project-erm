@@ -277,7 +277,9 @@ test("Finance refunds a plan, notifies the team, and non-finance roles get Page 
   // Keyboard opens Refund the plan; empty submit shows error; typing clears it.
   await button(page, "Refund the plan").focus()
   await page.keyboard.press("Enter")
-  await expect(dialog(page)).toContainText("Refund the plan, GHS 400?")
+  await expect(dialog(page)).toContainText(
+    "Refund Capstone Pro, 16 weeks, GHS 400?"
+  )
   await expect(dialog(page)).toContainText(
     `It goes back to ${owner.name}, the way it was paid. The workspace goes back to Academy Free today.`
   )

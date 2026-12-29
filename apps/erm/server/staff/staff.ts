@@ -16,20 +16,19 @@ import { sendNotificationEmails } from "@/server/notifications/raise"
 import { assertCompanyRole } from "@imhogen/engine/permissions"
 import { DEV_PROJECT, skipsDevProjects } from "@/server/workflow/dev-unlocked"
 
+import { countedStatuses, limitFor, workloadLimits } from "./limits"
 import {
-  countedStatuses,
-  limitFor,
-  oneHolderRoles,
-  workloadLimits,
-} from "./limits"
+  RoleConflictError,
+  RoleTakenError,
+  TeamRuleError,
+  assertTeamRoles,
+} from "./team-rules"
 
-export { workloadLimits }
+export { RoleConflictError, RoleTakenError, TeamRuleError, workloadLimits }
 
 export class NotQualifiedError extends Error {}
 
 export class ProjectNotFoundError extends Error {}
-
-export class RoleTakenError extends Error {}
 
 export class WorkloadLimitError extends Error {}
 
@@ -221,23 +220,27 @@ export async function assignStaff(
       throw new ProjectNotFoundError(`No project with id ${input.projectId}`)
     }
 
-    const holders = await transaction
+    const [existing] = await transaction
       .select({ personId: personProjectRoles.personId })
       .from(personProjectRoles)
       .where(
         and(
           eq(personProjectRoles.projectId, input.projectId),
+          eq(personProjectRoles.personId, input.personId),
           eq(personProjectRoles.role, input.role)
         )
       )
+      .limit(1)
 
-    if (holders.some((holder) => holder.personId === input.personId)) {
+    if (existing) {
       return []
     }
 
-    if (oneHolderRoles.includes(input.role) && holders.length > 0) {
-      throw new RoleTakenError(`This project already has a ${input.role}`)
-    }
+    await assertTeamRoles(transaction, {
+      projectId: input.projectId,
+      personId: input.personId,
+      roles: [input.role],
+    })
 
     // A Dev project counts toward no one's workload in development.
     const group = (await isDevProject(transaction, input.projectId))

@@ -15,7 +15,7 @@ const directives = "3.0 Specific review directives & assignments"
 // the system holds (who requests it, the client, the synthesis date, the
 // timeline and project from the web request, and the records to read) is
 // filled in by server/review. The OM sets the objective and priority, and
-// assigns and tracks each review; the HE approves, which locks it and opens
+// assigns and tracks each review, adding rows of their own; the HE approves, which locks it and opens
 // D1.10, or sends it back.
 export const d19 = defineTool({
   id: "D1.9",
@@ -90,9 +90,14 @@ export const d19 = defineTool({
       label: "Specific review directives & assignments",
       type: "table",
       section: directives,
-      prefilledRows: reviewDirectives.map((each) => each.category),
+      lockedRows: reviewDirectives.map((each) => each.category),
       columns: [
-        { key: "category", label: "Review Category", type: "text" },
+        {
+          key: "category",
+          label: "Review Category",
+          type: "text",
+          required: true,
+        },
         {
           key: "reviewer",
           label: "Assigned Reviewer",

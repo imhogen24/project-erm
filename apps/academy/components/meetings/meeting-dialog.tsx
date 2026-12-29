@@ -28,6 +28,7 @@ import { PickField } from "@/components/projects/pick-field"
 import { ReasonField } from "@/components/projects/reason-field"
 import { TextField } from "@/components/projects/text-field"
 import { TickTiles } from "@/components/projects/tick-tiles"
+import { useFocusAfter } from "@/components/phases/change-dialog"
 import { changeMeetingAction, planMeetingAction } from "@/lib/meeting-actions"
 import {
   isLockedIn,
@@ -40,6 +41,7 @@ import {
   type MeetingValues,
 } from "@/lib/meetings/fields"
 import { meetingWhereNames, type MeetingWhere } from "@/lib/meetings/meeting"
+import { MEETING_STATE_ID } from "@/lib/meetings/page"
 import { allZones, zoneOr } from "@/lib/minutes/meeting-time"
 import type { SaveResult } from "@/lib/run-change"
 import type {
@@ -245,6 +247,16 @@ function PeopleField({
   )
 }
 
+// An answer that can no longer change, in the place of its field.
+function FixedField({ label, value }: { label: string; value: string }) {
+  return (
+    <Field>
+      <span className="text-sm font-medium">{label}</span>
+      <p className="text-base">{value}</p>
+    </Field>
+  )
+}
+
 // Checked together, as the message of one may go with a change of another.
 const TIMES: FieldPath<MeetingValues>[] = ["start", "end"]
 
@@ -253,6 +265,7 @@ function MeetingFields({
   plannerId,
   startsAs,
   followsPlace,
+  fixed,
   send,
   save,
 }: {
@@ -261,6 +274,7 @@ function MeetingFields({
   startsAs: () => MeetingValues
   // Whether the kind of meeting is the usual one of the place until it is picked.
   followsPlace: boolean
+  fixed?: MeetingToChange["fixed"]
   send: (values: MeetingValues) => Promise<SaveResult>
   save: SaveForm
 }) {
@@ -324,30 +338,39 @@ function MeetingFields({
       onSubmit={submit}
     >
       <TextField control={control} name="title" label="Title" required />
-      <PickField
-        control={control}
-        name="belongsTo"
-        label="Belongs to"
-        options={places}
-        onPicked={(value) => {
-          const usual = places.find((place) => place.value === value)?.usual
+      {fixed ? (
+        <>
+          <FixedField label="Belongs to" value={fixed.belongsTo} />
+          <FixedField label="Kind of meeting" value={fixed.form} />
+        </>
+      ) : (
+        <>
+          <PickField
+            control={control}
+            name="belongsTo"
+            label="Belongs to"
+            options={places}
+            onPicked={(value) => {
+              const usual = places.find((place) => place.value === value)?.usual
 
-          if (followsPlace && !isKindPicked.current && usual) {
-            setValue("form", usual)
-            checkAgain(["people"])
-          }
-        }}
-      />
-      <PickField
-        control={control}
-        name="form"
-        label="Kind of meeting"
-        options={meetingFormOptions}
-        onPicked={() => {
-          isKindPicked.current = true
-          checkAgain(["people"])
-        }}
-      />
+              if (followsPlace && !isKindPicked.current && usual) {
+                setValue("form", usual)
+                checkAgain(["people"])
+              }
+            }}
+          />
+          <PickField
+            control={control}
+            name="form"
+            label="Kind of meeting"
+            options={meetingFormOptions}
+            onPicked={() => {
+              isKindPicked.current = true
+              checkAgain(["people"])
+            }}
+          />
+        </>
+      )}
       <div className="grid gap-5 sm:grid-cols-3">
         <DateField control={control} onPicked={checkTimes} />
         <TimeField
@@ -496,6 +519,7 @@ function ChangeForm({
       plannerId={change.plannerId}
       startsAs={() => change.values}
       followsPlace={false}
+      fixed={change.fixed}
       send={(values) =>
         changeMeetingAction(
           { projectId, meetingId, version: seenVersion },
@@ -507,8 +531,11 @@ function ChangeForm({
   )
 }
 
+// The buttons go when the meeting starts, or somebody else cancels it.
+const AFTER = [MEETING_STATE_ID]
+
 export function ChangeMeeting(props: OfMeeting) {
-  const { saving, onClose } = useReadAgain()
+  const { saving, onClose } = useReadAgain(useFocusAfter(AFTER))
 
   return (
     <FormDialog

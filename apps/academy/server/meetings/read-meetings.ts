@@ -1,4 +1,5 @@
 import type { ActionContext } from "@imhogen/engine/context"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
@@ -28,6 +29,7 @@ import type {
 } from "@/lib/meetings/shown"
 import { formNames } from "@/lib/minutes/form-names"
 import { usualForm } from "@/lib/minutes/usual-form"
+import { dayOf } from "@/lib/project-calendar"
 import { routes } from "@/lib/project-routes"
 import { isShown, mayRead, whyNoneNew } from "@/server/minutes/access"
 import {
@@ -45,6 +47,7 @@ import {
   invitedTo,
   readInvitable,
 } from "./meeting-people"
+import { invitationsOf, toSendAgain } from "./send-again"
 
 // "P4, Simulation". A phase that a change of route took away keeps its name.
 function placeName(workbook: Workbook | null): string {
@@ -168,8 +171,25 @@ export async function readMeeting({
 
   const everyone = await minutesPeople(database, projectId)
   const invited = await invitedTo(database, meetingId)
-  const names = await namesOf(database, [...invited, meeting.plannedBy])
+
+  const names = await namesOf(database, [
+    ...invited,
+    meeting.plannedBy,
+    ...(meeting.cancelledBy ? [meeting.cancelledBy] : []),
+  ])
+
   const isPlanned = meeting.state === "planned"
+  const isConfirmed = meeting.state === "confirmed"
+  const isToCome = isConfirmed && !hasStarted(meeting, now)
+  const invitable = invitableOf(everyone)
+
+  const invitations =
+    isConfirmed && opened.isPlanner
+      ? await invitationsOf(database, meetingId)
+      : []
+
+  const invitationTo = (id: string) =>
+    invitations.find(({ personId }) => personId === id)?.state
 
   const here = everyone.everyone.filter(({ id }) => invited.includes(id))
 
@@ -179,6 +199,7 @@ export async function readMeeting({
       id,
       name: names.get(id) ?? "",
       role: "No longer on the project",
+      invitation: invitationTo(id),
     }))
     .toSorted((one, other) => one.name.localeCompare(other.name))
 
@@ -203,22 +224,36 @@ export async function readMeeting({
         id,
         name,
         role: rolesInFull(roles),
+        invitation: invitationTo(id),
       })),
       ...gone,
     ],
+    cancelled:
+      meeting.cancelledBy && meeting.cancelledAt && meeting.cancelReason
+        ? {
+            reason: meeting.cancelReason,
+            by: names.get(meeting.cancelledBy) ?? "",
+            on: shownDay(dayOf(meeting.cancelledAt)),
+          }
+        : undefined,
     minutes: isPlanned
       ? undefined
       : await minutesOfMeeting(database, opened, meeting),
     may: {
       confirm: isPlanned && opened.mayPlan && !hasStarted(meeting, now),
       delete: isPlanned && opened.mayDelete,
+      cancel: isToCome && opened.isPlanner,
+      sendAgain:
+        isToCome &&
+        opened.mayPlan &&
+        toSendAgain(invitations, invitable).length > 0,
     },
     change:
-      isPlanned && opened.mayPlan
+      (isPlanned || isToCome) && opened.mayPlan
         ? await meetingToChange(database, opened, {
             meeting,
             invited,
-            invitable: invitableOf(everyone).map(asInvitable),
+            invitable: invitable.map(asInvitable),
           })
         : undefined,
   }
@@ -263,16 +298,24 @@ async function meetingToChange(
   const options = await optionsFor(database, opened)
   const place = meeting.workbook ?? SETUP
   const plannerId = meeting.plannedBy
+  const isFixed = meeting.state !== "planned"
 
   return {
     ...options,
     plannerId,
+    fixed: isFixed
+      ? {
+          belongsTo: placeName(meeting.workbook),
+          form: formNames[meeting.form],
+        }
+      : undefined,
     values: {
       title: meeting.title,
       // Empty once the phase takes no new minutes, so another is picked.
-      belongsTo: options.places.some(({ value }) => value === place)
-        ? place
-        : "",
+      belongsTo:
+        isFixed || options.places.some(({ value }) => value === place)
+          ? place
+          : "",
       form: meeting.form,
       date: meeting.date,
       start: meeting.startsAt,

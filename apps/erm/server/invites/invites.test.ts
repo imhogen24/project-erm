@@ -101,7 +101,7 @@ function newInvite(overrides: Partial<InviteInput> = {}) {
       email: "kofi@example.com",
       name: "Kofi Boateng",
       projectId,
-      roles: ["PM", "LE"],
+      roles: ["PM", "AE"],
       ...overrides,
     },
     options
@@ -212,7 +212,7 @@ describe("creating an invite", () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].name).toBe("Kofi Boateng")
     expect(rows[0].project_id).toBe(projectId)
-    expect(rows[0].roles).toEqual(["PM", "LE"])
+    expect(rows[0].roles).toEqual(["PM", "AE"])
     expect(rows[0].invited_by).toBe(admin)
     expect(rows[0].accepted_at).toBeNull()
   })
@@ -275,13 +275,13 @@ describe("creating an invite", () => {
   })
 
   it("keeps each role once when a role is listed twice", async () => {
-    await newInvite({ roles: ["PM", "PM", "LE"] })
+    await newInvite({ roles: ["PM", "PM", "AE"] })
 
     const { rows } = await database.pool.query<{ roles: string[] }>(
       "SELECT roles::text[] AS roles FROM invitations"
     )
 
-    expect(rows[0]!.roles).toEqual(["PM", "LE"])
+    expect(rows[0]!.roles).toEqual(["PM", "AE"])
   })
 
   it("lets a company-wide IT/Admin invite someone to any project", async () => {
@@ -465,7 +465,7 @@ describe("accepting an invite", () => {
     )
 
     expect(rows[0]).toEqual({ name: "Kofi Boateng", email: "kofi@example.com" })
-    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["LE", "PM"])
+    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["AE", "PM"])
 
     const session = await signIn("kofi@example.com", PASSWORD)
 
@@ -537,7 +537,7 @@ describe("accepting an invite", () => {
 
     await acceptInvite(database, token, PASSWORD)
 
-    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["LE", "PM"])
+    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["AE", "PM"])
   })
 
   it("takes a password of exactly 8 characters and refuses 7", async () => {
@@ -624,9 +624,9 @@ describe("inviting someone who already has an account", () => {
   it("does not fail when the person already holds the role", async () => {
     await addPassword(await addPerson("kofi@example.com", [[projectId, "PM"]]))
 
-    await newInvite({ roles: ["PM", "LE"] })
+    await newInvite({ roles: ["PM", "AE"] })
 
-    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["LE", "PM"])
+    expect(await rolesOf("kofi@example.com", projectId)).toEqual(["AE", "PM"])
   })
 
   it("still refuses someone who is not an IT/Admin", async () => {
@@ -719,7 +719,7 @@ describe("the access log", () => {
         person_id: null,
         email: "kofi@example.com",
         project_id: projectId,
-        roles: ["PM", "LE"],
+        roles: ["PM", "AE"],
       },
     ])
   })
@@ -737,7 +737,7 @@ describe("the access log", () => {
         person_id: existing,
         email: "kofi@example.com",
         project_id: projectId,
-        roles: ["PM", "LE"],
+        roles: ["PM", "AE"],
       },
     ])
   })
@@ -753,7 +753,7 @@ describe("the access log", () => {
       person_id: personId,
       email: "kofi@example.com",
       project_id: projectId,
-      roles: ["PM", "LE"],
+      roles: ["PM", "AE"],
     })
   })
 
@@ -798,29 +798,29 @@ describe("the access log", () => {
     const existing = await addPerson("kofi@example.com", [[projectId, "PM"]])
     await addPassword(existing)
 
-    await newInvite({ roles: ["PM", "LE"] })
+    await newInvite({ roles: ["PM", "AE"] })
 
-    expect((await logLines()).map((line) => line.roles)).toEqual([["LE"]])
+    expect((await logLines()).map((line) => line.roles)).toEqual([["AE"]])
   })
 
   it("writes no line when the person already holds every role", async () => {
     const existing = await addPerson("kofi@example.com", [
       [projectId, "PM"],
-      [projectId, "LE"],
+      [projectId, "AE"],
     ])
 
     await addPassword(existing)
 
-    const created = await newInvite({ roles: ["PM", "LE"] })
+    const created = await newInvite({ roles: ["PM", "AE"] })
 
     expect(created.status).toBe("added")
     expect(await logLines()).toEqual([])
   })
 
   it("lists a role given twice once", async () => {
-    await newInvite({ roles: ["PM", "PM", "LE"] })
+    await newInvite({ roles: ["PM", "PM", "AE"] })
 
-    expect((await logLines()).map((line) => line.roles)).toEqual([["PM", "LE"]])
+    expect((await logLines()).map((line) => line.roles)).toEqual([["PM", "AE"]])
   })
 })
 

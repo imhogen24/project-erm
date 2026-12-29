@@ -144,7 +144,7 @@ export function RefundWhole({ whole }: { whole: WholeRefund }) {
   }
 
   if (whole.kind === "plan") {
-    const { amount, payers, planAfter } = whole
+    const { pass, amount, payers, planAfter } = whole
 
     const to =
       payers.length === 1
@@ -153,7 +153,7 @@ export function RefundWhole({ whole }: { whole: WholeRefund }) {
 
     return (
       <TakeBack
-        title={`Refund the plan, ${amount}?`}
+        title={`Refund ${pass}, ${amount}?`}
         line={`${to} The workspace goes back to ${planAfter}.`}
         button="Refund the plan"
         trigger={<Button variant="destructive">Refund the plan</Button>}

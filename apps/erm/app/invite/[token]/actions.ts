@@ -11,6 +11,7 @@ import {
 } from "@/server/invites/invites"
 import { INVITE_EXPIRED, INVITE_USED } from "@/lib/invite-messages"
 import { getDatabase } from "@/server/database"
+import { TeamRuleError } from "@/server/staff/team-rules"
 
 export type AcceptResult =
   { status: "ok"; email: string } | { status: "error"; message: string }
@@ -46,7 +47,8 @@ export async function acceptInviteAction({
 
     if (
       error instanceof WeakPasswordError ||
-      error instanceof InvalidInviteInputError
+      error instanceof InvalidInviteInputError ||
+      error instanceof TeamRuleError
     ) {
       return { status: "error", message: error.message }
     }

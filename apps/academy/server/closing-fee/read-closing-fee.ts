@@ -41,6 +41,7 @@ import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { withRefunds } from "@/server/refunds/refund-rows"
 import { voucherOfPayment } from "@/server/vouchers/voucher-uses"
+import { planInForce } from "@/server/workspaces/check-limit"
 import {
   closingFeeOf,
   closingFeeStatus,
@@ -158,11 +159,23 @@ async function whyFree(
   }
 
   const [workspace] = await database
-    .select({ ownLimits: workspaces.ownLimits })
+    .select({
+      plan: workspaces.plan,
+      planEndsOn: workspaces.planEndsOn,
+      ownLimits: workspaces.ownLimits,
+    })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
 
-  return workspace!.ownLimits.paysClosingFee === false
+  // After the final approval no plan is passed, as nothing is asked any more.
+  const inForce = planInForce(workspace!)
+  const own = workspace!.ownLimits.paysClosingFee
+
+  if (!inForce.limits.paysClosingFee && own !== true) {
+    return `${inForce.name} includes the closing fee.`
+  }
+
+  return own === false
     ? "No closing fee for this workspace."
     : // Finished on a plan that has ended since.
       closingFeeMessages.nothingOwed

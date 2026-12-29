@@ -37,8 +37,8 @@ const assessed: Column[] = [
 // Whether IMHOGEN can do the work, assessed by the Lead Engineer on both
 // tiers. The assessor, client, project, request ID and the date of the
 // signature are the system's (server/capability). The LE answers every
-// criterion, adds the project's own technical ones in 3.0, concludes, signs
-// and submits; the PM approves, which locks it, or sends it back. Not Capable
+// criterion, adds the project's own technical ones in 3.0 and commercial ones
+// in 4.0, concludes, signs and submits; the PM approves, which locks it, or sends it back. Not Capable
 // rejects the project; the others open D1.11.
 export const d110 = defineTool({
   id: "D1.10",
@@ -122,9 +122,14 @@ export const d110 = defineTool({
       type: "table",
       required: true,
       section: commercial,
-      prefilledRows: commercialCriteria,
+      lockedRows: commercialCriteria,
       columns: [
-        { key: "criterion", label: "Evaluation Criteria", type: "text" },
+        {
+          key: "criterion",
+          label: "Evaluation Criteria",
+          type: "text",
+          required: true,
+        },
         ...assessed,
       ],
     },

@@ -135,14 +135,28 @@ export const aiSuggestions = pgTable(
     rowId: text("row_id"),
     // A second row of the same screen when a finding names two rows.
     secondRowId: text("second_row_id"),
+    // Its table, for a warning whose second row is in another one.
+    secondTableKey: text("second_table_key"),
+    // The rest of a warning's place (`WarningPlace`): the column of its cell, or none for a
+    // whole table, and in a grid the item, "" for a cell of the row's own.
+    cellKey: text("cell_key"),
+    itemId: text("item_id"),
     // Stored as text so a workbook's own kind needs no migration. Empty for minutes and drafts.
     kind: text("kind"),
     // Why it was flagged (the AI's reason or the app's sentence). Empty for minutes and drafts.
     reason: text("reason"),
-    // Whether it proposes new cell values or only a note.
+    // Whether it proposes new cell values, an addition, or only a note.
     mode: aiSuggestionModeEnum().notNull().default("change"),
     // Whether the AI or the app itself found it.
     source: aiSuggestionSourceEnum().notNull().default("ai"),
+    // Only a warning has one: a note of the app that follows the numbers on the screen. It
+    // stays the same while they change: the ID of the row, or what a table warning is about.
+    warningKey: text("warning_key"),
+    // What the AI says to try about a warning, once checked. None where the app's own shows.
+    advice: text("advice"),
+    // What a warning said as it was dismissed, which may be newer than its reason. It stays
+    // away while it says the same.
+    dismissedSentence: text("dismissed_sentence"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
     held: jsonb().$type<SuggestedCells>().notNull(),
@@ -181,6 +195,12 @@ export const aiSuggestions = pgTable(
       sql`${table.source} <> 'app' OR (${table.mode} = 'note' AND ${table.quote} = '')`
     ),
     check(
+      "ai_suggestions_warning",
+      sql`CASE WHEN ${table.warningKey} IS NULL
+        THEN num_nonnulls(${table.advice}, ${table.dismissedSentence}, ${table.cellKey}, ${table.itemId}, ${table.secondTableKey}) = 0
+        ELSE ${table.source} = 'app' AND ${table.recordId} IS NOT NULL END`
+    ),
+    check(
       "ai_suggestions_decided",
       sql`(${table.state} = 'pending') = (${table.decidedAt} IS NULL)
         AND (${table.decidedAt} IS NULL) = (${table.decidedBy} IS NULL)`
@@ -188,7 +208,7 @@ export const aiSuggestions = pgTable(
     check(
       "ai_suggestions_accepted",
       sql`(${table.state} <> 'accepted' AND ${table.acceptedRow} IS NULL)
-        OR (${table.state} = 'accepted' AND ${table.mode} = 'change' AND (${table.minutesId} IS NULL OR ${table.acceptedRow} IS NOT NULL))`
+        OR (${table.state} = 'accepted' AND ${table.mode} <> 'note' AND (${table.minutesId} IS NULL OR ${table.acceptedRow} IS NOT NULL))`
     ),
   ]
 )

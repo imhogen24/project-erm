@@ -18,8 +18,9 @@ export const aiSuggestionStates = [
 
 export type AiSuggestionState = (typeof aiSuggestionStates)[number]
 
-// Whether a suggestion proposes new cell values or points out something only a person can fix.
-export const aiSuggestionModes = ["change", "note"] as const
+// Whether a suggestion proposes new cell values, points out something only a person can fix, or
+// adds a row to a table or an item to a list.
+export const aiSuggestionModes = ["change", "note", "addition"] as const
 
 export type AiSuggestionMode = (typeof aiSuggestionModes)[number]
 
@@ -27,6 +28,38 @@ export type AiSuggestionMode = (typeof aiSuggestionModes)[number]
 export const aiSuggestionSources = ["ai", "app"] as const
 
 export type AiSuggestionSource = (typeof aiSuggestionSources)[number]
+
+// A second row that a warning also points to.
+export type SecondRow = {
+  field: string
+  rowId: string
+  label?: string
+}
+
+// Where on a screen a warning or note sits: a cell of a row, a cell of a grid, or a whole
+// table.
+export type WarningPlace =
+  | {
+      type: "rowCell"
+      field: string
+      rowId: string
+      column: string
+      secondRow?: SecondRow
+    }
+  | {
+      type: "gridCell"
+      field: string
+      // "" for a cell of the row's own, before or after the items.
+      itemId: string
+      rowId: string
+      column: string
+      secondRow?: SecondRow
+    }
+  | {
+      type: "table"
+      field: string
+      secondRow?: SecondRow
+    }
 
 // What a suggestion gives a row, by the keys of the form's cells.
 export type SuggestedCells = Record<string, string>

@@ -4,6 +4,7 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { ScreenAiCheck } from "@/lib/ai-check"
 import { withLimitedRows } from "@/lib/limited-rows"
+import type { Around } from "@/lib/live-values"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { aroundScreen } from "@/server/phases/around-screen"
@@ -18,7 +19,10 @@ import type { ScreenInput } from "./material"
 
 export type ReadScreenResult = {
   recordId: string | undefined
+  updatedAt: Date | undefined
   screen: ScreenInput
+  // What the results of the screen are worked out from.
+  around: Around
   otherScreens: Record<string, ScreenInput>
 }
 
@@ -35,7 +39,12 @@ async function readOneIn(
     toolId: string
     standings: readonly PhaseStateRow[]
   }
-): Promise<{ recordId: string | undefined; input: ScreenInput } | undefined> {
+): Promise<
+  | (Pick<ReadScreenResult, "recordId" | "updatedAt" | "around"> & {
+      input: ScreenInput
+    })
+  | undefined
+> {
   const defined = getTool(toolId)
   const phase = phaseOfRoute(project.serviceTrack, defined?.workbook ?? "")
 
@@ -68,7 +77,9 @@ async function readOneIn(
 
   return {
     recordId: screen.record?.id,
+    updatedAt: screen.record?.updatedAt,
     input: { tool: shown.tool, values: shown.values },
+    around: shown.around,
   }
 }
 
@@ -116,7 +127,9 @@ export async function readScreenForCheck(
 
   return {
     recordId: main.recordId,
+    updatedAt: main.updatedAt,
     screen: main.input,
+    around: main.around,
     otherScreens,
   }
 }

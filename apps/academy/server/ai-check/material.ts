@@ -1,7 +1,17 @@
-import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { namedRows, rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
+import {
+  listItems,
+  markOf,
+  textPartOf,
+  type ListColumn,
+} from "@imhogen/engine/fields/list-cell"
 import { isUsed } from "@imhogen/engine/fields/used-cells"
-import type { Column, Field, ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import type {
+  Column,
+  Field,
+  ToolDefinition,
+} from "@imhogen/engine/tools/define-tool"
 
 import type {
   ScreenAiCheck,
@@ -10,7 +20,11 @@ import type {
   SentScreenData,
 } from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
+import type { Around } from "@/lib/live-values"
 import { shownAnswer } from "@/server/phases/changed-fields"
+
+import { withoutMarks } from "./part-marks"
+import { workedPartsOf } from "./warnings"
 
 // Builds what is sent to the AI for one screen, plus the structured data the pure checks
 // need. Never includes project/workspace names, people, emails, comments, drawings, or any
@@ -38,6 +52,11 @@ export type ScreenMaterial = {
   studentTexts: string[]
   // IDs of rows sent on this screen and context screens (exempt from number check in Why).
   sentRowIds: ReadonlySet<string>
+  // The names of the sent cells and tables, which may hold a number such as 1st Mode.
+  labels: string[]
+  // Results and limits as they are sent. Their numbers are known, and a quote may never
+  // rest on them.
+  workedParts: string[]
 }
 
 const isTextType = (type: Field["type"] | Column["type"]) =>
@@ -49,6 +68,26 @@ const isNumericType = (type: Field["type"] | Column["type"]) =>
 // An empty cell is sent by its name, so the AI can say that it is empty and fill it. It is
 // no text a quote may rest on, and it does not make a row or a screen filled in.
 const emptyLine = (key: string, label: string) => `[empty: ${key} | ${label}]`
+
+// The filled items of a list, each with the letter or number it has on the screen. The mark
+// tells the AI which is which. It is no text of the students, so it can not be quoted.
+function listLinesOf(column: ListColumn, held: JsonValue | undefined) {
+  const items = listItems.parse(held).flatMap((item, index) => {
+    const text = column.fields
+      .flatMap((part) =>
+        part.type === "drawing" ? [] : [textPartOf(item, part.key).trim()]
+      )
+      .filter((each) => each !== "")
+      .join(" / ")
+
+    return text === "" ? [] : [{ mark: markOf(index, column.labels), text }]
+  })
+
+  return {
+    texts: items.map(({ text }) => text),
+    lines: items.map(({ mark, text }) => `${mark}: ${text}`),
+  }
+}
 
 function formatNumberWithCommas(raw: string): string | undefined {
   const num = Number(raw)
@@ -67,6 +106,7 @@ type ExtractedScreen = {
   sentTexts: string[]
   studentTexts: string[]
   sentRowIds: string[]
+  labels: string[]
   hasContent: boolean
 }
 
@@ -93,18 +133,25 @@ function extractScreen(
   const sentTexts: string[] = []
   const studentTexts: string[] = []
   const sentRowIds: string[] = []
+  const labels: string[] = []
   let hasContent = false
 
   for (const fieldKey of fieldsSent) {
     const field = tool.fields.find((each) => each.key === fieldKey)
 
-    if (!field || field.type === "table" || field.hidden || field.systemFilled) {
+    if (
+      !field ||
+      field.type === "table" ||
+      field.hidden ||
+      field.systemFilled
+    ) {
       continue
     }
 
     const text = (shownAnswer(field, values[fieldKey]) ?? "").trim()
 
     fields[fieldKey] = text
+    labels.push(field.label)
 
     if (text === "") {
       lines.push(emptyLine(fieldKey, field.label))
@@ -136,7 +183,7 @@ function extractScreen(
         ? "number"
         : "pick"
 
-    lines.push(`[${tag}: ${fieldKey} | ${field.label}]\n${text}`)
+    lines.push(`[${tag}: ${fieldKey} | ${field.label}]\n${withoutMarks(text)}`)
   }
 
   for (const [tableKey, sentColumns] of Object.entries(tablesSent)) {
@@ -166,6 +213,7 @@ function extractScreen(
       }
 
       const cells: Record<string, string> = {}
+      const items: Record<string, readonly string[]> = {}
       const active = new Set<string>()
       const cellLines: string[] = []
       const rowRawParts: string[] = []
@@ -184,6 +232,25 @@ function extractScreen(
         }
 
         active.add(colKey)
+
+        if (column.type === "list") {
+          const { texts, lines: itemLines } = listLinesOf(column, row[colKey])
+
+          items[colKey] = texts
+
+          if (texts.length === 0) {
+            cellLines.push(emptyLine(colKey, column.label))
+            continue
+          }
+
+          rowHasContent = true
+          sentTexts.push(...texts)
+          studentTexts.push(...texts)
+          cellLines.push(
+            `[list: ${colKey} | ${column.label}]\n${itemLines.join("\n")}`
+          )
+          continue
+        }
 
         const value =
           colKey === keyColumn
@@ -239,7 +306,9 @@ function extractScreen(
               ? "number"
               : "pick"
 
-        cellLines.push(`[${tag}: ${colKey} | ${column.label}]\n${value}`)
+        cellLines.push(
+          `[${tag}: ${colKey} | ${column.label}]\n${withoutMarks(value)}`
+        )
       }
 
       if (!rowHasContent) {
@@ -255,7 +324,11 @@ function extractScreen(
         sentTexts.push(rowFormattedParts.join(" "))
       }
 
-      tableRows.push({ key: meta.key, cells })
+      tableRows.push({
+        key: meta.key,
+        cells,
+        ...(Object.keys(items).length > 0 && { items }),
+      })
       rowActiveMap.set(meta.key, active)
       tableLines.push([`### row: ${meta.key}`, ...cellLines].join("\n"))
     }
@@ -264,6 +337,13 @@ function extractScreen(
     activeCells[tableKey] = rowActiveMap
 
     if (tableLines.length > 0) {
+      labels.push(
+        field.label,
+        ...field.columns.flatMap(({ key, label }) =>
+          sentColumns.includes(key) ? [label] : []
+        )
+      )
+
       const heading = isContext
         ? `## screen: ${tool.id} (${tool.name}) / table: ${tableKey}`
         : `## table: ${tableKey} (${field.label})`
@@ -279,6 +359,7 @@ function extractScreen(
     sentTexts,
     studentTexts,
     sentRowIds,
+    labels,
     hasContent,
   }
 }
@@ -289,10 +370,13 @@ export function materialOfScreen({
   screen,
   otherScreens = {},
   rule,
+  around,
 }: {
   screen: ScreenInput
   otherScreens?: Readonly<Record<string, ScreenInput>>
   rule: ScreenAiCheck
+  // Needed by a rule that sends results or limits as well.
+  around?: Around
 }): ScreenMaterial | undefined {
   const tableRowLinks: Record<string, Set<string>> = {}
 
@@ -322,6 +406,7 @@ export function materialOfScreen({
   const sentRowIds = new Set<string>(main.sentRowIds)
   const otherData: Record<string, SentScreenData> = {}
   const contextLines: string[] = []
+  const labels = [...main.labels]
 
   for (const ctxRule of rule.otherScreens ?? []) {
     const input = otherScreens[ctxRule.toolId]
@@ -346,6 +431,7 @@ export function materialOfScreen({
     otherData[ctxRule.toolId] = extracted.data
     sentTexts.push(...extracted.sentTexts)
     studentTexts.push(...extracted.studentTexts)
+    labels.push(...extracted.labels)
 
     for (const id of extracted.sentRowIds) {
       sentRowIds.add(id)
@@ -356,11 +442,17 @@ export function materialOfScreen({
     }
   }
 
+  const workedParts =
+    rule.alsoSent && around
+      ? workedPartsOf(rule.alsoSent({ values: screen.values, around }))
+      : []
+
   const blocks = [
     `<screen tool="${screen.tool.id}" name="${screen.tool.name}">\n${main.lines.join("\n\n")}\n</screen>`,
     ...(contextLines.length > 0
       ? [`<context>\n${contextLines.join("\n\n")}\n</context>`]
       : []),
+    ...workedParts,
   ]
 
   return {
@@ -370,6 +462,8 @@ export function materialOfScreen({
     sentTexts,
     studentTexts,
     sentRowIds,
+    labels,
+    workedParts,
   }
 }
 

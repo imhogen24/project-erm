@@ -15,7 +15,13 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { CheckWithAi } from "@/components/tools/check-with-ai"
 import { ImportData } from "@/components/tools/import-data"
+import { ScreenAiBox } from "@/components/tools/screen-ai-box"
+import {
+  ScreenAiProvider,
+  ScreenRecordForm,
+} from "@/components/tools/screen-ai-context"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
@@ -35,6 +41,7 @@ import { isChapter, isMarked } from "@/lib/thesis"
 import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
+import { readScreenAi } from "@/server/ai-check/read-box"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
@@ -44,6 +51,7 @@ import { readChapterReview } from "@/server/thesis/read-review"
 import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
+import { acceptScreenAiAction, dismissScreenAiAction } from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
 
@@ -180,6 +188,30 @@ export default async function Page({
       />
     )
 
+  const screenAi = await readScreenAi(ctx.database, {
+    projectId,
+    toolId,
+    actor: ctx.actor,
+    roles: opened.roles,
+    isPhaseOpen: shown.standing.state === "open",
+    isProjectActive: project.status === "active",
+  })
+
+  const buttons = screenAi.mayAsk ? (
+    <>
+      <CheckWithAi
+        projectId={projectId}
+        toolId={toolId}
+        sentText={screenAi.sentText}
+      />
+      {importData}
+    </>
+  ) : (
+    importData
+  )
+
+  const values = { ...start, ...shown.values }
+
   const comments =
     record && threads
       ? {
@@ -198,9 +230,9 @@ export default async function Page({
         }
       : null
 
-  return (
+  const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state, action: importData }}>
+      <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
         {review && (
           <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
         )}
@@ -208,7 +240,7 @@ export default async function Page({
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {record || can.write ? (
             <AcademyRecordApp around={shown.around}>
-              <RecordForm
+              <ScreenRecordForm
                 // Whoever only reads gets a new sheet once the record changed, as
                 // the form keeps the answers it began with. For a student it stays,
                 // so a save never takes away what they are typing.
@@ -219,7 +251,7 @@ export default async function Page({
                 // SAFETY: a saved payload was checked against the tool's
                 // definition when it was written, and a starting one is made of
                 // its fields.
-                values={{ ...start, ...shown.values } as FormValues}
+                values={values as FormValues}
                 recordId={record?.id}
                 updatedAt={record?.updatedAt.toISOString()}
                 canWrite={can.write}
@@ -229,13 +261,18 @@ export default async function Page({
                 // The supervisor's words when they sent the whole phase back.
                 sentBack={sentBack || undefined}
                 openForChange={shown.standing.changeReason}
-                notes={marks.map((mark) => (
-                  <ChangedDataNote
-                    key={mark.id}
-                    projectId={projectId}
-                    mark={mark}
-                  />
-                ))}
+                notes={
+                  <>
+                    {marks.map((mark) => (
+                      <ChangedDataNote
+                        key={mark.id}
+                        projectId={projectId}
+                        mark={mark}
+                      />
+                    ))}
+                    {screenAi.maySee && <ScreenAiBox />}
+                  </>
+                }
               />
             </AcademyRecordApp>
           ) : (
@@ -251,5 +288,24 @@ export default async function Page({
         </RowComments>
       </ToolSheet>
     </AppFrame>
+  )
+
+  return screenAi.maySee ? (
+    <ScreenAiProvider
+      projectId={projectId}
+      tool={tool}
+      around={shown.around}
+      values={values}
+      stored={screenAi.stored}
+      isWriting={can.write}
+      mayDecide={screenAi.mayDecide}
+      updatedAt={record?.updatedAt.toISOString()}
+      dismiss={dismissScreenAiAction}
+      accept={acceptScreenAiAction}
+    >
+      {page}
+    </ScreenAiProvider>
+  ) : (
+    page
   )
 }

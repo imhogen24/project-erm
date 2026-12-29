@@ -44,14 +44,22 @@ async function suggestionsWhere(
 // One that still waits, held until the transaction ends.
 export async function holdPending(
   transaction: Transaction,
-  { id, minutesId }: { id: string; minutesId: string }
+  {
+    id,
+    ...isFor
+  }: { id: string } & ({ minutesId: string } | { recordId: string })
 ): Promise<AiSuggestion> {
   const [found] = isUuid(id)
     ? await transaction
         .select()
         .from(aiSuggestions)
         .where(
-          and(eq(aiSuggestions.id, id), eq(aiSuggestions.minutesId, minutesId))
+          and(
+            eq(aiSuggestions.id, id),
+            "recordId" in isFor
+              ? eq(aiSuggestions.recordId, isFor.recordId)
+              : eq(aiSuggestions.minutesId, isFor.minutesId)
+          )
         )
         .for("update")
     : []
@@ -71,7 +79,10 @@ export async function holdPending(
 }
 
 export type Decision =
-  { state: "accepted"; row: string } | { state: "rejected" | "lapsed" }
+  | { state: "accepted"; row: string }
+  // With what a warning said as it was dismissed.
+  | { state: "rejected"; sentence?: string }
+  | { state: "lapsed" }
 
 export async function decide(
   transaction: Transaction,
@@ -85,6 +96,8 @@ export async function decide(
       decidedBy: by,
       decidedAt: now,
       acceptedRow: decision.state === "accepted" ? decision.row : null,
+      dismissedSentence:
+        decision.state === "rejected" ? decision.sentence : null,
     })
     .where(eq(aiSuggestions.id, id))
 }

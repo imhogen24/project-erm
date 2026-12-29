@@ -1,33 +1,46 @@
 import { isDeepStrictEqual } from "node:util"
 
 import { joinPicks, picksOf } from "@imhogen/engine/fields/multi-pick"
-import { z } from "zod"
 
-import type { AiSuggestionMode, AiSuggestionSource, SuggestedCells } from "@/db/ai-lists"
+import type {
+  AiSuggestionMode,
+  AiSuggestionSource,
+  SuggestedCells,
+} from "@/db/ai-lists"
 import type { AiSuggestion } from "@/db/schema"
 import {
+  heldTexts,
   secondRowKey,
+  textsHeld,
   type AppFinding,
   type CandidateSuggestion,
   type CheckKind,
   type RowLinkSource,
   type ScreenAiCheck,
+  type ScreenWarning,
   type SentAnswers,
   type SentRow,
 } from "@/lib/ai-check"
 
 import { oneLine } from "@/server/ai/approved-work/paragraphs"
-import { isBackedBy, tokensOf, type Tokens } from "@/server/ai/approved-work/tokens"
+import {
+  isBackedBy,
+  tokensOf,
+  type Tokens,
+} from "@/server/ai/approved-work/tokens"
 
+import { additionOf, notedItemsOf } from "./additions"
 import type { ActiveCellsByTable, ScreenMaterial } from "./material"
+import { hasRefusedWord } from "./refused-words"
 import type { ScreenAiAnswer, ScreenAiSuggested } from "./schema"
+import { isAtWarning } from "./warnings"
 
 // Pure checks on what the AI answered and what the app found itself for a screen.
 // Knows no workbook: every screen's behavior comes from its rule and kinds.
 
 const MOST_AI_SUGGESTIONS = 30
 
-const LONGEST_VALUE = 1000
+export const LONGEST_VALUE = 1000
 
 const LONGEST_WHY = 300
 
@@ -54,7 +67,8 @@ export type EarlierScreenSuggestion = Pick<
   | "secondRowId"
   | "held"
   | "state"
->
+> &
+  Partial<Pick<AiSuggestion, "cells">>
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -72,7 +86,11 @@ export function withoutRowIds(
 
   const sorted = [...rowIds].toSorted((a, b) => b.length - a.length)
   const pattern = sorted.map(escapeRegex).join("|")
-  const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, "gu")
+
+  const regex = new RegExp(
+    `(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`,
+    "gu"
+  )
 
   return text.replace(regex, " ")
 }
@@ -120,10 +138,7 @@ function rowsByKey(
   )
 }
 
-function targetRowIdsOf(
-  sources: readonly RowLinkSource[],
-  sent: SentAnswers
-) {
+function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
   const ids = new Set<string>()
   let multiple = false
 
@@ -213,17 +228,29 @@ export type CheckScreenContext = {
   }
   findings: readonly AppFinding[]
   earlier: readonly EarlierScreenSuggestion[]
+  // What fails on the screen now, dismissed or not.
+  warnings?: readonly ScreenWarning[]
 }
 
 // Filters and normalizes the AI's answer according to every rule in point 4, then runs
 // the screen's optional `checkSuggestion` hook.
 export function checkedScreenSuggestions(
   { suggestions }: ScreenAiAnswer,
-  { rule, kinds, material, now, findings, earlier }: CheckScreenContext
+  {
+    rule,
+    kinds,
+    material,
+    now,
+    findings,
+    earlier,
+    warnings = [],
+  }: CheckScreenContext
 ): CheckedScreenSuggestion[] {
   const sentTextsPlain = material.sentTexts.map(plain)
 
   const studentTokens = material.studentTexts.map(tokensOf)
+
+  const whyTokens = [...studentTokens, ...material.workedParts.map(tokensOf)]
 
   const readTables = rowsByKey(material.sent.screen.tables)
   const nowTables = rowsByKey(now.sent.screen.tables)
@@ -249,17 +276,29 @@ export function checkedScreenSuggestions(
       findings,
       sentTextsPlain,
       studentTokens,
+      whyTokens,
       readTables,
       nowTables,
+      kept,
+      before: [
+        ...activeEarlier,
+        ...kept.map((each) => ({ ...each, state: "pending" as const })),
+      ],
     })
 
-    if (!candidate) {
+    if (
+      !candidate ||
+      (candidate.mode === "note" && isAtWarning(candidate, warnings))
+    ) {
       continue
     }
 
-    const isDuplicate = [...activeEarlier, ...kept].some((other) =>
-      isSameSuggestion(candidate, other)
-    )
+    // What an addition gives twice is known by its text (additions.ts), not by its place.
+    const isDuplicate =
+      candidate.mode !== "addition" &&
+      [...activeEarlier, ...kept].some((other) =>
+        isSameSuggestion(candidate, other)
+      )
 
     if (isDuplicate) {
       continue
@@ -285,7 +324,7 @@ export function checkedScreenSuggestions(
   return kept
 }
 
-type InternalContext = {
+export type InternalContext = {
   rule: ScreenAiCheck
   kinds: Readonly<Record<string, CheckKind>>
   material: ScreenMaterial
@@ -293,24 +332,24 @@ type InternalContext = {
   findings: readonly AppFinding[]
   sentTextsPlain: readonly string[]
   studentTokens: readonly Tokens[]
+  // A Why may also name the numbers of results and limits. A new value never does.
+  whyTokens: readonly Tokens[]
   readTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
   nowTables: ReadonlyMap<string, ReadonlyMap<string, SentRow>>
+  // What was kept from this answer so far, and that with what waits or was rejected.
+  kept: readonly CheckedScreenSuggestion[]
+  before: readonly EarlierScreenSuggestion[]
 }
+
+// Where a suggestion is and what it gives, before its reason is looked at.
+export type Placed = Omit<CandidateSuggestion, "kind" | "reason" | "quote">
 
 function checkOne(
   raw: ScreenAiSuggested,
-  {
-    rule,
-    kinds,
-    material,
-    now,
-    findings,
-    sentTextsPlain,
-    studentTokens,
-    readTables,
-    nowTables,
-  }: InternalContext
+  context: InternalContext
 ): CandidateSuggestion | undefined {
+  const { rule, kinds, material, findings, sentTextsPlain, whyTokens } = context
+
   // 1. Quote must be non-empty, contain a letter/digit, <= 1000 chars, and exist in sent text.
   const quote = raw.quote.trim()
 
@@ -330,6 +369,70 @@ function checkOne(
     return undefined
   }
 
+  // 3 and 4. Where it is, and what it proposes there.
+  const addition = rule.additions?.find(({ kind }) => kind === raw.kind)
+
+  if ((addition !== undefined) !== (raw.mode === "addition")) {
+    return undefined
+  }
+
+  const placed = addition
+    ? additionOf(raw, addition, context)
+    : (notedItemsOf(raw, context) ?? placedCells(raw, kindDef, context))
+
+  if (!placed) {
+    return undefined
+  }
+
+  // 5. Check Why: empty, over 300 characters, inventing a number, or with a word this
+  // screen refuses -> fallback sentence.
+  const rawWhy = raw.why.trim()
+
+  const whyInventsNumber =
+    rawWhy !== "" &&
+    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), whyTokens)
+
+  const isWhyRefused =
+    rawWhy === "" ||
+    rawWhy.length > LONGEST_WHY ||
+    whyInventsNumber ||
+    hasRefusedWord(rawWhy, rule.refusedWords ?? [])
+
+  const reason = isWhyRefused ? kindDef.fallback : rawWhy
+
+  let candidate: CandidateSuggestion = {
+    kind: raw.kind,
+    ...placed,
+    reason,
+    quote,
+  }
+
+  // 6. Optional workbook-specific further check.
+  if (rule.checkSuggestion) {
+    const verdict = rule.checkSuggestion(candidate, {
+      sent: material.sent,
+      findings,
+      isWhyRefused,
+    })
+
+    // An addition says nothing without its text, so it never becomes a note.
+    if (verdict === "drop" || (verdict === "note" && addition)) {
+      return undefined
+    }
+
+    if (verdict === "note") {
+      candidate = { ...candidate, mode: "note", cells: {} }
+    }
+  }
+
+  return candidate
+}
+
+function placedCells(
+  raw: ScreenAiSuggested,
+  kindDef: CheckKind,
+  { rule, material, now, studentTokens, readTables, nowTables }: InternalContext
+): Placed | undefined {
   // 3. Place and cells must belong to this screen and have been sent.
   if (raw.cells.length === 0) {
     return undefined
@@ -423,6 +526,8 @@ function checkOne(
     for (const { cell } of raw.cells) {
       if (
         !sentCols.has(cell) ||
+        // The items of a list have checks of their own (additions.ts).
+        readRow.items?.[cell] !== undefined ||
         !readActive?.has(cell) ||
         !nowActive?.has(cell)
       ) {
@@ -549,61 +654,7 @@ function checkOne(
     cells = {}
   }
 
-  // 5. Check Why: empty, over 300 characters, or inventing a number -> fallback sentence.
-  const rawWhy = raw.why.trim()
-
-  const whyInventsNumber =
-    rawWhy !== "" &&
-    !isBackedBy(withoutRowIds(rawWhy, material.sentRowIds), studentTokens)
-
-  const reason =
-    rawWhy === "" || rawWhy.length > LONGEST_WHY || whyInventsNumber
-      ? kindDef.fallback
-      : rawWhy
-
-  let candidate: CandidateSuggestion = {
-    kind: raw.kind,
-    mode,
-    tableKey,
-    rowId,
-    secondRowId,
-    cells,
-    held,
-    reason,
-    quote,
-  }
-
-  // 6. Optional workbook-specific further check.
-  if (rule.checkSuggestion) {
-    const verdict = rule.checkSuggestion(candidate, {
-      sent: material.sent,
-      findings,
-    })
-
-    if (verdict === "drop") {
-      return undefined
-    }
-
-    if (verdict === "note") {
-      candidate = { ...candidate, mode: "note", cells: {} }
-    }
-  }
-
-  return candidate
-}
-
-const stringList = z.array(z.string()).catch([])
-
-function parseNamed(raw: string | undefined): string[] {
-  if (!raw) {
-    return []
-  }
-
-  try {
-    return stringList.parse(JSON.parse(raw))
-  } catch {
-    return []
-  }
+  return { mode, tableKey, rowId, secondRowId, cells, held }
 }
 
 // Filters app findings against earlier pending or dismissed app notes: once dismissed (or
@@ -632,7 +683,7 @@ export function newAppFindings(
         prev.tableKey === finding.tableKey &&
         finding.findingKey in prev.held
       ) {
-        for (const item of parseNamed(prev.held[finding.findingKey])) {
+        for (const item of textsHeld(prev.held[finding.findingKey])) {
           seen.add(item)
         }
       }
@@ -650,7 +701,7 @@ export function newAppFindings(
       rowId: null,
       secondRowId: null,
       cells: {},
-      held: { [finding.findingKey]: JSON.stringify(finding.named) },
+      held: { [finding.findingKey]: heldTexts(finding.named) },
       reason: finding.reason,
       quote: "",
     })

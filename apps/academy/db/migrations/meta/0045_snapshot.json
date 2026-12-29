@@ -1,5 +1,5 @@
 {
-  "id": "7050ac84-c387-43db-9c4d-d529ae17692b",
+  "id": "700dfc5f-d042-467d-9130-1ab827899694",
   "prevId": "5e94903a-f6bb-44a8-9b29-e56c6b860aa1",
   "version": "7",
   "dialect": "postgresql",
@@ -7779,6 +7779,33 @@
           "method": "btree",
           "with": {}
         },
+        "ai_requests_project_purpose_idx": {
+          "name": "ai_requests_project_purpose_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "purpose",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asked_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "ai_requests_minutes_idx": {
           "name": "ai_requests_minutes_idx",
           "columns": [
@@ -7891,6 +7918,10 @@
         "ai_requests_failed": {
           "name": "ai_requests_failed",
           "value": "(\"ai_requests\".\"state\" = 'failed') = (\"ai_requests\".\"failure_code\" IS NOT NULL)"
+        },
+        "ai_requests_purpose_target": {
+          "name": "ai_requests_purpose_target",
+          "value": "(\"ai_requests\".\"purpose\" = 'minutes') = (\"ai_requests\".\"tool_id\" IS NULL)\n        AND (\"ai_requests\".\"tool_id\" IS NULL OR \"ai_requests\".\"minutes_id\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -7924,36 +7955,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sort": {
-          "name": "sort",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "why": {
-          "name": "why",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "column_key": {
-          "name": "column_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "option_texts": {
-          "name": "option_texts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "place": {
           "name": "place",
           "type": "integer",
@@ -7971,6 +7972,40 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "second_row_id": {
+          "name": "second_row_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "ai_suggestion_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'change'"
+        },
+        "source": {
+          "name": "source",
+          "type": "ai_suggestion_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ai'"
         },
         "cells": {
           "name": "cells",
@@ -8150,9 +8185,17 @@
           "name": "ai_suggestions_for_one",
           "value": "num_nonnulls(\"ai_suggestions\".\"minutes_id\", \"ai_suggestions\".\"record_id\") = 1"
         },
-        "ai_suggestions_of_check": {
-          "name": "ai_suggestions_of_check",
-          "value": "num_nonnulls(\"ai_suggestions\".\"sort\", \"ai_suggestions\".\"kind\", \"ai_suggestions\".\"why\") = 0\n        OR (num_nonnulls(\"ai_suggestions\".\"sort\", \"ai_suggestions\".\"kind\", \"ai_suggestions\".\"why\", \"ai_suggestions\".\"record_id\") = 4\n          AND \"ai_suggestions\".\"sort\" IN ('change', 'note', 'addition'))"
+        "ai_suggestions_screen_fields": {
+          "name": "ai_suggestions_screen_fields",
+          "value": "\"ai_suggestions\".\"record_id\" IS NULL OR \"ai_suggestions\".\"sources\" IS NOT NULL OR (\"ai_suggestions\".\"kind\" IS NOT NULL AND \"ai_suggestions\".\"reason\" IS NOT NULL)"
+        },
+        "ai_suggestions_note_cells": {
+          "name": "ai_suggestions_note_cells",
+          "value": "\"ai_suggestions\".\"mode\" <> 'note' OR \"ai_suggestions\".\"cells\" = '{}'::jsonb"
+        },
+        "ai_suggestions_app_note": {
+          "name": "ai_suggestions_app_note",
+          "value": "\"ai_suggestions\".\"source\" <> 'app' OR (\"ai_suggestions\".\"mode\" = 'note' AND \"ai_suggestions\".\"quote\" = '')"
         },
         "ai_suggestions_decided": {
           "name": "ai_suggestions_decided",
@@ -8160,7 +8203,7 @@
         },
         "ai_suggestions_accepted": {
           "name": "ai_suggestions_accepted",
-          "value": "(\"ai_suggestions\".\"state\" = 'accepted') = (\"ai_suggestions\".\"accepted_row\" IS NOT NULL)"
+          "value": "(\"ai_suggestions\".\"state\" <> 'accepted' AND \"ai_suggestions\".\"accepted_row\" IS NULL)\n        OR (\"ai_suggestions\".\"state\" = 'accepted' AND \"ai_suggestions\".\"mode\" = 'change' AND (\"ai_suggestions\".\"minutes_id\" IS NULL OR \"ai_suggestions\".\"accepted_row\" IS NOT NULL))"
         }
       },
       "isRLSEnabled": false
@@ -11687,7 +11730,7 @@
       "values": [
         "minutes",
         "chapter_draft",
-        "screen"
+        "screen_check"
       ]
     },
     "public.ai_request_state": {
@@ -11697,6 +11740,22 @@
         "running",
         "done",
         "failed"
+      ]
+    },
+    "public.ai_suggestion_mode": {
+      "name": "ai_suggestion_mode",
+      "schema": "public",
+      "values": [
+        "change",
+        "note"
+      ]
+    },
+    "public.ai_suggestion_source": {
+      "name": "ai_suggestion_source",
+      "schema": "public",
+      "values": [
+        "ai",
+        "app"
       ]
     },
     "public.ai_suggestion_state": {

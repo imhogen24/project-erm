@@ -30,6 +30,7 @@ import {
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
+import { shownAiCheckOf } from "@/lib/ai-checks"
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
@@ -43,15 +44,15 @@ import { startingValues } from "@/server/phases/starting-values"
 import { readTestPlan } from "@/server/test-plan/read-plan"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
-import { screenAiAccessOf } from "@/server/screen-ai/access"
-import { screenRulesOf } from "@/server/screen-ai/registry"
-import { pendingShownSuggestions } from "@/server/screen-ai/shown"
+import { screenAiAccessOf } from "@/server/ai-check/access"
+import { pendingShownSuggestions } from "@/server/ai-check/shown"
 import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
 import {
   acceptScreenSuggestionAction,
   rejectScreenSuggestionAction,
+  waitingScreenSuggestionsAction,
 } from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
@@ -189,9 +190,9 @@ export default async function Page({
       />
     )
 
-  const screenRules = screenRulesOf(toolId)
+  const whatIsSent = shownAiCheckOf(toolId)?.rule.whatIsSent
 
-  const aiAccess = screenRules
+  const aiAccess = whatIsSent
     ? await screenAiAccessOf(ctx.database, {
         opened,
         actor: ctx.actor,
@@ -200,7 +201,7 @@ export default async function Page({
     : undefined
 
   const initialSuggestions =
-    screenRules && aiAccess?.maySee
+    whatIsSent && aiAccess?.maySee
       ? await pendingShownSuggestions(ctx.database, { projectId, toolId })
       : []
 
@@ -247,7 +248,7 @@ export default async function Page({
       <RowComments comments={comments} tables={commentTablesOf(toolId)}>
         {record || can.write ? (
           <AcademyRecordApp around={shown.around}>
-            {screenRules && aiAccess ? (
+            {whatIsSent && aiAccess ? (
               <ScreenRecordForm
                 tool={tool}
                 projectId={projectId}
@@ -297,17 +298,18 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      {screenRules && aiAccess ? (
+      {whatIsSent && aiAccess ? (
         <ScreenAiProvider
           projectId={projectId}
           toolId={toolId}
           mayAsk={aiAccess.mayAsk}
           mayDecide={aiAccess.mayDecide}
-          whatIsSent={screenRules.whatIsSent}
+          whatIsSent={whatIsSent}
           initialSuggestions={initialSuggestions}
           initialValues={initialValues}
           initialRecordId={record?.id}
           initialUpdatedAt={record?.updatedAt.toISOString()}
+          waitingAction={waitingScreenSuggestionsAction}
           acceptAction={acceptScreenSuggestionAction}
           rejectAction={rejectScreenSuggestionAction}
         >

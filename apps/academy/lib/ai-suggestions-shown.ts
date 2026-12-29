@@ -12,13 +12,15 @@ import {
 } from "@imhogen/engine/fields/list-cell"
 import { z } from "zod"
 
-import type { AiSuggestionSort, SuggestedCells } from "@/db/ai-lists"
+import type { AiSuggestionMode, SuggestedCells } from "@/db/ai-lists"
+import { secondRowKey } from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
 
 export type { JsonObject }
 
-// Client-safe types and pure helpers for screen AI suggestions. Knows nothing of any
-// specific workbook: every rule comes from the suggestion metadata built by the server.
+// The suggestions of a screen check as the page shows and applies them: pure, for the
+// browser and the server. Knows no workbook: what a suggestion is about comes with it
+// (server/ai-check/shown.ts).
 
 const text = z.string().catch("")
 
@@ -45,35 +47,30 @@ export const sameWords = (one: string, other: string) => {
 
 export const screenSuggestionMessages = {
   notSaved: "Your latest changes are not saved yet.",
-  nothingWritten: "Fill in the screen before checking it with AI.",
   nothingToPointOut: "Nothing to point out.",
-  onlyStudents: "Only a student on the project can do this.",
   rowChanged: "This row was changed since.",
   rowRemoved: "This row was removed.",
   alreadyThere: "This is there already.",
-  phaseShut: "This phase is not open.",
-  stale: "Someone else saved this screen. Reload to see their changes.",
-  failed: "The suggestions could not be made. Try again.",
   cannotAcceptNote: "A note cannot be accepted.",
 }
 
 export type ShownAdditionMeta =
   | {
-      target: "list"
+      to: "list"
       part: string
       itemName: string
       labels: ListColumn["labels"]
     }
   | {
-      target: "table"
+      to: "table"
       firstColumn: string
       columns: { key: string; label: string; required: boolean }[]
-      trackParents?: { parentTable: string; parentNameColumn: string }
+      parents?: { table: string; nameColumn: string }
     }
 
 export type ShownScreenSuggestion = {
   id: string
-  sort: AiSuggestionSort
+  mode: AiSuggestionMode
   kind: string
   kindLabel: string
   tableKey: string
@@ -83,23 +80,17 @@ export type ShownScreenSuggestion = {
   columnLabel: string | null
   cells: SuggestedCells
   held: SuggestedCells
-  why: string
+  reason: string
   quote: string
-  optionTexts: string[] | null
-  // The text part key when columnKey is a list column (used for notes and additions).
+  // The items of a list a note is about, by their texts.
+  itemTexts: string[]
+  // The text part of an item, where the column holds a list.
   listPart?: string
   listLabels?: ListColumn["labels"]
   listItemName?: string
   addition?: ShownAdditionMeta
   changeColumns?: { key: string; label: string }[]
 }
-
-export const screenSuggestionsPath = (projectId: string, toolId: string) =>
-  `/api/projects/${projectId}/tools/${encodeURIComponent(toolId)}/suggestions`
-
-export type AskedScreenSuggestions =
-  | { status: "done"; count: number; suggestions: ShownScreenSuggestion[] }
-  | { status: "refused"; message: string }
 
 export type ScreenDecideResult =
   | {
@@ -110,6 +101,10 @@ export type ScreenDecideResult =
       values?: JsonObject
     }
   | { status: "refused"; message: string; isStale?: boolean }
+
+export type WaitingScreenSuggestions =
+  | { status: "read"; suggestions: ShownScreenSuggestion[] }
+  | { status: "refused"; message: string }
 
 export type ListSlot = { index: number; letter: string }
 
@@ -148,20 +143,15 @@ export function rowById(
 export function resolvedOptionLetters(
   suggestion: Pick<
     ShownScreenSuggestion,
-    | "tableKey"
-    | "rowId"
-    | "columnKey"
-    | "optionTexts"
-    | "listPart"
-    | "listLabels"
+    "tableKey" | "rowId" | "columnKey" | "itemTexts" | "listPart" | "listLabels"
   >,
   values: JsonObject
 ): { index: number; letter: string; text: string }[] | undefined {
   if (
     !suggestion.rowId ||
     !suggestion.columnKey ||
-    !suggestion.optionTexts ||
-    suggestion.optionTexts.length === 0
+    !suggestion.listPart ||
+    suggestion.itemTexts.length === 0
   ) {
     return undefined
   }
@@ -172,23 +162,16 @@ export function resolvedOptionLetters(
     return undefined
   }
 
-  const part = suggestion.listPart ?? "solution"
+  const part = suggestion.listPart
   const labels = suggestion.listLabels ?? "letters"
   const items = parseListCell(found.row[suggestion.columnKey])
   const resolved: { index: number; letter: string; text: string }[] = []
 
-  for (const wanted of suggestion.optionTexts) {
-    const trimmed = wanted.trim()
-
-    const exact = items.findIndex(
-      (item) => textPartOf(item, part).trim() === trimmed
+  for (const wanted of suggestion.itemTexts) {
+    // Exactly, as the checks compare it: once a note is hidden, a new one may come.
+    const index = items.findIndex(
+      (item) => textPartOf(item, part).trim() === wanted
     )
-
-    // One that differs only as `sameWords` allows is the same text to the checks too.
-    const index =
-      exact >= 0
-        ? exact
-        : items.findIndex((item) => sameWords(textPartOf(item, part), trimmed))
 
     if (index < 0) {
       return undefined
@@ -204,7 +187,7 @@ export function resolvedOptionLetters(
     })
   }
 
-  return resolved
+  return resolved.toSorted((one, other) => one.index - other.index)
 }
 
 // Whether a pending note still applies to the screen as it is now. A note about an
@@ -213,18 +196,18 @@ export function resolvedOptionLetters(
 export function isNoteActive(
   suggestion: Pick<
     ShownScreenSuggestion,
-    | "sort"
+    | "mode"
     | "tableKey"
     | "rowId"
     | "columnKey"
     | "held"
-    | "optionTexts"
+    | "itemTexts"
     | "listPart"
     | "listLabels"
   >,
   values: JsonObject
 ): boolean {
-  if (suggestion.sort !== "note") {
+  if (suggestion.mode !== "note") {
     return true
   }
 
@@ -238,13 +221,15 @@ export function isNoteActive(
     return false
   }
 
-  if (suggestion.optionTexts && suggestion.optionTexts.length > 0) {
+  if (suggestion.itemTexts.length > 0) {
     return resolvedOptionLetters(suggestion, values) !== undefined
   }
 
-  // As the checks compare it: they give no second note about the same words.
-  return Object.entries(suggestion.held).every(([column, was]) =>
-    sameWords(screenTextIn(found.row, column), was)
+  // Exactly, as the checks compare it: once a note is hidden, a new one may come.
+  return Object.entries(suggestion.held).every(
+    ([column, was]) =>
+      column.startsWith(secondRowKey("")) ||
+      screenTextIn(found.row, column) === was
   )
 }
 
@@ -253,17 +238,17 @@ export function isNoteActive(
 export function whyNotAcceptScreen(
   suggestion: Pick<
     ShownScreenSuggestion,
-    "sort" | "tableKey" | "rowId" | "columnKey" | "cells" | "held" | "addition"
+    "mode" | "tableKey" | "rowId" | "columnKey" | "cells" | "held" | "addition"
   >,
   values: JsonObject
 ): string | undefined {
-  if (suggestion.sort === "note") {
+  if (suggestion.mode === "note") {
     return screenSuggestionMessages.cannotAcceptNote
   }
 
-  if (suggestion.sort === "change") {
+  if (suggestion.mode === "change") {
     if (suggestion.rowId === null) {
-      return undefined
+      return screenSuggestionMessages.rowRemoved
     }
 
     const found = rowById(values, suggestion.tableKey, suggestion.rowId)
@@ -295,7 +280,7 @@ export function whyNotAcceptScreen(
     return screenSuggestionMessages.rowRemoved
   }
 
-  if (meta.target === "list") {
+  if (meta.to === "list") {
     if (!suggestion.rowId || !suggestion.columnKey) {
       return screenSuggestionMessages.rowRemoved
     }
@@ -314,7 +299,7 @@ export function whyNotAcceptScreen(
       return screenSuggestionMessages.rowChanged
     }
 
-    const proposed = suggestion.cells[meta.part] ?? ""
+    const proposed = suggestion.cells[suggestion.columnKey] ?? ""
     const items = parseListCell(found.row[suggestion.columnKey])
 
     const duplicate = items.some((item) =>
@@ -325,17 +310,17 @@ export function whyNotAcceptScreen(
   }
 
   // Table row addition
-  if (meta.trackParents) {
-    const { parentTable, parentNameColumn } = meta.trackParents
+  if (meta.parents) {
+    const { table, nameColumn } = meta.parents
 
     for (const [parentId, expectedName] of Object.entries(suggestion.held)) {
-      const parent = rowById(values, parentTable, parentId)
+      const parent = rowById(values, table, parentId)
 
       if (!parent) {
         return screenSuggestionMessages.rowRemoved
       }
 
-      if (screenTextIn(parent.row, parentNameColumn) !== expectedName) {
+      if (screenTextIn(parent.row, nameColumn) !== expectedName) {
         return screenSuggestionMessages.rowChanged
       }
     }
@@ -359,12 +344,12 @@ export function applyScreenSuggestion(
   values: JsonObject,
   suggestion: Pick<
     ShownScreenSuggestion,
-    "sort" | "tableKey" | "rowId" | "columnKey" | "cells" | "addition"
+    "mode" | "tableKey" | "rowId" | "columnKey" | "cells" | "addition"
   >
 ): AppliedSuggestion {
   const rows = tableOf(values, suggestion.tableKey)
 
-  if (suggestion.sort === "change") {
+  if (suggestion.mode === "change") {
     const rowId = suggestion.rowId!
 
     return {
@@ -382,9 +367,10 @@ export function applyScreenSuggestion(
 
   const meta = suggestion.addition!
 
-  if (meta.target === "list") {
+  if (meta.to === "list") {
     const rowId = suggestion.rowId!
     const columnKey = suggestion.columnKey!
+    const added = { [meta.part]: suggestion.cells[columnKey] ?? "" }
     let placedLetter = "A"
 
     const nextRows = rows.map((row) => {
@@ -400,9 +386,9 @@ export function applyScreenSuggestion(
       const nextItems =
         index < items.length
           ? items.map((item, at) =>
-              at === index ? { ...item, ...suggestion.cells } : item
+              at === index ? { ...item, ...added } : item
             )
-          : [...items, { ...suggestion.cells }]
+          : [...items, added]
 
       return { ...row, [columnKey]: nextItems }
     })

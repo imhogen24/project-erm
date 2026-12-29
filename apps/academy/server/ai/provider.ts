@@ -16,7 +16,7 @@ export type AiAsked<Answer> = {
   // as anthropic.ts has them.
   timeLimit?: number
   mostTokens?: number
-  // Optional pure answer for the practice helper when no key is configured.
+  // What the practice helper answers, for a screen whose rules give an answer of their own.
   practice?: () => Answer
 }
 

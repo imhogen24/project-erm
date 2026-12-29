@@ -8,16 +8,16 @@ import type {
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { AiSuggestion } from "@/db/schema"
+import { textsHeld } from "@/lib/ai-check"
+import { shownAiCheckOf, type ResolvedScreenAiCheck } from "@/lib/ai-checks"
 import type {
   ShownAdditionMeta,
   ShownScreenSuggestion,
-} from "@/lib/screen-ai/suggestions"
+} from "@/lib/ai-suggestions-shown"
 import { suggestionsOnRecord } from "@/server/ai/suggestions"
 import { chapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { readScreenAiAccess } from "./access"
-import { screenRulesOf } from "./registry"
-import type { ScreenRules } from "./rules"
 
 function tableFieldOf(
   tool: ToolDefinition,
@@ -41,32 +41,39 @@ function columnOf(
 
 export function shownScreenSuggestion(
   tool: ToolDefinition,
-  rules: ScreenRules,
+  { rule, kinds }: ResolvedScreenAiCheck,
   row: AiSuggestion
 ): ShownScreenSuggestion {
-  const sort = row.sort!
-  const kind = row.kind!
+  const { mode } = row
+  const kind = row.kind ?? ""
   const table = tableFieldOf(tool, row.tableKey)
-  const column = columnOf(table, row.columnKey)
-  const kindSpec = rules.kinds[kind]
+
+  // A new row is about no column. Anything else gives a value, or held one.
+  const columnKey =
+    row.rowId === null
+      ? null
+      : (Object.keys(mode === "note" ? row.held : row.cells)[0] ?? null)
+
+  const column = columnOf(table, columnKey)
+
+  const listPart =
+    column?.type === "list"
+      ? column.fields.find((part) => part.type !== "drawing")?.key
+      : undefined
 
   let addition: ShownAdditionMeta | undefined
 
-  if (sort === "addition") {
-    const target = rules.additions.find((each) =>
-      each.target === "list"
-        ? each.table === row.tableKey && each.column === row.columnKey
-        : each.table === row.tableKey && row.rowId === null
-    )
+  if (mode === "addition") {
+    const opened = rule.additions?.find((each) => each.kind === kind)
 
-    if (target?.target === "list" && column?.type === "list") {
+    if (opened?.to === "list" && column?.type === "list" && listPart) {
       addition = {
-        target: "list",
-        part: target.part,
+        to: "list",
+        part: listPart,
         itemName: column.itemName,
         labels: column.labels ?? "letters",
       }
-    } else if (target?.target === "table" && table) {
+    } else if (opened?.to === "table" && table) {
       // Show every cell the suggestion fills plus any required non-system column
       // (such as Unit and Target, which stay empty and display "Not given").
       const columns = table.columns
@@ -83,13 +90,13 @@ export function shownScreenSuggestion(
         }))
 
       addition = {
-        target: "table",
-        firstColumn: target.firstColumn,
+        to: "table",
+        firstColumn: opened.firstColumn,
         columns,
-        ...(target.trackParents && {
-          trackParents: {
-            parentTable: target.trackParents.parentTable,
-            parentNameColumn: target.trackParents.parentNameColumn,
+        ...(opened.parents && {
+          parents: {
+            table: opened.parents.table,
+            nameColumn: opened.parents.nameColumn,
           },
         }),
       }
@@ -97,33 +104,30 @@ export function shownScreenSuggestion(
   }
 
   const changeColumns =
-    sort === "change" && table
+    mode === "change" && table
       ? table.columns
           .filter((col) => row.cells[col.key] !== undefined)
           .map(({ key, label }) => ({ key, label }))
       : undefined
 
-  const listPart =
-    column?.type === "list"
-      ? (column.fields.find((part) => part.type !== "drawing")?.key ??
-        "solution")
-      : undefined
-
   return {
     id: row.id,
-    sort,
+    mode,
     kind,
-    kindLabel: kindSpec?.label ?? kind,
+    kindLabel: kinds[kind]?.name ?? kind,
     tableKey: row.tableKey,
     tableLabel: table?.label ?? row.tableKey,
     rowId: row.rowId,
-    columnKey: row.columnKey,
-    columnLabel: column?.label ?? row.columnKey,
+    columnKey,
+    columnLabel: column?.label ?? columnKey,
     cells: row.cells,
     held: row.held,
-    why: row.why ?? kindSpec?.fallbackWhy ?? "",
+    reason: row.reason ?? "",
     quote: row.quote,
-    optionTexts: row.optionTexts ?? null,
+    itemTexts:
+      mode === "note" && listPart && columnKey
+        ? textsHeld(row.held[columnKey])
+        : [],
     ...(column?.type === "list" && {
       listPart,
       listLabels: column.labels ?? "letters",
@@ -139,9 +143,9 @@ export async function pendingShownSuggestions(
   { projectId, toolId }: { projectId: string; toolId: string }
 ): Promise<ShownScreenSuggestion[]> {
   const tool = getTool(toolId)
-  const rules = screenRulesOf(toolId)
+  const resolved = shownAiCheckOf(toolId)
 
-  if (!tool || !rules) {
+  if (!tool || !resolved) {
     return []
   }
 
@@ -150,7 +154,7 @@ export async function pendingShownSuggestions(
 
   return all
     .filter(({ state }) => state === "pending")
-    .map((row) => shownScreenSuggestion(tool, rules, row))
+    .map((row) => shownScreenSuggestion(tool, resolved, row))
 }
 
 export async function readWaitingScreenSuggestions({

@@ -14,17 +14,21 @@ import {
 
 import { saveAll } from "@imhogen/ui/components/leave-guard"
 import {
+  screenCheckMessages,
+  screenCheckPath,
+  type AskedForScreenCheck,
+} from "@/lib/ai-check"
+import {
   listNextSlot,
   parseListCell,
   resolvedOptionLetters,
   rowById,
   screenSuggestionMessages,
-  screenSuggestionsPath,
-  type AskedScreenSuggestions,
   type JsonObject,
   type ScreenDecideResult,
   type ShownScreenSuggestion,
-} from "@/lib/screen-ai/suggestions"
+  type WaitingScreenSuggestions,
+} from "@/lib/ai-suggestions-shown"
 
 export const SCREEN_SUGGESTIONS_ID = "screen-ai-suggestions"
 
@@ -36,6 +40,11 @@ type AcceptAction = (input: {
   suggestionId: string
   expectedUpdatedAt: string | null
 }) => Promise<ScreenDecideResult>
+
+type WaitingAction = (input: {
+  projectId: string
+  toolId: string
+}) => Promise<WaitingScreenSuggestions>
 
 type RejectAction = (input: {
   projectId: string
@@ -64,7 +73,7 @@ type ScreenAiState = {
   setRefused: (refused?: RefusedDecision) => void
   onValues: (values: FormValues) => void
   onSaved: (record: { recordId: string; updatedAt: string }) => void
-  checkWithAi: () => Promise<AskedScreenSuggestions>
+  checkWithAi: () => Promise<AskedForScreenCheck>
   accept: (
     suggestionId: string,
     nextFocusId?: string
@@ -108,6 +117,7 @@ export function ScreenAiProvider({
   initialValues,
   initialRecordId,
   initialUpdatedAt,
+  waitingAction,
   acceptAction,
   rejectAction,
   children,
@@ -121,6 +131,7 @@ export function ScreenAiProvider({
   initialValues: FormValues
   initialRecordId?: string
   initialUpdatedAt?: string
+  waitingAction: WaitingAction
   acceptAction: AcceptAction
   rejectAction: RejectAction
   children: ReactNode
@@ -192,13 +203,13 @@ export function ScreenAiProvider({
     []
   )
 
-  const checkWithAi = useCallback(async (): Promise<AskedScreenSuggestions> => {
+  const checkWithAi = useCallback(async (): Promise<AskedForScreenCheck> => {
     if (!(await saveAll())) {
       return { status: "refused", message: screenSuggestionMessages.notSaved }
     }
 
     try {
-      const response = await fetch(screenSuggestionsPath(projectId, toolId), {
+      const response = await fetch(screenCheckPath(projectId, toolId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -206,18 +217,24 @@ export function ScreenAiProvider({
         }),
       })
 
-      // SAFETY: only our route answers here in AskedScreenSuggestions shape.
-      const answer = (await response.json()) as AskedScreenSuggestions
+      // SAFETY: only our route answers here in AskedForScreenCheck shape.
+      const answer = (await response.json()) as AskedForScreenCheck
 
       if (answer.status === "done" && answer.count > 0) {
-        setSuggestions(answer.suggestions)
+        const waiting = await waitingAction({ projectId, toolId })
+
+        if (waiting.status === "refused") {
+          return waiting
+        }
+
+        setSuggestions(waiting.suggestions)
       }
 
       return answer
     } catch {
-      return { status: "refused", message: screenSuggestionMessages.failed }
+      return { status: "refused", message: screenCheckMessages.failed }
     }
-  }, [projectId, toolId])
+  }, [projectId, toolId, waitingAction])
 
   const accept = useCallback(
     async (
@@ -314,7 +331,7 @@ export function ScreenAiProvider({
       if (suggestion.listPart) {
         const part = suggestion.listPart
 
-        if (suggestion.optionTexts && suggestion.optionTexts.length > 0) {
+        if (suggestion.itemTexts.length > 0) {
           const resolved = resolvedOptionLetters(suggestion, currentTypedValues)
           const firstIndex = resolved?.[0]?.index
 
@@ -331,7 +348,7 @@ export function ScreenAiProvider({
           }
         }
 
-        if (suggestion.addition?.target === "list") {
+        if (suggestion.addition?.to === "list") {
           const items = parseListCell(found.row[suggestion.columnKey])
           const slot = listNextSlot(items, part, suggestion.addition.labels)
 

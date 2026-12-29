@@ -2,7 +2,8 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { EngineError } from "@imhogen/engine/errors"
 import type { Reader } from "@imhogen/engine/permissions"
 
-import { screenSuggestionMessages } from "@/lib/screen-ai/suggestions"
+import { screenCheckMessages } from "@/lib/ai-check"
+import { shownAiCheckOf } from "@/lib/ai-checks"
 import { canAskAi } from "@/server/ai/ai-mode"
 import { phaseOfTool } from "@/server/phases/read-phases"
 import {
@@ -13,8 +14,6 @@ import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { planIncludes } from "@/server/workspaces/plan-includes"
 
-import { hasScreenRules } from "./registry"
-
 export type ScreenAiAccess = {
   isStudent: boolean
   // Students, confirmed supervisors, co-supervisors and association mentors see waiting
@@ -23,13 +22,13 @@ export type ScreenAiAccess = {
   // Only students decide suggestions, while the phase is open and project is active.
   mayDecide: boolean
   // Only students on Studio AI (aiHelpers), while the phase is open, project is active,
-  // this screen has rules, and AI is connected.
+  // this screen shows suggestions, and AI is connected.
   mayAsk: boolean
 }
 
 export function assertScreenStudent(isStudent: boolean) {
   if (!isStudent) {
-    throw new EngineError("FORBIDDEN", screenSuggestionMessages.onlyStudents)
+    throw new EngineError("FORBIDDEN", screenCheckMessages.onlyStudents)
   }
 }
 
@@ -58,7 +57,7 @@ export async function screenAiAccessOf(
 
   const maySee = isStudent || roles.some(helpsFromOutside) || supervises
 
-  if (!hasScreenRules(toolId)) {
+  if (!shownAiCheckOf(toolId)) {
     return { isStudent, maySee: false, mayDecide: false, mayAsk: false }
   }
 

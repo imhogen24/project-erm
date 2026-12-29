@@ -17,7 +17,7 @@ import {
   whyNotAcceptScreen,
   type ScreenDecideResult,
   type ShownScreenSuggestion,
-} from "@/lib/screen-ai/suggestions"
+} from "@/lib/ai-suggestions-shown"
 
 import {
   SCREEN_SHEET_ID,
@@ -166,11 +166,11 @@ export function ScreenSuggestionsBox() {
         {visible.map((suggestion) => {
           const {
             id,
-            sort,
+            mode,
             kindLabel,
             cells,
             held,
-            why,
+            reason,
             quote,
             addition,
             changeColumns,
@@ -180,7 +180,7 @@ export function ScreenSuggestionsBox() {
           const whereLabel = whereLabelOf(suggestion, resolvedOptions)
 
           const stop =
-            sort === "note"
+            mode === "note"
               ? undefined
               : whyNotAcceptScreen(suggestion, typedValues)
 
@@ -192,8 +192,8 @@ export function ScreenSuggestionsBox() {
           let listAdditionText: string | undefined
 
           if (
-            sort === "addition" &&
-            addition?.target === "list" &&
+            mode === "addition" &&
+            addition?.to === "list" &&
             suggestion.rowId &&
             suggestion.columnKey
           ) {
@@ -210,7 +210,7 @@ export function ScreenSuggestionsBox() {
             const slot = listNextSlot(items, addition.part, addition.labels)
             const noun = capitalised(addition.itemName)
 
-            listAdditionText = `${noun} ${slot.letter}: ${cells[addition.part] ?? ""}`
+            listAdditionText = `${noun} ${slot.letter}: ${cells[suggestion.columnKey] ?? ""}`
           }
 
           return (
@@ -240,16 +240,16 @@ export function ScreenSuggestionsBox() {
                   )}
                 </Row>
 
-                {sort === "addition" &&
-                  addition?.target === "list" &&
+                {mode === "addition" &&
+                  addition?.to === "list" &&
                   listAdditionText && (
                     <Row label={`New ${addition.itemName}`} tinted>
                       <Line typed>{listAdditionText}</Line>
                     </Row>
                   )}
 
-                {sort === "addition" &&
-                  addition?.target === "table" &&
+                {mode === "addition" &&
+                  addition?.to === "table" &&
                   addition.columns.map(({ key, label }) => {
                     const value = cells[key] ?? ""
 
@@ -265,7 +265,7 @@ export function ScreenSuggestionsBox() {
                     )
                   })}
 
-                {sort === "change" &&
+                {mode === "change" &&
                   (changeColumns ?? []).map(({ key, label }) => (
                     <Row key={key} label={label} tinted>
                       <Line typed>{shown(cells[key] ?? "")}</Line>
@@ -275,7 +275,7 @@ export function ScreenSuggestionsBox() {
                     </Row>
                   ))}
 
-                {sort === "note" &&
+                {mode === "note" &&
                   resolvedOptions &&
                   resolvedOptions.length > 0 && (
                     <Row
@@ -294,12 +294,14 @@ export function ScreenSuggestionsBox() {
                   )}
 
                 <Row label="Why">
-                  <Line typed>{why}</Line>
+                  <Line typed>{reason}</Line>
                 </Row>
 
-                <Row label="From your text">
-                  <Line typed>{`“${quote}”`}</Line>
-                </Row>
+                {quote !== "" && (
+                  <Row label="From your text">
+                    <Line typed>{`“${quote}”`}</Line>
+                  </Row>
+                )}
               </dl>
 
               {(mayDecide || stop) && (
@@ -323,7 +325,7 @@ export function ScreenSuggestionsBox() {
                         >
                           Reload
                         </Button>
-                      ) : sort === "note" ? (
+                      ) : mode === "note" ? (
                         <Button
                           type="button"
                           variant="secondary"

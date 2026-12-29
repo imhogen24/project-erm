@@ -7,14 +7,16 @@ import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool, listTools } from "@imhogen/engine/tools/registry"
 
-import { tableOf } from "@/lib/gate"
+import { screenCheckMessages } from "@/lib/ai-check"
+import { shownAiCheckOf } from "@/lib/ai-checks"
 import {
   applyScreenSuggestion,
   screenSuggestionMessages,
   screenTextIn,
   whyNotAcceptScreen,
   type ShownScreenSuggestion,
-} from "@/lib/screen-ai/suggestions"
+} from "@/lib/ai-suggestions-shown"
+import { tableOf } from "@/lib/gate"
 import { decide, holdPending, waitingChecksOn } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
@@ -23,7 +25,6 @@ import { openProject } from "@/server/projects/with-project"
 import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { assertScreenStudent } from "./access"
-import { screenRulesOf } from "./registry"
 import { pendingShownSuggestions, shownScreenSuggestion } from "./shown"
 
 export type OneScreenSuggestion = {
@@ -34,7 +35,7 @@ export type OneScreenSuggestion = {
 
 export class StaleScreenAcceptError extends EngineError {
   constructor() {
-    super("INVALID_STATE", screenSuggestionMessages.stale)
+    super("INVALID_STATE", screenCheckMessages.stale)
   }
 }
 
@@ -94,9 +95,9 @@ export async function acceptScreenSuggestion({
   now?: Date
 }): Promise<{ saved: ToolRecord; suggestions: ShownScreenSuggestion[] }> {
   const tool = getTool(toolId)
-  const rules = screenRulesOf(toolId)
+  const resolved = shownAiCheckOf(toolId)
 
-  if (!tool || !rules) {
+  if (!tool || !resolved) {
     throw new EngineError("NOT_FOUND", "This suggestion is not there.")
   }
 
@@ -132,7 +133,7 @@ export async function acceptScreenSuggestion({
       recordId: record.id,
     })
 
-    if (suggestion.sort === "note") {
+    if (suggestion.mode === "note") {
       throw new EngineError(
         "INVALID_STATE",
         screenSuggestionMessages.cannotAcceptNote
@@ -144,7 +145,7 @@ export async function acceptScreenSuggestion({
     }
 
     const currentPayload = record.payload
-    const shown = shownScreenSuggestion(tool, rules, suggestion)
+    const shown = shownScreenSuggestion(tool, resolved, suggestion)
     const stop = whyNotAcceptScreen(shown, currentPayload)
 
     if (stop) {
@@ -168,7 +169,7 @@ export async function acceptScreenSuggestion({
 
     let acceptedRow = applied.acceptedRow
 
-    if (shown.addition?.target === "table") {
+    if (shown.addition?.to === "table") {
       const added = tableOf(saved.payload, shown.tableKey).at(-1)
 
       acceptedRow = added ? screenTextIn(added, "id") : shown.tableKey
@@ -197,7 +198,7 @@ export async function acceptScreenSuggestion({
           newValue: {
             state: "accepted",
             row: acceptedRow,
-            sort: suggestion.sort,
+            mode: suggestion.mode,
             kind: suggestion.kind,
             suggestedBy: "ai",
           },
@@ -273,7 +274,7 @@ export async function rejectScreenSuggestion({
         {
           field: `screen.${toolId}.suggestions.${suggestion.id}`,
           oldValue: "pending",
-          newValue: suggestion.sort === "note" ? "dismissed" : "rejected",
+          newValue: suggestion.mode === "note" ? "dismissed" : "rejected",
         },
       ]
     )

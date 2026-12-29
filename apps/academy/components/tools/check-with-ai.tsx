@@ -9,7 +9,7 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import { screenSuggestionMessages } from "@/lib/screen-ai/suggestions"
+import { screenSuggestionMessages } from "@/lib/ai-suggestions-shown"
 import type { SaveResult } from "@/lib/run-change"
 
 import { SCREEN_SUGGESTIONS_ID, useScreenAi } from "./screen-ai-context"

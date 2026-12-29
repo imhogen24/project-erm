@@ -8,7 +8,7 @@ import { targetDateOf } from "@/server/projects/calendar-rows"
 import { supervisorOn } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
 import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
-import { lapsePhaseSuggestions } from "@/server/screen-ai/decide-screen"
+import { lapsePhaseSuggestions } from "@/server/ai-check/decide-screen"
 
 import { movePhase } from "./change-phases"
 import { holdOpenPhase } from "./hold-phase"

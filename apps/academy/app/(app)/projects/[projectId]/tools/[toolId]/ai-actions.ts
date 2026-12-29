@@ -6,17 +6,19 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import "@/lib/tools"
-import {
-  screenSuggestionMessages,
-  type ScreenDecideResult,
-} from "@/lib/screen-ai/suggestions"
+import { screenCheckMessages } from "@/lib/ai-check"
+import type {
+  ScreenDecideResult,
+  WaitingScreenSuggestions,
+} from "@/lib/ai-suggestions-shown"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
-import { readShownScreen } from "@/server/phases/shown-screen"
 import {
   acceptScreenSuggestion,
   rejectScreenSuggestion,
-} from "@/server/screen-ai/decide-screen"
+} from "@/server/ai-check/decide-screen"
+import { readWaitingScreenSuggestions } from "@/server/ai-check/shown"
+import { readShownScreen } from "@/server/phases/shown-screen"
 
 // Strict schemas: the browser sends ONLY which suggestion and its copy timestamp,
 // never any cell value of its own.
@@ -33,6 +35,35 @@ const rejectInput = z.strictObject({
   suggestionId: z.uuid(),
 })
 
+const waitingInput = rejectInput.omit({ suggestionId: true })
+
+// What waits on a screen, asked for once a check has found something.
+export async function waitingScreenSuggestionsAction(
+  raw: z.input<typeof waitingInput>
+): Promise<WaitingScreenSuggestions> {
+  const session = await requireSession()
+  const parsed = waitingInput.safeParse(raw)
+
+  if (!parsed.success) {
+    return { status: "refused", message: screenCheckMessages.failed }
+  }
+
+  try {
+    const suggestions = await readWaitingScreenSuggestions({
+      ctx: { database: getDatabase(), actor: session.user.id },
+      input: parsed.data,
+    })
+
+    return { status: "read", suggestions }
+  } catch (error) {
+    if (isEngineError(error)) {
+      return { status: "refused", message: error.message }
+    }
+
+    throw error
+  }
+}
+
 export async function acceptScreenSuggestionAction(
   raw: z.input<typeof acceptInput>
 ): Promise<ScreenDecideResult> {
@@ -40,7 +71,7 @@ export async function acceptScreenSuggestionAction(
   const parsed = acceptInput.safeParse(raw)
 
   if (!parsed.success) {
-    return { status: "refused", message: screenSuggestionMessages.failed }
+    return { status: "refused", message: screenCheckMessages.failed }
   }
 
   const { projectId, toolId, suggestionId, expectedUpdatedAt } = parsed.data
@@ -87,7 +118,7 @@ export async function rejectScreenSuggestionAction(
   const parsed = rejectInput.safeParse(raw)
 
   if (!parsed.success) {
-    return { status: "refused", message: screenSuggestionMessages.failed }
+    return { status: "refused", message: screenCheckMessages.failed }
   }
 
   const ctx = { database: getDatabase(), actor: session.user.id }

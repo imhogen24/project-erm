@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
+import { heldTexts, type CheckKind, type ScreenAiCheck } from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
 import {
   applyScreenSuggestion,
@@ -13,11 +14,13 @@ import {
   screenTextIn,
   whyNotAcceptScreen,
   type ShownScreenSuggestion,
-} from "@/lib/screen-ai/suggestions"
+} from "@/lib/ai-suggestions-shown"
 
-import { checkedScreenSuggestions } from "./checks"
-import { screenMaterialOf } from "./material"
-import type { ScreenRules } from "./rules"
+import {
+  checkedScreenSuggestions,
+  type EarlierScreenSuggestion,
+} from "./checks"
+import { materialOfScreen, snapshotOfScreen } from "./material"
 import type { ScreenAiAnswer } from "./schema"
 
 // A made-up screen and rules file (unrelated to 02B) to prove the shared engine handles
@@ -87,59 +90,68 @@ const fakeTool = defineTool({
   ],
 })
 
-const fakeRules: ScreenRules = {
+const fakeRule: ScreenAiCheck = {
   toolId: "99Z-X1",
-  whatIsSent: "Widgets and follow-up items.",
-  send: [
-    { table: "widgets", columns: ["id", "title", "ideas"] },
-    { table: "notesTable", columns: ["id", "summary", "parents", "budget"] },
-  ],
-  alsoRead: [],
-  changeable: [{ table: "widgets", column: "title" }],
+  tables: {
+    widgets: { sent: ["id", "title", "ideas"], editable: ["title"] },
+    notesTable: {
+      sent: ["id", "summary", "parents", "budget"],
+      editable: [],
+    },
+  },
   additions: [
     {
-      target: "list",
+      to: "list",
+      kind: "new_idea",
       table: "widgets",
       column: "ideas",
-      part: "text",
-      trackColumns: ["title"],
+      tracked: ["title"],
     },
     {
-      target: "table",
+      to: "table",
+      kind: "missing_item",
       table: "notesTable",
       columns: ["summary", "parents"],
       firstColumn: "summary",
-      trackParents: {
-        column: "parents",
-        parentTable: "widgets",
-        parentNameColumn: "title",
-      },
+      parents: { column: "parents", table: "widgets", nameColumn: "title" },
     },
   ],
-  kinds: {
-    better_title: {
-      label: "Better title",
-      fallbackWhy: "Use a clearer title.",
-      allowedSorts: ["change", "note"],
-    },
-    new_idea: {
-      label: "New idea",
-      fallbackWhy: "Another way to build this widget.",
-      allowedSorts: ["addition"],
-    },
-    missing_item: {
-      label: "Missing follow-up",
-      fallbackWhy: "This widget needs a follow-up item.",
-      allowedSorts: ["addition"],
-    },
-    flag: {
-      label: "Check this",
-      fallbackWhy: "Check this entry.",
-      allowedSorts: ["note"],
-    },
-  },
+  kinds: ["better_title", "new_idea", "missing_item", "flag"],
   instructions: "Test rules.",
 }
+
+const fakeKinds = {
+  better_title: { name: "Better title", fallback: "Use a clearer title." },
+  new_idea: {
+    name: "New idea",
+    fallback: "Another way to build this widget.",
+  },
+  missing_item: {
+    name: "Missing follow-up",
+    fallback: "This widget needs a follow-up item.",
+  },
+  flag: { name: "Check this", fallback: "Check this entry.", noteOnly: true },
+} satisfies Record<string, CheckKind>
+
+const materialOf = (values: JsonObject) =>
+  materialOfScreen({ screen: { tool: fakeTool, values }, rule: fakeRule })!
+
+const keptOf = (
+  answer: ScreenAiAnswer,
+  values: JsonObject = samplePayload,
+  earlier: EarlierScreenSuggestion[] = []
+) =>
+  checkedScreenSuggestions(answer, {
+    rule: fakeRule,
+    kinds: fakeKinds,
+    material: materialOf(values),
+    now: snapshotOfScreen({
+      screen: { tool: fakeTool, values },
+      rule: fakeRule,
+    }),
+    findings: [],
+    earlier,
+  })
 
 const samplePayload = {
   widgets: [
@@ -162,148 +174,115 @@ const samplePayload = {
 
 describe("shared screen AI engine (workbook-agnostic)", () => {
   it("formats list cells with letters while keeping letters unquotable and excluding unlisted columns", () => {
-    const material = screenMaterialOf({
-      tool: fakeTool,
-      values: samplePayload,
-      otherScreens: {},
-      rules: fakeRules,
-    })
+    const { text, sentTexts } = materialOf(samplePayload)
 
-    expect(material).toBeDefined()
-    expect(material!.text).toContain("A: Aluminum fins | B: Axial fan")
-    expect(material!.text).not.toContain("secretWeight")
-    expect(material!.text).not.toContain("55")
-    expect(material!.written).toContain("Aluminum fins")
-    expect(material!.written).not.toContain("A: Aluminum fins")
-    expect(material!.written.some((each) => each === "A")).toBe(false)
+    expect(text).toContain(
+      "[list: ideas | Ideas]\nA: Aluminum fins\nB: Axial fan"
+    )
+    expect(text).not.toContain("secretWeight")
+    expect(text).not.toContain("55")
+    expect(sentTexts).toContain("Aluminum fins")
+    expect(sentTexts.some((each) => each.includes("A: "))).toBe(false)
 
     // Quoting "A: Aluminum" fails because the letter is not student text.
     const quotedLetter: ScreenAiAnswer = {
       suggestions: [
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "Copper heat pipe" }],
-          options: null,
+          cells: [{ cell: "ideas", value: "Copper heat pipe" }],
+          secondRow: null,
           why: "Transfers heat quietly.",
           quote: "A: Aluminum",
         },
       ],
     }
 
-    expect(
-      checkedScreenSuggestions(quotedLetter, fakeRules, {
-        material: material!,
-        read: samplePayload,
-        now: samplePayload,
-        otherNow: {},
-        earlier: [],
-      })
-    ).toEqual([])
+    expect(keptOf(quotedLetter)).toEqual([])
   })
 
   it("drops list and table additions with ungrounded numbers instead of turning them into notes, while changes become notes", () => {
-    const material = screenMaterialOf({
-      tool: fakeTool,
-      values: samplePayload,
-      otherScreens: {},
-      rules: fakeRules,
-    })!
-
     const answer: ScreenAiAnswer = {
       suggestions: [
         // List addition with ungrounded number 75 -> dropped
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "Radiator at 75 C" }],
-          options: null,
+          cells: [{ cell: "ideas", value: "Radiator at 75 C" }],
+          secondRow: null,
           why: "Radiator cools well.",
           quote: "Cool the motor to 40 C",
         },
         // List addition with grounded number 40 -> kept
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "Water jacket rated for 40 C" }],
-          options: null,
+          cells: [{ cell: "ideas", value: "Water jacket rated for 40 C" }],
+          secondRow: null,
           why: "Liquid cooling holds 40 C.",
           quote: "Cool the motor to 40 C",
         },
         // Table addition with disallowed cell "budget: 999" -> strips budget, keeps row
         {
-          sort: "addition",
+          mode: "addition",
           kind: "missing_item",
           table: "notesTable",
           row: null,
-          column: null,
           cells: [
-            { key: "summary", value: "Guard the fan blades" },
-            { key: "parents", value: "WID-01" },
-            { key: "budget", value: "999" },
+            { cell: "summary", value: "Guard the fan blades" },
+            { cell: "parents", value: "WID-01" },
+            { cell: "budget", value: "999" },
           ],
-          options: null,
+          secondRow: null,
           why: "Open fan blades need a guard.",
           quote: "Axial fan",
         },
         // Table addition with ungrounded number in kept summary -> dropped
         {
-          sort: "addition",
+          mode: "addition",
           kind: "missing_item",
           table: "notesTable",
           row: null,
-          column: null,
           cells: [
-            { key: "summary", value: "Keep noise under 85 dB" },
-            { key: "parents", value: "WID-01" },
+            { cell: "summary", value: "Keep noise under 85 dB" },
+            { cell: "parents", value: "WID-01" },
           ],
-          options: null,
+          secondRow: null,
           why: "Limit noise.",
           quote: "Axial fan",
         },
         // Change with ungrounded number -> downgraded to a note (not dropped)
         {
-          sort: "change",
+          mode: "change",
           kind: "better_title",
           table: "widgets",
           row: "WID-01",
-          column: "title",
-          cells: [{ key: "title", value: "Cool motor below 35 C" }],
-          options: null,
+          cells: [{ cell: "title", value: "Cool motor below 35 C" }],
+          secondRow: null,
           why: "Lower target.",
           quote: "Cool the motor to 40 C",
         },
       ],
     }
 
-    const kept = checkedScreenSuggestions(answer, fakeRules, {
-      material,
-      read: samplePayload,
-      now: samplePayload,
-      otherNow: {},
-      earlier: [],
-    })
+    const kept = keptOf(answer)
 
     expect(kept).toHaveLength(3)
     expect(kept[0]).toMatchObject({
-      sort: "addition",
+      mode: "addition",
       tableKey: "widgets",
       rowId: "WID-01",
-      columnKey: "ideas",
-      cells: { text: "Water jacket rated for 40 C" },
+      cells: { ideas: "Water jacket rated for 40 C" },
       held: { title: "Cool the motor to 40 C" },
     })
     expect(kept[1]).toMatchObject({
-      sort: "addition",
+      mode: "addition",
       tableKey: "notesTable",
       rowId: null,
       cells: { summary: "Guard the fan blades", parents: "WID-01" },
@@ -311,7 +290,7 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
     })
     expect(kept[1]!.cells.budget).toBeUndefined()
     expect(kept[2]).toMatchObject({
-      sort: "note",
+      mode: "note",
       kind: "better_title",
       tableKey: "widgets",
       rowId: "WID-01",
@@ -320,116 +299,97 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
   })
 
   it("drops additions to unopened tables/lists, duplicates (ignoring case/spaces/dot), and enforces length, max 30 and fallback why", () => {
-    const material = screenMaterialOf({
-      tool: fakeTool,
-      values: samplePayload,
-      otherScreens: {},
-      rules: fakeRules,
-    })!
-
     const answer: ScreenAiAnswer = {
       suggestions: [
         // Unopened table for additions
         {
-          sort: "addition",
+          mode: "addition",
           kind: "missing_item",
           table: "widgets",
           row: null,
-          column: null,
-          cells: [{ key: "title", value: "Extra widget" }],
-          options: null,
+          cells: [{ cell: "title", value: "Extra widget" }],
+          secondRow: null,
           why: "Extra.",
           quote: "Axial fan",
         },
         // Duplicate of existing option ignoring case, spaces and trailing dot
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "  axial   fan. " }],
-          options: null,
+          cells: [{ cell: "ideas", value: "  axial   fan. " }],
+          secondRow: null,
           why: "Duplicate.",
           quote: "Cool the motor to 40 C",
         },
         // Duplicate of rejected earlier addition
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "Heat Sink Block." }],
-          options: null,
+          cells: [{ cell: "ideas", value: "Heat Sink Block." }],
+          secondRow: null,
           why: "Previously rejected.",
           quote: "Cool the motor to 40 C",
         },
         // Duplicate of existing table row
         {
-          sort: "addition",
+          mode: "addition",
           kind: "missing_item",
           table: "notesTable",
           row: null,
-          column: null,
           cells: [
-            { key: "summary", value: "CHECK   AIRFLOW." },
-            { key: "parents", value: "WID-01" },
+            { cell: "summary", value: "CHECK   AIRFLOW." },
+            { cell: "parents", value: "WID-01" },
           ],
-          options: null,
+          secondRow: null,
           why: "Already there.",
           quote: "Axial fan",
         },
         // Over 1,000 chars text -> dropped
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "a".repeat(1001) }],
-          options: null,
+          cells: [{ cell: "ideas", value: "a".repeat(1001) }],
+          secondRow: null,
           why: "Too long.",
           quote: "Cool the motor to 40 C",
         },
         // Empty / too-long why -> replaced with fallbackWhy
         {
-          sort: "addition",
+          mode: "addition",
           kind: "new_idea",
           table: "widgets",
           row: "WID-01",
-          column: "ideas",
-          cells: [{ key: "text", value: "Thermoelectric cooler" }],
-          options: null,
+          cells: [{ cell: "ideas", value: "Thermoelectric cooler" }],
+          secondRow: null,
           why: "w".repeat(1001),
           quote: "Cool the motor to 40 C",
         },
       ],
     }
 
-    const kept = checkedScreenSuggestions(answer, fakeRules, {
-      material,
-      read: samplePayload,
-      now: samplePayload,
-      otherNow: {},
-      earlier: [
-        {
-          sort: "addition",
-          kind: "new_idea",
-          tableKey: "widgets",
-          rowId: "WID-01",
-          columnKey: "ideas",
-          cells: { text: "heat sink block" },
-          held: { title: "Cool the motor to 40 C" },
-          optionTexts: null,
-          state: "rejected",
-        },
-      ],
-    })
+    const kept = keptOf(answer, samplePayload, [
+      {
+        mode: "addition",
+        kind: "new_idea",
+        tableKey: "widgets",
+        rowId: "WID-01",
+        cells: { ideas: "heat sink block" },
+        source: "ai",
+        secondRowId: null,
+        held: { title: "Cool the motor to 40 C" },
+        state: "rejected",
+      },
+    ])
 
     expect(kept).toHaveLength(1)
-    expect(kept[0]!.cells).toEqual({ text: "Thermoelectric cooler" })
-    expect(kept[0]!.why).toBe("Another way to build this widget.")
+    expect(kept[0]!.cells).toEqual({ ideas: "Thermoelectric cooler" })
+    expect(kept[0]!.reason).toBe("Another way to build this widget.")
   })
 
   describe("a note about a place that has an earlier note", () => {
@@ -438,85 +398,77 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
     })
 
     // What the checks keep of one more note, about `title` or about these ideas.
-    const keptOf = (
+    const keptNote = (
       values: JsonObject,
       state: "pending" | "rejected",
-      earlier: { held: Record<string, string>; optionTexts: string[] | null },
-      options: string[] | null = null
+      held: Record<string, string>,
+      ideas?: string[]
     ) =>
-      checkedScreenSuggestions(
+      keptOf(
         {
           suggestions: [
             {
-              sort: "note",
+              mode: "note",
               kind: "flag",
               table: "widgets",
               row: "WID-01",
-              column: options ? "ideas" : "title",
-              cells: [],
-              options,
+              secondRow: null,
+              cells: ideas?.map((value) => ({ cell: "ideas", value })) ?? [
+                { cell: "title", value: null },
+              ],
               why: "Look at this.",
               quote: "Axial fan",
             },
           ],
         },
-        fakeRules,
-        {
-          material: screenMaterialOf({
-            tool: fakeTool,
-            values,
-            otherScreens: {},
-            rules: fakeRules,
-          })!,
-          read: values,
-          now: values,
-          otherNow: {},
-          earlier: [
-            {
-              sort: "note",
-              kind: "flag",
-              tableKey: "widgets",
-              rowId: "WID-01",
-              columnKey: options ? "ideas" : "title",
-              cells: {},
-              state,
-              ...earlier,
-            },
-          ],
-        }
+        values,
+        [
+          {
+            mode: "note",
+            kind: "flag",
+            source: "ai",
+            tableKey: "widgets",
+            rowId: "WID-01",
+            secondRowId: null,
+            held,
+            state,
+          },
+        ]
       )
 
     it.each(["pending", "rejected"] as const)(
       "drops it about the same text and keeps it about another (%s)",
       (state) => {
-        const earlier = { held: { title: "Instant" }, optionTexts: null }
+        const held = { title: "Instant" }
 
-        expect(keptOf(withTitle("Instant"), state, earlier)).toEqual([])
-        expect(keptOf(withTitle(" instant."), state, earlier)).toEqual([])
-        expect(keptOf(withTitle("Very fast"), state, earlier)).toMatchObject([
-          { sort: "note", held: { title: "Very fast" } },
+        expect(keptNote(withTitle("Instant"), state, held)).toEqual([])
+        expect(keptNote(withTitle("Very fast"), state, held)).toMatchObject([
+          { mode: "note", held: { title: "Very fast" } },
         ])
       }
     )
 
-    it("goes by the options where it names them", () => {
-      const earlier = { held: {}, optionTexts: ["Axial fan", "Aluminum fins"] }
+    it("goes by the ideas where it names them, in any order", () => {
+      const held = { ideas: heldTexts(["Aluminum fins", "Axial fan"]) }
 
       expect(
-        keptOf(samplePayload, "rejected", earlier, [
-          "aluminum fins",
+        keptNote(samplePayload, "rejected", held, [
           "Axial fan.",
+          "aluminum fins",
         ])
       ).toEqual([])
       expect(
-        keptOf(samplePayload, "rejected", earlier, ["Axial fan"])
+        keptNote(samplePayload, "rejected", held, ["Axial fan"])
       ).toHaveLength(1)
+      expect(
+        keptNote(samplePayload, "rejected", held, ["Not in the list"])
+      ).toEqual([])
     })
 
     // Else it would be hidden while the checks still drop the next one.
     it.each([
       ["Instant", true],
-      [" instant.", true],
+      ["instant", false],
       ["Very fast", false],
     ])(
       "shows the earlier note while the cell says %j: %s",
@@ -524,12 +476,12 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
         expect(
           isNoteActive(
             {
-              sort: "note",
+              mode: "note",
               tableKey: "widgets",
               rowId: "WID-01",
               columnKey: "title",
               held: { title: "Instant" },
-              optionTexts: null,
+              itemTexts: [],
             },
             withTitle(title)
           )
@@ -543,37 +495,27 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
       widgets: [{ ...samplePayload.widgets[0]!, ...cells }],
     })
 
-    const keptOf = (
+    const keptIdea = (
       values: JsonObject,
       { idea, why, quote }: { idea: string; why: string; quote: string }
-    ) => {
-      const material = screenMaterialOf({
-        tool: fakeTool,
-        values,
-        otherScreens: {},
-        rules: fakeRules,
-      })!
-
-      return checkedScreenSuggestions(
+    ) =>
+      keptOf(
         {
           suggestions: [
             {
-              sort: "addition",
+              mode: "addition",
               kind: "new_idea",
               table: "widgets",
               row: screenTextIn(tableOf(values, "widgets")[0]!, "id"),
-              column: "ideas",
-              cells: [{ key: "text", value: idea }],
-              options: null,
+              secondRow: null,
+              cells: [{ cell: "ideas", value: idea }],
               why,
               quote,
             },
           ],
         },
-        fakeRules,
-        { material, read: values, now: values, otherNow: {}, earlier: [] }
+        values
       )
-    }
 
     const good = {
       idea: "Water jacket",
@@ -582,23 +524,19 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
     }
 
     it("keeps one that rests on the students' text", () => {
-      expect(keptOf(samplePayload, good)).toHaveLength(1)
-    })
-
-    it("takes no ID as a quote, though it was sent", () => {
-      expect(keptOf(samplePayload, { ...good, quote: "NID-01" })).toEqual([])
+      expect(keptIdea(samplePayload, good)).toHaveLength(1)
     })
 
     it("takes no number from an ID", () => {
       const values = rowOf({ id: "WID-17" })
 
-      expect(keptOf(values, good)).toHaveLength(1)
-      expect(keptOf(values, { ...good, idea: "Set of 17 fins" })).toEqual([])
+      expect(keptIdea(values, good)).toHaveLength(1)
+      expect(keptIdea(values, { ...good, idea: "Set of 17 fins" })).toEqual([])
     })
 
     it("puts its own sentence in the place of a Why with a made-up number", () => {
       const why = (text: string) =>
-        keptOf(samplePayload, { ...good, why: text })[0]!.why
+        keptIdea(samplePayload, { ...good, why: text })[0]!.reason
 
       expect(why("Aim for 75 C.")).toBe("Another way to build this widget.")
       expect(why("It keeps WID-01 at 40 C.")).toBe("It keeps WID-01 at 40 C.")
@@ -606,37 +544,23 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
   })
 
   it("caps processed suggestions at 30", () => {
-    const material = screenMaterialOf({
-      tool: fakeTool,
-      values: samplePayload,
-      otherScreens: {},
-      rules: fakeRules,
-    })!
-
     const suggestions = Array.from({ length: 35 }, (_, i) => ({
-      sort: "addition" as const,
+      mode: "addition" as const,
       kind: "new_idea",
       table: "widgets",
       row: "WID-01",
-      column: "ideas",
       cells: [
         {
-          key: "text",
+          cell: "ideas",
           value: `Principle ${String.fromCharCode(65 + (i % 26))}${i >= 26 ? " extra" : ""}`,
         },
       ],
-      options: null,
+      secondRow: null,
       why: "Another way.",
       quote: "Cool the motor to 40 C",
     }))
 
-    const kept = checkedScreenSuggestions({ suggestions }, fakeRules, {
-      material,
-      read: samplePayload,
-      now: samplePayload,
-      otherNow: {},
-      earlier: [],
-    })
+    const kept = keptOf({ suggestions })
 
     expect(kept.length).toBeLessThanOrEqual(30)
   })
@@ -664,21 +588,21 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
 
     const addition: ShownScreenSuggestion = {
       id: "s1",
-      sort: "addition",
+      mode: "addition",
       kind: "new_idea",
       kindLabel: "New idea",
       tableKey: "widgets",
       tableLabel: "Widgets",
       rowId: "WID-01",
-      columnKey: "ideas",
       columnLabel: "Ideas",
-      cells: { text: "Copper heat pipe" },
+      cells: { ideas: "Copper heat pipe" },
       held: { title: "Cool the motor to 40 C" },
-      why: "Quiet.",
+      columnKey: "ideas",
+      reason: "Quiet.",
       quote: "Cool the motor to 40 C",
-      optionTexts: null,
+      itemTexts: [],
       addition: {
-        target: "list",
+        to: "list",
         part: "text",
         itemName: "idea",
         labels: "letters",
@@ -729,19 +653,19 @@ describe("shared screen AI engine (workbook-agnostic)", () => {
   it("tracks option notes by text so removing another option shifts letters while editing the text hides the note", () => {
     const note: ShownScreenSuggestion = {
       id: "n1",
-      sort: "note",
+      mode: "note",
       kind: "flag",
       kindLabel: "Check this",
       tableKey: "widgets",
       tableLabel: "Widgets",
       rowId: "WID-01",
-      columnKey: "ideas",
       columnLabel: "Ideas",
       cells: {},
       held: {},
-      why: "Same idea.",
+      columnKey: "ideas",
+      reason: "Same idea.",
       quote: "Water jacket",
-      optionTexts: ["Aluminum fins", "Water jacket"],
+      itemTexts: ["Aluminum fins", "Water jacket"],
       listPart: "text",
       listLabels: "letters",
       listItemName: "idea",

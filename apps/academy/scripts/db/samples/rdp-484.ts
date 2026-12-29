@@ -1,7 +1,7 @@
-import { and, eq, ne } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { aiRequests, toolRecords, type JsonObject } from "@/db/schema"
+import { aiRequests, type JsonObject } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import type { SigningRole } from "@/lib/phase-signers"
 import { FUNCTION_STRUCTURE, MORPH_MATRIX, TRANSFORMATION } from "@/lib/tool-id"
@@ -12,8 +12,8 @@ import {
 } from "@/samples/concepts"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
-import { checkScreenWithAi } from "@/server/screen-ai/check-screen"
-import type { ScreenAiAnswer } from "@/server/screen-ai/schema"
+import { checkScreen } from "@/server/ai-check/check-screen"
+import type { ScreenAiAnswer } from "@/server/ai-check/schema"
 
 import {
   atKnust,
@@ -93,41 +93,38 @@ const seededMatrix: JsonObject = {
 const functionStructureAnswer: ScreenAiAnswer = {
   suggestions: [
     {
-      sort: "change",
+      mode: "change",
       kind: "not_a_function",
       table: "functions",
       row: "FID-08",
-      column: "name",
-      cells: [{ key: "name", value: "Shear Cassava Flesh" }],
-      options: null,
+      cells: [{ cell: "name", value: "Shear Cassava Flesh" }],
+      secondRow: null,
       why: "Grater Drum names a part rather than what must be done.",
       quote: "Grater Drum",
     },
     {
-      sort: "note",
+      mode: "note",
       kind: "missing_number",
       table: "functions",
       row: "FID-11",
-      column: "target",
-      cells: null,
-      options: null,
+      cells: [{ cell: "target", value: null }],
+      secondRow: null,
       why: "Enter a response time in milliseconds instead of a word.",
       quote: "Instant",
     },
     {
-      sort: "addition",
+      mode: "addition",
       kind: "missing_evoked",
       table: "evokedFunctions",
       row: null,
-      column: null,
       cells: [
-        { key: "name", value: "Dampen Frame Vibration" },
-        { key: "parents", value: "FID-13, FID-14" },
-        { key: "category", value: "Ergonomics" },
-        { key: "parameter", value: "Noise / Vib" },
-        { key: "organNeed", value: "Rubber pads under the frame" },
+        { cell: "name", value: "Dampen Frame Vibration" },
+        { cell: "parents", value: "FID-13, FID-14" },
+        { cell: "category", value: "Ergonomics" },
+        { cell: "parameter", value: "Noise / Vib" },
+        { cell: "organNeed", value: "Rubber pads under the frame" },
       ],
-      options: null,
+      secondRow: null,
       why: "Turning drums shake the frame, and no function takes that up.",
       quote: "SHS 304 Frame",
     },
@@ -137,35 +134,35 @@ const functionStructureAnswer: ScreenAiAnswer = {
 const morphMatrixAnswer: ScreenAiAnswer = {
   suggestions: [
     {
-      sort: "addition",
+      mode: "addition",
       kind: "another_way",
       table: "matrix",
       row: "MR-03",
-      column: "options",
-      cells: [{ key: "solution", value: "Hinged tray that is tipped by hand" }],
-      options: null,
+      cells: [{ cell: "options", value: "Hinged tray that is tipped by hand" }],
+      secondRow: null,
       why: "A tray that tips lets the tubers slide into the grater without a drive.",
       quote: "Transfer Peeled Tubers",
     },
     {
-      sort: "note",
+      mode: "note",
       kind: "same_way_twice",
       table: "matrix",
       row: "MR-06",
-      column: "options",
-      cells: null,
-      options: ["Polished SS304 42° Gravity Chute", "Steep Smooth Steel Slide"],
+      cells: [
+        { cell: "options", value: "Polished SS304 42° Gravity Chute" },
+        { cell: "options", value: "Steep Smooth Steel Slide" },
+      ],
+      secondRow: null,
       why: "Both options use a smooth sloped slide to move mash by gravity.",
       quote: "Steep Smooth Steel Slide",
     },
     {
-      sort: "note",
+      mode: "note",
       kind: "wrong_function",
       table: "matrix",
       row: "MR-07",
-      column: "options",
-      cells: null,
-      options: ["Painted Warning Sign"],
+      cells: [{ cell: "options", value: "Painted Warning Sign" }],
+      secondRow: null,
       why: "A painted sign warns an operator, but cannot protect limbs or stop the drums.",
       quote: "Painted Warning Sign",
     },
@@ -208,29 +205,9 @@ export async function suggestSolutions(
     [FUNCTION_STRUCTURE, functionStructureAnswer],
     [MORPH_MATRIX, morphMatrixAnswer],
   ] as const) {
-    const [record] = await database
-      .select({ updatedAt: toolRecords.updatedAt })
-      .from(toolRecords)
-      .where(
-        and(
-          eq(toolRecords.projectId, projectId),
-          eq(toolRecords.toolId, toolId),
-          eq(toolRecords.cycle, 1),
-          ne(toolRecords.state, "void")
-        )
-      )
-
-    if (!record) {
-      continue
-    }
-
-    await checkScreenWithAi({
+    await checkScreen({
       ctx,
-      input: {
-        projectId,
-        toolId,
-        expectedUpdatedAt: record.updatedAt,
-      },
+      input: { projectId, toolId },
       provider: writtenProvider(answer),
     })
   }

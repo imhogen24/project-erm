@@ -8,24 +8,25 @@ import {
   workspaces,
   type JsonObject,
 } from "@/db/schema"
+import {
+  MOST_SCREEN_CHECKS_IN_A_DAY,
+  screenCheckMessages,
+} from "@/lib/ai-check"
 import { tableOf } from "@/lib/gate"
 import {
   screenSuggestionMessages,
   screenTextIn,
-} from "@/lib/screen-ai/suggestions"
+} from "@/lib/ai-suggestions-shown"
 import { FUNCTION_STRUCTURE, MORPH_MATRIX, TRANSFORMATION } from "@/lib/tool-id"
 import { sampleMatrix } from "@/samples/concepts"
 import { createFakeAi } from "@/server/ai/fake"
 import { aiMessages, MOST_IN_A_DAY, startRequest } from "@/server/ai/requests"
-import {
-  checkMessages,
-  MOST_CHECKS_IN_A_DAY,
-} from "@/server/ai/screen-requests"
 import { createReviewWorld, refused, type Team } from "@/server/phases/testing"
 import { NOW } from "@/server/projects/testing"
 
-import { checkScreenWithAi } from "./check-screen"
+import { checkScreen } from "./check-screen"
 import { acceptScreenSuggestion } from "./decide-screen"
+import { readWaitingScreenSuggestions } from "./shown"
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 })
 
@@ -36,31 +37,29 @@ const { database, ctx } = world
 let team: Team
 
 const newOption = {
-  sort: "addition",
+  mode: "addition",
   kind: "another_way",
   table: "matrix",
   row: "MR-03",
-  column: "options",
-  cells: [{ key: "solution", value: "Hinged tray that is tipped by hand" }],
-  options: null,
+  cells: [{ cell: "options", value: "Hinged tray that is tipped by hand" }],
+  secondRow: null,
   why: "A tray that tips needs no drive.",
   quote: "Transfer Peeled Tubers",
 }
 
 const newFunction = {
-  sort: "addition",
+  mode: "addition",
   kind: "missing_evoked",
   table: "evokedFunctions",
   row: null,
-  column: null,
   cells: [
-    { key: "name", value: "Isolate Drum Vibration" },
-    { key: "parents", value: "FID-13, FID-14" },
-    { key: "category", value: "Ergonomics" },
-    { key: "parameter", value: "Noise / Vib" },
-    { key: "organNeed", value: "Rubber pads under the frame" },
+    { cell: "name", value: "Isolate Drum Vibration" },
+    { cell: "parents", value: "FID-13, FID-14" },
+    { cell: "category", value: "Ergonomics" },
+    { cell: "parameter", value: "Noise / Vib" },
+    { cell: "organNeed", value: "Rubber pads under the frame" },
   ],
-  options: null,
+  secondRow: null,
   why: "Turning drums shake the frame.",
   quote: "SHS 304 Frame",
 }
@@ -85,7 +84,7 @@ async function check(toolId: string, suggestion: JsonObject) {
 
   ai.answers({ suggestions: [suggestion] })
 
-  const { suggestions } = await checkScreenWithAi({
+  await checkScreen({
     ctx: ctx(team.kwaku),
     input: {
       projectId: team.id,
@@ -96,7 +95,12 @@ async function check(toolId: string, suggestion: JsonObject) {
     now: NOW,
   })
 
-  return { ai, suggestion: suggestions[0]! }
+  const [waiting] = await readWaitingScreenSuggestions({
+    ctx: ctx(team.kwaku),
+    input: { projectId: team.id, toolId },
+  })
+
+  return { ai, suggestion: waiting! }
 }
 
 const accept = async (toolId: string, suggestionId: string) =>
@@ -285,11 +289,12 @@ it("gives a new row the next ID, never one that was used", async () => {
 })
 
 it("counts the checks of screens and the minutes apart", async () => {
-  const ask = (purpose: "minutes" | "screen", times: number) =>
+  const ask = (purpose: "minutes" | "screen_check", times: number) =>
     database.insert(aiRequests).values(
       Array.from({ length: times }, () => ({
         projectId: team.id,
         purpose,
+        toolId: purpose === "minutes" ? null : MORPH_MATRIX,
         askedBy: team.kwaku,
         askedAt: NOW,
         state: "done" as const,
@@ -318,9 +323,9 @@ it("counts the checks of screens and the minutes apart", async () => {
   expect(await minutes()).toBe(aiMessages.tooMany)
 
   // One was just asked.
-  await ask("screen", MOST_CHECKS_IN_A_DAY - 1)
+  await ask("screen_check", MOST_SCREEN_CHECKS_IN_A_DAY - 1)
   expect(await refused(check(MORPH_MATRIX, newOption))).toBe(
-    checkMessages.tooMany
+    screenCheckMessages.tooMany
   )
 })
 

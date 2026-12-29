@@ -15,7 +15,7 @@ export const MOST_IN_A_DAY = 20
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const LONGEST_MS = 3 * 60 * 1000
+export const LONGEST_MS = 3 * 60 * 1000
 
 export const CUT_OFF = "server_stopped"
 
@@ -40,13 +40,13 @@ export type Quota = {
   oneAtATime?: SQL
   // One that runs longer was cut off with its server.
   longest: number
-  // How many in 24 hours. Left out, MOST_IN_A_DAY.
+  // How many in any 24 hours. Left out, MOST_IN_A_DAY.
   most?: number
   messages: { running: string; tooMany: string }
 }
 
 const together: Quota = {
-  counted: notInArray(aiRequests.purpose, ["chapter_draft", "screen"]),
+  counted: notInArray(aiRequests.purpose, ["chapter_draft", "screen_check"]),
   longest: LONGEST_MS,
   messages: aiMessages,
 }

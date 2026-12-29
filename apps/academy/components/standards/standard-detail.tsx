@@ -52,6 +52,11 @@ export function StandardDetail({
         <FieldItem label="Kind">
           <p className={answer}>{kindNames[entry.kind]}</p>
         </FieldItem>
+        {entry.workspace && (
+          <FieldItem label="From">
+            <p className={answer}>{entry.workspace}</p>
+          </FieldItem>
+        )}
         <FieldItem label="Used for">
           <p className={answer}>{entry.usedFor}</p>
         </FieldItem>

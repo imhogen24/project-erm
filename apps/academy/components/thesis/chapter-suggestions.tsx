@@ -1,6 +1,7 @@
 "use client"
 
 import { saveAll } from "@imhogen/ui/components/leave-guard"
+import { draftScope } from "@/components/ai/draft-focus"
 import { SourcedSuggestionsBox } from "@/components/ai/sourced-suggestions-box"
 import {
   acceptDraftSectionAction,
@@ -22,6 +23,7 @@ export function ChapterSuggestions({
 }) {
   return (
     <SourcedSuggestionsBox
+      scope={draftScope(projectId, toolId)}
       box={box}
       sheetId={sheetId}
       onAccept={async (suggestionId) =>

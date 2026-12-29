@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react"
 
-import { saveAll } from "@imhogen/ui/components/leave-guard"
+import { saveAll, useHasUnsaved } from "@imhogen/ui/components/leave-guard"
 import { RecordForm } from "@imhogen/ui/components/record-form"
 import {
   screenCheckMessages,
@@ -149,9 +149,86 @@ export function ScreenAiProvider({
   return <ScreenAiContext value={shared}>{children}</ScreenAiContext>
 }
 
-// The record form, which tells the box what is typed.
+// The record form, which tells the box what is typed and keeps track of the revisions
+// this form saved itself. When a refresh brings an updatedAt this form did not save
+// (such as an accepted drafted section or another student's save), it remounts with the
+// new values if nothing is unsaved, or keeps passing the old updatedAt while edits are
+// unsaved so the next save is refused as stale instead of overwriting the other person.
 export function ScreenRecordForm(props: ComponentProps<typeof RecordForm>) {
   const ai = useScreenAi()
+  const isUnsaved = useHasUnsaved()
+  const { canWrite, save, updatedAt } = props
 
-  return <RecordForm {...props} onValuesChange={ai?.onValuesChange} />
+  const [revision, setRevision] = useState(0)
+  const [heldUpdatedAt, setHeldUpdatedAt] = useState(updatedAt)
+
+  const ownSaved = useRef(new Set<string>(updatedAt ? [updatedAt] : []))
+  const seenAt = useRef(updatedAt)
+  const unsavedRef = useRef(isUnsaved)
+  const savingRef = useRef(false)
+  const staleRef = useRef(false)
+
+  useEffect(() => {
+    unsavedRef.current = isUnsaved
+  }, [isUnsaved])
+
+  useEffect(() => {
+    if (!canWrite || updatedAt === seenAt.current) {
+      return
+    }
+
+    seenAt.current = updatedAt
+
+    if (updatedAt !== undefined && ownSaved.current.has(updatedAt)) {
+      setHeldUpdatedAt(updatedAt)
+
+      return
+    }
+
+    if (
+      updatedAt !== undefined &&
+      !unsavedRef.current &&
+      !savingRef.current &&
+      !staleRef.current
+    ) {
+      ownSaved.current.add(updatedAt)
+      setHeldUpdatedAt(updatedAt)
+      setRevision((count) => count + 1)
+    }
+  }, [canWrite, updatedAt])
+
+  const wrappedSave = useCallback<ComponentProps<typeof RecordForm>["save"]>(
+    async (input) => {
+      savingRef.current = true
+
+      try {
+        const result = await save(input)
+
+        if (result.status === "stale") {
+          staleRef.current = true
+        } else if (
+          (result.status === "done" || result.status === "invalid") &&
+          result.updatedAt
+        ) {
+          ownSaved.current.add(result.updatedAt)
+          setHeldUpdatedAt(result.updatedAt)
+        }
+
+        return result
+      } finally {
+        savingRef.current = false
+      }
+    },
+    [save]
+  )
+
+  return (
+    <RecordForm
+      {...props}
+      key={canWrite ? `write-${revision}` : (updatedAt ?? "empty")}
+      updatedAt={canWrite ? heldUpdatedAt : updatedAt}
+      save={canWrite ? wrappedSave : save}
+      onValuesChange={ai?.onValuesChange}
+    />
+  )
 }

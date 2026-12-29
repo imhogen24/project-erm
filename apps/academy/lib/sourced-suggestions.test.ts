@@ -4,6 +4,7 @@ import { phaseOfRoute, routes } from "@/lib/project-routes"
 import {
   draftedPhasesLine,
   draftedSectionsLabel,
+  formatSourceText,
   notMentionedLimitations,
   sameHeading,
   sourcedSuggestionMessages,
@@ -208,5 +209,31 @@ describe("notMentionedLimitations", () => {
         new Set(["P6.3 TST-06", "P5 result", "P7 skipped"])
       )
     ).toEqual([])
+  })
+})
+
+describe("formatSourceText", () => {
+  it("omits a redundant leading ID cell and avoids double full stops", () => {
+    expect(
+      formatSourceText("P6.3 TST-01", [
+        { label: "Test ID", value: "TST-01" },
+        {
+          label: "Test / Performance Metric",
+          value: "Peeling Efficiency (Fresh Tubers)",
+        },
+        { label: "Source Req", value: "Peel cassava tubers continuously." },
+        { label: "Complete?", value: "Complete" },
+      ])
+    ).toBe(
+      "Test / Performance Metric: Peeling Efficiency (Fresh Tubers). Source Req: Peel cassava tubers continuously. Complete?: Complete"
+    )
+  })
+
+  it("keeps a single-cell source untouched", () => {
+    expect(
+      formatSourceText("P1.1 Problem Statement", [
+        { label: "Problem Statement", value: "Peeling is slow." },
+      ])
+    ).toBe("Problem Statement: Peeling is slow.")
   })
 })

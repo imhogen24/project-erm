@@ -10,6 +10,7 @@ import {
   restoreSystemPerson,
   testDatabaseUrl,
 } from "@/db/testing"
+import { sectionsOf } from "@/lib/chapter-problems"
 import { openProject } from "@/server/projects/with-project"
 import { readDraftSuggestions } from "@/server/thesis/draft/read-draft-suggestions"
 import { readChapterReview } from "@/server/thesis/read-review"
@@ -117,6 +118,13 @@ describe("Cassava Peeler with Drafted Chapters (RDP-497)", () => {
     expect(ch07Review?.draftedSections).toBe(1)
     expect(ch06Review?.draftedSections).toBe(0)
 
+    const ch07Record = records.find(({ toolId }) => toolId === "02G-CH-07")
+
+    expect(sectionsOf(ch07Record?.payload)[1]).toMatchObject({
+      heading: "Master bill of materials",
+      text: expect.stringContaining("57.6 kg against the 65 kg maximum"),
+    })
+
     expect(records.find(({ toolId }) => toolId === "02G-CH-08")).toBeDefined()
     expect(records.find(({ toolId }) => toolId === "02G-CH-09")).toBeUndefined()
     expect(records.find(({ toolId }) => toolId === "02G-CH-10")).toBeUndefined()
@@ -153,6 +161,17 @@ describe("Cassava Peeler with Drafted Chapters (RDP-497)", () => {
       "P6.3 TST-04",
       "P1.6 DS-010",
     ])
+
+    // Opened sources have no duplicate ID prefix and no double full stops.
+    const allSources = box!.suggestions.flatMap(({ sources }) => sources)
+
+    expect(allSources[0]?.text).toMatch(/^Test \/ Performance Metric:/)
+    expect(allSources[0]?.text).not.toContain("Test ID: TST-01")
+    expect(allSources[1]?.text).not.toContain("Spec ID: DS-022")
+
+    for (const source of allSources) {
+      expect(source.text).not.toContain("..")
+    }
   })
 
   it("shows waiting sections without buttons to the supervisor and stays idempotent on re-seed", async () => {

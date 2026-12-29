@@ -5,7 +5,11 @@ import { useState } from "react"
 
 import { saveAll } from "@imhogen/ui/components/leave-guard"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { announceDrafted } from "@/components/ai/draft-focus"
+import {
+  announceDrafted,
+  clearDraftNotice,
+  draftScope,
+} from "@/components/ai/draft-focus"
 import {
   DialogForm,
   FormDialog,
@@ -57,6 +61,10 @@ function DraftForm({
       return refused(sourcedSuggestionMessages.notSaved)
     }
 
+    const scope = draftScope(projectId, toolId)
+
+    clearDraftNotice(scope)
+
     const beforeIds =
       document
         .querySelector("[data-sourced-suggestions]")
@@ -80,7 +88,7 @@ function DraftForm({
       return { status: "refused", errors: {} }
     }
 
-    announceDrafted(answer.count, beforeIds)
+    announceDrafted(scope, answer.count, beforeIds)
     router.refresh()
 
     return { status: "saved" }

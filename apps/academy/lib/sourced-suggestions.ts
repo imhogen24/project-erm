@@ -21,10 +21,41 @@ export const sourcedSuggestionMessages = {
 export type ShownSource = {
   // "P6.3 TST-01".
   name: string
+  // Code of the approved work part it came from, to tell two rows of one name apart.
+  part?: string
   // Address of its screen, or of its phase when there is no screen.
   href?: string
   // "Test / Performance Metric: ...".
   text: string
+}
+
+// Formats a source row's cells as prose: omits a leading ID cell already named in `name`
+// (such as "Test ID: TST-01" after "P6.3 TST-01"), and avoids double full stops when a
+// value already ends with sentence punctuation.
+export function formatSourceText(
+  name: string,
+  cells: readonly { label: string; value: string }[]
+): string {
+  const [first, ...rest] = cells
+
+  const shown =
+    first && rest.length > 0 && name.endsWith(` ${first.value.trim()}`)
+      ? rest
+      : cells
+
+  const parts = shown.map(
+    ({ label, value }) => `${label.trim()}: ${value.trim()}`
+  )
+
+  return parts.reduce((joined, part, index) => {
+    if (index === 0) {
+      return part
+    }
+
+    const separator = /[.!?]$/.test(joined) ? " " : ". "
+
+    return `${joined}${separator}${part}`
+  }, "")
 }
 
 // One part of approved work the suggestion would pick, by the name the screen shows.

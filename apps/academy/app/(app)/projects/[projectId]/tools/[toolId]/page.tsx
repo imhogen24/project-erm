@@ -23,6 +23,7 @@ import {
   ScreenRecordForm,
 } from "@/components/tools/screen-ai-context"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
+import { ChapterSheet } from "@/components/thesis/chapter-sheet"
 import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
 import { DraftWithAi } from "@/components/thesis/draft-with-ai"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
@@ -276,6 +277,44 @@ export default async function Page({
         }
       : null
 
+  const sheetContent =
+    record || can.write ? (
+      <AcademyRecordApp around={shown.around}>
+        <ScreenRecordForm
+          tool={tool}
+          projectId={projectId}
+          cycle={cycle}
+          // SAFETY: a saved payload was checked against the tool's
+          // definition when it was written, and a starting one is made of
+          // its fields.
+          values={values as FormValues}
+          recordId={record?.id}
+          updatedAt={record?.updatedAt.toISOString()}
+          canWrite={can.write}
+          canApprove={false}
+          signable={[]}
+          save={saveDraftAction}
+          // The supervisor's words when they sent the whole phase back.
+          sentBack={sentBack || undefined}
+          openForChange={shown.standing.changeReason}
+          notes={
+            <>
+              {marks.map((mark) => (
+                <ChangedDataNote
+                  key={mark.id}
+                  projectId={projectId}
+                  mark={mark}
+                />
+              ))}
+              {screenAi.maySee && <ScreenAiBox />}
+            </>
+          }
+        />
+      </AcademyRecordApp>
+    ) : (
+      <EmptyState drawing="gear" title="Not started yet" />
+    )
+
   const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
@@ -292,57 +331,17 @@ export default async function Page({
         )}
         {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          <div
-            id={isChapter(toolId) ? CHAPTER_SHEET_ID : undefined}
-            tabIndex={isChapter(toolId) ? -1 : undefined}
-            className="outline-none"
-          >
-            {record || can.write ? (
-              <AcademyRecordApp around={shown.around}>
-                <ScreenRecordForm
-                  // Whoever only reads gets a new sheet once the record changed, as
-                  // the form keeps the answers it began with. For a student it stays,
-                  // so a save never takes away what they are typing, and remounts
-                  // only when a drafted section is accepted into the chapter.
-                  key={
-                    can.write
-                      ? `now-${drafts?.lastAcceptedAt ?? ""}`
-                      : record?.updatedAt.toISOString()
-                  }
-                  tool={tool}
-                  projectId={projectId}
-                  cycle={cycle}
-                  // SAFETY: a saved payload was checked against the tool's
-                  // definition when it was written, and a starting one is made of
-                  // its fields.
-                  values={values as FormValues}
-                  recordId={record?.id}
-                  updatedAt={record?.updatedAt.toISOString()}
-                  canWrite={can.write}
-                  canApprove={false}
-                  signable={[]}
-                  save={saveDraftAction}
-                  // The supervisor's words when they sent the whole phase back.
-                  sentBack={sentBack || undefined}
-                  openForChange={shown.standing.changeReason}
-                  notes={
-                    <>
-                      {marks.map((mark) => (
-                        <ChangedDataNote
-                          key={mark.id}
-                          projectId={projectId}
-                          mark={mark}
-                        />
-                      ))}
-                      {screenAi.maySee && <ScreenAiBox />}
-                    </>
-                  }
-                />
-              </AcademyRecordApp>
-            ) : (
-              <EmptyState drawing="gear" title="Not started yet" />
-            )}
-          </div>
+          {isChapter(toolId) ? (
+            <ChapterSheet
+              id={CHAPTER_SHEET_ID}
+              projectId={projectId}
+              toolId={toolId}
+            >
+              {sheetContent}
+            </ChapterSheet>
+          ) : (
+            sheetContent
+          )}
           {limitations && (
             <ThesisLimitations
               projectId={projectId}

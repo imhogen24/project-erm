@@ -8,6 +8,7 @@ import { aiRequests, aiSuggestions } from "@/db/schema"
 import { sectionsOf } from "@/lib/chapter-problems"
 import { PARTS_COLUMN } from "@/lib/offered-work"
 import {
+  formatSourceText,
   notMentionedLimitations,
   whyNotAcceptSection,
   type ShownSourcedBox,
@@ -51,9 +52,6 @@ export async function acceptedDraftCount(
 
 export type ReadDraftBox = {
   box?: ShownSourcedBox
-  // Most recent accepted suggestion timestamp on this record, so the sheet remounts with
-  // the newly accepted section at once.
-  lastAcceptedAt?: string
 }
 
 export async function readDraftSuggestions({
@@ -83,17 +81,10 @@ export async function readDraftSuggestions({
 
   const accepted = all.filter(({ suggestion }) => suggestion.state === "accepted")
 
-  const lastAcceptedAt = accepted
-    .map(({ suggestion }) => suggestion.decidedAt?.getTime() ?? 0)
-    .reduce((latest, time) => Math.max(latest, time), 0)
-
-  const lastAcceptedIso =
-    lastAcceptedAt > 0 ? new Date(lastAcceptedAt).toISOString() : undefined
-
   const waiting = all.filter(({ suggestion }) => suggestion.state === "pending")
 
   if (waiting.length === 0) {
-    return { lastAcceptedAt: lastAcceptedIso }
+    return {}
   }
 
   const rights = await screenAiRights(database, {
@@ -106,7 +97,7 @@ export async function readDraftSuggestions({
   })
 
   if (!rights.maySee) {
-    return { lastAcceptedAt: lastAcceptedIso }
+    return {}
   }
 
   const { project } = opened
@@ -150,10 +141,9 @@ export async function readDraftSuggestions({
 
     const sources = (suggestion.sources ?? []).map((source) => ({
       name: source.name,
+      part: source.part,
       href: sourceHref(project.id, source, work, project.serviceTrack),
-      text: source.cells
-        .map(({ label, value }) => `${label}: ${value}`)
-        .join(". "),
+      text: formatSourceText(source.name, source.cells),
     }))
 
     return {
@@ -196,6 +186,5 @@ export async function readDraftSuggestions({
       notMentioned: notMentionedLimitations(limitations, mentionedSources),
       mayDecide: rights.mayDecide,
     },
-    lastAcceptedAt: lastAcceptedIso,
   }
 }

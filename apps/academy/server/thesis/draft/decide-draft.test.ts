@@ -312,6 +312,33 @@ describe("withAcceptedSection", () => {
     })
   })
 
+  it("drops an empty first row even when another section follows it, and adds the new section at the end", () => {
+    const next = withAcceptedSection(
+      {
+        sections: [
+          { heading: "", text: "" },
+          { heading: "Existing", text: "Written by hand." },
+        ],
+      },
+      {
+        rowId: null,
+        cells: {
+          heading: "Drafted",
+          text: "Measured 94.2%.",
+          [PARTS_COLUMN]: "",
+        },
+      },
+      new Set()
+    )
+
+    expect(next).toEqual({
+      sections: [
+        { heading: "Existing", text: "Written by hand." },
+        { heading: "Drafted", text: "Measured 94.2%." },
+      ],
+    })
+  })
+
   it("fills an empty target section, keeps picture and caption, and caps picks at ten", () => {
     const existingPicks = Array.from(
       { length: 9 },

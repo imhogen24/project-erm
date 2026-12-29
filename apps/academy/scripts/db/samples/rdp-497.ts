@@ -78,27 +78,37 @@ function keysByName(text: string): Map<string, string> {
 const ch07Provider: AiProvider = {
   model: "sample",
   async ask({ text, schema }) {
-    const parsed = sentMaterial.parse(JSON.parse(text))
-    const partsTable = parsed.parts.find(({ code }) => code === "02E-P6.1:parts")
-    const first = partsTable?.rows[0]
-    const [cell] = first?.says ?? []
+    const keys = keysByName(text)
+
+    const keyOf = (name: string) => {
+      const found = keys.get(name)
+
+      if (!found) {
+        throw new Error(`Missing sample row ${name}`)
+      }
+
+      return found
+    }
 
     const answer = {
-      sections:
-        first && cell
-          ? [
-              {
-                heading: "Master bill of materials",
-                paragraphs: [
-                  {
-                    text: `${cell[0]}: ${cell[1]}.`,
-                    sources: [first.key],
-                  },
-                ],
-                parts: ["02E-P6.1:parts"],
-              },
-            ]
-          : [],
+      sections: [
+        {
+          heading: "Master bill of materials",
+          paragraphs: [
+            {
+              text: "The costed parts list covers 18 parts with a total dry mass of 57.6 kg against the 65 kg maximum, and a total cost of GHS 4,125 within the GHS 4,200 budget cap.",
+              sources: [
+                keyOf("P6.1 Parts"),
+                keyOf("P6.1 Total mass"),
+                keyOf("P6.1 Maximum dry mass"),
+                keyOf("P6.1 Total cost"),
+                keyOf("P6.1 Budget cap"),
+              ],
+            },
+          ],
+          parts: ["02E-P6.1:parts"],
+        },
+      ],
     }
 
     return {

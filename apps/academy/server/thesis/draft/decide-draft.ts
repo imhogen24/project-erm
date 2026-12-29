@@ -79,10 +79,12 @@ export function withAcceptedSection(
       }),
     }
 
-    const nextRows =
-      existing.length === 1 && isEmptyRow(existing[0]!)
-        ? [added]
-        : [...existing, added]
+    const rest =
+      existing.length > 0 && isEmptyRow(existing[0]!)
+        ? existing.slice(1)
+        : existing
+
+    const nextRows = [...rest, added]
 
     return { ...payload, sections: nextRows }
   }

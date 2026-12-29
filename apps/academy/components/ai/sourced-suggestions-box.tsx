@@ -21,7 +21,9 @@ import {
 
 import {
   clearDraftFocus,
+  clearDraftNotice,
   getDraftNotice,
+  setDeciding,
   subscribeDraftNotice,
 } from "./draft-focus"
 
@@ -68,9 +70,9 @@ function SourcesDisclosure({ sources }: { sources: readonly ShownSource[] }) {
         />
       </summary>
       <ul className="flex flex-col gap-2 border-t border-foreground/20 bg-muted/30 px-4 py-3 text-sm">
-        {sources.map((source) => (
+        {sources.map((source, index) => (
           <li
-            key={source.name}
+            key={`${source.name}-${source.part ?? ""}-${index}`}
             className="min-w-0 [overflow-wrap:anywhere] text-[var(--text-body)]"
           >
             {source.href ? (
@@ -95,11 +97,14 @@ function SourcesDisclosure({ sources }: { sources: readonly ShownSource[] }) {
 // chapters and defence slides). Stays mounted with an sr-only status region even while
 // empty so focus and announcements work across refresh.
 export function SourcedSuggestionsBox({
+  scope,
   box,
   sheetId,
   onAccept,
   onReject,
 }: {
+  // Project and screen key so notices and locking stay on this screen alone.
+  scope: string
   box: ShownSourcedBox | undefined
   // Takes the focus once the last suggestion is gone.
   sheetId: string
@@ -115,14 +120,25 @@ export function SourcedSuggestionsBox({
   const nextFocus = useRef<string>(undefined)
   const reloadFocus = useRef<string>(undefined)
 
-  const notice = useSyncExternalStore(
+  const latestNotice = useSyncExternalStore(
     subscribeDraftNotice,
     getDraftNotice,
     () => undefined
   )
 
+  const notice = latestNotice?.scope === scope ? latestNotice : undefined
+
   const suggestions = box?.suggestions ?? EMPTY
   const idsKey = suggestions.map(({ id }) => id).join(",")
+
+  // Clear scoped status and sheet lock when leaving this screen.
+  useEffect(
+    () => () => {
+      clearDraftNotice(scope)
+      setDeciding(scope, false)
+    },
+    [scope]
+  )
 
   // Move focus to the heading of the box once newly drafted sections arrive.
   useEffect(() => {
@@ -146,11 +162,12 @@ export function SourcedSuggestionsBox({
       decidedId.current = undefined
       nextFocus.current = undefined
       setWorking(undefined)
+      setDeciding(scope, false)
       focusSoon([target, sheetId])
     }
-  }, [suggestions, sheetId])
+  }, [suggestions, sheetId, scope])
 
-  // Focus after clicking Reload on a refused suggestion.
+  // Focus after clicking Reload on a refused suggestion, even when the same IDs return.
   useEffect(() => {
     const target = reloadFocus.current
 
@@ -158,7 +175,7 @@ export function SourcedSuggestionsBox({
       reloadFocus.current = undefined
       focusSoon([target, sheetId])
     }
-  }, [idsKey, sheetId])
+  }, [suggestions, sheetId])
 
   // Focus stays on the action area when a button turns into Reload or stays after error.
   useEffect(() => {
@@ -181,6 +198,7 @@ export function SourcedSuggestionsBox({
   ) {
     setRefused(undefined)
     setWorking({ id, step })
+    setDeciding(scope, true)
 
     const result = await run(id).catch(() => ({
       status: "lost" as const,
@@ -196,6 +214,7 @@ export function SourcedSuggestionsBox({
     }
 
     setWorking(undefined)
+    setDeciding(scope, false)
     setRefused({
       id,
       message: result?.message ?? sourcedSuggestionMessages.notSaved,

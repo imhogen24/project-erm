@@ -14,6 +14,7 @@ import { sampleBrief } from "@/samples/brief"
 import { samplePrototypePhase, sampleTestedSpec } from "@/samples/prototype"
 import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
+import { saveScreen } from "@/server/phases/save-screen"
 import { acceptDraftSection } from "@/server/thesis/draft/decide-draft"
 import { draftChapter } from "@/server/thesis/draft/draft-chapter"
 
@@ -386,6 +387,12 @@ test("student inspects sources, accepts both drafted sections, edits, exports PD
   await dialog(page).getByRole("button", { name: "Draft", exact: true }).click()
   await expect(dialog(page)).toContainText("Nothing to add.")
   await dialog(page).getByRole("button", { name: "Cancel" }).click()
+
+  // Moving to another chapter clears the screen-reader announcement.
+  await page.goto(`${project.path}/tools/02G-CH-06`)
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 sections drafted." })
+  ).toHaveCount(0)
 })
 
 test("enforces role and plan visibility, dark mode, and 375px layout without sideways scroll", async ({
@@ -442,4 +449,182 @@ test("enforces role and plan visibility, dark mode, and 375px layout without sid
     await expect(draftButton(page)).toHaveCount(0)
     await expect(suggestionsBox(page, 2)).toBeVisible()
   }
+})
+
+test("locks the sheet during a slow Accept, keeps another student's edits across Draft, and restores focus on Reload", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader } = await makeDraftedThesis()
+  const teammate = await makePerson("Kofi Teammate")
+
+  await joinAs(project.id, teammate.id, "TE")
+
+  await signIn(page, leader.email)
+
+  // 1. Slow Accept: sheet becomes inert while Accept runs so typing cannot vanish.
+  await page.goto(`${project.path}/tools/02G-CH-08`)
+  await expect(suggestionsBox(page, 2)).toBeVisible()
+
+  let releaseAccept!: () => void
+
+  const acceptHeld = new Promise<void>((resolve) => {
+    releaseAccept = resolve
+  })
+
+  let acceptStarted!: () => void
+
+  const started = new Promise<void>((resolve) => {
+    acceptStarted = resolve
+  })
+
+  await page.route(`**/tools/02G-CH-08`, async (route) => {
+    if (route.request().method() === "POST") {
+      acceptStarted()
+      await acceptHeld
+    }
+
+    await route.continue()
+  })
+
+  const acceptFirst = suggestionsBox(page, 2)
+    .getByRole("button", {
+      name: "Accept: New section, Tests against the specification",
+    })
+    .click()
+
+  await started
+  await expect(page.locator("#chapter-sheet")).toHaveAttribute("inert", "")
+  releaseAccept()
+  await acceptFirst
+  await page.unroute(`**/tools/02G-CH-08`)
+
+  await expect(suggestionsBox(page, 1)).toBeVisible()
+  await expect(page.locator("#chapter-sheet")).not.toHaveAttribute("inert", "")
+
+  // 2. Refused Accept followed by Reload keeps the same suggestion IDs and restores focus to its heading.
+  await withDatabase(async (database) => {
+    const [ch08] = await database
+      .select()
+      .from(toolRecords)
+      .where(eq(toolRecords.projectId, project.id))
+      .then((rows) => rows.filter(({ toolId }) => toolId === "02G-CH-08"))
+
+    await saveScreen({
+      ctx: asPerson(database, teammate),
+      input: {
+        projectId: project.id,
+        toolId: "02G-CH-08",
+        expectedUpdatedAt: ch08!.updatedAt,
+        values: {
+          ...ch08!.payload,
+          sections: [
+            { heading: "Emergency stop", text: "Teammate filled this already." },
+            {
+              heading: "Tests against the specification",
+              text: "Kept section.",
+              approved: "02F-P6.3:tests",
+            },
+          ],
+        },
+      },
+    })
+  })
+
+  await suggestionsBox(page, 1)
+    .getByRole("button", { name: "Accept: Text for a section, Emergency stop" })
+    .click()
+
+  await expect(suggestionsBox(page, 1)).toContainText("This is there already.")
+
+  const reloadButton = suggestionsBox(page, 1).getByRole("button", {
+    name: "Reload",
+    exact: true,
+  })
+
+  await expect(reloadButton).toBeFocused()
+  await reloadButton.click()
+
+  await expect(reloadButton).toHaveCount(0)
+  await expect(
+    suggestionsBox(page, 1).getByRole("heading", { name: "Text for a section" })
+  ).toBeFocused()
+  await expect(sectionGroup(page, 1).getByLabel("Text")).toHaveValue(
+    "Teammate filled this already."
+  )
+
+  // 3. Two students on one chapter: teammate saves while leader drafts, then leader types and teammate's text stays.
+  await page.goto(`${project.path}/tools/02G-CH-06`)
+  await expect(sectionGroup(page, 1).getByLabel("Heading")).toHaveValue(
+    "FEA summary"
+  )
+
+  await draftButton(page).click()
+
+  await withDatabase(async (database) => {
+    const [ch06] = await database
+      .select()
+      .from(toolRecords)
+      .where(eq(toolRecords.projectId, project.id))
+      .then((rows) => rows.filter(({ toolId }) => toolId === "02G-CH-06"))
+
+    await saveScreen({
+      ctx: asPerson(database, teammate),
+      input: {
+        projectId: project.id,
+        toolId: "02G-CH-06",
+        expectedUpdatedAt: ch06!.updatedAt,
+        values: {
+          sections: [
+            {
+              heading: "FEA summary",
+              text: "Peak stress within limit. Kofi checked mesh convergence.",
+            },
+          ],
+        },
+      },
+    })
+  })
+
+  await dialog(page).getByRole("button", { name: "Draft", exact: true }).click()
+  await expect(dialog(page)).toContainText("There is no approved work")
+  await dialog(page).getByRole("button", { name: "Cancel" }).click()
+
+  // Also test when Draft succeeds on CH-09 while teammate wrote a section first.
+  await page.goto(`${project.path}/tools/02G-CH-09`)
+  await draftButton(page).click()
+
+  await withDatabase(async (database) => {
+    await saveScreen({
+      ctx: asPerson(database, teammate),
+      input: {
+        projectId: project.id,
+        toolId: "02G-CH-09",
+        values: {
+          sections: [
+            { heading: "Kofi conclusion", text: "Kofi's verified conclusion." },
+          ],
+        },
+      },
+    })
+  })
+
+  await dialog(page).getByRole("button", { name: "Draft", exact: true }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(suggestionsHeading(page, 2)).toBeFocused()
+  await expect(sectionGroup(page, 1).getByLabel("Text")).toHaveValue(
+    "Kofi's verified conclusion."
+  )
+
+  // Leader types in Estimated pages; Kofi's conclusion stays intact on reload.
+  await page.getByLabel("Estimated pages").fill("4")
+  await expect(page.getByText("✓ Saved").first()).toBeVisible({
+    timeout: 30_000,
+  })
+  await page.reload()
+  await expect(sectionGroup(page, 1).getByLabel("Text")).toHaveValue(
+    "Kofi's verified conclusion."
+  )
+  await expect(page.getByLabel("Estimated pages")).toHaveValue("4")
 })

@@ -31,22 +31,23 @@ export function isPrivateField(
 
 const email = /[^\s@]+@[^\s@]+\.[^\s@]+/
 
-// A phone number starts with 0, +, or Ghana's 233 in a phone grouping, and is not a
-// series of readings followed by a unit (such as "233 244 255 266 kg").
-const ghanaCountry = /^233[\s-]?(?:\d{9}|\d{2}[\s-]?\d{3}[\s-]?\d{4})$/
+// Unambiguous measurement units that can follow a spaced series of readings
+// (such as "Runs: 233 244 255 266 kg" or "302 298 305 rpm"). Short ordinary words
+// like "in" or "a" are never exempted.
+const measurementUnitAfter =
+  /^\s*(?:kg|g|mg|lb|lbs|rpm|cycles?|mm|cm|km|ft|ms|min|mins|hr|hrs|hz|khz|mhz|ghz|pa|kpa|mpa|gpa|bar|psi|kn|kw|mw|kj|mj|mv|ma|ml|deg|%)\b/i
 
-const unitAfter =
-  /^\s*(?:kg|g|mg|lb|rpm|cycles?|mm|cm|m|km|in|ft|s|ms|min|hr|h|hz|khz|mhz|pa|kpa|mpa|gpa|bar|psi|n|kn|w|kw|mw|j|kj|mj|v|mv|a|ma|l|ml|%)\b/i
-
+// Everything libphonenumber-js finds is treated as a phone number unless it is clearly
+// a measurement series. Leading brackets are stripped; a number starting with 0 or + is
+// always a phone number regardless of what follows.
 const isPhoneMatch = (text: string, startsAt: number, endsAt: number) => {
-  const matched = text.slice(startsAt, endsAt)
+  const matched = text.slice(startsAt, endsAt).replace(/^[([{\s]+/, "")
 
-  return (
-    (matched.startsWith("0") ||
-      matched.startsWith("+") ||
-      ghanaCountry.test(matched)) &&
-    !unitAfter.test(text.slice(endsAt))
-  )
+  if (matched.startsWith("0") || matched.startsWith("+")) {
+    return true
+  }
+
+  return !measurementUnitAfter.test(text.slice(endsAt))
 }
 
 // A national number is read as one of Ghana. A shorter run of digits is a measurement.

@@ -14,8 +14,14 @@ import { Badge } from "@imhogen/ui/components/ui/badge"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { StateChip } from "@/components/projects/state-chip"
+import { Line, LineLink } from "@/components/table-line"
+import { ThesisDownload } from "@/components/thesis/thesis-download"
 import { clientPhaseStateNames } from "@/lib/client-portal"
-import { SHARED_PATH } from "@/lib/project-paths"
+import {
+  SHARED_PATH,
+  sharedPhasePath,
+  sharedThesisPdfPath,
+} from "@/lib/project-paths"
 import { myContext, orNotFound } from "@/lib/projects"
 import { readClientProject } from "@/server/clients/read-shared"
 
@@ -37,6 +43,14 @@ export default async function Page({
       <PageSheet
         above={<BackLink href={SHARED_PATH}>Shared with me</BackLink>}
         title={project.title}
+        actions={
+          project.hasThesis && (
+            <ThesisDownload
+              href={sharedThesisPdfPath(project.id)}
+              label="Download thesis"
+            />
+          )
+        }
         below={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             <Badge variant="secondary" className="whitespace-normal">
@@ -85,7 +99,15 @@ export default async function Page({
                     <span className="tabular-nums">{phase.sn}</span>
                   </DataCell>
                   <DataCell label="Phase">
-                    <span className="font-medium">{phase.name}</span>
+                    {phase.canOpen ? (
+                      <LineLink
+                        href={sharedPhasePath(project.id, phase.workbook)}
+                      >
+                        {phase.name}
+                      </LineLink>
+                    ) : (
+                      <Line>{phase.name}</Line>
+                    )}
                   </DataCell>
                   <DataCell label="State">
                     <span className="status-chip w-fit whitespace-nowrap">

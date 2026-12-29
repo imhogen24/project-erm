@@ -45,20 +45,34 @@ const recordAppOf = (around: Around): RecordApp => ({
 // Academy's sums and uploads, for the screen under it, or for one of an earlier
 // version of its phase (`isKept`), which was approved as it is, so nothing on it is
 // wrong. `around` is what its sums read beside its own answers, as the page read them.
+// `fileBase` sets the start of the address files open at; without it, files open as
+// today at `/api/files/<recordId>?ref=…`.
 export function AcademyRecordApp({
   around,
   isKept = false,
+  fileBase,
   children,
 }: {
   around: Around
   isKept?: boolean
+  fileBase?: string
   children: ReactNode
 }) {
   const app = useMemo((): RecordApp => {
     const now = recordAppOf(around)
 
-    return isKept ? { ...now, problems: undefined } : now
-  }, [around, isKept])
+    const withFiles: RecordApp = fileBase
+      ? {
+          ...now,
+          fileAddress: (recordId, reference, content = false) =>
+            `${fileBase}/${encodeURIComponent(recordId)}?ref=${encodeURIComponent(reference)}${
+              content ? "&content=1" : ""
+            }`,
+        }
+      : now
+
+    return isKept ? { ...withFiles, problems: undefined } : withFiles
+  }, [around, isKept, fileBase])
 
   return <RecordAppProvider app={app}>{children}</RecordAppProvider>
 }

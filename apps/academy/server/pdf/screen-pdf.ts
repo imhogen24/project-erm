@@ -8,7 +8,9 @@ import {
   renderRecord,
   shownWhen,
   type Content,
+  type Fact,
 } from "@imhogen/engine/pdf/record-pdf"
+import type { Reader } from "@imhogen/engine/permissions"
 
 import { earlierVersionName, printedState } from "@/lib/phase-state"
 import { phaseTitle } from "@/lib/project-routes"
@@ -18,7 +20,7 @@ import {
   screenOfRecord,
   type RecordAsked,
 } from "@/server/phases/screen-of-record"
-import type { ShownScreen } from "@/server/phases/shown-screen"
+import type { Shown, ShownScreen } from "@/server/phases/shown-screen"
 import { withOwnOptions } from "@/server/phases/worked-values"
 import { hasThesisWatermark } from "@/server/workspaces/clean-copy"
 import { hasWatermark, WATERMARK } from "@/server/workspaces/watermark"
@@ -42,6 +44,66 @@ function stateOf(shown: ShownScreen): string {
   return printedState(shown.standing.state, shown.standing.version)
 }
 
+export type ScreenPdfParts = {
+  shown: Pick<Shown, "project" | "phase" | "tool" | "worked" | "files">
+  fileName: string
+  title: string
+  state: string
+  facts: Fact[]
+  isMarked: boolean
+  now?: Date
+  storage?: Storages
+}
+
+// Builds the PDF content and look of a screen without checking who may read it:
+// the caller has already checked.
+export async function unsafeScreenContent(
+  database: Reader,
+  {
+    shown,
+    fileName,
+    title,
+    state,
+    facts,
+    isMarked,
+    now = new Date(),
+    storage = storages,
+  }: ScreenPdfParts
+): Promise<{ fileName: string; content: Content; look: Look }> {
+  const { project, phase, worked, files } = shown
+  const sections = sectionsOf(withOwnOptions(shown), worked, files)
+
+  return {
+    fileName,
+    content: {
+      title,
+      subject: project.name,
+      line: [project.name, project.requestId, phaseTitle(phase)].join(" · "),
+      state,
+      facts,
+      foot: `${title} · Downloaded ${shownWhen(now)}`,
+      sections: await readPictures(database, project.id, sections, storage),
+    },
+    look: {
+      fonts,
+      landscape: widestTable(sections) >= WIDE,
+      unreadable: "This drawing could not be read.",
+      ...(isMarked && { watermark: WATERMARK }),
+    },
+  }
+}
+
+// Renders one screen as a PDF without checking who may read it: the caller has
+// already checked.
+export async function unsafeScreenPdf(
+  database: Reader,
+  parts: ScreenPdfParts
+): Promise<RecordPdf> {
+  const { fileName, content, look } = await unsafeScreenContent(database, parts)
+
+  return { fileName, content: await renderRecord(content, look) }
+}
+
 // What the PDF of a screen holds and how it looks: what someone who only reads sees
 // on the sheet, and nothing about the work, such as comments.
 export async function screenContent({
@@ -51,34 +113,25 @@ export async function screenContent({
   storage = storages,
 }: Asked): Promise<{ fileName: string; content: Content; look: Look }> {
   const shown = await screenOfRecord({ ctx, input })
-  const { project, phase, worked, files, control } = shown
+  const { project, control } = shown
 
   const [title, ...rest] = downloadName(shown)
-  const sections = sectionsOf(withOwnOptions(shown), worked, files)
 
   // A chapter follows the whole thesis, or a team could put a clean one together.
-  const marked = await (
+  const isMarked = await (
     isChapter(shown.tool.id) ? hasThesisWatermark : hasWatermark
   )(ctx.database, project.id)
 
-  return {
+  return unsafeScreenContent(ctx.database, {
+    shown,
     fileName: pdfFileName(title, ...rest),
-    content: {
-      title,
-      subject: project.name,
-      line: [project.name, project.requestId, phaseTitle(phase)].join(" · "),
-      state: stateOf(shown),
-      facts: controlFacts(control, "Project ID"),
-      foot: `${title} · Downloaded ${shownWhen(now)}`,
-      sections: await readPictures(ctx.database, project.id, sections, storage),
-    },
-    look: {
-      fonts,
-      landscape: widestTable(sections) >= WIDE,
-      unreadable: "This drawing could not be read.",
-      ...(marked && { watermark: WATERMARK }),
-    },
-  }
+    title,
+    state: stateOf(shown),
+    facts: controlFacts(control, "Project ID"),
+    isMarked,
+    now,
+    storage,
+  })
 }
 
 // One screen as a PDF, for this person. It changes nothing.

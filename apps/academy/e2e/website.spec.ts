@@ -892,6 +892,13 @@ test("the plans stand side by side with one button, and Plans compares every row
       name: "Studio AI, Coming soon",
     })
   ).toBeVisible()
+
+  const clientPortalRow = plansTable(page).getByRole("row", {
+    name: /^Client portal/,
+  })
+
+  await expect(clientPortalRow).toContainText("Yes")
+  await expect(clientPortalRow).not.toContainText("Coming soon")
   await expect(
     plansTable(page).getByRole("row", { name: /^Price/ })
   ).toContainText("GHS 800 for 16 weeks, GHS 1,400 for 32 weeks")

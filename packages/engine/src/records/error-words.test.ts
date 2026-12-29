@@ -5,7 +5,7 @@ import "../testing/test-app"
 import type { JsonObject } from "../db/schema"
 import { defineTool } from "../tools/define-tool"
 
-import { rowNamesOf, wordsOfError } from "./error-words"
+import { rowNamesOf, wordsOfErrors } from "./error-words"
 
 const rowsOfText = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ id: `DS-00${index + 1}` }))
@@ -110,7 +110,9 @@ const values: JsonObject = {
 }
 
 const words = (field: string, row?: number, column?: string) =>
-  wordsOfError(tool.fields, values, { field, row, column, message: "Required" })
+  wordsOfErrors(tool.fields, values, [
+    { field, row, column, message: "Required" },
+  ])[0]
 
 describe("the name of an answer", () => {
   it.each<[string, [string, number?, string?], string]>([
@@ -171,5 +173,39 @@ describe("the name of an answer", () => {
       "Row 2",
       "Row 3",
     ])
+  })
+
+  it("reads and names the rows of a field once for all of its errors", () => {
+    let reads = 0
+
+    const specs = Array.from({ length: 3000 }, (_, index) => ({
+      get id() {
+        reads += 1
+
+        return `DS-${index + 1}`
+      },
+    }))
+
+    const named = (count: number) => {
+      reads = 0
+
+      const errors = specs.slice(0, count).map((_, row) => ({
+        field: "specs",
+        row,
+        column: "unit",
+        message: "Required",
+      }))
+
+      const words = wordsOfErrors(tool.fields, { specs }, errors)
+
+      return { words, reads }
+    }
+
+    const one = named(1)
+    const all = named(3000)
+
+    expect(one.reads).toBeGreaterThan(0)
+    expect(all.reads).toBe(one.reads)
+    expect(all.words[2999]).toBe("Master design specification, DS-3000, Unit")
   })
 })

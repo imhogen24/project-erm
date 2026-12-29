@@ -902,8 +902,29 @@ body:not(:has(.look)) {
     box-shadow: 0 1px 0 var(--look-hair);
   }
 
+  /* The head of a screen lays itself out by the room its words need, at every width and
+     with any number of buttons: they stand beside the name while the name, its chips and
+     they fit in one line, and go under it when they do not. The chips stay together. */
   & [data-slot="record-top-bar"] > .relative > .flex-1 {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
     padding: 0.875rem var(--look-gutter);
+  }
+
+  & [data-slot="record-name"] {
+    flex: 1 1 auto;
+  }
+
+  & [data-slot="record-actions"] {
+    flex-shrink: 1;
+  }
+
+  & [data-slot="record-chips"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
   }
 
   /* The first column of a table stays while the others scroll, so the ground under it is
@@ -1261,9 +1282,10 @@ body:not(:has(.look)) {
     text-decoration-color: var(--look-line-strong);
   }
 
-  /* One white button in view: those that every row of a table has are quiet. */
+  /* One white button in view: those that every row of a table or every item of a list
+     has are quiet. */
   &
-    :is([role="row"], tr, .tile)
+    :is([role="row"], tr, .tile, li)
     :is(button, a, span)[data-variant][data-size]:not(
       [data-slot^="toggle"]
     )[data-variant="default"] {
@@ -1272,7 +1294,7 @@ body:not(:has(.look)) {
   }
 
   &
-    :is([role="row"], tr, .tile)
+    :is([role="row"], tr, .tile, li)
     :is(button, a, span)[data-variant][data-size]:not(
       [data-slot^="toggle"]
     )[data-variant="default"]:is(:hover, [data-going]) {

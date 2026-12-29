@@ -259,15 +259,27 @@ const measured = (page: Page) =>
 async function wrongAt(page: Page, path: string, email: string) {
   await page.setViewportSize({ width: WIDTHS[0]!, height: 800 })
 
+  // What the page itself reports while it is made ready, such as React finding other
+  // words than the server sent.
+  const found: string[] = []
+
+  const report = ({ message }: Error) =>
+    found.push(`${path} reports an error: ${message.slice(0, 160)}`)
+
+  page.on("pageerror", report)
+
   const response = await page.goto(await addressOf(path, email))
   const status = response?.status()
 
   // A screen that does not open has nothing to measure.
   if (status !== (isMissing(email, path) ? 404 : 200)) {
+    page.off("pageerror", report)
+
     return [`${path} answers ${status}`]
   }
 
-  const found: string[] = []
+  await page.locator("html[data-hydrated]").waitFor()
+  page.off("pageerror", report)
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 })

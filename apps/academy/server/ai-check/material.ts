@@ -1,0 +1,440 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { namedRows, rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
+import { isUsed } from "@imhogen/engine/fields/used-cells"
+import type { Column, Field, ToolDefinition } from "@imhogen/engine/tools/define-tool"
+
+import type {
+  ScreenAiCheck,
+  SentAnswers,
+  SentRow,
+  SentScreenData,
+} from "@/lib/ai-check"
+import { tableOf } from "@/lib/gate"
+import { shownAnswer } from "@/server/phases/changed-fields"
+
+// Builds what is sent to the AI for one screen, plus the structured data the pure checks
+// need. Never includes project/workspace names, people, emails, comments, drawings, or any
+// field/column not listed in the screen's rule.
+
+export type ScreenInput = {
+  tool: ToolDefinition
+  values: JsonObject
+}
+
+export type ActiveCellsByTable = Readonly<
+  Record<string, ReadonlyMap<string, ReadonlySet<string>>>
+>
+
+export type ScreenMaterial = {
+  // Formatted prompt text sent to the AI.
+  text: string
+  // Structured sent answers for appFindings and checkSuggestion.
+  sent: SentAnswers
+  // Which cells were active (sent) for each row of each table on this screen.
+  activeCells: ActiveCellsByTable
+  // Every sent text value (and row summaries) a quote may rest on.
+  sentTexts: string[]
+  // Students' typed text and stored target numbers (no row IDs, selects, labels or instructions).
+  studentTexts: string[]
+  // IDs of rows sent on this screen and context screens (exempt from number check in Why).
+  sentRowIds: ReadonlySet<string>
+}
+
+const isTextType = (type: Field["type"] | Column["type"]) =>
+  type === "text" || type === "longText"
+
+const isNumericType = (type: Field["type"] | Column["type"]) =>
+  type === "number" || type === "currency" || type === "percentage"
+
+// An empty cell is sent by its name, so the AI can say that it is empty and fill it. It is
+// no text a quote may rest on, and it does not make a row or a screen filled in.
+const emptyLine = (key: string, label: string) => `[empty: ${key} | ${label}]`
+
+function formatNumberWithCommas(raw: string): string | undefined {
+  const num = Number(raw)
+
+  if (!Number.isFinite(num) || Math.abs(num) < 1000) {
+    return undefined
+  }
+
+  return num.toLocaleString("en-US", { maximumFractionDigits: 10 })
+}
+
+type ExtractedScreen = {
+  data: SentScreenData
+  activeCells: ActiveCellsByTable
+  lines: string[]
+  sentTexts: string[]
+  studentTexts: string[]
+  sentRowIds: string[]
+  hasContent: boolean
+}
+
+function extractScreen(
+  { tool, values }: ScreenInput,
+  {
+    fieldsSent,
+    fieldRowLinks,
+    tablesSent,
+    tableRowLinks,
+    isContext,
+  }: {
+    fieldsSent: readonly string[]
+    fieldRowLinks: ReadonlySet<string>
+    tablesSent: Readonly<Record<string, readonly string[]>>
+    tableRowLinks: Readonly<Record<string, ReadonlySet<string>>>
+    isContext: boolean
+  }
+): ExtractedScreen {
+  const fields: Record<string, string> = {}
+  const tables: Record<string, SentRow[]> = {}
+  const activeCells: Record<string, Map<string, Set<string>>> = {}
+  const lines: string[] = []
+  const sentTexts: string[] = []
+  const studentTexts: string[] = []
+  const sentRowIds: string[] = []
+  let hasContent = false
+
+  for (const fieldKey of fieldsSent) {
+    const field = tool.fields.find((each) => each.key === fieldKey)
+
+    if (!field || field.type === "table" || field.hidden || field.systemFilled) {
+      continue
+    }
+
+    const text = (shownAnswer(field, values[fieldKey]) ?? "").trim()
+
+    fields[fieldKey] = text
+
+    if (text === "") {
+      lines.push(emptyLine(fieldKey, field.label))
+      continue
+    }
+
+    hasContent = true
+    sentTexts.push(text)
+
+    const isStudentText =
+      (isTextType(field.type) && !fieldRowLinks.has(fieldKey)) ||
+      isNumericType(field.type)
+
+    if (isStudentText) {
+      studentTexts.push(text)
+    }
+
+    if (isNumericType(field.type)) {
+      const formatted = formatNumberWithCommas(text)
+
+      if (formatted) {
+        sentTexts.push(formatted)
+      }
+    }
+
+    const tag = isTextType(field.type)
+      ? "field"
+      : isNumericType(field.type)
+        ? "number"
+        : "pick"
+
+    lines.push(`[${tag}: ${fieldKey} | ${field.label}]\n${text}`)
+  }
+
+  for (const [tableKey, sentColumns] of Object.entries(tablesSent)) {
+    const field = tool.fields.find(
+      (each): each is Extract<Field, { type: "table" }> =>
+        each.key === tableKey && each.type === "table"
+    )
+
+    if (!field || field.hidden || field.systemFilled) {
+      continue
+    }
+
+    const keyColumn = rowKeyColumn(field)
+    const rawRows = tableOf(values, tableKey)
+    const named = namedRows(field, rawRows)
+    const linkColumns = tableRowLinks[tableKey] ?? new Set<string>()
+    const tableRows: SentRow[] = []
+    const rowActiveMap = new Map<string, Set<string>>()
+    const tableLines: string[] = []
+
+    for (const [index, row] of rawRows.entries()) {
+      const meta = named[index]
+
+      // Rows without a saved key/ID (such as waiting rows) are never sent.
+      if (!meta) {
+        continue
+      }
+
+      const cells: Record<string, string> = {}
+      const active = new Set<string>()
+      const cellLines: string[] = []
+      const rowRawParts: string[] = []
+      const rowFormattedParts: string[] = []
+      let rowHasContent = false
+
+      for (const colKey of sentColumns) {
+        const column = field.columns.find((each) => each.key === colKey)
+
+        if (!column || column.systemFilled || column.computed) {
+          continue
+        }
+
+        if (!isUsed(column, row)) {
+          continue
+        }
+
+        active.add(colKey)
+
+        const value =
+          colKey === keyColumn
+            ? meta.key
+            : (shownAnswer(column, row[colKey]) ?? "").trim()
+
+        cells[colKey] = value
+
+        if (colKey === keyColumn) {
+          continue
+        }
+
+        if (value === "") {
+          cellLines.push(emptyLine(colKey, column.label))
+          continue
+        }
+
+        // A text the screen fixes, such as a dimension's label, is not the students' own: it
+        // does not make the row filled in, and its numbers and units prove nothing.
+        const isFixed = field.fixedRows?.[index]?.[colKey]?.trim() === value
+
+        if (!isFixed) {
+          rowHasContent = true
+        }
+
+        sentTexts.push(value)
+        rowRawParts.push(value)
+
+        const isStudentCell =
+          (isTextType(column.type) &&
+            !column.numbered &&
+            !linkColumns.has(colKey)) ||
+          isNumericType(column.type)
+
+        if (isStudentCell && !isFixed) {
+          studentTexts.push(value)
+        }
+
+        const formatted = isNumericType(column.type)
+          ? formatNumberWithCommas(value)
+          : undefined
+
+        if (formatted) {
+          sentTexts.push(formatted)
+        }
+
+        rowFormattedParts.push(formatted ?? value)
+
+        const tag =
+          isTextType(column.type) && !linkColumns.has(colKey)
+            ? "text"
+            : isNumericType(column.type)
+              ? "number"
+              : "pick"
+
+        cellLines.push(`[${tag}: ${colKey} | ${column.label}]\n${value}`)
+      }
+
+      if (!rowHasContent) {
+        continue
+      }
+
+      hasContent = true
+      sentRowIds.push(meta.key)
+      sentTexts.push(meta.key)
+
+      if (rowRawParts.length > 1) {
+        sentTexts.push(rowRawParts.join(" "))
+        sentTexts.push(rowFormattedParts.join(" "))
+      }
+
+      tableRows.push({ key: meta.key, cells })
+      rowActiveMap.set(meta.key, active)
+      tableLines.push([`### row: ${meta.key}`, ...cellLines].join("\n"))
+    }
+
+    tables[tableKey] = tableRows
+    activeCells[tableKey] = rowActiveMap
+
+    if (tableLines.length > 0) {
+      const heading = isContext
+        ? `## screen: ${tool.id} (${tool.name}) / table: ${tableKey}`
+        : `## table: ${tableKey} (${field.label})`
+
+      lines.push([heading, ...tableLines].join("\n"))
+    }
+  }
+
+  return {
+    data: { toolId: tool.id, fields, tables },
+    activeCells,
+    lines,
+    sentTexts,
+    studentTexts,
+    sentRowIds,
+    hasContent,
+  }
+}
+
+// Builds what is sent to the AI for a screen check. Returns undefined while nothing in the
+// screen's own sent fields/tables is filled in yet.
+export function materialOfScreen({
+  screen,
+  otherScreens = {},
+  rule,
+}: {
+  screen: ScreenInput
+  otherScreens?: Readonly<Record<string, ScreenInput>>
+  rule: ScreenAiCheck
+}): ScreenMaterial | undefined {
+  const tableRowLinks: Record<string, Set<string>> = {}
+
+  for (const [tableKey, tableRule] of Object.entries(rule.tables ?? {})) {
+    tableRowLinks[tableKey] = new Set(Object.keys(tableRule.rowLinks ?? {}))
+  }
+
+  const main = extractScreen(screen, {
+    fieldsSent: rule.fields?.sent ?? [],
+    fieldRowLinks: new Set(Object.keys(rule.fields?.rowLinks ?? {})),
+    tablesSent: Object.fromEntries(
+      Object.entries(rule.tables ?? {}).map(([tableKey, tableRule]) => [
+        tableKey,
+        tableRule.sent,
+      ])
+    ),
+    tableRowLinks,
+    isContext: false,
+  })
+
+  if (!main.hasContent) {
+    return undefined
+  }
+
+  const sentTexts = [...main.sentTexts]
+  const studentTexts = [...main.studentTexts]
+  const sentRowIds = new Set<string>(main.sentRowIds)
+  const otherData: Record<string, SentScreenData> = {}
+  const contextLines: string[] = []
+
+  for (const ctxRule of rule.otherScreens ?? []) {
+    const input = otherScreens[ctxRule.toolId]
+
+    if (!input) {
+      otherData[ctxRule.toolId] = {
+        toolId: ctxRule.toolId,
+        fields: {},
+        tables: {},
+      }
+      continue
+    }
+
+    const extracted = extractScreen(input, {
+      fieldsSent: ctxRule.fields ?? [],
+      fieldRowLinks: new Set(),
+      tablesSent: ctxRule.tables ?? {},
+      tableRowLinks: {},
+      isContext: true,
+    })
+
+    otherData[ctxRule.toolId] = extracted.data
+    sentTexts.push(...extracted.sentTexts)
+    studentTexts.push(...extracted.studentTexts)
+
+    for (const id of extracted.sentRowIds) {
+      sentRowIds.add(id)
+    }
+
+    if (extracted.hasContent) {
+      contextLines.push(...extracted.lines)
+    }
+  }
+
+  const blocks = [
+    `<screen tool="${screen.tool.id}" name="${screen.tool.name}">\n${main.lines.join("\n\n")}\n</screen>`,
+    ...(contextLines.length > 0
+      ? [`<context>\n${contextLines.join("\n\n")}\n</context>`]
+      : []),
+  ]
+
+  return {
+    text: blocks.join("\n\n"),
+    sent: { screen: main.data, otherScreens: otherData },
+    activeCells: main.activeCells,
+    sentTexts,
+    studentTexts,
+    sentRowIds,
+  }
+}
+
+export type ScreenSnapshot = {
+  sent: SentAnswers
+  activeCells: ActiveCellsByTable
+}
+
+// Extracts only the structured SentAnswers and activeCells at a point in time (used at
+// store time to compare against current rows and run appFindings).
+export function snapshotOfScreen({
+  screen,
+  otherScreens = {},
+  rule,
+}: {
+  screen: ScreenInput
+  otherScreens?: Readonly<Record<string, ScreenInput>>
+  rule: ScreenAiCheck
+}): ScreenSnapshot {
+  const tableRowLinks: Record<string, Set<string>> = {}
+
+  for (const [tableKey, tableRule] of Object.entries(rule.tables ?? {})) {
+    tableRowLinks[tableKey] = new Set(Object.keys(tableRule.rowLinks ?? {}))
+  }
+
+  const main = extractScreen(screen, {
+    fieldsSent: rule.fields?.sent ?? [],
+    fieldRowLinks: new Set(Object.keys(rule.fields?.rowLinks ?? {})),
+    tablesSent: Object.fromEntries(
+      Object.entries(rule.tables ?? {}).map(([tableKey, tableRule]) => [
+        tableKey,
+        tableRule.sent,
+      ])
+    ),
+    tableRowLinks,
+    isContext: false,
+  })
+
+  const otherData: Record<string, SentScreenData> = {}
+
+  for (const ctxRule of rule.otherScreens ?? []) {
+    const input = otherScreens[ctxRule.toolId]
+
+    if (!input) {
+      otherData[ctxRule.toolId] = {
+        toolId: ctxRule.toolId,
+        fields: {},
+        tables: {},
+      }
+      continue
+    }
+
+    const extracted = extractScreen(input, {
+      fieldsSent: ctxRule.fields ?? [],
+      fieldRowLinks: new Set(),
+      tablesSent: ctxRule.tables ?? {},
+      tableRowLinks: {},
+      isContext: true,
+    })
+
+    otherData[ctxRule.toolId] = extracted.data
+  }
+
+  return {
+    sent: { screen: main.data, otherScreens: otherData },
+    activeCells: main.activeCells,
+  }
+}

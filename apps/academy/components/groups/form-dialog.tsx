@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { LeaveQuestion } from "@imhogen/ui/components/leave-guard"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
@@ -44,7 +45,8 @@ export type SaveForm = (
 // saved it closes, or says `saved` in place of the form when nothing on the
 // page behind it shows the change. `addsToSearched` is for a form that adds to
 // the list the page's search narrows: once saved, the search is cleared, so what
-// was added always shows.
+// was added always shows. `asksBeforeClosing` is for a form with long texts: closing it
+// with something typed that is not saved asks first.
 export function FormDialog({
   trigger,
   title,
@@ -53,6 +55,7 @@ export function FormDialog({
   addsToSearched = false,
   isWide = false,
   startsOpen = false,
+  asksBeforeClosing = false,
   onClose,
   children,
 }: {
@@ -65,11 +68,17 @@ export function FormDialog({
   isWide?: boolean
   // For a page whose address asks for the form.
   startsOpen?: boolean
+  // The form then says whether it has changes, with the third thing it is given.
+  asksBeforeClosing?: boolean
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog, and what
   // only closes it.
-  children: (save: SaveForm, close: () => void) => ReactNode
+  children: (
+    save: SaveForm,
+    close: () => void,
+    tellChanges: (hasChanges: boolean) => void
+  ) => ReactNode
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -77,6 +86,21 @@ export function FormDialog({
   const [saving, setSaving] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
+  const [isAsking, setIsAsking] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  // The last thing in the dialog that had the focus.
+  const lastFocused = useRef<Element>(null)
+
+  function change(next: boolean) {
+    setOpen(next)
+    setMessage(undefined)
+
+    if (next) {
+      setIsSaved(false)
+    } else {
+      onClose?.()
+    }
+  }
 
   const save: SaveForm = async (run, showErrors) => {
     setSaving(true)
@@ -120,15 +144,14 @@ export function FormDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!saving) {
-          setOpen(next)
-          setMessage(undefined)
+        if (saving) {
+          return
+        }
 
-          if (next) {
-            setIsSaved(false)
-          } else {
-            onClose?.()
-          }
+        if (!next && asksBeforeClosing && hasChanges) {
+          setIsAsking(true)
+        } else {
+          change(next)
         }
       }}
     >
@@ -142,6 +165,12 @@ export function FormDialog({
         // capturing input: that draws the field again before it has what was typed.
         onInput={() => setMessage(undefined)}
         onSubmitCapture={() => setMessage(undefined)}
+        onFocusCapture={({ currentTarget, target }) => {
+          // The question and an open pick list are drawn outside it.
+          if (currentTarget !== target && currentTarget.contains(target)) {
+            lastFocused.current = target
+          }
+        }}
         className={cn(
           "max-h-[calc(100svh-2rem)] overflow-y-auto",
           isWide && "sm:max-w-2xl"
@@ -156,12 +185,23 @@ export function FormDialog({
             {saved}
           </p>
         ) : (
-          children(save, () => setOpen(false))
+          children(save, () => setOpen(false), setHasChanges)
         )}
         {message && (
           <FieldError role="alert" className="order-1 text-sm">
             {message}
           </FieldError>
+        )}
+        {asksBeforeClosing && (
+          <LeaveQuestion
+            open={isAsking}
+            returnTo={() => lastFocused.current}
+            onStay={() => setIsAsking(false)}
+            onLeave={() => {
+              setIsAsking(false)
+              change(false)
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>

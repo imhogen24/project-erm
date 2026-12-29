@@ -213,3 +213,6 @@ export const PRE_TRIAL = toolIdOf("04G", "P7.3")
 export const TRIAL_LOG = toolIdOf("04G", "P7.4")
 
 export const POC_EVAL = toolIdOf("04G", "P7.5")
+
+// The screens of 04H.
+export const RESEARCH_PARITY = toolIdOf("04H", "P8.1")

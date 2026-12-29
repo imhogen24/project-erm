@@ -1847,6 +1847,7 @@ export function ToolForm({
           </fieldset>
           {message && (
             <p
+              id={`${idOf(field.key)}-error`}
               className={cn(
                 "px-4 pb-3 text-sm text-destructive",
                 // Under Add row it needs no line. Under a row it closes the table.

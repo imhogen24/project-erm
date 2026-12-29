@@ -11,6 +11,10 @@ const nextConfig = {
   // them is deployed with them.
   outputFileTracingIncludes: {
     "/api/projects/[projectId]/documents/[file]": ["./documents/**/*.pdf"],
+    // The font of D1.1's PDF, read from disk by both routes that make it. With stars, as
+    // Turbopack may read [projectId] as one of these letters and then add nothing.
+    "/api/records/*/pdf": ["./fonts/*"],
+    "/api/projects/*/tools/*/pdf": ["./fonts/*"],
   },
 }
 

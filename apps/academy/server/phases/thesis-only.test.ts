@@ -288,7 +288,13 @@ describe("opening only the thesis", () => {
       expect(skipped).toMatchObject({
         state: "skipped",
         isOpened: false,
-        skippedBy: { phase: { number: 5 }, result: "Not enough evidence" },
+        skippedBy: {
+          phase: { number: 5 },
+          result: "Not enough evidence",
+          why: REASON,
+          at: at(2),
+          by: "Dr. K. Mensah-Bonsu",
+        },
         reviews: [],
       })
       expect(skipped.result).toBeUndefined()

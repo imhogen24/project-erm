@@ -1823,6 +1823,13 @@ export const previews: Preview[] = [
       "At the foot of the sidebar: a rounded avatar with the person's initials, and a rounded sign-out icon at the right. Hover or tab to the avatar: a tooltip says Signed in as and the name. Buttons and badges across the app are rounded; the grid boxes and tables stay square.",
   },
   {
+    screen: "Light and dark mode button (F017)",
+    loginAs: "IT/Admin",
+    path: () => "/",
+    expect:
+      "At the foot of the sidebar, just before Sign out: a moon while the page is light, a sun while it is dark. Hover it: Light or dark mode (T). Press it and the look switches; press it or the T key and it switches back. Reload, or open Assign staff, Invite people or Delivery: the look stays. At 375px it is in the top bar between the bell and Sign out, Invite people is in the Work menu, and nothing scrolls sideways.",
+  },
+  {
     screen: "Client: start a new project",
     loginAs: "Client",
     email: client.email,
@@ -1841,6 +1848,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D1.1`,
     expect: `On ${DEV_LOCKED} (Tier 1): as the OM, ${loginFor("OM")}, ask for a change to D1.1 on the project overview; as the PM, approve it. As the client, ${client.email}, open D1.1, change Title and Timeline, add or take off a file (needs UPLOADTHING_TOKEN to add), and press Send the changes. The PM and the OM each get a bell note, The client changed their request on ${DEV_LOCKED} (Tier 1); clicking it opens D1.1. There Title and Timeline are tinted, each with Was: and the old answer under it; the rest read as before; Changed files lists each file as Added or Removed. The tint stays until the next change request on D1.1 is approved.`,
+  },
+  {
+    screen: "D1.1's PDF, Tier 1 (RDP-474)",
+    loginAs: "OM",
+    path: (id) => `/projects/${id}/tools/D1.1`,
+    expect: `On ${DEV_LOCKED} (Tier 1), press Export PDF on D1.1. Under the document control the PDF has Contact, Project, Systems, Submission and Attached files, with the labels and answers of the page; an answer left blank says Not given. The client, ${client.email}, gets the same. After the client changed the title and took off a file (see the entry above), the PDF has the new title with Was: and the old one under it, and Changed files with that file as Removed.`,
+  },
+  {
+    screen: "D1.1's PDF, Tier 3 (RDP-474)",
+    loginAs: "OM",
+    path: (id) => `/projects/${id}/tools/D1.1`,
+    expect: `On ${DEV_LOCKED} (Tier 3), press Export PDF on D1.1. The PDF has Contact, Source asset, Drafting, Submission and Attached files, with the labels and answers of the page.`,
   },
   {
     screen: "Withdraw a submitted tool, as the OM (RDP-152)",

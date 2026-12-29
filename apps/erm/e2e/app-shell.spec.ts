@@ -225,6 +225,9 @@ test("the sign-in page has no app header", async ({ page }) => {
 
   await expect(page.getByRole("banner")).toHaveCount(0)
   await expect(page.getByRole("complementary")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Light or dark mode (T)" })
+  ).toHaveCount(0)
 })
 
 test("at 375px the list does not scroll sideways and Sign out works", async ({

@@ -89,6 +89,7 @@ import { preTrial } from "./04G/pre-trial"
 import { proofAndBoundary } from "./04G/proof-and-boundary"
 import { rigAndBom } from "./04G/rig-and-bom"
 import { trialLog } from "./04G/trial-log"
+import { researchParity } from "./04H/research-parity"
 import { chapterTool } from "./thesis-chapter"
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -190,7 +191,7 @@ const built: ToolDefinition[] = [
 ]
 
 // The screens of a workbook that still misses some.
-const unfinished: ToolDefinition[] = [...thesisOf("04H")]
+const unfinished: ToolDefinition[] = [researchParity, ...thesisOf("04H")]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished
   ? [...built, ...unfinished]

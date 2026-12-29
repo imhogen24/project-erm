@@ -12,6 +12,7 @@ import { uploadNames } from "@imhogen/engine/files/files"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { readPictures } from "@imhogen/engine/pdf/pictures"
+import type { Look } from "@imhogen/engine/pdf/paper"
 import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
   controlFacts,
@@ -30,6 +31,8 @@ import {
 } from "@imhogen/engine/records/shown-fields"
 import { tools } from "@imhogen/engine/tools/registry"
 
+import { clientRequestSections } from "./client-request-sections"
+import { fonts } from "./fonts"
 import { sectionsOf } from "./sections"
 
 const stateLabels: Record<Exclude<RecordState, "void">, string> = {
@@ -43,13 +46,14 @@ const stateLabels: Record<Exclude<RecordState, "void">, string> = {
 // fields they see on the tool page and nothing else, with the record's
 // document control at the top. A record they may not read, a void record or
 // an unknown tool is the same RecordNotFoundError, or the
-// PermissionDeniedError of `getRecord`.
+// PermissionDeniedError of `getRecord`. `look` is how it is drawn: only D1.1, which
+// prints what a client typed, asks for a font of its own.
 export async function recordContent(
   database: Database,
   personId: string,
   recordId: string,
   storage: Storages = storages
-): Promise<{ fileName: string; content: Content }> {
+): Promise<{ fileName: string; content: Content; look: Look }> {
   const record = await getRecord({
     ctx: { database, actor: personId },
     input: { recordId },
@@ -70,6 +74,7 @@ export async function recordContent(
 
   const title = `${tool.id} ${tool.name}`
   const fileName = pdfFileName(title, project!.name)
+  const look: Look = tool.id === "D1.1" ? { fonts, missingSign: "□" } : {}
 
   const base = {
     title,
@@ -83,6 +88,7 @@ export async function recordContent(
   if (await hiddenFromClient(database, personId, record)) {
     return {
       fileName,
+      look,
       content: {
         ...base,
         sections: [],
@@ -161,16 +167,22 @@ export async function recordContent(
     await fillsOf(database, record.projectId, tool.id, values, record.cycle)
   )
 
+  // D1.1's record holds only the files. The client's answers come first, as on
+  // its page.
+  const answers =
+    tool.id === "D1.1"
+      ? await clientRequestSections(database, personId, record, values)
+      : []
+
   return {
     fileName,
+    look,
     content: {
       ...base,
-      sections: await readPictures(
-        database,
-        record.projectId,
-        sections,
-        storage
-      ),
+      sections: [
+        ...answers,
+        ...(await readPictures(database, record.projectId, sections, storage)),
+      ],
     },
   }
 }
@@ -182,7 +194,7 @@ export async function recordPdf(
   recordId: string,
   storage: Storages = storages
 ): Promise<RecordPdf> {
-  const { fileName, content } = await recordContent(
+  const { fileName, content, look } = await recordContent(
     database,
     personId,
     recordId,
@@ -191,6 +203,6 @@ export async function recordPdf(
 
   return {
     fileName,
-    content: await renderRecord(content),
+    content: await renderRecord(content, look),
   }
 }

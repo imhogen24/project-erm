@@ -8,12 +8,14 @@ import {
   notifications,
   phaseSubmissions,
   projectPhases,
+  projects,
   workspaces,
 } from "@/db/schema"
 import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 import { startPayment } from "@/server/closing-fee/start-payment"
 import { createClosingChargesRun } from "@/server/inngest/closing-charges-run"
 import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import { createReviewWorld } from "@/server/phases/testing"
 import { createPortfolioWorld } from "@/server/portfolio/testing"
 import { sharePortfolio } from "@/server/portfolio/share-portfolio"
 import { inviteStudent } from "@/server/projects/invite"
@@ -263,9 +265,87 @@ describe("what changes when a plan ends with 3 projects and 6 students", () => {
       })
     ).rejects.toThrow(/Academy Free allows 4 students in a team/)
 
-    // Existing projects stay open and usable (all 3 remain active).
-    expect([p1, p2, p3, s7]).toHaveLength(4)
+    // All three stay open, and the seventh student is on none of them.
+    const open = await database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.status, "active"))
+
+    expect(open.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([p1, p2, p3])
+    )
+    expect(await world.rolesOf(p1, s7)).toEqual([])
   })
+
+  it("lets a team of six with three open projects save, submit and be approved", async () => {
+    const review = createReviewWorld()
+    const db = review.database
+
+    try {
+      const team = await review.setUp()
+
+      await review.setWorkspace(team.workspace, { plan: "capstone_pro" })
+
+      const others = [
+        await review.start(team.kwaku, team.workspace),
+        await review.start(team.kwaku, team.workspace),
+      ]
+
+      const more = [
+        await review.addPerson("Kofi Five", "five@plan.example", "student"),
+        await review.addPerson("Ama Six", "six@plan.example", "student"),
+      ]
+
+      for (const person of [team.yaw, ...more]) {
+        await review.join(team.id, team.kwaku, person, ["TE"])
+      }
+
+      const six = [team.kwaku, team.esi, team.abena, team.yaw, ...more]
+
+      const rolesNow = () =>
+        Promise.all(six.map((person) => review.rolesOf(team.id, person)))
+
+      const before = await rolesNow()
+
+      await review.setWorkspace(team.workspace, {
+        plan: "capstone_pro",
+        planEndsOn: new Date(Date.now() - 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+      })
+
+      // Every screen of the first phase is saved, then submitted and approved.
+      await review.submitted(team)
+      await review.approve(team, team.lecturer)
+
+      const [phase] = await db
+        .select({ state: projectPhases.state })
+        .from(projectPhases)
+        .where(
+          and(
+            eq(projectPhases.projectId, team.id),
+            eq(projectPhases.workbook, "02A")
+          )
+        )
+
+      expect(phase?.state).toBe("approved")
+      expect(before.every((roles) => roles.length > 0)).toBe(true)
+      expect(await rolesNow()).toEqual(before)
+
+      const states = await db
+        .select({ status: projects.status })
+        .from(projects)
+        .where(inArray(projects.id, [team.id, ...others]))
+
+      expect(states.map(({ status }) => status)).toEqual([
+        "active",
+        "active",
+        "active",
+      ])
+    } finally {
+      await db.pool.end()
+    }
+  }, 60_000)
 })
 
 describe("closing fee grace period after a plan ends", () => {
@@ -419,6 +499,48 @@ describe("closing fee grace period after a plan ends", () => {
 
     expect(await closingFeeOf(db, team2.id)).toBe("owed")
   })
+})
+
+it("still names the running plan on the page Closing fee after the final approval", async () => {
+  const finishing = createPortfolioWorld()
+
+  try {
+    const { id, workspace, kwaku, lecturer } = await finishing.almostFinished()
+
+    await finishing.setWorkspace(workspace, { plan: "capstone_pro" })
+
+    const freeOf = async () =>
+      (
+        await readClosingFee({
+          ctx: finishing.ctx(kwaku),
+          input: { projectId: id },
+        })
+      ).freeOf
+
+    expect(await freeOf()).toBe("Capstone Pro includes the closing fee.")
+
+    const [waiting] = await finishing.database
+      .select({ id: phaseSubmissions.id })
+      .from(phaseSubmissions)
+      .where(
+        and(
+          eq(phaseSubmissions.projectId, id),
+          eq(phaseSubmissions.workbook, "02G"),
+          isNull(phaseSubmissions.decision)
+        )
+      )
+
+    await approvePhase({
+      ctx: finishing.ctx(lecturer),
+      input: { projectId: id, workbook: "02G", submissionId: waiting!.id },
+      checkClosingFee: true,
+    })
+
+    expect(await closingFeeOf(finishing.database, id)).toBe("settled")
+    expect(await freeOf()).toBe("Capstone Pro includes the closing fee.")
+  } finally {
+    await finishing.database.pool.end()
+  }
 })
 
 describe("leftover fixes from earlier issues", () => {

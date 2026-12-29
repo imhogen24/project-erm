@@ -34,6 +34,8 @@ export * from "./meetings"
 
 export * from "./minutes"
 
+export * from "./project-emails"
+
 export * from "./reviews"
 
 export * from "./failed-tests"

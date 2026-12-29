@@ -79,7 +79,7 @@ test("submitting the form shows the invite link, and Copy copies it", async ({
   await page.getByLabel("Project", { exact: true }).click()
   await page.getByRole("option", { name: project.name }).click()
   await page.getByRole("checkbox", { name: "PM", exact: true }).click()
-  await page.getByRole("checkbox", { name: "LE", exact: true }).click()
+  await page.getByRole("checkbox", { name: "AE", exact: true }).click()
   await page.getByRole("button", { name: "Create invite" }).click()
 
   const link = page.getByRole("textbox", { name: "Invite link" })

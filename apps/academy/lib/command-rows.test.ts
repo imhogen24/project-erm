@@ -446,5 +446,14 @@ describe("the links of the menus", () => {
         .slice(-4)
         .map(({ label }) => label)
     ).toEqual(["Limits", "Linked projects", "Closing fee", "Portfolio"])
+    // Only for whoever may open the page.
+    expect(
+      projectLinks(ID, { hasLinked: false }).map(({ key }) => key)
+    ).not.toContain("emails")
+    expect(
+      projectLinks(ID, { hasLinked: false, hasEmails: true })
+        .slice(-3)
+        .map(({ label }) => label)
+    ).toEqual(["Calendar", "Emails", "Limits"])
   })
 })

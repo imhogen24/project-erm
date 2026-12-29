@@ -1,5 +1,4 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { notify } from "@imhogen/engine/notifications/notifications"
 import { eq, inArray } from "drizzle-orm"
 
 import {
@@ -16,6 +15,7 @@ import { linkTo, sendQueued } from "@/server/email/queued-email"
 import { closingRefundSent } from "@/server/email/templates/closing-refund"
 import type { PaymentProvider, RefundFound } from "@/server/payments/provider"
 import { PaymentProviderError } from "@/server/payments/provider-error"
+import { tellOfPlan } from "@/server/plans/tell-of-plan"
 import { membersOf } from "@/server/plans/workspace-people"
 import {
   studentsOn,
@@ -200,17 +200,15 @@ export async function sendRefunds(
           )
         } else {
           const recipients = [
-            ...new Set([
-              ...(await membersOf(transaction, target.workspace.id)),
-              payer.id,
-            ]),
+            ...(await membersOf(transaction, target.workspace.id)),
+            payer.id,
           ].filter((id) => id !== actor)
 
-          await notify(transaction, {
+          await tellOfPlan(transaction, {
+            workspaceId: target.workspace.id,
             personIds: recipients,
             kind: "plan_refunded",
             title: `${moneyText(refund.amount, currency)} paid for ${target.workspace.name} is on its way back to ${payer.name}`,
-            path: planPath(target.workspace.id),
           })
         }
       }

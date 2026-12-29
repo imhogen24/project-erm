@@ -1,5 +1,6 @@
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 
+import { basisRows } from "@/lib/basis-parameters"
 import { roleTitle, teamRoles } from "@/lib/role-names"
 
 // The tables of P3.1 as data. The screen is made of them, and the totals and the
@@ -9,22 +10,6 @@ import { roleTitle, teamRoles } from "@/lib/role-names"
 export const LOCKED = "Locked"
 
 export const YES = "Yes"
-
-// The rows that later calculations need, whatever the line makes.
-export const basisRows = [
-  { id: "PDB-01", parameter: "Raw Feed Rate", unit: "kg/hr" },
-  { id: "PDB-02", parameter: "Raw Feed Moisture Content", unit: "% WB" },
-  { id: "PDB-03", parameter: "Target Product Moisture", unit: "% WB" },
-  { id: "PDB-04", parameter: "Ambient Air & Feed Temperature", unit: "°C" },
-  { id: "PDB-05", parameter: "Daily Operating Schedule", unit: "hrs/day" },
-  {
-    id: "PDB-06",
-    parameter: "Ambient Thermal Heat Loss Factor",
-    unit: "% of heat in",
-  },
-] as const
-
-export type BasisId = (typeof basisRows)[number]["id"]
 
 // The students. No student may record a supervisor's check, so SUP is not offered.
 const students = ["PL", ...teamRoles] as const

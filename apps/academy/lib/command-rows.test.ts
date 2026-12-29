@@ -416,6 +416,35 @@ describe("the links of the menus", () => {
       "Inbox",
     ])
     expect(labels({ hasLibrary: true })).toEqual(["Your projects", "Inbox"])
+    // Team overview stands before Standards library and Plan for an owner on a plan that includes it.
+    expect(
+      labels({
+        openWorkspace: "1",
+        hasTeamOverview: true,
+        hasLibrary: true,
+        invitations: 1,
+      })
+    ).toEqual([
+      "Your projects",
+      "Invitations",
+      "Team overview",
+      "Standards library",
+      "Plan",
+      "Inbox",
+    ])
+
+    const withOverview = commandSourceOf({
+      links: appLinks({
+        ...nobody,
+        openWorkspace: "1",
+        hasTeamOverview: true,
+      }),
+      projects: [],
+    })
+
+    expect(found("team overview", undefined, withOverview).Pages).toEqual([
+      "Team overview",
+    ])
     expect(
       labels({
         workspaces: [],

@@ -6,6 +6,7 @@ import { voucherSample } from "./rdp-450"
 import { planSample } from "./rdp-460"
 import { endingPlanSample } from "./rdp-461"
 import { ownStandardsSample } from "./rdp-468"
+import { teamOverviewSample } from "./rdp-469"
 import { clientPortalSample } from "./rdp-470"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
@@ -44,6 +45,7 @@ export const samples: Sample[] = [
   planSample, // RDP-460
   endingPlanSample, // RDP-461
   ownStandardsSample, // RDP-468
+  teamOverviewSample, // RDP-469
   clientPortalSample, // RDP-470
   flourLine, // RDP-414
   returnedPeeler, // RDP-412

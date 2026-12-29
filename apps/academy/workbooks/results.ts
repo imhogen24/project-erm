@@ -1,6 +1,6 @@
 import type { Workbook } from "@/db/workbook-list"
 import type { ResultsOf } from "@/lib/results"
-import { hasUnfinished } from "@/server/workbook-tools"
+import { inUseByWorkbook } from "@/server/workbook-tools"
 
 import { results as results03B } from "./03B/results"
 import { results as results03D } from "./03D/results"
@@ -15,6 +15,4 @@ const built: ResultsByWorkbook = { "03B": results03B, "03D": results03D }
 // that finishes it moves them to `built`.
 const unfinished: ResultsByWorkbook = {}
 
-export const allResults: ResultsByWorkbook = hasUnfinished
-  ? { ...built, ...unfinished }
-  : built
+export const allResults: ResultsByWorkbook = inUseByWorkbook(built, unfinished)

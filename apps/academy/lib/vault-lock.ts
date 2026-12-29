@@ -6,6 +6,7 @@ import {
   hoursIn,
   hoursProblems,
   isCompared,
+  shownHours,
   totalsOfHours,
   varianceOf,
   type Hours,
@@ -96,10 +97,6 @@ function effortOf(values: JsonObject | undefined, work: Work): Effort[] {
 
 const neededEffortOf = (values: JsonObject | undefined, work: Work) =>
   effortOf(values, work).filter(({ isNeeded }) => isNeeded)
-
-// A total shows two decimals at most, as the variances do.
-const shownHours = (hours: string) =>
-  hours === "" ? "" : String(Math.round(Number(hours) * 100) / 100)
 
 export function vaultTotals(values: JsonObject | undefined, work: Work) {
   const totals = totalsOfHours(

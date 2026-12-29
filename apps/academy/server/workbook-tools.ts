@@ -69,6 +69,7 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   RESEARCH_PARITY,
+  RESEARCH_VAULT,
   REQS_AND_CONSTRAINTS,
   RISK_AND_GO_NO_GO,
   SEARCH_STRATEGY,
@@ -95,8 +96,7 @@ import {
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
 
-// The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
-// `built` with its own screens.
+// The chapters of a thesis (lib/thesis.ts).
 const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
@@ -180,17 +180,27 @@ const built: ToolIds = {
   ],
   "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, ANALYSIS_AND_NCR],
   "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL, TRIAL_LOG, POC_EVAL],
+  "04H": [RESEARCH_PARITY, RESEARCH_VAULT, ...chapterIds("04H")],
 }
 
 // In development and tests only: the screens of a workbook that still misses
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
-const unfinished: ToolIds = {
-  "04H": [RESEARCH_PARITY, ...chapterIds("04H")],
-}
+const unfinished: ToolIds = {}
 
-export const hasUnfinished = env.NODE_ENV !== "production"
+const hasUnfinished = env.NODE_ENV !== "production"
 
-export const workbookTools: ToolIds = hasUnfinished
-  ? { ...built, ...unfinished }
-  : built
+// What an app started this way has of the finished workbooks and of those that still
+// miss screens: both in development and tests, and only the finished ones in production.
+// Every list with an `unfinished` part goes through one of the two.
+export const inUse = <Item>(
+  finished: readonly Item[],
+  misses: readonly Item[]
+): readonly Item[] => (hasUnfinished ? [...finished, ...misses] : finished)
+
+export const inUseByWorkbook = <Of extends object>(
+  finished: Of,
+  misses: Of
+): Of => (hasUnfinished ? { ...finished, ...misses } : finished)
+
+export const workbookTools: ToolIds = inUseByWorkbook(built, unfinished)

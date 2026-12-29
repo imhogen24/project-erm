@@ -126,6 +126,110 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
   return entries
 }
 
+function buildSafetyGuardNotes(material: string) {
+  const match =
+    /^<screen\b[^>]*\btool="02F-P6\.2"[^>]*>\n([\s\S]*?)\n<\/screen>/.exec(
+      material
+    )
+
+  if (!match) {
+    return []
+  }
+
+  const rows = new Map<string, Record<string, string>>()
+  let inDeviations = false
+  let row: string | null = null
+  let current: { cell: string; lines: string[] } | undefined
+
+  const flush = () => {
+    if (!inDeviations || !row || !current) {
+      current = undefined
+
+      return
+    }
+
+    const cells = rows.get(row) ?? {}
+
+    cells[current.cell] = current.lines.join("\n").trim()
+    rows.set(row, cells)
+    current = undefined
+  }
+
+  for (const line of match[1]!.split(/\r?\n/)) {
+    const tableMatch = /^## table: ([^\s(]+)/.exec(line)
+
+    if (tableMatch) {
+      flush()
+      inDeviations = tableMatch[1] === "deviations"
+      row = null
+      continue
+    }
+
+    if (!inDeviations) {
+      continue
+    }
+
+    const rowMatch = /^### row: (.+)$/.exec(line)
+
+    if (rowMatch) {
+      flush()
+      row = rowMatch[1]!.trim()
+      continue
+    }
+
+    const cellMatch = /^\[(text|pick|number|value): ([^\s|]+)/.exec(line)
+
+    if (cellMatch) {
+      flush()
+      current = { cell: cellMatch[2]!, lines: [] }
+      continue
+    }
+
+    if (line.startsWith("[empty: ")) {
+      flush()
+      continue
+    }
+
+    if (current) {
+      current.lines.push(line)
+    }
+  }
+
+  flush()
+
+  return [...rows.entries()].flatMap(([rowId, cells]) => {
+    if (cells.severity !== "Minor") {
+      return []
+    }
+
+    const observation = cells.observation ?? ""
+    const type = cells.type ?? ""
+
+    const quote = /\bguard\b/i.test(observation)
+      ? observation
+      : /\bguard\b/i.test(type)
+        ? type
+        : ""
+
+    if (quote === "") {
+      return []
+    }
+
+    return [
+      {
+        kind: "looks_more_serious",
+        mode: "note" as const,
+        table: "deviations",
+        row: rowId,
+        secondRow: null,
+        cells: [{ cell: "severity", value: null }],
+        why: "This touches a guard, so check whether Minor is the right severity.",
+        quote,
+      },
+    ]
+  })
+}
+
 function screenSuggestionsOf(material: string) {
   const suggestions: {
     kind: string
@@ -136,7 +240,7 @@ function screenSuggestionsOf(material: string) {
     cells: { cell: string; value: string | null }[]
     why: string
     quote: string
-  }[] = []
+  }[] = [...buildSafetyGuardNotes(material)]
 
   for (const { table, row, cell, text } of screenTextEntries(material)) {
     if (/\bvery\b/i.test(text)) {

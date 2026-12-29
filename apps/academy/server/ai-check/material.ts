@@ -161,16 +161,42 @@ function extractScreen(
       continue
     }
 
-    const keyColumn = rowKeyColumn(field)
+    const namedKeyColumn = rowKeyColumn(field)
+
+    const idLinkColumn =
+      namedKeyColumn === undefined
+        ? field.columns.find(
+            (col) => col.type === "select" && col.storesId && col.unique
+          )
+        : undefined
+
+    const keyColumn = namedKeyColumn ?? idLinkColumn?.key
     const rawRows = tableOf(values, tableKey)
-    const named = namedRows(field, rawRows)
+    const named = namedKeyColumn ? namedRows(field, rawRows) : undefined
+    const seenKeys = new Set<string>()
     const linkColumns = tableRowLinks[tableKey] ?? new Set<string>()
     const tableRows: SentRow[] = []
     const rowActiveMap = new Map<string, Set<string>>()
     const tableLines: string[] = []
 
     for (const [index, row] of rawRows.entries()) {
-      const meta = named[index]
+      const meta = named
+        ? named[index]
+        : idLinkColumn
+          ? (() => {
+              const key = (
+                shownAnswer(idLinkColumn, row[idLinkColumn.key]) ?? ""
+              ).trim()
+
+              if (key === "" || seenKeys.has(key)) {
+                return undefined
+              }
+
+              seenKeys.add(key)
+
+              return { key, name: key }
+            })()
+          : undefined
 
       // Rows without a saved key/ID (such as waiting rows) are never sent.
       if (!meta) {

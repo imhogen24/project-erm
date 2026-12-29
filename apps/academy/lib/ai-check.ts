@@ -258,6 +258,8 @@ export type StoredScreenAiEntry =
       why: string
       // "" for a note the app found.
       quote: string
+      // What the cells it rests on held when read. Omitted for an app finding.
+      held?: SuggestedCells
     }
 
 // What the box AI suggestions shows.

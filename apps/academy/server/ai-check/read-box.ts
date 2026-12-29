@@ -45,29 +45,35 @@ const waiting = (
       return []
     }
 
-    return warningKey === null
-      ? [
-          {
-            id,
-            entryKind: "note",
-            title: kinds[kind]?.name ?? kind,
-            place: placeOfNote(row),
-            why: reason,
-            quote,
-          },
-        ]
-      : [
-          {
-            id,
-            entryKind: "warning",
-            kind,
-            warningKey,
-            place: placeOf(row),
-            sentence: reason,
-            advice,
-            held,
-          },
-        ]
+    if (warningKey === null) {
+      const note: Extract<StoredScreenAiEntry, { entryKind: "note" }> = {
+        id,
+        entryKind: "note",
+        title: kinds[kind]?.name ?? kind,
+        place: placeOfNote(row),
+        why: reason,
+        quote,
+      }
+
+      if (row.source === "ai") {
+        note.held = held
+      }
+
+      return [note]
+    }
+
+    return [
+      {
+        id,
+        entryKind: "warning",
+        kind,
+        warningKey,
+        place: placeOf(row),
+        sentence: reason,
+        advice,
+        held,
+      },
+    ]
   })
 
 export type ReadScreenAi = ScreenAiRights & {

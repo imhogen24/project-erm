@@ -54,6 +54,7 @@ const waiting = (
             place: placeOfNote(row),
             why: reason,
             quote,
+            held,
           },
         ]
       : [

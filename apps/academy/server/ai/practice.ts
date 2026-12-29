@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { sharedKinds } from "@/lib/ai-check"
+import { DEFINITIVE_SPEC } from "@/lib/tool-id"
 
 import type { AiProvider } from "./provider"
 import { readAnswer } from "./read-answer"
@@ -127,6 +128,9 @@ function screenTextEntries(material: string): ScreenTextEntry[] {
 }
 
 function screenSuggestionsOf(material: string) {
+  const toolMatch = /^<screen\b[^>]*\btool="([^"]+)"/.exec(material)
+  const toolId = toolMatch?.[1]
+
   const suggestions: {
     kind: string
     mode: "change" | "note"
@@ -139,6 +143,24 @@ function screenSuggestionsOf(material: string) {
   }[] = []
 
   for (const { table, row, cell, text } of screenTextEntries(material)) {
+    if (
+      toolId === DEFINITIVE_SPEC &&
+      table === "parts" &&
+      cell === "material" &&
+      /\bmild\b/i.test(text)
+    ) {
+      suggestions.push({
+        kind: "not_for_food",
+        mode: "note",
+        table,
+        row,
+        secondRow: null,
+        cells: [{ cell, value: null }],
+        why: "This part touches food. Check that the material may.",
+        quote: text,
+      })
+    }
+
     if (/\bvery\b/i.test(text)) {
       const cleaned = text
         .replace(/\bvery\b/gi, "")

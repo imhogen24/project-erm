@@ -9,13 +9,14 @@ import type { SuggestedCells, WarningPlace } from "@/db/ai-lists"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
 
-import type {
-  CheckKind,
-  ScreenWarning,
-  ShownScreenAiEntry,
-  ShownScreenNote,
-  ShownScreenWarning,
-  StoredScreenAiEntry,
+import {
+  secondRowKey,
+  type CheckKind,
+  type ScreenWarning,
+  type ShownScreenAiEntry,
+  type ShownScreenNote,
+  type ShownScreenWarning,
+  type StoredScreenAiEntry,
 } from "./ai-check"
 import type { ResolvedScreenAiCheck } from "./ai-checks"
 
@@ -215,6 +216,81 @@ export function placeLabel(
     .join(", ")
 }
 
+// Whether a note's row(s) still exist and every cell it rests on still holds what it held
+// when the note was made. Notes without `held` (such as app findings) stay as they are.
+function noteStillApplies(
+  entry: Extract<StoredScreenAiEntry, { entryKind: "note" }>,
+  tool: ToolDefinition,
+  values: JsonObject
+): boolean {
+  const entries = Object.entries(entry.held ?? {})
+
+  if (entries.length === 0) {
+    return true
+  }
+
+  const { place } = entry
+
+  if (place.type === "table") {
+    const field = tool.fields.find((each) => each.key === place.field)
+
+    if (!field || field.type === "table") {
+      return true
+    }
+
+    return entries.every(
+      ([key, expected]) => cellString(values[key]) === expected.trim()
+    )
+  }
+
+  if (place.type !== "rowCell") {
+    return true
+  }
+
+  const firstIndex = rowIndexOf(tool, values, place)
+
+  if (firstIndex < 0) {
+    return false
+  }
+
+  const firstRow = tableOf(values, place.field)[firstIndex]
+
+  if (!firstRow) {
+    return false
+  }
+
+  let secondRow: JsonObject | undefined
+
+  if (place.secondRow) {
+    const secondIndex = rowIndexOf(tool, values, place.secondRow)
+
+    if (secondIndex < 0) {
+      return false
+    }
+
+    secondRow = tableOf(values, place.secondRow.field)[secondIndex]
+
+    if (!secondRow) {
+      return false
+    }
+  }
+
+  const secondPrefix = secondRowKey("")
+
+  return entries.every(([key, expected]) => {
+    if (key.startsWith(secondPrefix)) {
+      const column = key.slice(secondPrefix.length)
+
+      return (
+        secondRow !== undefined &&
+        cellString(secondRow[column]) === expected.trim()
+      )
+    }
+
+    return cellString(firstRow[key]) === expected.trim()
+  })
+}
+
 // Reconciles stored pending entries against what the app finds on the screen right now.
 // Warnings always stand above notes, in the order of the rows.
 export function reconcileScreenAi({
@@ -249,7 +325,7 @@ export function reconcileScreenAi({
         }),
         entry
       )
-    } else {
+    } else if (noteStillApplies(entry, tool, values)) {
       notes.push({
         id: entry.id,
         entryKind: "note",

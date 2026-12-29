@@ -3,6 +3,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personProjectRoles, toolRecords, type JsonObject } from "@/db/schema"
 import { phaseTreeOf } from "@/lib/phase-tree"
+import { passingResearchAnswers } from "@/lib/research-parity"
+import { RESEARCH_PARITY } from "@/lib/tool-id"
 import { whyNoComment } from "@imhogen/engine/comments/comments"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, type Team } from "@/server/phases/testing"
@@ -18,6 +20,7 @@ import { NOW } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
 import { uploadRefusal } from "@/server/files/upload-router"
 
+import { approvedWorkForLastPhase } from "./last-phase-approved"
 import { readThesis } from "./read-thesis"
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -79,6 +82,17 @@ async function passToThesis() {
   await world.thesisOnly()
 }
 
+// P8.1 with every audit it needs on Pass.
+const audited = async () =>
+  world.save(
+    team,
+    team.kwaku,
+    RESEARCH_PARITY,
+    passingResearchAnswers(
+      await approvedWorkForLastPhase(database, { id: team.id })
+    )
+  )
+
 // Every chapter approved as it is, as the last phase asks.
 const approved = () =>
   approveChapters(database, {
@@ -109,10 +123,14 @@ describe("the thesis", () => {
       { href: `/projects/${team.id}/thesis`, label: "Thesis", open: false },
     ])
     expect(folders).toEqual([{ id: "chapters", label: "Chapters" }])
-    expect(tools).toHaveLength(10)
-    expect(
-      tools.every((tool) => tool.folder === "chapters" && !tool.open)
-    ).toBe(true)
+    expect(tools.map(({ toolId, folder }) => [toolId, folder])).toEqual([
+      [RESEARCH_PARITY, undefined],
+      ...Array.from({ length: 10 }, (_, index) => [
+        chapter(index + 1),
+        "chapters",
+      ]),
+    ])
+    expect(tools.some(({ open: isOpen }) => isOpen)).toBe(false)
   })
 
   it("gives every chapter with its number, or why it is left out, and its sections", async () => {
@@ -178,8 +196,10 @@ describe("a chapter that is left out", () => {
   it("is not in the menu, has no page and takes no text, upload or comment", async () => {
     const shown = (await lastPhase()).tools.map(({ toolId }) => toolId)
 
-    expect(shown).toHaveLength(8)
-    expect(shown).not.toContain(chapter(7))
+    expect(shown).toEqual([
+      RESEARCH_PARITY,
+      ...[1, 2, 3, 4, 5, 6, 9, 10].map(chapter),
+    ])
     expect(await refused(open(7))).toBe("Page not found")
     expect((await open(6))!.tool.id).toBe(chapter(6))
 
@@ -200,6 +220,7 @@ describe("a chapter that is left out", () => {
     expect((await page("04H")).isComplete).toBe(false)
 
     await write(1)
+    await audited()
     // All are written, and none is approved.
     expect((await page("04H")).isComplete).toBe(false)
     await approved()
@@ -207,7 +228,10 @@ describe("a chapter that is left out", () => {
     const { isComplete, screens } = await page("04H")
 
     expect(isComplete).toBe(true)
-    expect(screens.map(({ toolId }) => toolId)).toEqual(needed.map(chapter))
+    expect(screens.map(({ toolId }) => toolId)).toEqual([
+      RESEARCH_PARITY,
+      ...needed.map(chapter),
+    ])
   })
 
   it("has its text again when it is needed, and is needed then", async () => {
@@ -238,7 +262,7 @@ describe("a chapter that is left out", () => {
       { heading: "Plan", text: "Eight runs." },
     ])
     expect(again.totals).toEqual({ chapters: 10, started: 1, pages: 4 })
-    expect((await page("04H")).screens).toHaveLength(10)
+    expect((await page("04H")).screens).toHaveLength(11)
   })
 
   it("keeps its text through an approval without it", async () => {
@@ -252,6 +276,7 @@ describe("a chapter that is left out", () => {
       await write(number)
     }
 
+    await audited()
     await approved()
     await world.hand("04H", 30)
     await world.approveAt(31, "04H")
@@ -352,6 +377,7 @@ describe("writing", () => {
 
     expect(await refused(write(2, undefined, team.lecturer))).not.toBe(DONE)
 
+    await audited()
     await approved()
     await world.hand("04H", 10)
     expect(await refused(write(2))).toBe("This phase is not open.")

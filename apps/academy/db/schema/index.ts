@@ -6,6 +6,8 @@ export * from "./lists"
 
 export * from "./workspaces"
 
+export * from "./workspace-standards"
+
 export * from "./person-profiles"
 
 export * from "./supervisors"

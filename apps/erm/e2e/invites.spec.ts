@@ -261,6 +261,11 @@ test("on a phone an IT/Admin reaches the invite page from the top bar", async ({
 
   await page.setViewportSize({ width: 375, height: 812 })
   await signIn(page, admin.email)
+  // Every IT/Admin has the Work menu, for the Delivery page.
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Work", exact: true })
+    .click()
   await page.getByRole("link", { name: "Invite people" }).click()
 
   await expect(page).toHaveURL(/\/admin\/invites$/)

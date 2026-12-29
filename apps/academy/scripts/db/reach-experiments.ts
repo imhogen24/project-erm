@@ -23,6 +23,8 @@ import { handInPhases } from "./hand-in-phases"
 import { benchmarkScreens, literatureScreens } from "./samples/rdp-433"
 import { mensahBonsu, type SeedPerson, type SeedScreens } from "./seed-data"
 import {
+  refutingAnalysis,
+  refutingTestData,
   sampleAnalysis,
   sampleDoePlan,
   samplePreTest,
@@ -72,12 +74,25 @@ export const screensAs = (
 export async function reachExperiments(
   database: Database,
   idOf: IdOf,
-  { requestId, by }: { requestId: string; by: SeedPerson }
+  {
+    requestId,
+    by,
+    team,
+    isDisproved = false,
+  }: {
+    requestId: string
+    by: SeedPerson
+    // Who signs beside the leader, for a leader who does not hold every role.
+    team?: readonly SeedPerson[]
+    // Whether the tests refute the hypothesis the idea depends on.
+    isDisproved?: boolean
+  }
 ): Promise<void> {
   const reached = await handInPhases(database, idOf, {
     requestId,
     serviceTrack: "AC-RD",
     leader: by,
+    team,
     supervisor: mensahBonsu,
     phases: [
       // Filled in as the phase opened (nextScreens).
@@ -163,11 +178,15 @@ export async function reachExperiments(
 
   if (testingClearance(around).isCleared) {
     await fill([
-      { by, toolId: RAW_TEST_DATA, values: sampleTestData },
+      {
+        by,
+        toolId: RAW_TEST_DATA,
+        values: isDisproved ? refutingTestData : sampleTestData,
+      },
       {
         by,
         toolId: ANALYSIS_AND_NCR,
-        values: sampleAnalysis,
+        values: isDisproved ? refutingAnalysis : sampleAnalysis,
         drawings: [{ field: "plots", picture: "dryer-main-effects" }],
       },
     ])

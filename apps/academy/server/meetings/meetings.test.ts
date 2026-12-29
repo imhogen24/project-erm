@@ -193,6 +193,27 @@ describe("planning", () => {
     ).toBe("This meeting is planned already. Reload to see it.")
   })
 
+  it("answers with the meeting when its dialog is sent again after the start", async () => {
+    const dialogId = crypto.randomUUID()
+    const id = await plan(team.kwaku, {}, dialogId)
+
+    const again = (values: MeetingValues, dialog: string) =>
+      planMeeting({
+        ctx: ctx(team.kwaku),
+        input: { projectId: team.id, dialogId: dialog, values },
+        now: AFTER,
+      })
+
+    expect(await again(valuesOf(), dialogId)).toEqual({ id })
+    expect(await refused(again(valuesOf({ title: "Another" }), dialogId))).toBe(
+      "This meeting is planned already. Reload to see it."
+    )
+    // A new one still has to start later.
+    expect(await refused(again(valuesOf(), crypto.randomUUID()))).toBe(
+      "The start has passed. Pick a later time."
+    )
+  })
+
   it("saves nothing that is wrong", async () => {
     const observer = await world.joinAs(team, "Odette", "Observer")
 

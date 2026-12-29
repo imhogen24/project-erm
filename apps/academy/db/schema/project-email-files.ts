@@ -23,7 +23,7 @@ export const projectEmailFileKindEnum = pgEnum(
 // only a pick pointing at a screen, uploaded PDF, thesis or minutes; no PDF is made yet.
 // As the email moves to Sending, each PDF is made and stored as a private file, its name
 // and file ID are written here, and a database rule keeps the rows from then on
-// (0040_project_email_files.sql).
+// (0041_project_email_files.sql).
 export const projectEmailFiles = pgTable(
   "project_email_files",
   {

@@ -13,18 +13,14 @@ import { Line } from "@/components/table-line"
 import { meetingPath } from "@/lib/project-paths"
 import type { MeetingLine } from "@/lib/meetings/shown"
 
-// The day stays on one line and so do the times. Where there is no room for both, as in a
-// card on a small phone, the times go under the day, and the zone under them.
+// The day and the times stay on one line, and the zone goes under them where there is no
+// room.
 function WhenLine({ when }: { when: string }) {
-  const timesAt = when.indexOf(", ") + 1
   const zoneAt = when.lastIndexOf(" (")
 
   return (
     <Line>
-      <span className="whitespace-nowrap">{when.slice(0, timesAt)}</span>{" "}
-      <span className="whitespace-nowrap">
-        {when.slice(timesAt + 1, zoneAt)}
-      </span>
+      <span className="whitespace-nowrap">{when.slice(0, zoneAt)}</span>
       {when.slice(zoneAt)}
     </Line>
   )

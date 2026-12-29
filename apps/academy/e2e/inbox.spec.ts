@@ -285,7 +285,7 @@ test("on a phone a card has no label for an action that is not there", async ({
   // By its attribute: a role is not asked of what is hidden.
   await expect(card.locator('[role="cell"]').last()).toBeHidden()
 
-  // Each label stands beside what it says.
+  // Each label stands over what it says, at the same edge.
   for (const cell of await card
     .getByRole("cell")
     .filter({ visible: true })
@@ -294,17 +294,17 @@ test("on a phone a card has no label for an action that is not there", async ({
       [0, 1].map((index) => cell.locator(":scope > *").nth(index).boundingBox())
     )
 
-    expect(said!.x).toBeGreaterThan(label!.x + label!.width)
-    expect(Math.abs(said!.y - label!.y)).toBeLessThanOrEqual(8)
+    expect(said!.x).toBe(label!.x)
+    expect(said!.y).toBeGreaterThanOrEqual(label!.y + label!.height)
   }
 })
 
-test("on a phone a button and a chip in a card are as wide as their words, and the lines of a cell start at one edge", async ({
+test("on a phone a button and a chip in a card are as wide as their words, and a card is as wide inside as the shared part makes it", async ({
   page,
 }) => {
   const { supervisor } = await makeSubmittedPhase()
 
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 320, height: 844 })
   await signIn(page, supervisor.email)
   await page.goto("/reviews")
 
@@ -313,48 +313,45 @@ test("on a phone a button and a chip in a card are as wide as their words, and t
     .getByRole("row")
     .filter({ has: page.getByRole("link", { name: /^Review / }) })
 
-  // The room beside the label of the cell that holds this, and how much of it this takes.
-  const partOfItsRoom = (part: Locator) =>
-    part.evaluate((element) => {
-      const cell = element.closest('[role="cell"]')!
-      const label = cell.firstElementChild!
-
-      return (
+  // How much of its cell this takes.
+  const partOfItsCell = (part: Locator) =>
+    part.evaluate(
+      (element) =>
         element.getBoundingClientRect().width /
-        (cell.getBoundingClientRect().right -
-          label.getBoundingClientRect().right)
-      )
-    })
+        element.closest('[role="cell"]')!.getBoundingClientRect().width
+    )
 
   expect(
-    await partOfItsRoom(card.getByRole("link", { name: /^Review / }))
+    await partOfItsCell(card.getByRole("link", { name: /^Review / }))
   ).toBeLessThan(0.5)
 
-  // Project has a name and an ID, Submitted has three lines: each starts where the first does.
+  // The look takes no room from a cell: its label and every line in it start at the
+  // cell's own edge, and the cell is as wide as the card is inside.
   for (const name of ["Project", "Submitted"]) {
     const cell = card.getByRole("cell").filter({
       has: page.locator(":scope > :first-child", { hasText: name }),
     })
 
-    const [label, ...lines] = await cell
-      .locator(":scope > *")
-      .evaluateAll((parts) =>
-        parts.map((part) => {
-          const { left, right, top } = part.getBoundingClientRect()
+    const { lines, inside, room } = await cell.evaluate((element) => {
+      const row = element.parentElement!
+      const { paddingLeft, paddingRight } = getComputedStyle(row)
+      const { left, width } = element.getBoundingClientRect()
 
-          return { left, right, top }
-        })
-      )
+      return {
+        lines: [...element.children].map(
+          (line) => line.getBoundingClientRect().left - left
+        ),
+        inside: width,
+        room:
+          row.getBoundingClientRect().width -
+          parseFloat(paddingLeft) -
+          parseFloat(paddingRight),
+      }
+    })
 
-    expect(lines.length, name).toBeGreaterThan(1)
-
-    for (const line of lines) {
-      expect(line.left, name).toBe(lines[0]!.left)
-      expect(line.left, name).toBeGreaterThan(label!.right)
-    }
-
-    // The first of them stands beside the label.
-    expect(Math.abs(lines[0]!.top - label!.top), name).toBeLessThanOrEqual(8)
+    expect(lines.length, name).toBeGreaterThan(2)
+    expect(lines, name).toEqual(lines.map(() => 0))
+    expect(Math.abs(inside - room), name).toBeLessThan(1)
   }
 
   // The phase it opens has a table with a state in every card.
@@ -366,7 +363,7 @@ test("on a phone a button and a chip in a card are as wide as their words, and t
     .first()
 
   await expect(chip).toBeVisible()
-  expect(await partOfItsRoom(chip)).toBeLessThan(0.5)
+  expect(await partOfItsCell(chip)).toBeLessThan(0.5)
 })
 
 test("staff on no project have no link, and nothing in it", async ({

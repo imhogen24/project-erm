@@ -78,6 +78,22 @@ describe("the look of Academy's app", () => {
     expect(shared).toEqual([])
   })
 
+  // A card on a phone is laid out by the shared part, as every screen was built with it.
+  // Room that the look takes from a cell, or a size it gives what is in one, broke a screen
+  // nobody looked at each time: a chip as wide as the card, a date cut off at 320px.
+  it("sizes nothing in a card of a table on a phone", () => {
+    const start = css.indexOf("@container (max-width: 35.99rem)")
+    const card = css.slice(start, css.indexOf("\n}\n", start))
+
+    const given = [...card.matchAll(/^\s+([a-z-]+): [^;{]*;/gm)].map(
+      ([, name]) => name
+    )
+
+    expect(card).toContain('[data-slot="data-table"]')
+    // The edge of the card itself, and a button that ends with its words.
+    expect(given).toEqual(["padding", "align-self"])
+  })
+
   it("reads the sheet as it is written", () => {
     expect(displaysOf(css).length).toBeGreaterThan(20)
     expect(displaysOf("a { & b > c, d { display: grid; } }")).toEqual([

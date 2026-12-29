@@ -147,7 +147,7 @@ export function DecisionButtons({
   const { deciding, readAgain } = useDecided(focusAfter)
 
   return (
-    <div className="flex flex-wrap gap-2 @xl:flex-col">
+    <div className="flex gap-2 @xl:flex-col">
       <FormDialog
         title={`Confirm ${supervisor}?`}
         onClose={readAgain}

@@ -197,11 +197,10 @@ export function ReplaceSupervisor({
         <Button
           id={replaceButtonId(team.projectId)}
           variant={isNeeded ? "default" : "secondary"}
-          // On two lines where one is too long: in a table, whose fixed column would
-          // cover the others, and in a card on a small phone.
+          // On two lines in a table, whose fixed column would cover the others.
           className={
             isChoosingAgain
-              ? "shrink whitespace-normal @xl:h-auto @xl:max-w-32 @xl:px-3 @xl:py-2"
+              ? "@xl:h-auto @xl:max-w-32 @xl:px-3 @xl:py-2 @xl:whitespace-normal"
               : undefined
           }
           aria-label={

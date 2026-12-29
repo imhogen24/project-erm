@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
-import { MASTER_SPEC } from "@/lib/tool-id"
+import { MASTER_SPEC, MESH_PARITY } from "@/lib/tool-id"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
 import {
@@ -780,6 +780,60 @@ test("on a small phone a target date stays in one piece, also beside a long stat
       expect(lines, `${said} at ${width}px`).toBe(1)
       expect(under, `${said} at ${width}px`).toBeGreaterThanOrEqual(0)
     }
+  }
+})
+
+test("a button that a page wrote as words gets no size from the look", async ({
+  page,
+}) => {
+  // The sample project whose mesh study has a warning of the app: its Where is such a
+  // button, with `h-auto p-0`.
+  const [project] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-489"))
+  )
+
+  await page.goto("/sign-in")
+  await fillSignIn(page, "mesh.lead@university.example", SEED_PASSWORD)
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 30_000 })
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/projects/${project!.id}/tools/${MESH_PARITY}`)
+
+    const answers = page
+      .getByRole("region", { name: /^AI suggestions/ })
+      .locator("dl")
+      .first()
+      .locator("dd")
+
+    await expect(answers.first().getByRole("button")).toBeVisible()
+
+    // Where the words of each answer begin, and how tall its first line is.
+    const lines = await answers.evaluateAll((all) =>
+      all.map((answer) => {
+        const first = answer.firstElementChild!
+        const words = document.createRange()
+
+        words.selectNodeContents(first)
+
+        return {
+          left: words.getBoundingClientRect().left,
+          height: first.getBoundingClientRect().height,
+        }
+      })
+    )
+
+    expect(lines.length, `at ${width}px`).toBeGreaterThan(1)
+
+    for (const { left } of lines) {
+      expect(left, `at ${width}px`).toBe(lines[0]!.left)
+    }
+
+    // The link is a line of text, as high as the one under it and no button's height.
+    expect(lines[0]!.height, `at ${width}px`).toBeLessThan(30)
   }
 })
 

@@ -107,7 +107,7 @@ function DecisionCell({
           )}
         />
       ) : may.decide && status !== "closed" ? (
-        <div className="flex flex-wrap gap-2 @xl:flex-col">
+        <div className="flex gap-2 @xl:flex-col">
           <CloseFeedback
             {...of}
             focusAfter={nextOf(

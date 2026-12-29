@@ -1,6 +1,13 @@
 import { and, asc, eq } from "drizzle-orm"
 
-import { people, personProjectRoles, projects, workspaces } from "@/db/schema"
+import { departments } from "@/db/person-lists"
+import {
+  people,
+  personProjectRoles,
+  projects,
+  supervisorGroups,
+  workspaces,
+} from "@/db/schema"
 import { previews } from "@/scripts/db/preview"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
@@ -39,8 +46,9 @@ for (const { loginAs = "", path } of previews) {
   pathsOf.set(loginAs, paths)
 }
 
-// A path of preview.ts with the id it names: a workspace by its name, a project by its ID or
-// its title. Of two projects with one title it is the one this person is on.
+// A path of preview.ts with the id it names: a workspace by its name, a department by its
+// subject, a project by its ID or its title. Of two projects with one title it is the one
+// this person is on.
 async function addressOf(path: string, email: string) {
   const named = HOLE.exec(path)?.[1]
 
@@ -57,6 +65,21 @@ async function addressOf(path: string, email: string) {
         .orderBy(asc(workspaces.createdAt))
 
       return workspace?.id
+    }
+
+    if (path.startsWith("/groups/")) {
+      const [group] = await database
+        .select({ id: supervisorGroups.id })
+        .from(supervisorGroups)
+        .where(
+          eq(
+            supervisorGroups.department,
+            departments.find((each) => each === named) ?? "Other"
+          )
+        )
+        .orderBy(asc(supervisorGroups.createdAt))
+
+      return group?.id
     }
 
     if (named.startsWith("IGA-")) {
@@ -94,11 +117,11 @@ async function addressOf(path: string, email: string) {
   return path.replace(HOLE, id)
 }
 
-// How far the page scrolls sideways, and what is wrong in the cards of its tables: a state
-// chip or a button that is wider than its words, and a label that leaves its cell. A chip
-// or a button with words on two lines needs all the room there is, and the field for a date
-// (.date-trigger) fills its column, as every field does. The mark of a row's comments has a
-// least width, 6px more than "1 open" needs, so 8px are let through.
+// How far the page scrolls sideways, and what is wrong in its tables: a state chip or a
+// button that is wider than its words, and a chip, a button or words that run past the cell
+// they stand in. A chip or a button with words on two lines needs all the room there is, and
+// the field for a date (.date-trigger) fills its column, as every field does. The mark of a
+// row's comments has a least width, 6px more than "1 open" needs, so 8px are let through.
 const measured = (page: Page) =>
   page.evaluate(() => {
     const wrong = new Set<string>()
@@ -166,7 +189,14 @@ const measured = (page: Page) =>
         parseFloat(borderLeftWidth) +
         parseFloat(borderRightWidth)
 
-      const { width } = part.getBoundingClientRect()
+      const { width, right } = part.getBoundingClientRect()
+
+      const past =
+        right - part.closest('[role="cell"]')!.getBoundingClientRect().right
+
+      if (past > 1) {
+        wrong.add(`"${words}" runs past its cell by ${Math.round(past)}px`)
+      }
 
       if (!isOnTwoLines && width > needed + 8) {
         wrong.add(
@@ -175,30 +205,45 @@ const measured = (page: Page) =>
       }
     }
 
-    // A label on two lines stays in its cell, and never lies over the next one.
+    // Words stay in their cell. What scrolls in a box of its own, is cut off with an
+    // ellipsis or is only read out does not count.
     const cells = document.querySelectorAll<HTMLElement>(
       '[data-slot="data-table"] [role="row"] > [role="cell"]'
     )
 
     for (const cell of cells) {
-      const label = cell.firstElementChild
-
-      // In a wide table the label is only read out.
-      if (
-        !label?.checkVisibility() ||
-        getComputedStyle(label).position === "absolute"
-      ) {
+      if (!cell.checkVisibility()) {
         continue
       }
 
-      const past =
-        label.getBoundingClientRect().bottom -
-        cell.getBoundingClientRect().bottom
+      const edge = cell.getBoundingClientRect().right
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
 
-      if (past > 1) {
-        wrong.add(
-          `the label "${label.textContent}" leaves its cell by ${Math.round(past)}px`
-        )
+      while (texts.nextNode()) {
+        const text = texts.currentNode
+        const parent = text.parentElement!
+
+        if (
+          !text.textContent?.trim() ||
+          !parent.checkVisibility({ visibilityProperty: true }) ||
+          parent.closest("svg, .sr-only, .truncate")
+        ) {
+          continue
+        }
+
+        const range = document.createRange()
+
+        range.selectNodeContents(text)
+
+        const past =
+          Math.max(...[...range.getClientRects()].map((line) => line.right)) -
+          edge
+
+        if (past > 1 && getComputedStyle(parent).overflowX === "visible") {
+          wrong.add(
+            `"${text.textContent.trim()}" runs past its cell by ${Math.round(past)}px`
+          )
+        }
       }
     }
 

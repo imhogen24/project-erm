@@ -1153,10 +1153,10 @@ body:not(:has(.look)) {
   }
 
   &
-    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
-      [data-size="default"],
-      [data-size="lg"]
-    ) {
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"],
+      [data-variant="link"]
+    ):is([data-size="default"], [data-size="lg"]) {
     height: 2.75rem;
     padding-inline: 1rem;
     font-size: 0.875rem;
@@ -1165,7 +1165,8 @@ body:not(:has(.look)) {
 
   &
     :is(button, a, span)[data-variant][data-size]:not(
-      [data-slot^="toggle"]
+      [data-slot^="toggle"],
+      [data-variant="link"]
     )[data-size="sm"] {
     height: 2.75rem;
     padding-inline: 0.75rem;
@@ -1173,11 +1174,10 @@ body:not(:has(.look)) {
   }
 
   &
-    :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]):is(
-      [data-size="icon"],
-      [data-size="icon-sm"],
-      [data-size="icon-lg"]
-    ) {
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"],
+      [data-variant="link"]
+    ):is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-lg"]) {
     width: 2.75rem;
     height: 2.75rem;
   }
@@ -1253,6 +1253,9 @@ body:not(:has(.look)) {
     :is(button, a, span)[data-variant][data-size]:not(
       [data-slot^="toggle"]
     )[data-variant="link"] {
+    /* It is words. The look gives it no size, so what its page says of it holds
+       (`h-auto p-0`), and no box around it: its words start where those under it do. */
+    border-width: 0;
     color: var(--foreground);
     text-decoration-line: underline;
     text-decoration-color: var(--look-line-strong);
@@ -1710,10 +1713,6 @@ body:not(:has(.look)) {
     & :is([data-slot="input"], .select-trigger:not(:disabled)) {
       min-height: 2.75rem;
     }
-
-    & button[data-variant="link"][data-size] {
-      min-height: 2.75rem;
-    }
   }
 }
 
@@ -1731,7 +1730,8 @@ body:not(:has(.look)) {
 
     &
       :is(button, a, span)[data-variant][data-size]:not(
-        [data-slot^="toggle"]
+        [data-slot^="toggle"],
+        [data-variant="link"]
       ):is([data-size="default"], [data-size="lg"]) {
       height: 2.25rem;
       font-size: 0.8125rem;
@@ -1739,14 +1739,16 @@ body:not(:has(.look)) {
 
     &
       :is(button, a, span)[data-variant][data-size]:not(
-        [data-slot^="toggle"]
+        [data-slot^="toggle"],
+        [data-variant="link"]
       )[data-size="sm"] {
       height: 1.875rem;
     }
 
     &
       :is(button, a, span)[data-variant][data-size]:not(
-        [data-slot^="toggle"]
+        [data-slot^="toggle"],
+        [data-variant="link"]
       ):is([data-size="icon"], [data-size="icon-sm"], [data-size="icon-lg"]) {
       width: 2rem;
       height: 2rem;
@@ -1842,35 +1844,17 @@ body:not(:has(.look)) {
   }
 }
 
-/* Narrow, each row is a card of facts, each a label beside what it says. The cell makes
-   room for its label with padding and sizes nothing else in it, so a chip, a button or a
-   link stays as wide as its words. */
+/* Narrow, each row is a card of facts, each a label over what it says. The shared part lays
+   it out, as every screen was built with it: the look takes no room from a cell and sizes
+   nothing in it, so what fitted a phone before the look fits it now. */
 @container (max-width: 35.99rem) {
   body:not(:has(.look)) [data-slot="data-table"] > [role="table"] {
     & > [role="row"] {
-      gap: 0.375rem;
       padding: 0.875rem var(--look-row-inset);
     }
 
-    /* The cell keeps the display the page gave it, so one that a page hides stays hidden. */
-    & > [role="row"] > [role="cell"] {
-      gap: 0;
-      min-height: 1.5rem;
-      padding-inline-start: 7.25rem;
-    }
-
-    /* The label stands in that padding and gives up one line of its height, so what it
-       says starts beside it. It is still part of the cell: a label on two lines makes the
-       cell taller, and what it says starts beside its last line. */
-    & > [role="row"] > [role="cell"] > :first-child {
-      flex: none;
-      width: 6.5rem;
-      margin-block: 0.25rem -1.25rem;
-      margin-inline-start: -7.25rem;
-    }
-
-    /* A button starts at the edge and ends with its words, also one whose page gave it no
-       width. One that a page made as wide as the cell keeps that. */
+    /* A button ends with its words, also one whose page gave it no width. One that a page
+       made as wide as the cell keeps that. */
     & > [role="row"] > [role="cell"] > :is(button, a)[data-variant][data-size] {
       align-self: flex-start;
     }

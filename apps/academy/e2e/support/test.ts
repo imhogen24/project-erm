@@ -23,7 +23,10 @@ const isLook = (scheme: unknown): scheme is Look =>
   scheme === "light" || scheme === "dark"
 
 // Academy opens dark whatever the device prefers, so a test in a colour scheme stores that
-// choice, as the button Light or dark mode does. Otherwise it would test dark twice.
+// choice, as the button Light or dark mode does. Otherwise it would test dark twice. A test
+// that asks for nothing has Playwright's device, which prefers light, and so the stored
+// choice of light: it tests what it did before Academy opened dark. The configuration gives
+// no colour scheme for that reason.
 const stores = (context: BrowserContext | Page, look: Look) =>
   context.addInitScript((chosen) => {
     if (localStorage.getItem("theme") === null) {

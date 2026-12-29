@@ -108,14 +108,16 @@ export const finishedPeelerLine: Sample = {
     problemStatement:
       "A cassava flour line near Kintampo needs a drum peeler that nobody sells. The peeler was designed, built and tested in a project of its own. Lay the line out around the machine as it was built, and not as it was first guessed.",
   }),
-  alsoProject: lineOf({
-    requestId: APPROVED_LINE,
-    name: "Cassava Flour Line with an Approved Layout",
-    workspace: APPROVED_WORKSPACE,
-    leader: layoutLead,
-    problemStatement:
-      "A cassava flour line near Atebubu was laid out while its drum peeler was still being designed. Check whether the finished machine changes the approved layout before the building work starts.",
-  }),
+  alsoProject: [
+    lineOf({
+      requestId: APPROVED_LINE,
+      name: "Cassava Flour Line with an Approved Layout",
+      workspace: APPROVED_WORKSPACE,
+      leader: layoutLead,
+      problemStatement:
+        "A cassava flour line near Atebubu was laid out while its drum peeler was still being designed. Check whether the finished machine changes the approved layout before the building work starts.",
+    }),
+  ],
   screens: [
     { requestId: OPEN_LINE, records: linePhaseRecords(peelerLead) },
     { requestId: APPROVED_LINE, records: linePhaseRecords(layoutLead) },

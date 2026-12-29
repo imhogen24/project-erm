@@ -7,6 +7,7 @@ import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateWork } from "@/lib/gate"
 import { from0 } from "@/lib/line-capacity"
 import { rounded } from "@/lib/project-limits"
+import { ranksOf } from "@/lib/ranks"
 import {
   amountText,
   NOTHING,
@@ -72,6 +73,8 @@ export function stationPrioritiesOf(
     cycle !== undefined && cycle > 0 ? rounded(cycle) : undefined
   )
 
+  const ranks = ranksOf(cycles.filter((cycle) => cycle !== undefined))
+
   return stations.map(({ id }, index): StationPriority => {
     const cycle = cycles[index]
 
@@ -79,12 +82,7 @@ export function stationPrioritiesOf(
       return { id, takt: validTakt }
     }
 
-    const longer = cycles.filter(
-      (other) => other !== undefined && other > cycle
-    ).length
-
-    const rank = 1 + longer
-
+    const rank = ranks.get(cycle)!
     const overTakt = validTakt !== undefined ? cycle > validTakt : undefined
 
     const utilization =

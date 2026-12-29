@@ -90,6 +90,10 @@ export async function AppFrame({
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     openWorkspace: entered?.workspace.id,
     hasLibrary: entered && hasLibrary(entered, standardsPlace !== undefined),
+    hasTeamOverview:
+      entered?.role === "owner" &&
+      (entered.workspace.ownLimits.teamOverview ??
+        entered.plan.limits.teamOverview),
     workspaces,
     supervisorLinks,
     financeLinks,

@@ -3,6 +3,7 @@ import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { numberOf, textOf } from "@/lib/cell-values"
+import { firstById } from "@/lib/first-by-id"
 import { tableOf } from "@/lib/gate"
 import { numberText, rounded } from "@/lib/project-limits"
 import { inUnit } from "@/lib/spec-targets"
@@ -69,8 +70,8 @@ const picksIn = (row: JsonObject, column: string) =>
 const idsIn = (held: JsonObject, table: string, column = "id") =>
   tableOf(held, table).flatMap((row) => textOf(row[column]) ?? [])
 
-const areKnown = (picks: readonly string[], known: readonly string[]) =>
-  picks.length > 0 && picks.every((pick) => known.includes(pick))
+const areKnown = (picks: readonly string[], known: ReadonlySet<string>) =>
+  picks.length > 0 && picks.every((pick) => known.has(pick))
 
 // ---- The settings ----
 
@@ -171,7 +172,12 @@ export function settingsOf(
 ): Setting[] {
   const held = withCopies(payload, records)
   const variables = tableOf(held, VARIABLES)
-  const tags = idsIn(held, INSTRUMENTS, "tag")
+
+  const variableById = firstById(
+    variables.map((row) => ({ id: textOf(row.id) ?? "", row }))
+  )
+
+  const tags = new Set(idsIn(held, INSTRUMENTS, "tag"))
   const states = rowStates(parameters, held, records)
 
   return tableOf(held, PARAMETERS).map((row, index) => {
@@ -179,7 +185,7 @@ export function settingsOf(
     const variable = isOfP5 ? textOf(row.variable) : undefined
 
     const range = isOfP5
-      ? rangeOfP5(variables.find(({ id }) => textOf(id) === variable))
+      ? rangeOfP5(variableById.get(variable ?? "")?.row)
       : ownRange(row)
 
     const instruments = isOfP5 ? picksIn(row, "instruments") : []
@@ -261,7 +267,7 @@ export function safetyChecksOf(
 ): SafetyCheck[] {
   const held = withCopies(payload, records)
   const hasP5 = tableOf(held, VARIABLES).length > 0
-  const known = idsIn(held, HAZARDS)
+  const known = new Set(idsIn(held, HAZARDS))
   const states = rowStates(safety, held, records)
 
   return tableOf(held, SAFETY).map((row, index) => {

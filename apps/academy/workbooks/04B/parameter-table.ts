@@ -104,19 +104,30 @@ export function parameterStates(
   payload: JsonObject | undefined,
   records: Records
 ): ParameterState[] {
-  const log = readingStates(records[FIELD_LOG], records)
+  // By its ID, each with its place in the log.
+  const readingsById = Map.groupBy(
+    readingStates(records[FIELD_LOG], records).map((state, place) => ({
+      ...state,
+      place,
+    })),
+    ({ id }) => id
+  )
+
   const states = rowStates(parameters, payload, records)
 
   return tableOf(payload, parameters.field.key).map((row, index) => {
-    const picks = new Set(picksOf(written.parse(row.readings)))
-    const picked = log.filter(({ id }) => picks.has(id))
+    // Each once, in the order of the log.
+    const picked = [...new Set(picksOf(written.parse(row.readings)))]
+      .flatMap((id) => readingsById.get(id) ?? [])
+      .toSorted((one, other) => one.place - other.place)
 
     // A pick that is no longer Measured — Pass is wrong already, whatever its unit.
     const units = new Set(
-      picked
-        .filter(({ row: reading }) => reading.status === MEASURED)
-        .map(({ row: reading }) => written.parse(reading.unit).trim())
-        .filter((unit) => unit !== "")
+      picked.flatMap(({ row: reading }) => {
+        const unit = written.parse(reading.unit).trim()
+
+        return reading.status === MEASURED && unit !== "" ? [unit] : []
+      })
     )
 
     const verified = picked.flatMap(({ id, row: reading, isVerified }) => {

@@ -1,6 +1,7 @@
 import type { SupervisorLink } from "@/lib/my-groups"
 import { standardsPath } from "@/lib/own-standards"
 import { planPath } from "@/lib/plan-page"
+import { teamsPath } from "@/lib/team-overview"
 import {
   calendarPath,
   closingFeePath,
@@ -25,7 +26,7 @@ import { workspacePath } from "@/lib/workspace-path"
 // for each `key`.
 
 export type WorkLink = {
-  key: "projects" | "reviews" | "invitations" | "standards" | "plan"
+  key: "projects" | "reviews" | "invitations" | "teams" | "standards" | "plan"
   href: string
   label: string
   // How many wait behind it.
@@ -53,6 +54,7 @@ export function appLinks({
   home,
   openWorkspace,
   hasLibrary = false,
+  hasTeamOverview = false,
   workspaces,
   supervisorLinks,
   financeLinks = [],
@@ -66,6 +68,8 @@ export function appLinks({
   openWorkspace?: string
   // Whether that workspace has the page Standards library now.
   hasLibrary?: boolean
+  // Whether this person owns the open workspace and its plan includes Team overview.
+  hasTeamOverview?: boolean
   workspaces: readonly { workspace: { id: string; name: string } }[]
   supervisorLinks: SupervisorLink[]
   // None for someone who is not finance staff.
@@ -110,15 +114,23 @@ export function appLinks({
     })
   }
 
-  if (openWorkspace !== undefined && hasLibrary) {
-    work.push({
-      key: "standards",
-      href: standardsPath(openWorkspace),
-      label: "Standards library",
-    })
-  }
-
   if (openWorkspace !== undefined) {
+    if (hasTeamOverview) {
+      work.push({
+        key: "teams",
+        href: teamsPath(openWorkspace),
+        label: "Team overview",
+      })
+    }
+
+    if (hasLibrary) {
+      work.push({
+        key: "standards",
+        href: standardsPath(openWorkspace),
+        label: "Standards library",
+      })
+    }
+
     work.push({ key: "plan", href: planPath(openWorkspace), label: "Plan" })
   }
 

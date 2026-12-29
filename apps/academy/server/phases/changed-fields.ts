@@ -6,7 +6,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Reader } from "@imhogen/engine/permissions"
 import { readPayload } from "@imhogen/engine/records/inherited"
 import type { ToolRecord } from "@imhogen/engine/records/record"
-import type { Field } from "@imhogen/engine/tools/define-tool"
+import type { Column, Field } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
@@ -63,7 +63,7 @@ const jsonObject = z.record(z.string(), z.json())
 // A value without what makes no difference to a reader: an answer left empty, which
 // may be missing or stored as nothing, a row with nothing in it, and a number stored
 // as text. Undefined when nothing is left.
-function plain(
+export function plain(
   value: JsonValue | undefined,
   leftOut: ReadonlySet<string> = new Set()
 ): JsonValue | undefined {
@@ -181,7 +181,7 @@ export const changedFields = (
   )
 
 // The types that hold one value, which people can read beside another.
-const singleTypes: readonly Field["type"][] = [
+const singleTypes: readonly (Field | Column)["type"][] = [
   "text",
   "longText",
   "email",
@@ -202,10 +202,10 @@ const singleAnswer = z
   ])
   .catch("")
 
-// What a field with one value says, as people read it, "" for no answer. Undefined
+// What a field or a cell with one value says, as people read it, "" for no answer. Undefined
 // for a table, a drawing or a file.
 export function shownAnswer(
-  { type }: Field,
+  { type }: Pick<Field | Column, "type">,
   value: JsonValue | undefined
 ): string | undefined {
   if (!singleTypes.includes(type)) {

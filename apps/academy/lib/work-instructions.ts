@@ -88,10 +88,11 @@ export const totalMinutesOf = (payload: Payload): number | undefined =>
 export const sopsWithout = (
   all: readonly Sop[],
   rows: readonly { sop: string }[]
-): string[] =>
-  all.flatMap(({ id }) =>
-    id === "" || rows.some(({ sop }) => sop === id) ? [] : [id]
-  )
+): string[] => {
+  const named = new Set(rows.map(({ sop }) => sop))
+
+  return all.flatMap(({ id }) => (id === "" || named.has(id) ? [] : [id]))
+}
 
 const countsOf = totalsOf(sops, steps)
 

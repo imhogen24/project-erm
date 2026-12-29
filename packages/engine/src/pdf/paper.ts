@@ -342,7 +342,7 @@ function broken(word: string, most: number, widthOf: (text: string) => number) {
   return [...lines, line].join("\n")
 }
 
-const fitting =
+export const fitting =
   (measure: Measure): Paper["fit"] =>
   (text, width, size, bold = false) => {
     // A little less than its place, as lines are laid out in whole glyphs.

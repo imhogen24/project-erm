@@ -160,8 +160,9 @@ describe("the title of a box with one long text", () => {
 describe("the message of a whole table", () => {
   const errors = [{ field: "rows", message: "Add at least 3 rows." }]
 
+  // Its ID is how a refused Submit finds it (`showFirstWrong`).
   const classOf = (html: string) =>
-    /<p class="([^"]*)">Add at least 3 rows\./.exec(html)?.[1]
+    /<p id="rows-error" class="([^"]*)">Add at least 3 rows\./.exec(html)?.[1]
 
   it("closes the last row when there is no Add row over it", () => {
     expect(classOf(draw({ errors, readOnly: true }))).toContain("border-t")

@@ -30,6 +30,7 @@ import {
 } from "@imhogen/engine/records/shown-fields"
 import { tools } from "@imhogen/engine/tools/registry"
 
+import { clientRequestSections } from "./client-request-sections"
 import { sectionsOf } from "./sections"
 
 const stateLabels: Record<Exclude<RecordState, "void">, string> = {
@@ -161,16 +162,21 @@ export async function recordContent(
     await fillsOf(database, record.projectId, tool.id, values, record.cycle)
   )
 
+  // D1.1's record holds only the files. The client's answers come first, as on
+  // its page.
+  const answers =
+    tool.id === "D1.1"
+      ? await clientRequestSections(database, personId, record, values)
+      : []
+
   return {
     fileName,
     content: {
       ...base,
-      sections: await readPictures(
-        database,
-        record.projectId,
-        sections,
-        storage
-      ),
+      sections: [
+        ...answers,
+        ...(await readPictures(database, record.projectId, sections, storage)),
+      ],
     },
   }
 }

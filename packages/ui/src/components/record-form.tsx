@@ -1,6 +1,12 @@
 "use client"
 
-import { useRef, useState, useTransition, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
 
@@ -33,6 +39,7 @@ import {
   answersSendBack,
   sendsBackOnSubmit,
 } from "@imhogen/engine/fields/send-back"
+import { showFirstWrong } from "@imhogen/ui/lib/first-wrong"
 import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
@@ -304,6 +311,19 @@ export function RecordForm({
     },
   })
 
+  // After a refused step the first thing marked is brought into view, once the
+  // marks are drawn and the form can be used again: on a phone it can be far
+  // from the button pressed.
+  const form = useRef<HTMLDivElement>(null)
+  const wasRefused = useRef(false)
+
+  useEffect(() => {
+    if (!pending && wasRefused.current) {
+      wasRefused.current = false
+      showFirstWrong(form.current)
+    }
+  }, [pending, sheet.errors])
+
   // Runs a step once what was typed is saved, so the step reads it. When that
   // save fails, the step does not run: it would read an older copy.
   // With `quiet`, a step that changes nothing, such as the check before a
@@ -370,6 +390,7 @@ export function RecordForm({
 
       if (result.status === "invalid") {
         sheet.setErrors(result.errors)
+        wasRefused.current = true
 
         if (result.recordId && result.updatedAt) {
           sheet.setRecord({
@@ -391,7 +412,7 @@ export function RecordForm({
     <RecordUploads.Provider
       value={canWrite ? { projectId, toolId: tool.id } : null}
     >
-      <div className="flex flex-col gap-6">
+      <div ref={form} className="flex flex-col gap-6">
         <SentBackNotice reason={sentBack} />
         <OpenForChangeNotice reason={openForChange} />
         {notes}

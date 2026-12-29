@@ -1,18 +1,13 @@
 import { TableBox } from "@imhogen/ui/components/sheet-table"
-import type { RequestSheet } from "@/lib/request-sheet"
+import type { ChangedFile } from "@/lib/changed-files"
+import { answerShown, type RequestSheet } from "@/lib/request-sheet"
 import { cn } from "@imhogen/ui/lib/utils"
-
-export type ChangedFile = { name: string; change: "Added" | "Removed" }
 
 const rowClass =
   "grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] not-last:border-b not-last:border-foreground/20 @xl:grid-cols-[minmax(0,1.5fr)_minmax(0,2.5fr)]"
 
 const labelClass =
   "border-r border-foreground/20 bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground"
-
-function shown(value: string) {
-  return value === "" ? "Not given" : value
-}
 
 // What the client filled in on the web form, as ruled tables of label and
 // answer, one per group. An answer left blank says so. An answer the client
@@ -40,10 +35,10 @@ export function ClientRequestTables({
                     row.was !== undefined && "changed-answer"
                   )}
                 >
-                  {shown(row.value)}
+                  {answerShown(row.value)}
                   {row.was !== undefined && (
                     <span className="mt-1 block text-muted-foreground">
-                      Was: {shown(row.was)}
+                      Was: {answerShown(row.was)}
                     </span>
                   )}
                 </dd>

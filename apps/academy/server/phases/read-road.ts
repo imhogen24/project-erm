@@ -1,12 +1,14 @@
 import type { Reader } from "@imhogen/engine/permissions"
 
 import type { FailedTest, PhaseResult, UsedUp } from "@/db/project-lists"
+import type { Workbook } from "@/db/workbook-list"
 import { linkedRefusal } from "@/lib/linked-projects"
-import { skippedPhases } from "@/lib/phase-road"
+import { skippedBy, skippedPhases } from "@/lib/phase-road"
+import { resultName } from "@/lib/phase-results"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import type { Project } from "@/server/projects/with-project"
 
-import { approvalsInForce } from "./approvals"
+import { approvalsInForce, type StoredApproval } from "./approvals"
 import { phasesOf } from "./read-phases"
 
 type OnRoute = Pick<Project, "id" | "serviceTrack">
@@ -20,6 +22,38 @@ export const whyNotLinked = async (
   { id, serviceTrack: track }: OnRoute
 ): Promise<string | undefined> =>
   linkedRefusal({ track, approvals: await approvalsInForce(database, [id]) })
+
+// Why a phase is left out: the phase whose thesis-only pass ended the road, the name of
+// its result, and what the supervisor decided.
+export type Skip = {
+  phase: Phase
+  result: string
+  why?: string
+  at: Date
+  by: string
+}
+
+export function skipOf(
+  project: Omit<Parameters<typeof skippedBy>[0], "approvals"> & {
+    approvals: readonly StoredApproval[]
+  },
+  workbook: Workbook
+): Skip | undefined {
+  const phase = skippedBy(project, workbook)
+
+  const approval =
+    phase && project.approvals.find((each) => each.workbook === phase.workbook)
+
+  return phase && approval?.result
+    ? {
+        phase,
+        result: resultName(approval.result),
+        why: approval.reason ?? undefined,
+        at: approval.at,
+        by: approval.by,
+      }
+    : undefined
+}
 
 export type ThesisOnlyPass = {
   phase: Phase

@@ -122,13 +122,24 @@ export async function planMeeting({
       throw meetingNotThere()
     }
 
+    // The first answer may have been lost. What was in time then is in time now, also once
+    // the start has passed.
+    const [made] = await transaction
+      .select({ plannedAt: meetings.plannedAt })
+      .from(meetings)
+      .where(eq(meetings.dialogId, dialogId))
+
     const { answers, people } = await allowed(
       inside,
-      checked(values, now),
+      checked(values, made?.plannedAt ?? now),
       actor
     )
 
-    // Left out when the dialog's ID is there already.
+    if (made) {
+      return sameMeeting(inside, dialogId, { answers, people })
+    }
+
+    // Left out when the same dialog made it at this very moment.
     const [meeting] = await transaction
       .insert(meetings)
       .values({

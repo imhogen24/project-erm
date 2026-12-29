@@ -12,6 +12,8 @@ export type AiAsked<Answer> = {
   text: string
   // What the answer must be. Every key is there, null where there is nothing to say.
   schema: z.ZodType<Answer>
+  // Optional pure answer for the practice helper when no key is configured.
+  practice?: () => Answer
 }
 
 // The one way to ask an AI. It gets no tools and reaches nothing: it reads the text and

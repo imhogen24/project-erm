@@ -36,12 +36,14 @@ function suggestionOf(typed: string) {
 // own adds what it needs here.
 export const practiceHelper: AiProvider = {
   model: "practice",
-  async ask({ text, schema }) {
-    const suggestions = text.split(/\r?\n/).flatMap(suggestionOf)
+  async ask({ text, schema, practice }) {
+    const raw = practice
+      ? practice()
+      : { suggestions: text.split(/\r?\n/).flatMap(suggestionOf) }
 
     return {
       // So a wrong shape is refused here as it is from the AI.
-      answer: readAnswer(schema, JSON.stringify({ suggestions })),
+      answer: readAnswer(schema, JSON.stringify(raw)),
       tokens: { tokensIn: 0, tokensOut: 0 },
     }
   },

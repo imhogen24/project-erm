@@ -699,13 +699,17 @@ export function TableEditor({
     <div ref={box} className="@container w-full">
       <div className={look("table-scroll @md:overflow-x-auto")}>
         <div
+          id={`${idPrefix}${field.key}`}
+          tabIndex={-1}
           role="table"
           aria-label={field.label}
           style={vars({
             "--table-columns": (asRead ?? layout).columns,
             "--table-least": (asRead ?? layout).least,
           })}
-          className={look("flex flex-col @md:min-w-[var(--table-least)]")}
+          className={look(
+            "flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset @md:min-w-[var(--table-least)]"
+          )}
         >
           <div
             role="row"

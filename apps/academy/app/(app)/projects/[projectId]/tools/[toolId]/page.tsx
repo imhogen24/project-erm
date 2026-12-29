@@ -15,7 +15,10 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { CheckWithAi } from "@/components/tools/check-with-ai"
 import { ImportData } from "@/components/tools/import-data"
+import { ScreenAiProvider } from "@/components/tools/screen-ai-context"
+import { ScreenRecordForm } from "@/components/tools/screen-record-form"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
@@ -40,9 +43,16 @@ import { startingValues } from "@/server/phases/starting-values"
 import { readTestPlan } from "@/server/test-plan/read-plan"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
+import { screenAiAccessOf } from "@/server/screen-ai/access"
+import { screenRulesOf } from "@/server/screen-ai/registry"
+import { pendingShownSuggestions } from "@/server/screen-ai/shown"
 import { includesImport } from "@/server/workspaces/data-import"
 
 import { saveDraftAction } from "./actions"
+import {
+  acceptScreenSuggestionAction,
+  rejectScreenSuggestionAction,
+} from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
 
@@ -179,6 +189,21 @@ export default async function Page({
       />
     )
 
+  const screenRules = screenRulesOf(toolId)
+
+  const aiAccess = screenRules
+    ? await screenAiAccessOf(ctx.database, {
+        opened,
+        actor: ctx.actor,
+        toolId,
+      })
+    : undefined
+
+  const initialSuggestions =
+    screenRules && aiAccess?.maySee
+      ? await pendingShownSuggestions(ctx.database, { projectId, toolId })
+      : []
+
   const comments =
     record && threads
       ? {
@@ -197,16 +222,43 @@ export default async function Page({
         }
       : null
 
-  return (
-    <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state, action: importData }}>
-        {review && (
-          <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
-        )}
-        {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
-        <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          {record || can.write ? (
-            <AcademyRecordApp around={shown.around}>
+  // SAFETY: a saved payload was checked against the tool's definition when it was
+  // written, and a starting one is made of its fields.
+  const initialValues = { ...start, ...shown.values } as FormValues
+
+  const topAction =
+    aiAccess?.mayAsk || importData ? (
+      <>
+        {aiAccess?.mayAsk && <CheckWithAi />}
+        {importData}
+      </>
+    ) : undefined
+
+  const markNotes = marks.map((mark) => (
+    <ChangedDataNote key={mark.id} projectId={projectId} mark={mark} />
+  ))
+
+  const sheet = (
+    <ToolSheet topBar={{ ...topBar, state, action: topAction }}>
+      {review && (
+        <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
+      )}
+      {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
+      <RowComments comments={comments} tables={commentTablesOf(toolId)}>
+        {record || can.write ? (
+          <AcademyRecordApp around={shown.around}>
+            {screenRules && aiAccess ? (
+              <ScreenRecordForm
+                tool={tool}
+                projectId={projectId}
+                cycle={cycle}
+                canWrite={can.write}
+                save={saveDraftAction}
+                sentBack={sentBack || undefined}
+                openForChange={shown.standing.changeReason}
+                notes={markNotes}
+              />
+            ) : (
               <RecordForm
                 // Whoever only reads gets a new sheet once the record changed, as
                 // the form keeps the answers it began with. For a student it stays,
@@ -218,7 +270,7 @@ export default async function Page({
                 // SAFETY: a saved payload was checked against the tool's
                 // definition when it was written, and a starting one is made of
                 // its fields.
-                values={{ ...start, ...shown.values } as FormValues}
+                values={initialValues}
                 recordId={record?.id}
                 updatedAt={record?.updatedAt.toISOString()}
                 canWrite={can.write}
@@ -228,27 +280,42 @@ export default async function Page({
                 // The supervisor's words when they sent the whole phase back.
                 sentBack={sentBack || undefined}
                 openForChange={shown.standing.changeReason}
-                notes={marks.map((mark) => (
-                  <ChangedDataNote
-                    key={mark.id}
-                    projectId={projectId}
-                    mark={mark}
-                  />
-                ))}
+                notes={markNotes}
               />
-            </AcademyRecordApp>
-          ) : (
-            <EmptyState drawing="gear" title="Not started yet" />
-          )}
-          {limitations && (
-            <ThesisLimitations
-              projectId={projectId}
-              limitations={limitations}
-            />
-          )}
-          {comments && <RecordComments {...comments} />}
-        </RowComments>
-      </ToolSheet>
+            )}
+          </AcademyRecordApp>
+        ) : (
+          <EmptyState drawing="gear" title="Not started yet" />
+        )}
+        {limitations && (
+          <ThesisLimitations projectId={projectId} limitations={limitations} />
+        )}
+        {comments && <RecordComments {...comments} />}
+      </RowComments>
+    </ToolSheet>
+  )
+
+  return (
+    <AppFrame project={opened} current={toolPath(projectId, toolId)}>
+      {screenRules && aiAccess ? (
+        <ScreenAiProvider
+          projectId={projectId}
+          toolId={toolId}
+          mayAsk={aiAccess.mayAsk}
+          mayDecide={aiAccess.mayDecide}
+          whatIsSent={screenRules.whatIsSent}
+          initialSuggestions={initialSuggestions}
+          initialValues={initialValues}
+          initialRecordId={record?.id}
+          initialUpdatedAt={record?.updatedAt.toISOString()}
+          acceptAction={acceptScreenSuggestionAction}
+          rejectAction={rejectScreenSuggestionAction}
+        >
+          {sheet}
+        </ScreenAiProvider>
+      ) : (
+        sheet
+      )}
     </AppFrame>
   )
 }

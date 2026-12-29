@@ -17,6 +17,7 @@ import {
   aiPurposes,
   aiRequestStates,
   aiSuggestionStates,
+  type AiSuggestionSort,
   type SuggestedCells,
 } from "../ai-lists"
 
@@ -45,6 +46,7 @@ export const aiRequests = pgTable(
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "set null",
     }),
+    toolId: text("tool_id"),
     askedBy: uuid("asked_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -60,6 +62,7 @@ export const aiRequests = pgTable(
   (table) => [
     index("ai_requests_project_idx").on(table.projectId, table.askedAt),
     index("ai_requests_minutes_idx").on(table.minutesId),
+    index("ai_requests_screen_idx").on(table.projectId, table.toolId),
     uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
       .where(sql`${table.state} = 'running'`),
@@ -82,9 +85,23 @@ export const aiSuggestions = pgTable(
     requestId: uuid("request_id")
       .notNull()
       .references(() => aiRequests.id, { onDelete: "restrict" }),
-    minutesId: uuid("minutes_id")
-      .notNull()
-      .references(() => meetingMinutes.id, { onDelete: "cascade" }),
+    minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
+      onDelete: "cascade",
+    }),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    toolId: text("tool_id"),
+    // For a screen suggestion: "change", "note", or "addition". Null for minutes.
+    sort: text("sort").$type<AiSuggestionSort>(),
+    // The rule kind for a screen suggestion, such as "another_way". Null for minutes.
+    kind: text("kind"),
+    // The column of a screen table this suggestion targets, when relevant.
+    columnKey: text("column_key"),
+    // The explanation shown to students on a screen suggestion.
+    why: text("why"),
+    // List option texts referenced by a note, in order, so letters can move safely.
+    optionTexts: jsonb("option_texts").$type<string[]>(),
     // Its place in the answer.
     place: integer().notNull(),
     // The key of the form's table.
@@ -106,7 +123,20 @@ export const aiSuggestions = pgTable(
   },
   (table) => [
     index("ai_suggestions_minutes_idx").on(table.minutesId, table.state),
+    index("ai_suggestions_screen_idx").on(
+      table.projectId,
+      table.toolId,
+      table.state
+    ),
     index("ai_suggestions_request_idx").on(table.requestId, table.place),
+    check(
+      "ai_suggestions_owner",
+      sql`(${table.minutesId} IS NOT NULL) <> (${table.projectId} IS NOT NULL AND ${table.toolId} IS NOT NULL)`
+    ),
+    check(
+      "ai_suggestions_screen_fields",
+      sql`(${table.projectId} IS NULL) OR (${table.sort} IN ('change', 'note', 'addition') AND ${table.kind} IS NOT NULL AND ${table.why} IS NOT NULL)`
+    ),
     check(
       "ai_suggestions_decided",
       sql`(${table.state} = 'pending') = (${table.decidedAt} IS NULL)

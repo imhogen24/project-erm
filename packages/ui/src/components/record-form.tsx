@@ -145,6 +145,13 @@ type Props = {
   reviewing?: boolean
   // Per-row pick options for conceptGrid fields, by field key.
   conceptOptions?: Map<string, ConceptGridRowOptions>
+  // Called whenever form values change, so surrounding UI (such as AI suggestions)
+  // can react live as the person types.
+  onValues?: (values: FormValues) => void
+  // Called once autosave finishes with the record's latest ID and timestamp.
+  onSaved?: (record: { recordId: string; updatedAt: string }) => void
+  // Disables typing while an external action (such as accepting a suggestion) runs.
+  working?: boolean
 }
 
 // Typed text that is empty is left out, since the server refuses an empty date
@@ -231,6 +238,9 @@ export function RecordForm({
   heldBack = [],
   reviewing = false,
   conceptOptions,
+  onValues,
+  onSaved,
+  working = false,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -305,6 +315,13 @@ export function RecordForm({
     grids: itemGridsOf(tool.fields),
     picks: ownIdPicksOf(tool.fields),
     onSaved: () => {
+      if (sheet.latest.current.recordId && sheet.latest.current.updatedAt) {
+        onSaved?.({
+          recordId: sheet.latest.current.recordId,
+          updatedAt: sheet.latest.current.updatedAt,
+        })
+      }
+
       if (signedRows || commentedRowsChanged()) {
         router.refresh()
       }
@@ -426,7 +443,7 @@ export function RecordForm({
           errors={sheet.errors}
           given={sheet.given}
           readOnly={!canWrite}
-          pending={pending}
+          pending={pending || working}
           recordId={recordId}
           signable={signable}
           signableRows={signRow ? signableRows : []}
@@ -561,6 +578,7 @@ export function RecordForm({
               setDecision(held[decides.field])
             }
 
+            onValues?.(held)
             typed.current = sendable(tool, held)
             sheet.changed(typed.current)
           }}

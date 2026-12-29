@@ -2,9 +2,13 @@
 // never renamed.
 
 // What a request to the AI was for.
-export const aiPurposes = ["minutes"] as const
+export const aiPurposes = ["minutes", "screen"] as const
 
 export type AiPurpose = (typeof aiPurposes)[number]
+
+export const aiSuggestionSorts = ["change", "note", "addition"] as const
+
+export type AiSuggestionSort = (typeof aiSuggestionSorts)[number]
 
 export const aiRequestStates = ["running", "done", "failed"] as const
 

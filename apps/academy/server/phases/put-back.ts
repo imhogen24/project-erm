@@ -15,6 +15,7 @@ import { sendQueued } from "@/server/email/queued-email"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
+import { lapsePhaseSuggestions } from "@/server/screen-ai/decide-screen"
 import { endSilence } from "@/server/supervisors/replacements"
 import { hasTestPlan } from "@/server/test-plan/plan-state"
 import { takePlanBack } from "@/server/test-plan/take-back"
@@ -152,6 +153,12 @@ export async function putVersionBack({
 
     const by = { transaction, actor, projectId }
 
+    await lapsePhaseSuggestions(transaction, {
+      projectId,
+      workbook: phase.workbook,
+      actor,
+      now,
+    })
     await dropSignatures(by, { workbook: phase.workbook, reason })
     await putReleasesBack(by, { workbook: phase.workbook, now, reason })
     await saveExplanations(by, {

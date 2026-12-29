@@ -1,4 +1,5 @@
 import { BackLink } from "@imhogen/ui/components/back-link"
+import { InvoiceFile } from "@imhogen/ui/components/invoice-file"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import {
   FieldGrid,
@@ -14,9 +15,11 @@ import {
   momentText,
   subjectText,
 } from "@/lib/project-emails/rules"
-import { emailsPath } from "@/lib/project-paths"
+import { emailFilePath, emailsPath } from "@/lib/project-paths"
 import type { DraftEmail, FrozenEmail } from "@/lib/project-emails/shown"
 
+import { CopyToDraft } from "./copy-to-draft"
+import { DraftPdfsBox } from "./draft-pdfs-box"
 import { DeleteDraft } from "./email-draft"
 import {
   Copies,
@@ -32,7 +35,7 @@ import { TryAgain } from "./try-again"
 // A draft for someone who only reads it: what was typed as text, beside its preview.
 export function DraftView({
   projectId,
-  email: { id, values, facts, may },
+  email: { id, values, facts, files, may },
 }: {
   projectId: string
   email: DraftEmail
@@ -45,16 +48,19 @@ export function DraftView({
     >
       <div className="@container relative flex flex-col gap-6">
         <DraftBoxes>
-          <TableBox title="Email">
-            <div className="flex flex-col gap-5 p-4">
-              {emailFieldNames.map((name) => (
-                <FieldItem key={name} label={emailLabels[name]}>
-                  <Line typed>{values[name].trim() || "-"}</Line>
-                </FieldItem>
-              ))}
-            </div>
-          </TableBox>
-          <EmailPreview email={composedOf(values, facts)} />
+          <div className="flex min-w-0 flex-col gap-6">
+            <TableBox title="Email">
+              <div className="flex flex-col gap-5 p-4">
+                {emailFieldNames.map((name) => (
+                  <FieldItem key={name} label={emailLabels[name]}>
+                    <Line typed>{values[name].trim() || "-"}</Line>
+                  </FieldItem>
+                ))}
+              </div>
+            </TableBox>
+            <DraftPdfsBox files={files} />
+          </div>
+          <EmailPreview email={composedOf(values, facts)} files={files} />
         </DraftBoxes>
         {may.delete && (
           <div className="border-t border-foreground/20 pt-6">
@@ -75,7 +81,7 @@ export function FrozenView({
   projectId: string
   email: FrozenEmail
 }) {
-  const { id, state, copies, replyTo, sentBy, sentAt } = email
+  const { id, state, copies, replyTo, sentBy, sentAt, files } = email
 
   return (
     <PageSheet
@@ -85,6 +91,9 @@ export function FrozenView({
         <span id={EMAIL_STATE_ID} tabIndex={-1} className="w-fit outline-none">
           <EmailStateChip state={state} />
         </span>
+      }
+      actions={
+        email.mayCopy && <CopyToDraft projectId={projectId} emailId={id} />
       }
     >
       <div className="@container relative flex flex-col gap-6">
@@ -122,6 +131,22 @@ export function FrozenView({
         <TableBox title="Message">
           <EmailBody {...email} />
         </TableBox>
+        {files.length > 0 && (
+          <TableBox title="PDFs">
+            <div className="divide-y divide-foreground/20">
+              {files.map((file) => (
+                <InvoiceFile
+                  key={file.place}
+                  inBox
+                  label={file.fileName}
+                  fileName={file.fileName}
+                  href={emailFilePath(id, file.place)}
+                  downloadHref={emailFilePath(id, file.place, true)}
+                />
+              ))}
+            </div>
+          </TableBox>
+        )}
       </div>
     </PageSheet>
   )

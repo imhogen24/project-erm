@@ -408,5 +408,14 @@ describe("the links of the menus", () => {
         .slice(-3)
         .map(({ label }) => label)
     ).toEqual(["Calendar", "Emails", "Limits"])
+    expect(
+      projectLinks(ID, {
+        hasLinked: false,
+        hasMeetings: true,
+        hasEmails: true,
+      })
+        .slice(-4)
+        .map(({ label }) => label)
+    ).toEqual(["Calendar", "Meetings", "Emails", "Limits"])
   })
 })

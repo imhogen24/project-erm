@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
+import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { z } from "zod"
 
@@ -62,9 +63,15 @@ const pageSizes = z
   .array(z.object({ width: z.number(), height: z.number() }))
   .max(ALL_FILES.pages)
 
-const script = fileURLToPath(
-  new URL("./attached-files-helper.mjs", import.meta.url)
-)
+const helperUrl = new URL("./attached-files-helper.mjs", import.meta.url)
+
+// In Node, Vitest and Next.js Route Handlers `helperUrl.href` is a `file://` URL.
+// In Next.js Turbopack SSR / Server Action chunks, `new URL(...)` is wrapped in a
+// relativeURL whose `href` is `/server/assets/...` under `.next`.
+const scriptPath = () =>
+  helperUrl.href.startsWith("file:")
+    ? fileURLToPath(helperUrl.href)
+    : path.join(process.cwd(), ".next", helperUrl.href)
 
 // How much memory a process has, in bytes. Only Linux says so in a file. Elsewhere,
 // such as on a developer's Mac, the limits on its time and its heap are the ones left.
@@ -88,7 +95,7 @@ function helped(
   return new Promise((resolve, reject) => {
     const helper = spawn(
       process.execPath,
-      [`--max-old-space-size=${HEAP}`, "--no-warnings", script, task],
+      [`--max-old-space-size=${HEAP}`, "--no-warnings", scriptPath(), task],
       // Nothing of the app's own: it holds passwords, and may set another heap.
       { env: { NODE_ENV: "production" } }
     )

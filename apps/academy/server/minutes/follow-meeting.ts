@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util"
+
 import {
   payloadChanges,
   writeAudit,
@@ -16,7 +18,7 @@ import { formOf } from "@/lib/minutes/forms"
 import type { InMinutes } from "./access"
 import { attendeeRow } from "./create-minutes"
 import { minutesPeople } from "./minutes-people"
-import { auditedValues, withRows } from "./minutes-values"
+import { auditedValues, valuesOf, withRows } from "./minutes-values"
 
 // The draft minutes of a confirmed meeting, held until the transaction ends. Nothing once
 // they are final or were deleted. The meeting is held first.
@@ -107,16 +109,16 @@ export async function followMeeting(
     items: stored.items,
   }
 
+  if (isDeepStrictEqual(valuesOf(stored), valuesOf(next))) {
+    return
+  }
+
   const form = formOf(minutes.form)
 
   const changes = payloadChanges(
     auditedValues(form, stored),
     auditedValues(form, next)
   )
-
-  if (changes.length === 0) {
-    return
-  }
 
   await transaction
     .update(meetingMinutes)

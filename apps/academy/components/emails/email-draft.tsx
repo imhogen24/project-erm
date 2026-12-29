@@ -18,8 +18,14 @@ import { AskFirst } from "@/components/ask-first"
 import {
   deleteEmailAction,
   saveEmailAction,
+  saveEmailFilesAction,
   sendEmailAction,
 } from "@/lib/project-email-actions"
+import {
+  attachmentMessages,
+  pdfCountText,
+  type EmailPick,
+} from "@/lib/project-emails/attachments"
 import {
   addressProblems,
   composedOf,
@@ -37,6 +43,7 @@ import {
 import { emailsPath } from "@/lib/project-paths"
 import type { DraftEmail } from "@/lib/project-emails/shown"
 
+import { DraftPdfsBox } from "./draft-pdfs-box"
 import {
   DraftBoxes,
   EMAIL_STATE_ID,
@@ -69,7 +76,12 @@ export function EmailDraft({ projectId, email }: Props) {
     <DraftSheet
       key={held.savedAt}
       projectId={projectId}
-      email={{ ...email, savedAt: held.savedAt, values: held.values }}
+      email={{
+        ...email,
+        savedAt: held.savedAt,
+        values: held.values,
+        files: held.files,
+      }}
       onTyped={() => setIsTyped(true)}
     />
   )
@@ -77,11 +89,21 @@ export function EmailDraft({ projectId, email }: Props) {
 
 function DraftSheet({
   projectId,
-  email: { id, savedAt, values: saved, facts, hasSupervisor, may },
+  email: {
+    id,
+    savedAt,
+    values: saved,
+    facts,
+    hasSupervisor,
+    files: savedFiles,
+    attachable,
+    may,
+  },
   onTyped,
 }: Props & { onTyped: () => void }) {
-  const [start] = useState({ savedAt, values: saved })
+  const [start] = useState({ savedAt, values: saved, files: savedFiles })
   const [values, setValues] = useState(start.values)
+  const [files, setFiles] = useState(start.files)
   // The field that is typed in now, when nothing was wrong with it. It is left alone
   // until the person goes on to another.
   const [typing, setTyping] = useState<EmailFieldName>()
@@ -91,18 +113,20 @@ function DraftSheet({
   const [outdated, setOutdated] = useState<string>()
   const sheetBox = useRef<HTMLDivElement>(null)
   const missingList = useRef<HTMLUListElement>(null)
+  // Tracks the latest savedAt from either text autosaves or PDF attachment saves.
+  const latestSavedAt = useRef(start.savedAt)
 
   const sheet = useAutosaveOf({
     recordId: id,
     updatedAt: start.savedAt,
     staleLine: "Not saved.",
-    save: async ({ values: typed, expectedUpdatedAt }) => {
+    save: async ({ values: typed }) => {
       const result = await saveEmailAction({
         projectId,
         emailId: id,
         // SAFETY: only `change` below hands the hook values, and they are these.
         values: typed as EmailValues,
-        expectedSavedAt: expectedUpdatedAt ?? start.savedAt,
+        expectedSavedAt: latestSavedAt.current,
       })
 
       if (result.status === "outdated") {
@@ -111,14 +135,25 @@ function DraftSheet({
         return { status: "stale" }
       }
 
-      return result.status === "done"
-        ? { status: "done", recordId: id, updatedAt: result.savedAt }
-        : result
+      if (result.status === "done") {
+        latestSavedAt.current = result.savedAt
+
+        return { status: "done", recordId: id, updatedAt: result.savedAt }
+      }
+
+      return result
     },
   })
 
   const problems: EmailProblem[] = [
     ...problemsOf(values),
+    ...files
+      .filter(({ isMissing }) => isMissing)
+      .map(({ name }) => {
+        const line = attachmentMessages.pickGone(name)
+
+        return { message: line, line }
+      }),
     ...(hasSupervisor
       ? []
       : [
@@ -143,6 +178,40 @@ function DraftSheet({
     sheet.changed(next)
   }
 
+  async function savePicks(picks: EmailPick[]) {
+    const flushed = await sheet.flush()
+
+    if (!flushed) {
+      return {
+        status: "error" as const,
+        message: outdated ?? emailMessages.changed,
+      }
+    }
+
+    const result = await saveEmailFilesAction({
+      projectId,
+      emailId: id,
+      picks,
+      expectedSavedAt: latestSavedAt.current,
+    })
+
+    if (result.status === "outdated") {
+      setOutdated(result.message)
+
+      return result
+    }
+
+    if (result.status === "done") {
+      latestSavedAt.current = result.savedAt
+      onTyped()
+      setFiles(result.files)
+
+      return { status: "done" as const }
+    }
+
+    return result
+  }
+
   // Send asks only about an email that is complete and saved.
   async function mayAsk(): Promise<boolean> {
     if (problems.length > 0) {
@@ -163,11 +232,7 @@ function DraftSheet({
   }
 
   async function send() {
-    const result = await sendEmailAction(
-      projectId,
-      id,
-      sheet.latest.current.updatedAt ?? start.savedAt
-    )
+    const result = await sendEmailAction(projectId, id, latestSavedAt.current)
 
     if (
       result.status === "refused" &&
@@ -210,24 +275,31 @@ function DraftSheet({
           </div>
         )}
         <DraftBoxes>
-          <TableBox title="Email">
-            <div className="flex flex-col gap-5 p-4">
-              {emailFieldNames.map((name) => (
-                <EmailField
-                  key={name}
-                  name={name}
-                  value={values[name]}
-                  errors={marked.flatMap(({ field, message }) =>
-                    field === name ? message : []
-                  )}
-                  onChange={(text) => change(name, text)}
-                  onFocus={(isWrong) => setTyping(isWrong ? undefined : name)}
-                  onBlur={() => setTyping(undefined)}
-                />
-              ))}
-            </div>
-          </TableBox>
-          <EmailPreview email={shown} />
+          <div className="flex min-w-0 flex-col gap-6">
+            <TableBox title="Email">
+              <div className="flex flex-col gap-5 p-4">
+                {emailFieldNames.map((name) => (
+                  <EmailField
+                    key={name}
+                    name={name}
+                    value={values[name]}
+                    errors={marked.flatMap(({ field, message }) =>
+                      field === name ? message : []
+                    )}
+                    onChange={(text) => change(name, text)}
+                    onFocus={(isWrong) => setTyping(isWrong ? undefined : name)}
+                    onBlur={() => setTyping(undefined)}
+                  />
+                ))}
+              </div>
+            </TableBox>
+            <DraftPdfsBox
+              files={files}
+              attachable={attachable}
+              onSavePicks={savePicks}
+            />
+          </div>
+          <EmailPreview email={shown} files={files} />
         </DraftBoxes>
         <div className="flex flex-col gap-4 border-t border-foreground/20 pt-6 @2xl:flex-row @2xl:items-start @2xl:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
@@ -255,6 +327,9 @@ function DraftSheet({
                 title={`Send this email to ${recipientText(shown)}?`}
                 consequence={[
                   `It goes to ${shown.recipientEmail}${shown.copies.length > 0 ? `, with copies to ${shown.copies.join(", ")}` : ""}.`,
+                  ...(files.length > 0
+                    ? [`With ${pdfCountText(files.length)} attached.`]
+                    : []),
                   shown.replyLine,
                 ].join(" ")}
                 keep="Not yet"

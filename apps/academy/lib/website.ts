@@ -47,7 +47,7 @@ export const comingSoon = {
   // What a paid plan will add.
   dataImport: true,
   meetingCalendar: false,
-  emailBuilder: true,
+  emailBuilder: false,
   aiHelpers: true,
   aiMinutesSuggestions: true,
   ownStandardsLibrary: true,

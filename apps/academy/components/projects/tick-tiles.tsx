@@ -26,6 +26,7 @@ export function TickTiles<Value extends string>({
   onBlur,
   firstRef,
   wrapsNames = false,
+  stacksDetail = false,
   error,
 }: {
   label: string
@@ -37,10 +38,12 @@ export function TickTiles<Value extends string>({
   onChange: (value: Value[]) => void
   onBlur: () => void
   // Takes the focus when none is ticked. It is on the first tile that can be changed.
-  firstRef: Ref<HTMLButtonElement>
+  firstRef?: Ref<HTMLButtonElement>
   // For names of any length, such as a person's: the words after one that does not fit
   // beside it go under it.
   wrapsNames?: boolean
+  // Puts the detail line under the name, as in Attach PDFs.
+  stacksDetail?: boolean
   error?: { message?: string }
 }) {
   const id = useId()
@@ -90,10 +93,17 @@ export function TickTiles<Value extends string>({
             <span
               className={cn(
                 "flex min-w-0 gap-x-2 text-sm",
-                wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
+                stacksDetail
+                  ? "flex-col [overflow-wrap:anywhere]"
+                  : wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
               )}
             >
-              <span className={cn("font-semibold", !wrapsNames && "shrink-0")}>
+              <span
+                className={cn(
+                  "font-semibold",
+                  !wrapsNames && !stacksDetail && "shrink-0"
+                )}
+              >
                 {tile.name}
               </span>
               {tile.detail && (

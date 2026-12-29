@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import type { EmailPick } from "@/lib/project-emails/attachments"
 import {
   emailMessages,
   emailLabels,
   emailFieldNames,
   type EmailValues,
 } from "@/lib/project-emails/rules"
+import type { DraftAttachment } from "@/lib/project-emails/shown"
 import { emailPath, emailsPath } from "@/lib/project-paths"
 import { myContext } from "@/lib/projects"
 import { refusalOf } from "@/lib/refusal"
@@ -17,6 +19,7 @@ import {
   NoDraftEmailError,
   StaleEmailError,
 } from "@/server/project-emails/email-errors"
+import { copyEmail, saveEmailFiles } from "@/server/project-emails/files"
 import {
   sendProjectEmail,
   tryEmailAgain,
@@ -153,5 +156,78 @@ export async function deleteEmailAction(
     await deleteEmail({ ctx, input: { projectId, emailId } })
 
     return { path: emailsPath(projectId) }
+  })
+}
+
+export type SavedEmailFiles =
+  | { status: "done"; savedAt: string; files: DraftAttachment[] }
+  | { status: "outdated"; message: string }
+  | { status: "error"; message: string }
+
+export async function saveEmailFilesAction({
+  projectId,
+  emailId,
+  picks,
+  expectedSavedAt,
+}: {
+  projectId: string
+  emailId: string
+  picks: EmailPick[]
+  expectedSavedAt: string
+}): Promise<SavedEmailFiles> {
+  const ctx = await myContext()
+  const expected = savedAtText.safeParse(expectedSavedAt)
+
+  if (!expected.success) {
+    return { status: "outdated", message: emailMessages.changed }
+  }
+
+  try {
+    const { savedAt, files } = await saveEmailFiles({
+      ctx,
+      input: {
+        projectId,
+        emailId,
+        picks,
+        expectedSavedAt: new Date(expected.data),
+      },
+    })
+
+    revalidatePath(emailPath(projectId, emailId))
+
+    return { status: "done", savedAt: savedAt.toISOString(), files }
+  } catch (error) {
+    if (
+      error instanceof StaleEmailError ||
+      error instanceof NoDraftEmailError
+    ) {
+      return { status: "outdated", message: error.message }
+    }
+
+    const refusal = error instanceof Error ? refusalOf(error) : undefined
+
+    if (!refusal) {
+      throw error
+    }
+
+    return {
+      status: "error",
+      message: refusal.message ?? "Could not save the attached PDFs.",
+    }
+  }
+}
+
+export async function copyEmailAction(
+  projectId: string,
+  emailId: string,
+  dialogId: string
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    const { id } = await copyEmail({
+      ctx,
+      input: { projectId, emailId, dialogId },
+    })
+
+    return { path: emailPath(projectId, id) }
   })
 }

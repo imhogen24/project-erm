@@ -84,7 +84,6 @@ describe("the plans on the website", () => {
     ).toEqual([
       "Every phase, with your supervisor's approval",
       "Import data",
-      "Email builder",
       "AI helpers",
       "AI suggestions from minutes",
       "Own standards library",

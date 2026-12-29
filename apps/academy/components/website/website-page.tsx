@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { SiteLink } from "@/components/website/site-link"
+import { LookLink } from "@/components/look/look-link"
 import { WebsiteBar } from "@/components/website/website-bar"
 import { authPage } from "@/lib/auth-page"
 import { siteLinks, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
@@ -17,7 +17,7 @@ const footLinks = [
   },
 ]
 
-function WebsiteFoot({ current }: { current: string }) {
+function WebsiteFoot() {
   return (
     <footer className="border-t border-(--look-line)">
       <div className="look-width">
@@ -29,13 +29,9 @@ function WebsiteFoot({ current }: { current: string }) {
               <ul className="flex flex-col">
                 {links.map(({ name, href }) => (
                   <li key={name} className="py-1.5">
-                    <SiteLink
-                      href={href}
-                      current={current}
-                      className="look-link look-focus"
-                    >
+                    <LookLink href={href} className="look-link look-focus">
                       {name}
-                    </SiteLink>
+                    </LookLink>
                   </li>
                 ))}
               </ul>
@@ -52,15 +48,15 @@ export function WebsitePage({
   current,
   children,
 }: {
-  // The address of the page, for the links that lead to it and to its sections.
-  current: string
+  // The address of the page, for the link that leads to it.
+  current?: string
   children: ReactNode
 }) {
   return (
     <div className="look">
       <WebsiteBar current={current} />
       <main>{children}</main>
-      <WebsiteFoot current={current} />
+      <WebsiteFoot />
     </div>
   )
 }

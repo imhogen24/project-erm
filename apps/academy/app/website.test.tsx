@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
@@ -180,17 +183,21 @@ describe("the landing page", () => {
     expect(opening).toContain("Thesis and closing")
     expect(opening).toContain("Open, 6 of 7 checks passed")
 
+    // The totals lead, the winner first, and what each criterion gave follows.
     expect(pictureWith("Weighted Pugh matrix")).toMatch(
-      /Total 100\.0% 4\.79 3\.82 3\.59 .*C1 Modular[^.]* 4\.79 Winner C2/
+      /4\.79 C1 Modular[^.]* Winner 3\.82 C2 .* 3\.59 C3 .*Weighted Pugh matrix C1 C2 C3 Peel Efficiency &amp; Mash Fineness 25 % 1\.2 0\.8 1\.175/
     )
-    expect(pictureWith("Zero open concept risks")).toContain(
-      "Failed Still open: RSK-C4."
+    expect(shown[2]).toMatch(
+      /^\s*DS-001 Continuous cassava peeling &amp; grating throughput At least 150 kg\/hr Timed batch weigh test DS-002/
+    )
+    expect(pictureWith("Zero open concept risks")).toMatch(
+      /Every organ frozen 8 of 8 Passed Zero open concept risks Found 1, needed 0\. Still open: RSK-C4\. Failed\s*$/
     )
     expect(pictureWith("workshop door")).toMatch(
       /DS-014.*Dr\. K\. Mensah-Bonsu.*Abena Darkoa.*The hopper lifts off/
     )
-    expect(pictureWith("Sign-off")).toMatch(
-      /Kwaku Boateng.*Supervisor Dr\. K\. Mensah-Bonsu.*Approved 15 Jan 2027/
+    expect(pictureWith("Esi Mansah Design Lead")).toMatch(
+      /Kwaku Boateng Project Lead Approved 14 Jan 2027.*Dr\. K\. Mensah-Bonsu Supervisor Approved 15 Jan 2027\s*$/
     )
   })
 
@@ -204,13 +211,10 @@ describe("the landing page", () => {
   })
 
   it("is where Routes and Supervisors lead, also from the page Plans", async () => {
-    for (const [drawn, page] of [
-      [await landing(), ""],
-      [await plansPage(), "/"],
-    ] as const) {
-      // In the top bar and in the footer. On the page itself without its address.
+    for (const drawn of [await landing(), await plansPage()]) {
+      // In the top bar and in the footer, by the same address on both pages.
       for (const id of ["routes", "supervisors"]) {
-        expect(drawn.split(`href="${page}#${id}"`)).toHaveLength(3)
+        expect(drawn.split(`href="/#${id}"`)).toHaveLength(3)
       }
 
       expect(drawn).toContain('href="/plans"')
@@ -219,7 +223,7 @@ describe("the landing page", () => {
     expect(await landing()).toMatch(/id="routes"[^]*id="supervisors"/)
   })
 
-  it("has the app's full grid in the window alone, and quiet rows in its cells", async () => {
+  it("has the app's table in the window alone, and no table in a cell", async () => {
     const isGrid = picturesOf(await landing()).map((picture) =>
       picture.includes("column-header-row")
     )
@@ -253,6 +257,24 @@ describe("the page Plans", () => {
     expect(plansMetadata.title).toBe("Plans and prices · IMHOGEN Academy")
     expect(plansMetadata.description).toMatch(/closing fee/)
   })
+})
+
+// The browser alone moves from these pages. A router link beside the plain jump to a section
+// is where a second click did nothing and Back showed the wrong page.
+it("has no link of the router on the public website", () => {
+  const files = ["components/website", "components/look"].flatMap((folder) =>
+    readdirSync(folder, { recursive: true, encoding: "utf8" }).flatMap(
+      (name) => (name.endsWith(".tsx") ? [join(folder, name)] : [])
+    )
+  )
+
+  expect(files.length).toBeGreaterThan(20)
+
+  for (const file of files) {
+    expect(readFileSync(file, "utf8"), file).not.toMatch(
+      /from "next\/(link|navigation)"/
+    )
+  }
 })
 
 // The dialog is closed in the page above, so its pages are drawn by themselves.

@@ -48,12 +48,7 @@ export function LookCaption({
   children: ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        "mt-auto flex items-end justify-between gap-6 p-(--look-pad)",
-        className
-      )}
-    >
+    <div className={cn("look-caption-row mt-auto p-(--look-pad)", className)}>
       <div className={cn("look-caption", isWide || "max-w-[30rem]")}>
         <h3 className="look-name inline">{name}.</h3>{" "}
         {mark && <span className="mr-1 inline-flex align-middle">{mark}</span>}

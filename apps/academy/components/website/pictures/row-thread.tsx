@@ -3,44 +3,35 @@ import { ChatCircleIcon } from "@phosphor-icons/react/ssr"
 import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
 import { initialsOf } from "@imhogen/engine/fields/initials"
 import { cn } from "@imhogen/ui/lib/utils"
-import { PictureTable } from "@/components/website/pictures/picture-table"
 import type { Pictures } from "@/lib/website-pictures"
 import { reportSpecifications } from "@/lib/website-sample"
 
-// The row a question is about, after the one above it, with the button that opens its
-// comments.
+// The row a question is about, under the one before it, with the mark of its comments.
 function CommentedRow({ row }: { row: string }) {
   const rows = reportSpecifications(Infinity)
   const at = rows.findIndex(({ id }) => id === row)
 
   return (
-    <PictureTable
-      title="Master design specification"
-      className="w-[34rem] md:max-xl:mr-(--look-pad) md:max-xl:w-auto"
-      columns={[
-        ["Spec ID", "9rem"],
-        ["Specification Parameter", "minmax(0, 1fr)"],
-        ["Target", "8.5rem"],
-      ]}
-      rows={rows.slice(at - 1, at + 1).map(({ id, parameter, target }) => ({
-        key: id,
-        cells: [
-          <span key="id" className="flex h-5 items-center gap-2">
-            {id}
-            {id === row && (
-              <>
-                <ChatCircleIcon weight="fill" className="size-4" />
-                <span className="nav-count">1</span>
-              </>
-            )}
-          </span>,
-          <span key="parameter" className="truncate text-foreground">
-            {parameter}
-          </span>,
-          target,
-        ],
-      }))}
-    />
+    <div className="mr-(--look-pad) flex flex-col text-sm">
+      {rows.slice(at - 1, at + 1).map(({ id, parameter }) => (
+        <div
+          key={id}
+          className={cn(
+            "flex h-10 items-center gap-4 rounded-(--look-radius) px-3",
+            id === row && "bg-(--look-fill) text-foreground"
+          )}
+        >
+          <span className="tabular-nums">{id}</span>
+          <span className="min-w-0 flex-1 truncate">{parameter}</span>
+          {id === row && (
+            <span className="flex items-center gap-2">
+              <ChatCircleIcon weight="fill" className="size-4" />
+              <span className="nav-count">1</span>
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -51,7 +42,7 @@ export function RowThread({
   comment: Pictures["comment"]
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <CommentedRow row={row} />
       <div className="mr-(--look-pad) rounded-(--look-radius) bg-(--look-fill)">
         <div className="px-5 pt-4">

@@ -46,6 +46,36 @@ async function belowBar(page: Page, heading: string) {
   return at - barBox.y - barBox.height
 }
 
+const WIDE = { width: 1440, height: 900 }
+
+// A link of the website loads the next page whole, and a page drops a click or a
+// keystroke until React has hydrated it (./support/test).
+async function arrivesAt(page: Page, address: string | RegExp) {
+  await expect(page).toHaveURL(address)
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" })
+}
+
+const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY))
+
+type Place = "the top bar" | "Menu" | "the footer"
+
+// Follows a link of the top bar, of Menu or of the footer.
+async function follow(page: Page, where: Place, name: string) {
+  if (where === "Menu") {
+    await bar(page).getByRole("button", { name: "Menu" }).click()
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("link", { name })
+      .click()
+
+    return
+  }
+
+  await (where === "the footer" ? page.getByRole("contentinfo") : bar(page))
+    .getByRole("link", { name })
+    .click()
+}
+
 // What a visitor cannot read of these texts in the opening's window: one that something
 // lies over, that is cut off, or that is in the fade.
 const hiddenInWindow = (page: Page, texts: string[]) =>
@@ -245,9 +275,10 @@ for (const path of ["/", "/plans"]) {
 
     // The next page of the app is as the device asks, and coming back is dark again.
     await bar(page).getByRole("link", { name: "Sign in" }).click()
-    await expect(page).toHaveURL(/\/sign-in$/)
+    await arrivesAt(page, /\/sign-in$/)
     await expect.poll(() => isDark(page)).toBe(false)
     await page.goBack()
+    await arrivesAt(page, new RegExp(`${path}$`))
     await expect.poll(() => isDark(page)).toBe(true)
 
     // The one class taken away gives the light page.
@@ -300,9 +331,9 @@ for (const path of ["/", "/plans"]) {
 }
 
 for (const [where, viewport] of [
-  ["the top bar", { width: 1440, height: 900 }],
+  ["the top bar", WIDE],
   ["Menu", PHONE],
-  ["the footer", { width: 1440, height: 900 }],
+  ["the footer", WIDE],
 ] as const) {
   test(`a link to a section in ${where} moves the page on every click, and asks the server for nothing`, async ({
     page,
@@ -323,20 +354,8 @@ for (const [where, viewport] of [
       await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }))
       await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
 
-      if (where === "Menu") {
-        await bar(page).getByRole("button", { name: "Menu" }).click()
-        await page
-          .getByRole("dialog", { name: "Menu" })
-          .getByRole("link", { name: link })
-          .click()
-        await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden()
-      } else {
-        await (
-          where === "the footer" ? page.getByRole("contentinfo") : bar(page)
-        )
-          .getByRole("link", { name: link })
-          .click()
-      }
+      await follow(page, where, link)
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden()
 
       await expect(
         page.getByRole("heading", { name: heading, level: 2 })
@@ -347,6 +366,143 @@ for (const [where, viewport] of [
     expect(asked.filter((url) => url.includes("_rsc="))).toEqual([])
   })
 }
+
+for (const [where, viewport] of [
+  ["the top bar", WIDE],
+  ["Menu", { width: 390, height: 844 }],
+] as const) {
+  for (const [link, heading, next, address, title] of [
+    [
+      "Routes",
+      "One phase at a time.",
+      "Plans",
+      /\/plans$/,
+      "Compare the plans.",
+    ],
+    [
+      "Supervisors",
+      "Supervisors never pay.",
+      "Sign in",
+      /\/sign-in/,
+      "Sign in",
+    ],
+  ] as const) {
+    test(`after ${link} in ${where}, Back from ${next} shows the landing page at that section`, async ({
+      page,
+    }) => {
+      const there = page.getByRole("heading", { name: title, level: 1 })
+      const section = page.getByRole("heading", { name: heading, level: 2 })
+
+      await page.setViewportSize(viewport)
+      await page.goto("/")
+
+      for (let click = 0; click < 2; click += 1) {
+        await follow(page, where, link)
+        await expect(section).toBeInViewport()
+      }
+
+      const at = await scrolled(page)
+
+      await follow(page, where, next)
+      await arrivesAt(page, address)
+      await expect(there).toBeVisible()
+
+      // Three times, as the page once stood further off with each Back.
+      for (let time = 0; time < 3; time += 1) {
+        await page.goBack()
+        await arrivesAt(page, new RegExp(`/#${link.toLowerCase()}$`))
+        await expect(opening(page)).toBeVisible()
+        await expect(there).toBeHidden()
+        await expect(section).toBeInViewport()
+        // Where the visitor left it, to the pixel.
+        await expect.poll(() => scrolled(page)).toBe(at)
+        await expect.poll(() => belowBar(page, heading)).toBeGreaterThan(0)
+
+        await page.goForward()
+        await arrivesAt(page, address)
+        await expect(there).toBeVisible()
+      }
+    })
+  }
+}
+
+for (const width of [1440, 390]) {
+  test(`at ${width}px a caption and what stands beside it share one middle line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto("/")
+
+    // How far the middles of the things on one row are from each other.
+    const apart = await page.evaluate(() =>
+      [...document.querySelectorAll(".look-caption-row")].flatMap((row) => {
+        const middles = [...row.children].flatMap((each) => {
+          const { top, bottom, height } = each.getBoundingClientRect()
+
+          return height > 0 ? [(top + bottom) / 2] : []
+        })
+
+        return getComputedStyle(row).flexDirection === "row" &&
+          middles.length > 1
+          ? [Math.max(...middles) - Math.min(...middles)]
+          : []
+      })
+    )
+
+    // The opening's, a piece's in each cell, and "Every row" of the plans.
+    expect(apart.length).toBeGreaterThanOrEqual(7)
+    expect(Math.max(...apart)).toBeLessThanOrEqual(1)
+
+    if (width === 1440) {
+      // Beside each other, a caption of one line and one of two.
+      const tops = await page
+        .locator("#supervisors .look-arrow")
+        .evaluateAll((arrows) =>
+          arrows.map((arrow) => Math.round(arrow.getBoundingClientRect().top))
+        )
+
+      expect(tops[0]).toBe(tops[1])
+    }
+  })
+}
+
+test("outside the window no piece of the app is a ruled table, and none leaves a hole", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+  await page.goto("/")
+
+  const pieces = await page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        "#sample .look-picture, #supervisors .look-picture"
+      ),
+    ].map((picture) => ({
+      // The lines drawn across it.
+      rules: [...picture.querySelectorAll("*")].filter((each) => {
+        const { borderTopWidth, borderBottomWidth } = getComputedStyle(each)
+
+        return (
+          each.getBoundingClientRect().width > 200 &&
+          parseFloat(borderTopWidth) + parseFloat(borderBottomWidth) > 0
+        )
+      }).length,
+      // The empty space between it and its caption.
+      hole: Math.round(
+        picture.nextElementSibling!.getBoundingClientRect().top -
+          picture.lastElementChild!.getBoundingClientRect().bottom
+      ),
+    }))
+  )
+
+  expect(pieces).toHaveLength(5)
+
+  for (const { rules, hole } of pieces) {
+    expect(rules).toBeLessThanOrEqual(1)
+    expect(hole).toBeLessThanOrEqual(0)
+  }
+})
 
 test("the opening's window shows all seven phases and its first rows at 1440px, and nothing in it is orange like the button", async ({
   page,
@@ -517,6 +673,7 @@ test("signing in after reading the website opens the workspace, with no flash of
   await expect.poll(drawn).toBe(1)
 
   await bar(page).getByRole("link", { name: "Sign in" }).click()
+  await arrivesAt(page, /\/sign-in$/)
   await expect(
     page.getByRole("heading", { name: "Sign in", level: 1 })
   ).toBeVisible()
@@ -592,7 +749,7 @@ for (const { button, address, answer, plans } of [
 
     await page.goto("/")
     await page.getByRole("link", { name: button }).first().click()
-    await expect(page).toHaveURL(address)
+    await arrivesAt(page, address)
     await none()
 
     await page.getByLabel("Full name").fill("Efua Quaye")
@@ -655,6 +812,37 @@ test("the routes have 7, 5, 6 and 8 phases, and the supervisor approves between 
   }
 })
 
+test("the phases of a route stand under each other in its column, and follow each other in lines on a phone", async ({
+  page,
+}) => {
+  const LINE = 20
+
+  const heights = () =>
+    page
+      .getByRole("list", { name: /^Phases of / })
+      .evaluateAll((lists) =>
+        lists.map((list) => list.getBoundingClientRect().height)
+      )
+
+  await page.setViewportSize(WIDE)
+  await page.goto("/")
+
+  for (const [index, height] of (await heights()).entries()) {
+    expect(height).toBeGreaterThanOrEqual([7, 5, 6, 8][index]! * LINE)
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  const onPhone = await heights()
+
+  expect(onPhone).toHaveLength(4)
+  // Fewer lines than phases, in the four of them together.
+  expect(onPhone.reduce((sum, height) => sum + height, 0)).toBeLessThan(
+    (7 + 5 + 6 + 8) * LINE * 0.8
+  )
+  expect(await sidewaysScroll(page)).toBe(0)
+})
+
 test("the plans stand side by side with one button, and Plans compares every row", async ({
   page,
 }) => {
@@ -672,7 +860,7 @@ test("the plans stand side by side with one button, and Plans compares every row
     "/sign-up?as=student"
   )
   await short.getByRole("link", { name: "Compare the plans" }).click()
-  await expect(page).toHaveURL(/\/plans$/)
+  await arrivesAt(page, /\/plans$/)
 
   await expect(
     plansTable(page).getByRole("columnheader", {
@@ -906,7 +1094,7 @@ test("at 375px Menu is dark and leads on, one plan is shown at a time, and the r
   await page.keyboard.press("Escape")
   await bar(page).getByRole("button", { name: "Menu" }).click()
   await menu.getByRole("link", { name: "Plans" }).click()
-  await expect(page).toHaveURL(/\/plans$/)
+  await arrivesAt(page, /\/plans$/)
 
   const planSwitch = page.getByRole("radiogroup", { name: "Plan to show" })
 

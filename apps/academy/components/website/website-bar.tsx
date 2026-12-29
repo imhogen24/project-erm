@@ -4,7 +4,6 @@ import type { ReactNode } from "react"
 import { LookButton } from "@/components/look/look-button"
 import { LookLink } from "@/components/look/look-link"
 import { NavMenu } from "@/components/nav-menu"
-import { SiteLink } from "@/components/website/site-link"
 import { authPage } from "@/lib/auth-page"
 import { siteLinks, START_HREF } from "@/lib/website"
 
@@ -16,20 +15,20 @@ function BarLinks({
   current,
   className,
 }: {
-  current: string
+  current?: string
   className: string
 }): ReactNode {
   return (
     <>
       {siteLinks.map(({ name, href }) => (
-        <SiteLink
+        <LookLink
           key={name}
           href={href}
-          current={current}
+          aria-current={href === current ? "page" : undefined}
           className={className}
         >
           {name}
-        </SiteLink>
+        </LookLink>
       ))}
       <LookLink href="/sign-in" className={className}>
         Sign in
@@ -40,7 +39,7 @@ function BarLinks({
 
 // The top bar of both public pages. It stays in view, and the page blurs behind it. Its
 // button is quiet, so the orange one of the page stands alone.
-export function WebsiteBar({ current }: { current: string }) {
+export function WebsiteBar({ current }: { current?: string }) {
   return (
     <header className="sticky top-0 z-30 border-b border-(--look-line) bg-background/85 backdrop-blur-xl">
       <div className="look-width">

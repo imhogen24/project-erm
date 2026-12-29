@@ -58,10 +58,7 @@ const typedScores = z.object({
       z.string(),
       z.object({ criterion: z.string(), weight: z.number() })
     ),
-    cells: z.record(
-      z.string(),
-      z.record(z.string(), z.object({ score: z.number() }))
-    ),
+    cells: z.record(z.string(), z.unknown()),
   }),
 })
 
@@ -71,19 +68,14 @@ const workedScores = z.object({
       z.string(),
       z.record(z.string(), z.object({ weighted: z.string() }))
     ),
-    foot: z.object({
-      total: z.object({
-        own: z.object({ weight: z.string() }),
-        items: z.record(z.string(), z.object({ weighted: z.string() })),
-      }),
-    }),
   }),
   result: z.array(
     z.object({ concept: z.string(), pugh: z.string(), result: z.string() })
   ),
 })
 
-// The weighted scores of the three concepts, with the totals the app works out.
+// The three concepts with the totals the app works out, the best first, and what each
+// criterion gave them.
 export async function conceptScores() {
   const { values, around } = await screenOf(BELIEVE_AND_PUGH)
   const { pugh } = typedScores.parse(values)
@@ -110,11 +102,9 @@ export async function conceptScores() {
       weight: `${weight} %`,
       scores: ids.map((id) => ({
         id,
-        score: `${pugh.cells[id]![row]!.score}`,
         weighted: pughWorked.cells[id]![row]!.weighted,
       })),
     })),
-    totalWeight: pughWorked.foot.total.own.weight,
   }
 }
 
@@ -149,16 +139,13 @@ export const sampleTree = () => demoPhaseTree().workbooks
 export const openChecks = () => demoPhaseView("02B").checks
 
 export const phaseApproval = () =>
-  demoPhaseView("02A").signOffs.map(
-    ({ key, names, signsFor, decision, date }) => ({
-      key,
-      role: roleTitle(key),
-      name: names.join(", "),
-      signsFor,
-      decision,
-      date: date ? day.format(date) : "-",
-    })
-  )
+  demoPhaseView("02A").signOffs.map(({ key, names, decision, date }) => ({
+    key,
+    role: roleTitle(key),
+    name: names.join(", "),
+    decision,
+    date: date ? day.format(date) : "-",
+  }))
 
 // What the pictures need that must be waited for.
 export const readPictures = async () => ({

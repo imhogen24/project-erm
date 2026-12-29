@@ -55,7 +55,7 @@ function Opening() {
       </div>
       <div className="look-width look-enter mt-14 pb-(--look-section) [--look-after:120ms] md:mt-18">
         <SpecWindow />
-        <div className="look-text relative mt-8 flex items-center justify-between gap-6">
+        <div className="look-text look-caption-row relative mt-8">
           <p className="look-caption">
             <span className="look-name">Sample project.</span> {sampleName}
           </p>
@@ -162,7 +162,7 @@ export async function Website() {
   const { specification, checks, approval } = samplePieces
 
   return (
-    <WebsitePage current="/">
+    <WebsitePage>
       <Opening />
       <LookSection
         id="routes"
@@ -180,15 +180,12 @@ export async function Website() {
         second="Your supervisor can check every one."
       >
         <LookFrame className="xl:grid-cols-[2fr_1fr]">
-          <PieceCell
-            piece={samplePieces.scores}
-            pictureClass={`${LEFT_AND_TOP} look-fade-foot h-[30rem] overflow-hidden [--look-fade:75%] md:h-[40rem] md:[--look-fade:88%]`}
-          >
+          <PieceCell piece={samplePieces.scores} pictureClass={LEFT_AND_TOP}>
             <ConceptScores scores={scores} />
           </PieceCell>
           <PieceCell
             piece={specification}
-            pictureClass={`${LEFT_AND_TOP} look-fade-foot h-[30rem] overflow-hidden pr-(--look-pad) md:h-[40rem]`}
+            pictureClass={`${LEFT_AND_TOP} look-fills look-fade-foot pr-(--look-pad)`}
           >
             <RequirementCards />
           </PieceCell>
@@ -202,21 +199,18 @@ export async function Website() {
         <LookFrame className="xl:grid-cols-[2fr_1fr]">
           <PieceCell
             piece={checks}
-            pictureClass="look-fade-head overflow-hidden pt-6 pl-(--look-pad)"
+            pictureClass="look-fills look-fills-foot look-fade-head pl-(--look-pad)"
           >
             <OpenChecks />
           </PieceCell>
-          <PieceCell
-            piece={samplePieces.comment}
-            pictureClass={`${LEFT_AND_TOP} overflow-hidden`}
-          >
+          <PieceCell piece={samplePieces.comment} pictureClass={LEFT_AND_TOP}>
             <RowThread comment={comment} />
           </PieceCell>
           <PieceCell
             piece={approval}
             isWide
             className="xl:col-span-2"
-            pictureClass={`${LEFT_AND_TOP} overflow-hidden`}
+            pictureClass={LEFT_AND_TOP}
           >
             <Approval />
           </PieceCell>

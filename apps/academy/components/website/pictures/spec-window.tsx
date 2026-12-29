@@ -111,7 +111,6 @@ function SpecSheet() {
       </div>
       <div className={`${BOX} p-3 pb-0 sm:p-6 sm:pb-0`}>
         <PictureTable
-          isGrid
           title="Master design specification"
           columns={[
             ["Spec ID", "var(--id)"],

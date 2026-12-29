@@ -2,17 +2,24 @@ import { LookCell, LookFrame } from "@/components/look/frame"
 import { ComingSoon } from "@/components/website/coming-soon"
 import { comingSoon, routeCells } from "@/lib/website"
 
-// A route's phases on a thin line, a short bar across it for each approval.
+// A route's phases on a thin line, a short bar across it for each approval. Under each
+// other in a narrow column, and one after the other in lines where the cell is wide.
 function PhaseList({ name, phases }: { name: string; phases: string[] }) {
   return (
-    <ol aria-label={`Phases of ${name}`} className="look-small flex flex-col">
+    <ol
+      aria-label={`Phases of ${name}`}
+      className="look-small flex flex-wrap items-center gap-x-2.5 gap-y-1 lg:flex-col lg:flex-nowrap lg:items-start lg:gap-0"
+    >
       {phases.map((phase, index) => (
-        <li key={phase}>
+        <li
+          key={phase}
+          className="flex items-center gap-2.5 whitespace-nowrap lg:block lg:whitespace-normal"
+        >
           {index > 0 && (
             <span
               role="img"
               aria-label="Your supervisor approves"
-              className="relative block h-3.5 w-[7px]"
+              className="relative block h-3.5 w-[7px] max-lg:rotate-90"
             >
               <span className="absolute inset-x-0 top-1/2 h-px bg-(--look-quiet)" />
               <span className="absolute inset-y-0 left-[3px] w-px bg-(--look-line-strong)" />
@@ -21,7 +28,7 @@ function PhaseList({ name, phases }: { name: string; phases: string[] }) {
           <span className="flex items-center gap-3">
             <span
               aria-hidden
-              className="size-[7px] shrink-0 border border-(--look-quiet)"
+              className="hidden size-[7px] shrink-0 border border-(--look-quiet) lg:block"
             />
             {phase}
           </span>

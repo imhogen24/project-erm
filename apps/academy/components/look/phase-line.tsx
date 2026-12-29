@@ -18,7 +18,7 @@ function Gate({ isPassed, note }: { isPassed: boolean; note?: ReactNode }) {
   const Icon = isPassed ? CheckIcon : LockSimpleIcon
 
   return (
-    <div className="relative flex h-13 items-center gap-4 xl:h-24 xl:w-(--gate) xl:shrink-0">
+    <div className="relative flex min-h-11 items-center gap-4 xl:h-24 xl:w-(--gate) xl:shrink-0">
       <span
         aria-hidden
         className={cn(
@@ -95,7 +95,7 @@ export function PhaseLine({
           )}
           <div
             className={cn(
-              "flex min-h-14 min-w-0 items-center gap-4 rounded-(--look-radius) border px-5 xl:h-24 xl:flex-1 xl:flex-col xl:items-start xl:justify-center xl:gap-1 xl:px-3 min-[88rem]:px-4",
+              "flex min-h-12 min-w-0 items-center gap-4 rounded-(--look-radius) border px-5 xl:h-24 xl:flex-1 xl:flex-col xl:items-start xl:justify-center xl:gap-1 xl:px-3 min-[88rem]:px-4",
               state === "open"
                 ? "border-foreground/45"
                 : "border-(--look-line-strong)"

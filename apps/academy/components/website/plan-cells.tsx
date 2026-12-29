@@ -51,7 +51,7 @@ export function PlanCells({
           </LookCell>
         )
       )}
-      <LookCell className="flex-row items-center justify-between gap-6 px-(--look-pad) py-5 lg:col-span-3">
+      <LookCell className="look-caption-row flex-row px-(--look-pad) py-5 lg:col-span-3">
         <p className="look-caption">
           <span className="look-name">Every row.</span> Compare the three plans
           line by line.

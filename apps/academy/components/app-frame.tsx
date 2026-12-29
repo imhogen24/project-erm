@@ -85,6 +85,10 @@ export async function AppFrame({
       ? backPathOf(workspaces, project.details.workspaceId)
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     openWorkspace: entered?.workspace.id,
+    hasTeamOverview:
+      entered?.role === "owner" &&
+      (entered.workspace.ownLimits.teamOverview ??
+        entered.plan.limits.teamOverview),
     workspaces,
     supervisorLinks,
     financeLinks,

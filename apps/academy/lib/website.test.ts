@@ -88,7 +88,6 @@ describe("the plans on the website", () => {
       "AI helpers",
       "AI suggestions from minutes",
       "Own standards library",
-      "Team overview",
       "Client portal",
     ])
   })

@@ -1,5 +1,6 @@
 import type { SupervisorLink } from "@/lib/my-groups"
 import { planPath } from "@/lib/plan-page"
+import { teamsPath } from "@/lib/team-overview"
 import {
   calendarPath,
   closingFeePath,
@@ -24,7 +25,7 @@ import { workspacePath } from "@/lib/workspace-path"
 // for each `key`.
 
 export type WorkLink = {
-  key: "projects" | "reviews" | "invitations" | "plan"
+  key: "projects" | "reviews" | "invitations" | "teams" | "plan"
   href: string
   label: string
   // How many wait behind it.
@@ -51,6 +52,7 @@ export type AppLinks = {
 export function appLinks({
   home,
   openWorkspace,
+  hasTeamOverview = false,
   workspaces,
   supervisorLinks,
   financeLinks = [],
@@ -62,6 +64,8 @@ export function appLinks({
   home: string
   // The ID of the workspace whose page is open, for one of its members.
   openWorkspace?: string
+  // Whether this person owns the open workspace and its plan includes Team overview.
+  hasTeamOverview?: boolean
   workspaces: readonly { workspace: { id: string; name: string } }[]
   supervisorLinks: SupervisorLink[]
   // None for someone who is not finance staff.
@@ -107,6 +111,14 @@ export function appLinks({
   }
 
   if (openWorkspace !== undefined) {
+    if (hasTeamOverview) {
+      work.push({
+        key: "teams",
+        href: teamsPath(openWorkspace),
+        label: "Team overview",
+      })
+    }
+
     work.push({ key: "plan", href: planPath(openWorkspace), label: "Plan" })
   }
 

@@ -369,6 +369,29 @@ describe("the links of the menus", () => {
       "Plan",
       "Inbox",
     ])
+    // Team overview stands before Plan for an owner on a plan that includes it.
+    expect(
+      labels({ openWorkspace: "1", hasTeamOverview: true, invitations: 1 })
+    ).toEqual([
+      "Your projects",
+      "Invitations",
+      "Team overview",
+      "Plan",
+      "Inbox",
+    ])
+
+    const withOverview = commandSourceOf({
+      links: appLinks({
+        ...nobody,
+        openWorkspace: "1",
+        hasTeamOverview: true,
+      }),
+      projects: [],
+    })
+
+    expect(found("team overview", undefined, withOverview).Pages).toEqual([
+      "Team overview",
+    ])
     expect(
       labels({
         workspaces: [],

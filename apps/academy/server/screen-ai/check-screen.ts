@@ -5,16 +5,13 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { and, eq, inArray } from "drizzle-orm"
 
 import type { SuggestedCells } from "@/db/ai-lists"
-import { aiSuggestions } from "@/db/schema"
+import { aiRequests, aiSuggestions, toolRecords } from "@/db/schema"
 import {
   activeWarningsForCheck,
   checkedScreenAnswer,
   type RawScreenAiAnswer,
-} from "@/lib/screen-ai/checks"
-import {
-  buildScreenMaterial,
-  type BuiltScreenMaterial,
-} from "@/lib/screen-ai/material"
+} from "./checks"
+import { buildScreenMaterial, type BuiltScreenMaterial } from "./material"
 import { screenAiMessages, type ScreenAiRules } from "@/lib/screen-ai/types"
 import {
   sameCells,
@@ -23,19 +20,20 @@ import {
 } from "@/lib/screen-ai/warnings"
 import { AiError } from "@/server/ai/ai-error"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
-import {
-  aiMessages,
-  endRequest,
-  SCREEN_MOST_IN_A_DAY,
-  startRequest,
-} from "@/server/ai/requests"
-import { decide, screenSuggestionsFor } from "@/server/ai/suggestions"
+import { aiMessages, endRequest } from "@/server/ai/requests"
+import { startScreenRequest } from "@/server/ai/screen-requests"
+import { decide } from "@/server/ai/suggestions"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject, type InProject } from "@/server/projects/with-project"
+import {
+  holdChapterRecord,
+  recordFor,
+} from "@/server/thesis/draft/chapter-record"
 import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 import { screenAiRulesFor } from "@/lib/ai-rules"
 
 import { readOpenScreen } from "./open-screen"
+import { screenEntriesOf } from "./read-screen-ai"
 import { buildScreenInstructions, screenAiAnswerSchema } from "./schema"
 
 export type CheckScreenInput = {
@@ -77,7 +75,7 @@ const startCheck = (
 
     const shown = await readOpenScreen(inside, toolId, toolOverride)
 
-    const earlier = await screenSuggestionsFor(transaction, {
+    const earlier = await screenEntriesOf(transaction, {
       projectId,
       toolId,
     })
@@ -97,14 +95,12 @@ const startCheck = (
       warnings: activeWarnings,
     })
 
-    const requestId = await startRequest(transaction, {
+    const requestId = await startScreenRequest(transaction, {
       projectId,
-      purpose: "screen",
       toolId,
       askedBy: actor,
       model,
       now,
-      mostInADay: SCREEN_MOST_IN_A_DAY,
     })
 
     return {
@@ -151,7 +147,7 @@ const storeCheck = (
       throw new AiError("timeout", tokens)
     }
 
-    const earlier = await screenSuggestionsFor(transaction, {
+    const earlier = await screenEntriesOf(transaction, {
       projectId,
       toolId,
     })
@@ -207,13 +203,16 @@ const storeCheck = (
       return 0
     }
 
+    const record =
+      (await holdChapterRecord(transaction, projectId, toolId)) ??
+      (await recordFor(transaction, actor, { projectId, toolId }))
+
     const stored = await transaction
       .insert(aiSuggestions)
       .values(
         toInsert.map((entry, place) => ({
           requestId: started.requestId,
-          projectId: project.id,
-          toolId,
+          recordId: record.id,
           entryKind: entry.entryKind,
           kind: entry.kind,
           warningKey: entry.entryKind === "warning" ? entry.warningKey : null,
@@ -356,12 +355,16 @@ export async function lapseScreenAiForTools(
   }
 
   const pending = await transaction
-    .select({ id: aiSuggestions.id, toolId: aiSuggestions.toolId })
+    .select({ id: aiSuggestions.id, toolId: toolRecords.toolId })
     .from(aiSuggestions)
+    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
+    .innerJoin(toolRecords, eq(toolRecords.id, aiSuggestions.recordId))
     .where(
       and(
-        eq(aiSuggestions.projectId, projectId),
-        inArray(aiSuggestions.toolId, [...toolIds]),
+        // Drafts of a chapter are not asked for here.
+        eq(aiRequests.purpose, "screen"),
+        eq(toolRecords.projectId, projectId),
+        inArray(toolRecords.toolId, [...toolIds]),
         eq(aiSuggestions.state, "pending")
       )
     )

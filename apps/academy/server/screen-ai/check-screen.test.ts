@@ -37,11 +37,11 @@ import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleCharter, sampleResults } from "@/scripts/db/seed-simulation"
 import { createFakeAi } from "@/server/ai/fake"
 import { practiceHelper } from "@/server/ai/practice"
+import { MOST_IN_A_DAY } from "@/server/ai/requests"
 import {
-  MOST_IN_A_DAY,
   SCREEN_MOST_IN_A_DAY,
-  tooManyMessage,
-} from "@/server/ai/requests"
+  screenRequestMessages,
+} from "@/server/ai/screen-requests"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
 import { createReviewWorld, type Team } from "@/server/phases/testing"
@@ -695,12 +695,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
     const stillPending = await database
       .select()
       .from(aiSuggestions)
-      .where(
-        and(
-          eq(aiSuggestions.projectId, team.id),
-          eq(aiSuggestions.state, "pending")
-        )
-      )
+      .where(and(eq(aiSuggestions.state, "pending")))
 
     expect(stillPending).toHaveLength(2)
 
@@ -767,7 +762,7 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
         provider: practiceHelper,
         now,
       })
-    ).rejects.toThrow(tooManyMessage(SCREEN_MOST_IN_A_DAY))
+    ).rejects.toThrow(screenRequestMessages.tooMany)
 
     await updateScreen(team.id, team.kwaku, MESH_PARITY, (current) => ({
       ...current,
@@ -787,7 +782,8 @@ describe("screen AI check, dismiss, audit, gates, security and access", () => {
     const afterSubmit = await database
       .select({ state: aiSuggestions.state })
       .from(aiSuggestions)
-      .where(eq(aiSuggestions.projectId, team.id))
+      .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
+      .where(eq(aiRequests.projectId, team.id))
 
     expect(afterSubmit.every((r) => r.state === "lapsed")).toBe(true)
   })

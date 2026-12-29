@@ -1,19 +1,11 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { isEngineError, type EngineErrorCode } from "@imhogen/engine/errors"
+import { isEngineError } from "@imhogen/engine/errors"
 
-import { env } from "@/env"
 import { screenAiMessages, type AskedForScreenAi } from "@/lib/screen-ai/types"
 import type { AiProvider } from "@/server/ai/provider"
+import { isOwn, statusOf } from "@/server/minutes/answer-suggest"
 
 import { checkScreen } from "./check-screen"
-
-const statusOf: Record<EngineErrorCode, number> = {
-  NOT_FOUND: 404,
-  FORBIDDEN: 403,
-  INVALID_STATE: 409,
-  INVALID_INPUT: 400,
-  LIMIT_EXCEEDED: 403,
-}
 
 const say = (status: number, answer: AskedForScreenAi) =>
   Response.json(answer, {
@@ -23,16 +15,6 @@ const say = (status: number, answer: AskedForScreenAi) =>
 
 const refuse = (status: number, message: string) =>
   say(status, { status: "refused", message })
-
-// Only accepts JSON requests sent from the app's own origin.
-function isOwn(request: Request) {
-  const type = request.headers.get("content-type")?.split(";")[0]?.trim()
-
-  return (
-    request.headers.get("origin") === new URL(env.BETTER_AUTH_URL).origin &&
-    type?.toLowerCase() === "application/json"
-  )
-}
 
 export async function answerScreenAiCheck(
   request: Request,

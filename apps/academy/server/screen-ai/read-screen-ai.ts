@@ -2,10 +2,23 @@ import type { Reader } from "@imhogen/engine/permissions"
 
 import type { AiSuggestion, Role } from "@/db/schema"
 import type { ScreenAiRules, StoredScreenAiEntry } from "@/lib/screen-ai/types"
-import { screenSuggestionsFor } from "@/server/ai/suggestions"
+import { suggestionsOnRecord } from "@/server/ai/suggestions"
+import { chapterRecord } from "@/server/thesis/draft/chapter-record"
 import { screenAiRulesFor } from "@/lib/ai-rules"
 
 import { screenAiRights, type ScreenAiRights } from "./access"
+
+// All warnings and notes there ever were on a screen, the oldest check first. A draft of a
+// chapter waits on the same kind of record and is none of them.
+export async function screenEntriesOf(
+  database: Reader,
+  { projectId, toolId }: { projectId: string; toolId: string }
+): Promise<AiSuggestion[]> {
+  const record = await chapterRecord(database, projectId, toolId)
+  const found = record ? await suggestionsOnRecord(database, record.id) : []
+
+  return found.filter(({ entryKind }) => entryKind !== "suggestion")
+}
 
 // Converts stored pending DB rows for a screen into the shape the browser uses.
 export function storedEntriesFrom(
@@ -100,7 +113,7 @@ export async function readScreenAi(
     return { ...rights, sentText: "", stored: [] }
   }
 
-  const rows = await screenSuggestionsFor(database, { projectId, toolId })
+  const rows = await screenEntriesOf(database, { projectId, toolId })
 
   return {
     ...rights,

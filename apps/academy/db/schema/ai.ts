@@ -1,4 +1,9 @@
-import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
+import {
+  notSystemPerson,
+  people,
+  projects,
+  toolRecords,
+} from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -20,6 +25,7 @@ import {
   aiSuggestionStates,
   type SuggestedCells,
   type WarningPlace,
+  type SuggestionSource,
 } from "../ai-lists"
 
 import { meetingMinutes } from "./minutes"
@@ -49,7 +55,11 @@ export const aiRequests = pgTable(
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "set null",
     }),
+    // The screen it is for, which may have no record yet. None for minutes.
     toolId: text("tool_id"),
+    // The names of the parts of approved work the AI did not get whole. None for a
+    // request that sends no approved work.
+    notRead: jsonb("not_read").$type<string[]>(),
     askedBy: uuid("asked_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -65,19 +75,16 @@ export const aiRequests = pgTable(
   (table) => [
     index("ai_requests_project_idx").on(table.projectId, table.askedAt),
     index("ai_requests_minutes_idx").on(table.minutesId),
-    index("ai_requests_screen_idx").on(table.projectId, table.toolId),
     uniqueIndex("ai_requests_one_running")
       .on(table.projectId)
-      .where(sql`${table.state} = 'running'`),
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NULL`),
+    uniqueIndex("ai_requests_one_running_on_screen")
+      .on(table.projectId, table.purpose, table.toolId)
+      .where(sql`${table.state} = 'running' AND ${table.toolId} IS NOT NULL`),
     check("ai_requests_not_system", notSystemPerson(table.askedBy)),
     check(
       "ai_requests_failed",
       sql`(${table.state} = 'failed') = (${table.failureCode} IS NOT NULL)`
-    ),
-    check(
-      "ai_requests_target",
-      sql`(${table.purpose}::text = 'screen') = (${table.toolId} IS NOT NULL)
-        AND NOT (${table.minutesId} IS NOT NULL AND ${table.toolId} IS NOT NULL)`
     ),
   ]
 )
@@ -94,13 +101,13 @@ export const aiSuggestions = pgTable(
     requestId: uuid("request_id")
       .notNull()
       .references(() => aiRequests.id, { onDelete: "restrict" }),
+    // What it is for: a set of minutes, or the record of a screen.
     minutesId: uuid("minutes_id").references(() => meetingMinutes.id, {
       onDelete: "cascade",
     }),
-    projectId: uuid("project_id").references(() => projects.id, {
-      onDelete: "restrict",
+    recordId: uuid("record_id").references(() => toolRecords.id, {
+      onDelete: "cascade",
     }),
-    toolId: text("tool_id"),
     entryKind: aiEntryKindEnum("entry_kind").notNull().default("suggestion"),
     // The kind of a warning or note on a screen, such as "mesh_too_coarse".
     kind: text("kind"),
@@ -118,13 +125,17 @@ export const aiSuggestions = pgTable(
     place: integer().notNull(),
     // The key of the form's table (or field for a screen entry).
     tableKey: text("table_key").notNull(),
-    // The row it changes, or none for a new row or table-wide warning.
+    // The row it changes or is about, or none for a new row or a whole table. A section
+    // of a chapter has no ID, so one is known by its heading.
     rowId: text("row_id"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.
     held: jsonb().$type<SuggestedCells>().notNull(),
     // The words it rests on ("" for an app-worked warning).
     quote: text().notNull(),
+    // The rows of approved work a drafted text rests on. None for one that rests on the
+    // words of its own screen.
+    sources: jsonb().$type<SuggestionSource[]>(),
     state: aiSuggestionStateEnum().notNull().default("pending"),
     decidedBy: uuid("decided_by").references(() => people.id, {
       onDelete: "restrict",
@@ -135,12 +146,12 @@ export const aiSuggestions = pgTable(
   },
   (table) => [
     index("ai_suggestions_minutes_idx").on(table.minutesId, table.state),
-    index("ai_suggestions_screen_idx").on(
-      table.projectId,
-      table.toolId,
-      table.state
-    ),
+    index("ai_suggestions_record_idx").on(table.recordId, table.state),
     index("ai_suggestions_request_idx").on(table.requestId, table.place),
+    check(
+      "ai_suggestions_for_one",
+      sql`num_nonnulls(${table.minutesId}, ${table.recordId}) = 1`
+    ),
     check(
       "ai_suggestions_decided",
       sql`(${table.state} = 'pending') = (${table.decidedAt} IS NULL)
@@ -149,10 +160,6 @@ export const aiSuggestions = pgTable(
     check(
       "ai_suggestions_accepted",
       sql`(${table.state} = 'accepted') = (${table.acceptedRow} IS NOT NULL)`
-    ),
-    check(
-      "ai_suggestions_target",
-      sql`(${table.minutesId} IS NOT NULL) <> (${table.projectId} IS NOT NULL AND ${table.toolId} IS NOT NULL)`
     ),
     check(
       "ai_suggestions_warning_fields",

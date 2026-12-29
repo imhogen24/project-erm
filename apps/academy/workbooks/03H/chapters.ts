@@ -10,6 +10,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "front",
+    hasDraft: true,
     hasCover: true,
     // CANVAS-PR-802 of the sheet, whose first picture is the cover.
     secondPicture: {
@@ -25,6 +26,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03A", "03B", "03C"],
     owners: ["PL"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-03",
@@ -33,6 +35,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03C"],
     owners: ["DE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-04",
@@ -41,6 +44,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03D"],
     owners: ["DE", "AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-05",
@@ -49,6 +53,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03E"],
     owners: ["AN", "CA"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-06",
@@ -57,6 +62,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03F"],
     owners: ["CA", "AN"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-07",
@@ -65,6 +71,7 @@ export const chapters: readonly Chapter[] = [
     from: ["03G"],
     owners: ["DE", "TE"],
     kind: "numbered",
+    hasDraft: true,
   },
   {
     id: "CH-08",
@@ -73,6 +80,7 @@ export const chapters: readonly Chapter[] = [
     from: [],
     owners: ["PL"],
     kind: "numbered",
+    hasDraft: true,
     marks: ["L"],
   },
   {

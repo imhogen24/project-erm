@@ -2,7 +2,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { EngineError } from "@imhogen/engine/errors"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, type SQL } from "drizzle-orm"
 
 import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 
@@ -10,15 +10,28 @@ import { aiRequests, aiSuggestions, type AiSuggestion } from "@/db/schema"
 // suggests: nothing but the person's own step changes their work.
 
 // All there ever were for a set of minutes, the oldest request first.
-export async function suggestionsFor(
+export const suggestionsFor = (
   database: Reader,
   minutesId: string
+): Promise<AiSuggestion[]> =>
+  suggestionsWhere(database, eq(aiSuggestions.minutesId, minutesId))
+
+// The same for the record of a screen.
+export const suggestionsOnRecord = (
+  database: Reader,
+  recordId: string
+): Promise<AiSuggestion[]> =>
+  suggestionsWhere(database, eq(aiSuggestions.recordId, recordId))
+
+async function suggestionsWhere(
+  database: Reader,
+  isFor: SQL
 ): Promise<AiSuggestion[]> {
   const found = await database
     .select({ suggestion: aiSuggestions })
     .from(aiSuggestions)
     .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
-    .where(eq(aiSuggestions.minutesId, minutesId))
+    .where(isFor)
     .orderBy(
       asc(aiRequests.askedAt),
       asc(aiRequests.id),
@@ -31,60 +44,10 @@ export async function suggestionsFor(
 // One that still waits, held until the transaction ends.
 export async function holdPending(
   transaction: Transaction,
-  { id, minutesId }: { id: string; minutesId: string }
-): Promise<AiSuggestion> {
-  const [found] = isUuid(id)
-    ? await transaction
-        .select()
-        .from(aiSuggestions)
-        .where(
-          and(eq(aiSuggestions.id, id), eq(aiSuggestions.minutesId, minutesId))
-        )
-        .for("update")
-    : []
-
-  if (!found) {
-    throw new EngineError("NOT_FOUND", "This suggestion is not there.")
-  }
-
-  if (found.state !== "pending") {
-    throw new EngineError(
-      "INVALID_STATE",
-      "Someone already decided this suggestion."
-    )
-  }
-
-  return found
-}
-
-// All there ever were for a screen of a project, the oldest request first.
-export async function screenSuggestionsFor(
-  database: Reader,
-  { projectId, toolId }: { projectId: string; toolId: string }
-): Promise<AiSuggestion[]> {
-  const found = await database
-    .select({ suggestion: aiSuggestions })
-    .from(aiSuggestions)
-    .innerJoin(aiRequests, eq(aiRequests.id, aiSuggestions.requestId))
-    .where(
-      and(
-        eq(aiSuggestions.projectId, projectId),
-        eq(aiSuggestions.toolId, toolId)
-      )
-    )
-    .orderBy(
-      asc(aiRequests.askedAt),
-      asc(aiRequests.id),
-      asc(aiSuggestions.place)
-    )
-
-  return found.map(({ suggestion }) => suggestion)
-}
-
-// One pending screen entry, held until the transaction ends.
-export async function holdPendingScreen(
-  transaction: Transaction,
-  { id, projectId, toolId }: { id: string; projectId: string; toolId: string }
+  {
+    id,
+    ...isFor
+  }: { id: string } & ({ minutesId: string } | { recordId: string })
 ): Promise<AiSuggestion> {
   const [found] = isUuid(id)
     ? await transaction
@@ -93,8 +56,9 @@ export async function holdPendingScreen(
         .where(
           and(
             eq(aiSuggestions.id, id),
-            eq(aiSuggestions.projectId, projectId),
-            eq(aiSuggestions.toolId, toolId)
+            "recordId" in isFor
+              ? eq(aiSuggestions.recordId, isFor.recordId)
+              : eq(aiSuggestions.minutesId, isFor.minutesId)
           )
         )
         .for("update")

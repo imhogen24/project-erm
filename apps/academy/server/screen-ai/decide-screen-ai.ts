@@ -10,9 +10,10 @@ import {
   type ScreenWarningsInput,
 } from "@/lib/screen-ai/types"
 import { warningIdentity } from "@/lib/screen-ai/warnings"
-import { decide, holdPendingScreen } from "@/server/ai/suggestions"
+import { decide, holdPending } from "@/server/ai/suggestions"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
+import { holdChapterRecord } from "@/server/thesis/draft/chapter-record"
 
 import { readOpenScreen } from "./open-screen"
 
@@ -65,11 +66,19 @@ export async function dismissScreenAi({
 
     const { values, around } = await readOpenScreen(inside, toolId)
 
-    const entry = await holdPendingScreen(transaction, {
-      id: suggestionId,
-      projectId: project.id,
-      toolId,
-    })
+    const record = await holdChapterRecord(transaction, project.id, toolId)
+
+    const entry =
+      record &&
+      (await holdPending(transaction, {
+        id: suggestionId,
+        recordId: record.id,
+      }))
+
+    // A draft of a chapter is accepted or rejected, never dismissed.
+    if (!entry || entry.entryKind === "suggestion") {
+      throw new EngineError("NOT_FOUND", "This suggestion is not there.")
+    }
 
     await decide(
       transaction,

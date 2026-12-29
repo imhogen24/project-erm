@@ -11,11 +11,15 @@ import {
   type EarlierScreenEntry,
   type RawScreenAiAnswer,
 } from "./checks"
-import { fakeScreenRules, fakeScreenTool } from "./fake-rules"
+import { fakeScreenRules, fakeScreenTool } from "@/lib/screen-ai/fake-rules"
 import { buildScreenMaterial } from "./material"
-import type { ScreenAiRules } from "./types"
-import { givenIds } from "./typed-values"
-import { placeLabel, reconcileScreenAi, watchedCellsOf } from "./warnings"
+import type { ScreenAiRules } from "@/lib/screen-ai/types"
+import { givenIds } from "@/lib/screen-ai/typed-values"
+import {
+  placeLabel,
+  reconcileScreenAi,
+  watchedCellsOf,
+} from "@/lib/screen-ai/warnings"
 
 const warningsShown = (input: Parameters<typeof reconcileScreenAi>[0]) =>
   reconcileScreenAi(input).flatMap((entry) =>
@@ -133,18 +137,12 @@ describe("advice checks (every rule in the table)", () => {
     const over300 = "a".repeat(301)
     const exact300 = "b".repeat(300)
 
-    expect(
-      checkTextAgainstRules("", { knownNumbers: material.knownNumbers })
-    ).toBeNull()
-    expect(
-      checkTextAgainstRules("   ", { knownNumbers: material.knownNumbers })
-    ).toBeNull()
-    expect(
-      checkTextAgainstRules(over300, { knownNumbers: material.knownNumbers })
-    ).toBeNull()
-    expect(
-      checkTextAgainstRules(exact300, { knownNumbers: material.knownNumbers })
-    ).toBe(exact300)
+    expect(checkTextAgainstRules("", { known: material.known })).toBeNull()
+    expect(checkTextAgainstRules("   ", { known: material.known })).toBeNull()
+    expect(checkTextAgainstRules(over300, { known: material.known })).toBeNull()
+    expect(checkTextAgainstRules(exact300, { known: material.known })).toBe(
+      exact300
+    )
 
     const checked = checkedScreenAnswer(
       {
@@ -187,21 +185,21 @@ describe("advice checks (every rule in the table)", () => {
     // 8 (student), 42.5 (worked result), 5 (limit) are known.
     expect(
       checkTextAgainstRules("Check U-1: 8% vs 5% and 42.5%.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
       })
     ).toBe("Check U-1: 8% vs 5% and 42.5%.")
 
     // 123 is invented.
     expect(
       checkTextAgainstRules("Change U-1 to 123%.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
       })
     ).toBeNull()
 
     // Material grade number 4140 is invented.
     expect(
       checkTextAgainstRules("Switch to AISI 4140 steel.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
       })
     ).toBeNull()
   })
@@ -210,12 +208,12 @@ describe("advice checks (every rule in the table)", () => {
     for (const word of GLOBAL_REFUSED_WORDS) {
       expect(
         checkTextAgainstRules(`You can ${word} this warning.`, {
-          knownNumbers: material.knownNumbers,
+          known: material.known,
         })
       ).toBeNull()
       expect(
         checkTextAgainstRules(`Try ${word.toUpperCase()}!`, {
-          knownNumbers: material.knownNumbers,
+          known: material.known,
         })
       ).toBeNull()
     }
@@ -223,7 +221,7 @@ describe("advice checks (every rule in the table)", () => {
     // Whole words only: "disapprove" and "skipped" are not on the list.
     expect(
       checkTextAgainstRules("Review why the test was skipped.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
       })
     ).toBe("Review why the test was skipped.")
   })
@@ -231,14 +229,14 @@ describe("advice checks (every rule in the table)", () => {
   it("refuses screen-specific words in advice and note Why, and not on a screen that does not name them", () => {
     expect(
       checkTextAgainstRules("This unit looks safe to run.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
         refusedWords: fakeScreenRules.refusedWords,
       })
     ).toBeNull()
 
     expect(
       checkTextAgainstRules("Pick U-1 as the winner.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
         refusedWords: fakeScreenRules.refusedWords,
       })
     ).toBeNull()
@@ -251,7 +249,7 @@ describe("advice checks (every rule in the table)", () => {
 
     expect(
       checkTextAgainstRules("This unit looks safe and is the winner.", {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
         refusedWords: otherRules.refusedWords,
       })
     ).toBe("This unit looks safe and is the winner.")
@@ -565,10 +563,10 @@ describe("what may stand in advice", () => {
   })
 
   it("does not take the number of a name for a size", () => {
-    const { knownNumbers } = built(withNote("Held by M8 bolts, see MM-6"))
+    const { known } = built(withNote("Held by M8 bolts, see MM-6"))
 
     const allowed = (text: string) =>
-      checkTextAgainstRules(text, { knownNumbers }) !== null
+      checkTextAgainstRules(text, { known }) !== null
 
     expect(allowed("Look at MM-6 and at the M8 bolts.")).toBe(true)
     expect(allowed("Look at u-1 again.")).toBe(true)
@@ -578,11 +576,11 @@ describe("what may stand in advice", () => {
     expect(allowed("Use steel S355.")).toBe(false)
   })
 
-  it("compares a number as it is written, whatever its commas", () => {
-    const { knownNumbers } = built(withNote("1,200 rpm and 0.24 mm"))
+  it("compares a number by its value, whatever its commas", () => {
+    const { known } = built(withNote("1,200 rpm and 0.24 mm"))
 
     const allowed = (text: string) =>
-      checkTextAgainstRules(text, { knownNumbers }) !== null
+      checkTextAgainstRules(text, { known }) !== null
 
     expect(allowed("Run it at 1200 rpm.")).toBe(true)
     expect(allowed("Allow .24 mm.")).toBe(true)

@@ -4,15 +4,17 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import type { SuggestedCells, WarningPlace } from "@/db/ai-lists"
 import type { Around } from "@/lib/live-values"
 
-import { extractNumbers, type BuiltScreenMaterial } from "./material"
-import type { ScreenAiRules, ScreenWarning } from "./types"
+import { isBackedBy, type Tokens } from "@/server/ai/approved-work/tokens"
+
+import type { BuiltScreenMaterial } from "./material"
+import type { ScreenAiRules, ScreenWarning } from "@/lib/screen-ai/types"
 import {
   isOnScreen,
   sameCell,
   samePlace,
   warningIdentity,
   watchedCellsOf,
-} from "./warnings"
+} from "@/lib/screen-ai/warnings"
 
 // Pure checks on what the AI returns for a screen. Nothing the AI says is trusted:
 // every piece of advice and every note is verified before anything is stored.
@@ -99,13 +101,6 @@ export function hasRefusedWord(
   })
 }
 
-export function hasUnknownNumber(
-  text: string,
-  knownNumbers: ReadonlySet<string>
-): boolean {
-  return extractNumbers(text).some((number) => !knownNumbers.has(number))
-}
-
 const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase()
 
 function isQuotedFromStudent(
@@ -128,10 +123,10 @@ function isQuotedFromStudent(
 export function checkTextAgainstRules(
   raw: string | null | undefined,
   {
-    knownNumbers,
+    known,
     refusedWords = [],
   }: {
-    knownNumbers: ReadonlySet<string>
+    known: Tokens
     refusedWords?: readonly string[]
   }
 ): string | null {
@@ -141,7 +136,7 @@ export function checkTextAgainstRules(
     return null
   }
 
-  if (hasUnknownNumber(trimmed, knownNumbers)) {
+  if (!isBackedBy(trimmed, [known])) {
     return null
   }
 
@@ -301,7 +296,7 @@ export function checkedScreenAnswer(
     checkedAdviceByPromptKey.set(
       key,
       checkTextAgainstRules(item.advice, {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
         refusedWords,
       })
     )
@@ -396,7 +391,7 @@ export function checkedScreenAnswer(
       }
 
       const checkedWhy = checkTextAgainstRules(raw.why, {
-        knownNumbers: material.knownNumbers,
+        known: material.known,
         refusedWords,
       })
 

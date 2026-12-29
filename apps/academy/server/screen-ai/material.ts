@@ -2,34 +2,17 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 import type { Around } from "@/lib/live-values"
+import { tokensOf, type Tokens } from "@/server/ai/approved-work/tokens"
 
-import type { MaterialEntry, ScreenAiRules, ScreenWarning } from "./types"
-import { warningIdentity } from "./warnings"
+import type {
+  MaterialEntry,
+  ScreenAiRules,
+  ScreenWarning,
+} from "@/lib/screen-ai/types"
+import { warningIdentity } from "@/lib/screen-ai/warnings"
 
 // Builds what is sent to the AI for a screen, and collects the texts students wrote
 // (for quote checks) and all known numbers (from student text, worked results and limits).
-
-// A number, with the letters before it where it is part of a name, such as MM-6, M8 or
-// S275, so that the 6 of MM-6 does not make "6 mm" a known size.
-const NUMBER_TOKEN =
-  /(?:\p{L}+[-–]?)?(?:\p{Nd}+(?:[.,]\p{Nd}+)*(?:(?:st|nd|rd|th)(?!\p{L}))?|\.\p{Nd}+)/giu
-
-const THOUSANDS = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/
-
-function asCompared(token: string): string {
-  if (THOUSANDS.test(token)) {
-    return token.replaceAll(",", "")
-  }
-
-  return token.startsWith(".")
-    ? `0${token}`
-    : token.replace("–", "-").toUpperCase()
-}
-
-// Each number of a text as it is compared: as it was written, without the commas between
-// thousands.
-export const extractNumbers = (text: string): string[] =>
-  [...text.matchAll(NUMBER_TOKEN)].map(([token]) => asCompared(token))
 
 const PARTS = [
   "screen",
@@ -57,8 +40,8 @@ export type BuiltScreenMaterial = {
   text: string
   // Only text students typed. Quotes may never come from worked results or limits.
   studentText: string[]
-  // Numbers written as shown in students' text, worked results and project limits.
-  knownNumbers: Set<string>
+  // The numbers and IDs in students' text, worked results and project limits.
+  known: Tokens
   // Warnings sent to the AI for advice (excludes any warning with noAiAdvice).
   warningsForAi: WarningForAi[]
   // Prompt key by warning identity, for every warning sent to the AI.
@@ -102,19 +85,13 @@ export function buildScreenMaterial({
   const kindById = new Map(rules.warningKinds.map((kind) => [kind.id, kind]))
 
   const studentText: string[] = []
-  const knownNumbers = new Set<string>()
-
-  const addKnownNumbers = (text: string) => {
-    for (const num of extractNumbers(text)) {
-      knownNumbers.add(num)
-    }
-  }
+  const knownTexts: string[] = []
 
   const sectionBlocks: string[] = []
   const rowResultBlocks: string[] = []
 
   for (const section of material.sections) {
-    addKnownNumbers(section.title)
+    knownTexts.push(section.title)
 
     const studentRows: string[] = []
     const resultRows: string[] = []
@@ -134,7 +111,7 @@ export function buildScreenMaterial({
       // As they are sent, so a cell may be named by its label, such as 1st Mode.
       const heading = asSent(row.heading)
 
-      addKnownNumbers([heading, ...studentLines, ...resultLines].join("\n"))
+      knownTexts.push([heading, ...studentLines, ...resultLines].join("\n"))
 
       if (studentLines.length > 0) {
         studentRows.push(`### ${heading}\n${studentLines.join("\n")}`)
@@ -157,7 +134,7 @@ export function buildScreenMaterial({
   const standaloneResults = formatEntries(material.results ?? [])
   const limitLines = formatEntries(material.limits ?? [])
 
-  addKnownNumbers([...standaloneResults, ...limitLines].join("\n"))
+  knownTexts.push([...standaloneResults, ...limitLines].join("\n"))
 
   // Assign a unique short key for each warning that wants AI advice.
   const usedKeys = new Set<string>()
@@ -180,7 +157,7 @@ export function buildScreenMaterial({
     usedKeys.add(promptKey)
 
     // The app wrote both. The sentence holds results as the screen shows them.
-    addKnownNumbers(`${promptKey}\n${warning.sentence}`)
+    knownTexts.push(`${promptKey}\n${warning.sentence}`)
 
     warningsForAi.push({
       warning,
@@ -235,7 +212,7 @@ export function buildScreenMaterial({
       .map(([name, body]) => `<${name}>\n${body}\n</${name}>`)
       .join("\n\n"),
     studentText,
-    knownNumbers,
+    known: tokensOf(knownTexts.join("\n")),
     warningsForAi,
     promptKeyByIdentity,
   }

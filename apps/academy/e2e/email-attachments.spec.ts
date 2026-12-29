@@ -16,6 +16,7 @@ import {
   toolRecords,
 } from "../db/schema"
 import { composedOf } from "../lib/project-emails/rules"
+import { emailTemplates } from "../lib/project-emails/templates"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
@@ -28,7 +29,6 @@ import {
   SYSTEM_REQS,
 } from "../lib/tool-id"
 import { saveScreen } from "../server/phases/save-screen"
-import { saveEmailFiles } from "../server/project-emails/files"
 import { sendProjectEmail } from "../server/project-emails/send-email"
 import { createEmail, saveEmail } from "../server/project-emails/write-email"
 
@@ -114,11 +114,19 @@ test("public website shows Email builder without Coming soon, and seed-stored em
       now,
     })
 
-    await saveEmailFiles({
+    await saveEmail({
       ctx,
       input: {
         projectId: made.project.id,
         emailId: draftId,
+        values: {
+          recipientName: "",
+          organisation: "",
+          recipientEmail: "",
+          copiesTo: "",
+          subject: emailTemplates.visit.subject,
+          message: emailTemplates.visit.message,
+        },
         picks: [{ kind: "screen", targetId: MASTER_SPEC }],
         expectedSavedAt: now,
       },
@@ -581,17 +589,8 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
           subject: "Not sent one",
           message: "Hello.",
         },
-        expectedSavedAt: new Date(0),
-      },
-    })
-
-    const withFile = await saveEmailFiles({
-      ctx,
-      input: {
-        projectId: made.project.id,
-        emailId,
         picks: [{ kind: "screen", targetId: MASTER_SPEC }],
-        expectedSavedAt: saved.savedAt,
+        expectedSavedAt: new Date(0),
       },
     })
 
@@ -600,7 +599,7 @@ test("attaching PDFs, searching, 11th tick refusal, sending, freezing, copying, 
       input: {
         projectId: made.project.id,
         emailId,
-        expectedSavedAt: withFile.savedAt,
+        expectedSavedAt: saved.savedAt,
       },
     })
 
@@ -698,7 +697,7 @@ test("sending a thesis chapter with an attached PDF from the built app includes 
         now,
       })
 
-      const saved = await saveEmail({
+      await saveEmail({
         ctx,
         input: {
           projectId: project.id,
@@ -711,18 +710,8 @@ test("sending a thesis chapter with an attached PDF from the built app includes 
             subject: "Appendix drawings",
             message: "Please find the appendix attached.",
           },
-          expectedSavedAt: now,
-        },
-        now,
-      })
-
-      await saveEmailFiles({
-        ctx,
-        input: {
-          projectId: project.id,
-          emailId,
           picks: [{ kind: "screen", targetId: "02G-CH-10" }],
-          expectedSavedAt: saved.savedAt,
+          expectedSavedAt: now,
         },
         now,
       })
@@ -846,17 +835,17 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
     await fromCell.evaluate((element) => getComputedStyle(element).overflowWrap)
   ).not.toBe("anywhere")
 
-  // Delay the first POST (Remove) by 1.5s while typing in Message.
-  let delayedFirst = false
-
+  // Delay every POST on the draft by 1s so typing before, during and after Remove overlaps.
   await page.route(`**/emails/${draftId}`, async (route) => {
-    if (route.request().method() === "POST" && !delayedFirst) {
-      delayedFirst = true
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+    if (route.request().method() === "POST") {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
     }
 
     await route.continue()
   })
+
+  // Type in Message, click Remove at once (within the autosave delay), then type again while delayed.
+  await field(page, "Message").fill("Typed right before Remove.")
 
   await box(page, "PDFs")
     .getByRole("row", { name: /shaft-drawing\.pdf/ })
@@ -866,18 +855,155 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
   // Attach PDFs stays disabled while removal is running.
   await expect(button(page, "Attach PDFs")).toBeDisabled()
 
-  // Type in Message while Remove is still in flight.
-  await field(page, "Message").fill("Typed while removing a PDF.")
+  // Type again while Remove is still in flight.
+  await field(page, "Message").fill("Typed after clicking Remove.")
 
   await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
+  await expect
+    .poll(() =>
+      withDatabase(async (database) => {
+        const [row] = await database
+          .select({ message: projectEmails.message })
+          .from(projectEmails)
+          .where(eq(projectEmails.id, draftId))
+
+        return row?.message
+      })
+    )
+    .toBe("Typed after clicking Remove.")
   await expect(page.getByText("✓ Saved")).toBeVisible()
   await expect(
     page.getByText("Someone else changed this email. Reload to see it.")
   ).toHaveCount(0)
 
-  // Reload confirms both the removal and the typed message were saved.
+  // Reload confirms both the removal and the last typed message were saved.
+  await page.unroute(`**/emails/${draftId}`)
   await page.reload()
-  await expect(field(page, "Message")).toHaveValue("Typed while removing a PDF.")
+  await expect(field(page, "Message")).toHaveValue("Typed after clicking Remove.")
   await expect(box(page, "PDFs")).not.toContainText("shaft-drawing.pdf")
   await expect(box(page, "PDFs")).toContainText("P1.6 Master Design Spec")
+})
+
+test("saving unchanged PDFs over a teammate's newer text shows the stale notice and keeps their text", async ({
+  page,
+}) => {
+  test.slow()
+
+  const made = await makeReadyProject()
+  const member = await makePerson("Esi Mensah")
+
+  await joinProject(made.project.id, made.leader, member, "student")
+
+  const draftId = await withDatabase(async (database) => {
+    const [details] = await database
+      .select({ workspaceId: projectDetails.workspaceId })
+      .from(projectDetails)
+      .where(eq(projectDetails.projectId, made.project.id))
+
+    await putOnPlan(details!.workspaceId, "capstone_pro")
+
+    await database.insert(toolRecords).values({
+      projectId: made.project.id,
+      toolId: MASTER_SPEC,
+      cycle: 1,
+      state: "draft",
+      payload: {},
+    })
+
+    const ctx = asPerson(database, made.leader)
+    const now = new Date()
+
+    const { id: emailId } = await createEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        dialogId: crypto.randomUUID(),
+        template: "blank",
+      },
+      now,
+    })
+
+    await saveEmail({
+      ctx,
+      input: {
+        projectId: made.project.id,
+        emailId,
+        values: {
+          recipientName: "Ms. Akosua",
+          organisation: "",
+          recipientEmail: "a@b.example",
+          copiesTo: "",
+          subject: "Spec update",
+          message: "Initial.",
+        },
+        picks: [{ kind: "screen", targetId: MASTER_SPEC }],
+        expectedSavedAt: now,
+      },
+      now,
+    })
+
+    return emailId
+  })
+
+  await signIn(page, made.leader.email)
+  await page.goto(`${made.project.path}/emails/${draftId}`)
+
+  await field(page, "Message").fill("leader text")
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+
+  // A teammate saves a newer message while the leader keeps the page open.
+  await withDatabase(async (database) => {
+    const [row] = await database
+      .select()
+      .from(projectEmails)
+      .where(eq(projectEmails.id, draftId))
+
+    await saveEmail({
+      ctx: asPerson(database, member),
+      input: {
+        projectId: made.project.id,
+        emailId: draftId,
+        values: {
+          recipientName: row!.recipientName,
+          organisation: row!.organisation,
+          recipientEmail: row!.recipientEmail,
+          copiesTo: row!.copiesTo,
+          subject: row!.subject,
+          message: "TEAMMATE TEXT",
+        },
+        picks: [{ kind: "screen", targetId: MASTER_SPEC }],
+        expectedSavedAt: row!.savedAt,
+      },
+    })
+  })
+
+  // Leader opens Attach PDFs and presses Save without changing anything.
+  await button(page, "Attach PDFs").click()
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click()
+
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(
+    page.getByText("Someone else changed this email. Reload to see it.")
+  ).toBeVisible()
+
+  // Even if the leader types on, the autosave is refused and the teammate's text stays stored.
+  const followUp = page.waitForResponse(
+    (response) =>
+      response.url().includes(`/emails/${draftId}`) &&
+      response.request().method() === "POST"
+  )
+
+  await field(page, "Message").fill("leader text more")
+  await followUp
+
+  const storedMessage = await withDatabase(async (database) => {
+    const [row] = await database
+      .select({ message: projectEmails.message })
+      .from(projectEmails)
+      .where(eq(projectEmails.id, draftId))
+
+    return row?.message
+  })
+
+  expect(storedMessage).toBe("TEAMMATE TEXT")
 })

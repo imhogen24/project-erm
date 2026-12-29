@@ -1,9 +1,15 @@
 import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { eq } from "drizzle-orm"
+import { asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
-import { projectEmails } from "@/db/schema"
+import { projectEmailFiles, projectEmails } from "@/db/schema"
+import {
+  emailPicksSchema,
+  MOST_EMAIL_PDFS,
+  pickKey,
+  type EmailPick,
+} from "@/lib/project-emails/attachments"
 import {
   emailFieldNames,
   emailValues,
@@ -11,12 +17,20 @@ import {
   templateOf,
   type EmailValues,
 } from "@/lib/project-emails/rules"
+import type { DraftAttachment } from "@/lib/project-emails/shown"
 import { emailTemplates } from "@/lib/project-emails/templates"
 import type { InProject } from "@/server/projects/with-project"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { changeEmails, draftOf } from "./access"
-import { createdOtherwise, StaleEmailError } from "./email-errors"
+import { attachableFor } from "./attachable"
+import {
+  cannotAttach,
+  createdOtherwise,
+  StaleEmailError,
+  tooManyPdfs,
+} from "./email-errors"
+import { draftFilesOf } from "./files"
 
 type Audited = Pick<InProject, "transaction" | "actor" | "project">
 
@@ -105,11 +119,13 @@ export async function createEmail({
   })
 }
 
-// Saves a draft as it is typed. It can be incomplete. A save over an older copy than the
-// last one is refused, unless it holds the same: then the answer to the first was lost.
+// Saves a whole draft (both its text fields and its attached PDF picks) in one atomic
+// transaction. Only when text AND picks are all identical to what is stored does it return
+// the stored savedAt without checking expectedSavedAt (so a retry after a lost answer
+// passes). If anything differs and expectedSavedAt is older, it refuses with StaleEmailError.
 export async function saveEmail({
   ctx,
-  input: { projectId, emailId, values, expectedSavedAt },
+  input: { projectId, emailId, values, picks = [], expectedSavedAt },
   now = new Date(),
 }: {
   ctx: ActionContext
@@ -117,30 +133,130 @@ export async function saveEmail({
     projectId: string
     emailId: string
     values: EmailValues
-    // When the copy it was typed over was saved.
+    picks?: EmailPick[]
+    // When the copy it was typed or picked over was saved.
     expectedSavedAt: Date
   }
   now?: Date
-}): Promise<{ savedAt: Date }> {
+}): Promise<{ savedAt: Date; files: DraftAttachment[] }> {
   return changeEmails({ ctx, projectId }, async (inside) => {
     const { transaction, actor } = inside
     const draft = await draftOf(transaction, projectId, emailId)
-    const parsed = emailValues.safeParse(values)
+    const parsedValues = emailValues.safeParse(values)
 
-    if (!parsed.success) {
-      throw invalidInput(parsed.error)
+    if (!parsedValues.success) {
+      throw invalidInput(parsedValues.error)
     }
 
-    const changed = emailFieldNames.filter(
-      (field) => parsed.data[field] !== draft[field]
+    const parsedPicks = emailPicksSchema.safeParse(picks)
+
+    if (!parsedPicks.success) {
+      throw invalidInput(parsedPicks.error)
+    }
+
+    // Deduplicate picks while preserving order.
+    const uniquePicks: EmailPick[] = []
+    const seen = new Set<string>()
+
+    for (const pick of parsedPicks.data) {
+      const key = pickKey(pick)
+
+      if (!seen.has(key)) {
+        seen.add(key)
+        uniquePicks.push(pick)
+      }
+    }
+
+    if (uniquePicks.length > MOST_EMAIL_PDFS) {
+      throw tooManyPdfs()
+    }
+
+    const currentFiles = await transaction
+      .select()
+      .from(projectEmailFiles)
+      .where(eq(projectEmailFiles.emailId, draft.id))
+      .orderBy(asc(projectEmailFiles.place))
+
+    const changedFields = emailFieldNames.filter(
+      (field) => parsedValues.data[field] !== draft[field]
     )
 
-    if (changed.length === 0) {
-      return { savedAt: draft.savedAt }
+    const currentKeys = currentFiles.map(pickKey)
+    const nextKeys = uniquePicks.map(pickKey)
+
+    const picksChanged =
+      currentKeys.length !== nextKeys.length ||
+      currentKeys.some((key, index) => key !== nextKeys[index])
+
+    // Only query attachable items when needed (picks exist or changed).
+    const loadAttachable = () =>
+      attachableFor({ database: transaction, actor }, inside)
+
+    if (changedFields.length === 0 && !picksChanged) {
+      const files =
+        currentFiles.length === 0
+          ? []
+          : await draftFilesOf(
+              transaction,
+              draft.id,
+              (await loadAttachable()).byKey
+            )
+
+      return { savedAt: draft.savedAt, files }
     }
 
     if (draft.savedAt.getTime() !== expectedSavedAt.getTime()) {
       throw new StaleEmailError()
+    }
+
+    const byKey =
+      picksChanged || currentFiles.length > 0
+        ? (await loadAttachable()).byKey
+        : undefined
+
+    if (picksChanged) {
+      const existingMissing = new Map(
+        currentFiles
+          .filter((row) => !byKey!.has(pickKey(row)))
+          .map((row) => [pickKey(row), row.pickName])
+      )
+
+      const resolved = uniquePicks.map((pick, index) => {
+        const key = pickKey(pick)
+        const offered = byKey!.get(key)
+
+        if (offered) {
+          return {
+            emailId: draft.id,
+            place: index + 1,
+            kind: pick.kind,
+            targetId: pick.targetId,
+            pickName: offered.name,
+          }
+        }
+
+        const keptMissing = existingMissing.get(key)
+
+        if (keptMissing !== undefined) {
+          return {
+            emailId: draft.id,
+            place: index + 1,
+            kind: pick.kind,
+            targetId: pick.targetId,
+            pickName: keptMissing,
+          }
+        }
+
+        throw cannotAttach()
+      })
+
+      await transaction
+        .delete(projectEmailFiles)
+        .where(eq(projectEmailFiles.emailId, draft.id))
+
+      if (resolved.length > 0) {
+        await transaction.insert(projectEmailFiles).values(resolved)
+      }
     }
 
     // Always later than the last save, so a save made over it can be told apart.
@@ -150,18 +266,29 @@ export async function saveEmail({
 
     await transaction
       .update(projectEmails)
-      .set({ ...parsed.data, changedBy: actor, savedAt })
+      .set({
+        ...parsedValues.data,
+        changedBy: actor,
+        savedAt,
+      })
       .where(eq(projectEmails.id, draft.id))
-    await auditEmail(
-      inside,
-      "updated",
-      changed.map((field) => ({
+
+    await auditEmail(inside, "updated", [
+      ...changedFields.map((field) => ({
         field: `${draft.id}.${field}`,
         says: "changed",
-      }))
-    )
+      })),
+      ...(picksChanged
+        ? [{ field: `${draft.id}.files`, says: "changed" }]
+        : []),
+    ])
 
-    return { savedAt }
+    const files =
+      uniquePicks.length === 0
+        ? []
+        : await draftFilesOf(transaction, draft.id, byKey!)
+
+    return { savedAt, files }
   })
 }
 

@@ -19,7 +19,7 @@ import {
   NoDraftEmailError,
   StaleEmailError,
 } from "@/server/project-emails/email-errors"
-import { copyEmail, saveEmailFiles } from "@/server/project-emails/files"
+import { copyEmail } from "@/server/project-emails/files"
 import {
   sendProjectEmail,
   tryEmailAgain,
@@ -46,22 +46,25 @@ export async function createEmailAction(
 }
 
 export type SavedEmail =
-  | { status: "done"; savedAt: string }
+  | { status: "done"; savedAt: string; files: DraftAttachment[] }
   // Somebody else saved it, or sent it, in between. The page is out of date.
   | { status: "outdated"; message: string }
   | { status: "error"; message: string }
 
 const savedAtText = z.iso.datetime()
 
+// Saves the whole draft (text and attached PDF picks together).
 export async function saveEmailAction({
   projectId,
   emailId,
   values,
+  picks,
   expectedSavedAt,
 }: {
   projectId: string
   emailId: string
   values: EmailValues
+  picks: EmailPick[]
   expectedSavedAt: string
 }): Promise<SavedEmail> {
   const ctx = await myContext()
@@ -72,12 +75,13 @@ export async function saveEmailAction({
   }
 
   try {
-    const { savedAt } = await saveEmail({
+    const { savedAt, files } = await saveEmail({
       ctx,
       input: {
         projectId,
         emailId,
         values,
+        picks,
         expectedSavedAt: new Date(expected.data),
       },
     })
@@ -85,7 +89,7 @@ export async function saveEmailAction({
     // So the browser's Back never opens the draft on an older copy.
     revalidatePath(emailPath(projectId, emailId))
 
-    return { status: "done", savedAt: savedAt.toISOString() }
+    return { status: "done", savedAt: savedAt.toISOString(), files }
   } catch (error) {
     if (
       error instanceof StaleEmailError ||
@@ -157,64 +161,6 @@ export async function deleteEmailAction(
 
     return { path: emailsPath(projectId) }
   })
-}
-
-export type SavedEmailFiles =
-  | { status: "done"; savedAt: string; files: DraftAttachment[] }
-  | { status: "outdated"; message: string }
-  | { status: "error"; message: string }
-
-export async function saveEmailFilesAction({
-  projectId,
-  emailId,
-  picks,
-  expectedSavedAt,
-}: {
-  projectId: string
-  emailId: string
-  picks: EmailPick[]
-  expectedSavedAt: string
-}): Promise<SavedEmailFiles> {
-  const ctx = await myContext()
-  const expected = savedAtText.safeParse(expectedSavedAt)
-
-  if (!expected.success) {
-    return { status: "outdated", message: emailMessages.changed }
-  }
-
-  try {
-    const { savedAt, files } = await saveEmailFiles({
-      ctx,
-      input: {
-        projectId,
-        emailId,
-        picks,
-        expectedSavedAt: new Date(expected.data),
-      },
-    })
-
-    revalidatePath(emailPath(projectId, emailId))
-
-    return { status: "done", savedAt: savedAt.toISOString(), files }
-  } catch (error) {
-    if (
-      error instanceof StaleEmailError ||
-      error instanceof NoDraftEmailError
-    ) {
-      return { status: "outdated", message: error.message }
-    }
-
-    const refusal = error instanceof Error ? refusalOf(error) : undefined
-
-    if (!refusal) {
-      throw error
-    }
-
-    return {
-      status: "error",
-      message: refusal.message ?? "Could not save the attached PDFs.",
-    }
-  }
 }
 
 export async function copyEmailAction(

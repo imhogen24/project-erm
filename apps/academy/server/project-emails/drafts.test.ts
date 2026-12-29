@@ -127,7 +127,7 @@ describe("a draft", () => {
 
     // The answer to the last save was lost, so the same is sent again.
     expect(await save(team, team.esi, emailId, { message: "" }, first)).toEqual(
-      { savedAt }
+      { savedAt, files: [] }
     )
   })
 

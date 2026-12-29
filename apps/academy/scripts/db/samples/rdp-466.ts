@@ -16,7 +16,6 @@ import { composedOf, type EmailValues } from "@/lib/project-emails/rules"
 import { emailTemplates } from "@/lib/project-emails/templates"
 import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
 import { factsOf } from "@/server/project-emails/access"
-import { saveEmailFiles } from "@/server/project-emails/files"
 import { createEmail, saveEmail } from "@/server/project-emails/write-email"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { inviteObserver } from "@/server/projects/invite"
@@ -203,9 +202,15 @@ async function writeEmails(at: At) {
       now,
     })
 
-    const { savedAt: expectedSavedAt } = await saveEmail({
+    await saveEmail({
       ctx,
-      input: { projectId, emailId, values, expectedSavedAt: now },
+      input: {
+        projectId,
+        emailId,
+        values,
+        picks: isSent ? [] : [{ kind: "screen", targetId: MASTER_SPEC }],
+        expectedSavedAt: now,
+      },
       now,
     })
 
@@ -258,17 +263,6 @@ async function writeEmails(at: At) {
             sentAt: now,
           })
           .where(eq(projectEmails.id, emailId))
-      })
-    } else {
-      await saveEmailFiles({
-        ctx,
-        input: {
-          projectId,
-          emailId,
-          picks: [{ kind: "screen", targetId: MASTER_SPEC }],
-          expectedSavedAt,
-        },
-        now,
       })
     }
   }

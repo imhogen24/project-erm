@@ -7,12 +7,7 @@ import { and, asc, eq, isNotNull } from "drizzle-orm"
 import { z } from "zod"
 
 import { files, projectEmailFiles, projectEmails } from "@/db/schema"
-import {
-  emailPicksSchema,
-  MOST_EMAIL_PDFS,
-  pickKey,
-  type EmailPick,
-} from "@/lib/project-emails/attachments"
+import { MOST_EMAIL_PDFS, pickKey } from "@/lib/project-emails/attachments"
 import { stateNow } from "@/lib/project-emails/rules"
 import type {
   DraftAttachment,
@@ -20,15 +15,9 @@ import type {
 } from "@/lib/project-emails/shown"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { changeEmails, draftOf, emailOf } from "./access"
+import { changeEmails, emailOf } from "./access"
 import { attachableFor, type AttachableEntry } from "./attachable"
-import {
-  cannotAttach,
-  createdOtherwise,
-  emailNotFound,
-  StaleEmailError,
-  tooManyPdfs,
-} from "./email-errors"
+import { createdOtherwise, emailNotFound } from "./email-errors"
 import { emailStorage } from "./email-storage"
 import { readEmail } from "./read-emails"
 import { auditEmail } from "./write-email"
@@ -95,142 +84,6 @@ export async function frozenFilesOf(
     place,
     fileName: fileName!,
   }))
-}
-
-// Replaces the PDF picks of a draft. Every pick must be offered to this person on this
-// project now, and at most 10 may be attached.
-export async function saveEmailFiles({
-  ctx,
-  input: { projectId, emailId, picks, expectedSavedAt },
-  now = new Date(),
-}: {
-  ctx: ActionContext
-  input: {
-    projectId: string
-    emailId: string
-    picks: EmailPick[]
-    expectedSavedAt: Date
-  }
-  now?: Date
-}): Promise<{ savedAt: Date; files: DraftAttachment[] }> {
-  return changeEmails({ ctx, projectId }, async (inside) => {
-    const { transaction, actor } = inside
-    const draft = await draftOf(transaction, projectId, emailId)
-    const parsed = emailPicksSchema.safeParse(picks)
-
-    if (!parsed.success) {
-      throw invalidInput(parsed.error)
-    }
-
-    // Deduplicate while preserving order.
-    const unique: EmailPick[] = []
-    const seen = new Set<string>()
-
-    for (const pick of parsed.data) {
-      const key = pickKey(pick)
-
-      if (!seen.has(key)) {
-        seen.add(key)
-        unique.push(pick)
-      }
-    }
-
-    if (unique.length > MOST_EMAIL_PDFS) {
-      throw tooManyPdfs()
-    }
-
-    const { byKey } = await attachableFor(
-      { database: transaction, actor },
-      inside
-    )
-
-    const current = await transaction
-      .select()
-      .from(projectEmailFiles)
-      .where(eq(projectEmailFiles.emailId, draft.id))
-      .orderBy(asc(projectEmailFiles.place))
-
-    const currentKeys = current.map(pickKey)
-    const nextKeys = unique.map(pickKey)
-
-    if (
-      currentKeys.length === nextKeys.length &&
-      currentKeys.every((key, index) => key === nextKeys[index])
-    ) {
-      return {
-        savedAt: draft.savedAt,
-        files: await draftFilesOf(transaction, draft.id, byKey),
-      }
-    }
-
-    if (draft.savedAt.getTime() !== expectedSavedAt.getTime()) {
-      throw new StaleEmailError()
-    }
-
-    // Every pick must be offered now (a pick that was already on the draft and is still
-    // kept when removing another missing one is also checked: only offered picks are
-    // saved, or a missing pick that was already on the draft stays until removed).
-    const existingMissing = new Map(
-      current
-        .filter((row) => !byKey.has(pickKey(row)))
-        .map((row) => [pickKey(row), row.pickName])
-    )
-
-    const resolved = unique.map((pick, index) => {
-      const key = pickKey(pick)
-      const offered = byKey.get(key)
-
-      if (offered) {
-        return {
-          emailId: draft.id,
-          place: index + 1,
-          kind: pick.kind,
-          targetId: pick.targetId,
-          pickName: offered.name,
-        }
-      }
-
-      const keptMissing = existingMissing.get(key)
-
-      if (keptMissing !== undefined) {
-        return {
-          emailId: draft.id,
-          place: index + 1,
-          kind: pick.kind,
-          targetId: pick.targetId,
-          pickName: keptMissing,
-        }
-      }
-
-      throw cannotAttach()
-    })
-
-    const savedAt = new Date(
-      Math.max(now.getTime(), draft.savedAt.getTime() + 1)
-    )
-
-    await transaction
-      .delete(projectEmailFiles)
-      .where(eq(projectEmailFiles.emailId, draft.id))
-
-    if (resolved.length > 0) {
-      await transaction.insert(projectEmailFiles).values(resolved)
-    }
-
-    await transaction
-      .update(projectEmails)
-      .set({ changedBy: actor, savedAt })
-      .where(eq(projectEmails.id, draft.id))
-
-    await auditEmail(inside, "updated", [
-      { field: `${draft.id}.files`, says: "changed" },
-    ])
-
-    return {
-      savedAt,
-      files: await draftFilesOf(transaction, draft.id, byKey),
-    }
-  })
 }
 
 // Copies a sent or not-sent email into a new draft: same recipient, organisation, email,
@@ -309,7 +162,9 @@ export async function copyEmail({
         .flatMap((row) => {
           const match = byKey.get(pickKey(row))
 
-          return match ? [{ kind: row.kind, targetId: row.targetId, name: match.name }] : []
+          return match
+            ? [{ kind: row.kind, targetId: row.targetId, name: match.name }]
+            : []
         })
         .slice(0, MOST_EMAIL_PDFS)
 

@@ -24,15 +24,17 @@ import {
   MOST_EMAIL_PDF_BYTES,
   type EmailPick,
 } from "@/lib/project-emails/attachments"
+import { emailMessages } from "@/lib/project-emails/rules"
 import { DESIGN_BRIEF, EDDMS_QA, MASTER_SPEC, shownToolId } from "@/lib/tool-id"
 import { thesisPdf } from "@/server/pdf/thesis-pdf"
 import { refused } from "@/server/phases/testing"
 import { NOW } from "@/server/projects/testing"
 
 import { listAttachable, THESIS_TARGET_ID } from "./attachable"
-import { copyEmail, readEmailFile, saveEmailFiles } from "./files"
+import { copyEmail, readEmailFile } from "./files"
 import { sendProjectEmail, tryEmailAgain } from "./send-email"
 import { COMPLETE, createEmailWorld, failing, type EmailTeam } from "./testing"
+import { saveEmail } from "./write-email"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
@@ -224,11 +226,19 @@ async function attachPicks(
 ) {
   const row = await world.rowOf(emailId)
 
-  return saveEmailFiles({
+  return saveEmail({
     ctx: world.as(actor),
     input: {
       projectId: team.id,
       emailId,
+      values: {
+        recipientName: row.recipientName,
+        organisation: row.organisation,
+        recipientEmail: row.recipientEmail,
+        copiesTo: row.copiesTo,
+        subject: row.subject,
+        message: row.message,
+      },
       picks,
       expectedSavedAt: row.savedAt,
     },
@@ -474,6 +484,124 @@ describe("attaching, sending, retrying, copying and reading PDFs", () => {
         )
       )
     ).toBe("Only the team can do this.")
+  })
+
+  it("refuses stale whole-draft saves across text and picks, and lets an identical retry pass", async () => {
+    const emailId = await world.complete(team)
+
+    const initial = await attachPicks(emailId, [
+      { kind: "screen", targetId: MASTER_SPEC },
+    ])
+
+    const rowAtInitial = await world.rowOf(emailId)
+
+    const leaderValues = {
+      recipientName: rowAtInitial.recipientName,
+      organisation: rowAtInitial.organisation,
+      recipientEmail: rowAtInitial.recipientEmail,
+      copiesTo: rowAtInitial.copiesTo,
+      subject: rowAtInitial.subject,
+      message: rowAtInitial.message,
+    }
+
+    const initialPicks: EmailPick[] = [
+      { kind: "screen", targetId: MASTER_SPEC },
+    ]
+
+    // Sending the exact same whole draft twice (retry after a lost answer) passes.
+    const retried = await saveEmail({
+      ctx: world.as(team.kwaku),
+      input: {
+        projectId: team.id,
+        emailId,
+        values: leaderValues,
+        picks: initialPicks,
+        expectedSavedAt: new Date(initial.savedAt.getTime() - 1000),
+      },
+      now: NOW,
+    })
+
+    expect(retried.savedAt.getTime()).toBe(initial.savedAt.getTime())
+
+    // Teammate updates the message while keeping the same pick.
+    const teammateValues = { ...leaderValues, message: "TEAMMATE TEXT" }
+
+    const teammateTextSave = await saveEmail({
+      ctx: world.as(team.esi),
+      input: {
+        projectId: team.id,
+        emailId,
+        values: teammateValues,
+        picks: initialPicks,
+        expectedSavedAt: initial.savedAt,
+      },
+      now: NOW,
+    })
+
+    // Unchanged picks with old text over a teammate's newer text is refused.
+    expect(
+      await refused(
+        saveEmail({
+          ctx: world.as(team.kwaku),
+          input: {
+            projectId: team.id,
+            emailId,
+            values: leaderValues,
+            picks: initialPicks,
+            expectedSavedAt: initial.savedAt,
+          },
+          now: NOW,
+        })
+      )
+    ).toBe(emailMessages.changed)
+
+    expect((await world.rowOf(emailId)).message).toBe("TEAMMATE TEXT")
+
+    // Teammate adds a second PDF while keeping the text unchanged.
+    const teammatePicks: EmailPick[] = [
+      { kind: "screen", targetId: MASTER_SPEC },
+      { kind: "screen", targetId: DESIGN_BRIEF },
+    ]
+
+    await saveEmail({
+      ctx: world.as(team.esi),
+      input: {
+        projectId: team.id,
+        emailId,
+        values: teammateValues,
+        picks: teammatePicks,
+        expectedSavedAt: teammateTextSave.savedAt,
+      },
+      now: NOW,
+    })
+
+    // Unchanged text with old picks over a teammate's newer picks is refused.
+    expect(
+      await refused(
+        saveEmail({
+          ctx: world.as(team.kwaku),
+          input: {
+            projectId: team.id,
+            emailId,
+            values: teammateValues,
+            picks: initialPicks,
+            expectedSavedAt: teammateTextSave.savedAt,
+          },
+          now: NOW,
+        })
+      )
+    ).toBe(emailMessages.changed)
+
+    const stored = await world.read(team, team.kwaku, emailId)
+
+    expect(stored.kind).toBe("draft")
+
+    if (stored.kind === "draft") {
+      expect(stored.files.map(({ targetId }) => targetId)).toEqual([
+        MASTER_SPEC,
+        DESIGN_BRIEF,
+      ])
+    }
   })
 
   it("attaches a thesis chapter with the same file name and content as its own download", async () => {

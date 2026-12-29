@@ -358,6 +358,9 @@ export function RecordForm({
             : await sheet.flush()
 
         if (!saved) {
+          // The save may have marked what is wrong. Nothing marked moves nothing.
+          wasRefused.current = true
+
           return
         }
       }

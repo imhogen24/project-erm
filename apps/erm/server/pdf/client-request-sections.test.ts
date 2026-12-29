@@ -21,10 +21,11 @@ import {
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { recordUpload } from "@imhogen/engine/files/uploads"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { readPdf } from "@imhogen/engine/testing/read-pdf"
+import { missingFrom, readPdf } from "@imhogen/engine/testing/read-pdf"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
+import { fonts } from "./fonts"
 import { recordContent, recordPdf } from "./record-pdf"
 
 const database = createTestDatabase()
@@ -150,6 +151,13 @@ async function start(
   }
 
   return { client, projectId, om, pm, recordId, files, approveChange }
+}
+
+// The names of the fonts a PDF is drawn in.
+function fontsIn(content: Buffer) {
+  return [
+    ...content.toString("latin1").matchAll(/\/BaseFont \/([\w+-]+)/g),
+  ].map(([, name]) => name!)
 }
 
 async function sectionsFor(person: string, recordId: string) {
@@ -355,10 +363,26 @@ describe("the PDF of D1.1", () => {
     expect(printed.has("Pasteurised")).toBe(true)
   })
 
-  it("keeps a long link on the page, over several lines", async () => {
+  it("keeps long links, words and file names in their place, over several lines", async () => {
     const link = `https://maps.example.com/${"plant-location/".repeat(12)}end`
+    const wide = "W".repeat(120)
+    const signs = "@%".repeat(60)
+    const fileName = `${"site-photo-of-the-boiler-house-".repeat(5)}north.pdf`
+    const fileLink = `https://files.example.com/${"boiler-house/".repeat(15)}north.pdf`
 
-    const { om, recordId } = await start({ ...tier1, site_location: link })
+    const { om, projectId, recordId } = await start({
+      ...tier1,
+      site_location: link,
+      outputs: wide,
+      transformation: signs,
+    })
+
+    await database.pool.query(
+      `UPDATE tool_records SET payload = jsonb_build_object('attachedFiles', jsonb_build_array(
+         jsonb_build_object('label', $2::text, 'dateUploaded', '2026-11-01', 'fileLink', $3::text)))
+       WHERE project_id = $1 AND tool_id = 'D1.1'`,
+      [projectId, fileName, fileLink]
+    )
 
     const pages = await readPdf(
       (await recordPdf(database, om, recordId)).content
@@ -367,12 +391,77 @@ describe("the PDF of D1.1", () => {
     for (const { pieces, width } of pages) {
       for (const piece of pieces) {
         expect(piece.left + piece.width).toBeLessThanOrEqual(width - 39)
+
+        // Nothing runs over what stands beside it on the same line.
+        for (const other of pieces) {
+          if (other.foot === piece.foot && other.left > piece.left) {
+            expect(piece.left + piece.width).toBeLessThanOrEqual(
+              other.left + 0.5
+            )
+          }
+        }
       }
     }
 
-    expect(
-      pages.map(({ text }) => text.replaceAll(" ", "")).join("")
-    ).toContain(link)
+    const printed = pages.map(({ text }) => text.replaceAll(" ", "")).join("")
+
+    for (const text of [link, wide, signs]) {
+      expect(printed).toContain(text)
+    }
+
+    // The columns of Attached files are read line by line, so each by its place.
+    const last = pages.at(-1)!.pieces
+
+    const columnFrom = (heading: string) => {
+      const { left, foot } = last.find(({ text }) => text === heading)!
+
+      return last
+        .filter((piece) => piece.foot < foot && Math.abs(piece.left - left) < 1)
+        .map(({ text }) => text)
+        .join("")
+    }
+
+    expect(columnFrom("Label")).toContain(fileName)
+    expect(columnFrom("File link")).toContain(fileLink)
+  })
+
+  it("prints the signs and letters clients type", async () => {
+    const typed = {
+      budget_expectations: "GH₵ 50,000",
+      primary_objective: "Gap ≤ 5 mm, heat to ≥ 85 °C",
+      contact_person: "Kɔfi Ɛsi, ɛdwuma",
+    }
+
+    const { om, recordId } = await start({ ...tier1, ...typed })
+    const { content } = await recordPdf(database, om, recordId)
+    const text = (await readPdf(content)).map((page) => page.text).join(" ")
+
+    for (const answer of Object.values(typed)) {
+      expect(text).toContain(answer)
+      expect(missingFrom(fonts.regular, answer)).toEqual([])
+      expect(missingFrom(fonts.bold, answer)).toEqual([])
+    }
+
+    expect(fontsIn(content).join()).not.toContain("Helvetica")
+    expect(fontsIn(content)).toEqual(
+      expect.arrayContaining([expect.stringContaining("DejaVu")])
+    )
+  })
+
+  // Without it, such a sign was drawn as others, over the text beside it.
+  it("prints one box for a sign the font has not", async () => {
+    const { om, recordId } = await start({
+      ...tier1,
+      outputs: "Line 1 👍🏽 ok 漢 ₵5 ❤️ done 👨‍👩‍👧 end",
+    })
+
+    const { content } = await recordPdf(database, om, recordId)
+    const text = (await readPdf(content)).map((page) => page.text).join(" ")
+
+    expect(text).toContain("Line 1 □ ok □ ₵5 ❤ done □ end")
+    expect(fontsIn(content).join()).not.toContain("Helvetica")
+    expect(missingFrom(fonts.regular, "□")).toEqual([])
+    expect(missingFrom(fonts.bold, "□")).toEqual([])
   })
 
   it("refuses a Finance Officer and somebody on another project", async () => {
@@ -388,7 +477,7 @@ describe("the PDF of D1.1", () => {
   })
 })
 
-it("adds no client answers to the PDF of another tool", async () => {
+it("leaves the PDF of another tool as it was, in Helvetica", async () => {
   const { om, projectId } = await start()
 
   const { rows } = await database.pool.query<{ id: string }>(
@@ -401,4 +490,9 @@ it("adds no client answers to the PDF of another tool", async () => {
     ["Details", "Summary", "A juice line"],
   ])
   expect(await titlesFor(om, rows[0]!.id)).toEqual(["Details"])
+
+  const used = fontsIn((await recordPdf(database, om, rows[0]!.id)).content)
+
+  expect(used.length).toBeGreaterThan(0)
+  expect(used.filter((name) => !name.startsWith("Helvetica"))).toEqual([])
 })

@@ -18,6 +18,9 @@ export type Look = {
   landscape?: boolean
   // In place of Helvetica, which has no letters beyond those of Western Europe.
   fonts?: { regular: PdfFont; bold: PdfFont }
+  // Drawn in place of a sign that `fonts` has no drawing of, such as most emoji. Left
+  // out, such a sign prints as others, over the text beside it.
+  missingSign?: string
   // Said in place of a drawing that is there but cannot be read. Left out, the PDF
   // shows it as an empty one.
   unreadable?: string
@@ -342,7 +345,7 @@ function broken(word: string, most: number, widthOf: (text: string) => number) {
   return [...lines, line].join("\n")
 }
 
-export const fitting =
+const fitting =
   (measure: Measure): Paper["fit"] =>
   (text, width, size, bold = false) => {
     // A little less than its place, as lines are laid out in whole glyphs.
@@ -356,6 +359,41 @@ export const fitting =
       )
       .join("")
   }
+
+const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" })
+
+// A text with `missingSign` for each sign, however many parts it is made of, that the
+// font has no drawing of. A letter the font has stays, without a part it lacks.
+function drawable({ family }: PdfFont, missingSign: string) {
+  const font = Font.getFont({ fontFamily: family }).data
+  const known = new Map<string, boolean>()
+
+  const has = (sign: string) => {
+    let isKnown = known.get(sign)
+
+    if (isKnown === undefined) {
+      isKnown =
+        /\s/.test(sign) ||
+        font?.hasGlyphForCodePoint(sign.codePointAt(0)!) === true
+      known.set(sign, isKnown)
+    }
+
+    return isKnown
+  }
+
+  return (text: string) =>
+    [...text].every(has)
+      ? text
+      : [...graphemes.segment(text)]
+          .map(({ segment }) => {
+            const [first = "", ...parts] = segment
+
+            return has(first)
+              ? [first, ...parts.filter(has)].join("")
+              : missingSign
+          })
+          .join("")
+}
 
 export async function paperOf(
   look: Look
@@ -374,6 +412,14 @@ export async function paperOf(
   const measure: Measure | undefined =
     measures && ((text, bold) => measures[bold ? "bold" : "regular"](text))
 
+  const fit: Paper["fit"] = measure ? fitting(measure) : (text) => text
+
+  const signs = look.fonts &&
+    look.missingSign !== undefined && {
+      regular: drawable(look.fonts.regular, look.missingSign),
+      bold: drawable(look.fonts.bold, look.missingSign),
+    }
+
   const families = {
     regular: look.fonts?.regular.family ?? "Helvetica",
     bold: look.fonts?.bold.family ?? "Helvetica-Bold",
@@ -390,7 +436,10 @@ export async function paperOf(
       // Leaves room for the heading above it.
       look.landscape ? 440 : 600
     ),
-    fit: measure ? fitting(measure) : (text) => text,
+    fit: signs
+      ? (text, width, size, bold) =>
+          fit(signs[bold ? "bold" : "regular"](text), width, size, bold)
+      : fit,
     columns: (header, rows, pictures) =>
       measure
         ? fittedWidths(header, rows, {

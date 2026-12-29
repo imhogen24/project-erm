@@ -4,25 +4,7 @@ import { changedFilesOf } from "@/lib/changed-files"
 import { answerShown, type RequestRow } from "@/lib/request-sheet"
 import { clientChangesOf } from "@/server/intake/client-requests"
 import { getClientRequestPreview } from "@/server/intake/preview"
-import { roughWidth } from "@imhogen/engine/fields/chart-layout"
-import { fitting } from "@imhogen/engine/pdf/paper"
 import type { Section } from "@imhogen/engine/pdf/record-document"
-
-// The room a label and an answer have on the page, in points, and the size
-// of their letters (`pair` in packages/engine/src/pdf/paper.ts).
-const LABEL = 165
-
-const ANSWER = 340
-
-const SIZE = 9.5
-
-// Helvetica breaks no word, so a long link or file name would run off the
-// page. One too long for its line goes on over the next.
-const fit = fitting(roughWidth)
-
-function rowOf(label: string, value: string) {
-  return { label: fit(label, LABEL, SIZE), value: fit(value, ANSWER, SIZE) }
-}
 
 function answerOf({ value, was }: RequestRow) {
   return was === undefined
@@ -64,7 +46,10 @@ export async function clientRequestSections(
     ...request.groups.map((group): Section => ({
       kind: "rows",
       title: group.title,
-      rows: group.rows.map((row) => rowOf(row.label, answerOf(row))),
+      rows: group.rows.map((row) => ({
+        label: row.label,
+        value: answerOf(row),
+      })),
     })),
     ...(changedFiles.length === 0
       ? []
@@ -72,7 +57,10 @@ export async function clientRequestSections(
           {
             kind: "rows" as const,
             title: "Changed files",
-            rows: changedFiles.map((file) => rowOf(file.name, file.change)),
+            rows: changedFiles.map(({ name, change }) => ({
+              label: name,
+              value: change,
+            })),
           },
         ]),
   ]

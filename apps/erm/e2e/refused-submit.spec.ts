@@ -3,6 +3,7 @@ import { expect, test } from "./support/test"
 import {
   addRecord,
   giveRoles,
+  lockEarlierTools,
   makePerson,
   makeProject,
   signIn,
@@ -90,4 +91,44 @@ test("after a refused Submit on a phone the first marked cell is in view, with t
   await expect(message).toHaveCount(0)
   await submit.click()
   await expect(page.getByText("Submitted.")).toBeVisible()
+})
+
+test("a Submit refused by the save before it brings the marked cell into view too", async ({
+  page,
+}) => {
+  const project = await makeProject(`Rice Mill ${tag()}`)
+  const le = await makePerson(`Kojo ${tag()}`)
+
+  await giveRoles(le.id, project.id, ["LE"])
+  await lockEarlierTools(project.id)
+
+  for (const toolId of ["D1.8", "D1.9", "D1.10", "D1.11", "D1.12", "D1.13"]) {
+    await addRecord(project.id, toolId, "locked")
+  }
+
+  await page.setViewportSize({ width: 375, height: 700 })
+  await signIn(page, le.email)
+  await page.goto(`/projects/${project.id}/tools/D1.14`, {
+    waitUntil: "networkidle",
+  })
+
+  const rate = page.getByLabel("Applied Rate (%), row 1", { exact: true })
+  const submit = page.getByRole("button", { name: "Submit for approval" })
+
+  // No draft is saved with a rate over 100%.
+  await rate.fill("150")
+  await expect(page.getByText(/^Not saved: /)).toBeVisible()
+  await expect(rate).toHaveAttribute("aria-invalid", "true")
+
+  await submit.scrollIntoViewIfNeeded()
+  await expect(rate).not.toBeInViewport()
+  await submit.click()
+
+  await expect(rate).toBeFocused()
+  await expect(rate).toBeInViewport({ ratio: 1 })
+  await expect(rate).toHaveAttribute("aria-invalid", "true")
+
+  await rate.fill("15")
+  await expect(rate).not.toHaveAttribute("aria-invalid", "true")
+  await expect(page.getByText("✓ Saved")).toBeVisible()
 })

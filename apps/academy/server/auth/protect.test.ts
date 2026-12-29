@@ -51,6 +51,7 @@ describe("what a signed-out person can open in Academy", () => {
   it("is the website, signing in, signing up, confirming the email and the public demo", async () => {
     for (const path of [
       "/",
+      "/plans",
       "/sign-in",
       "/sign-up",
       "/verify-email",
@@ -109,6 +110,7 @@ describe("what a signed-out person can open in Academy", () => {
       "/sign-up/more",
       "/invite/token",
       "/demonstration",
+      "/plans/capstone-pro",
       "/projects/demo",
       "/projects/some-id/portfolio",
       "/portfolio",

@@ -351,7 +351,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("public website plan table shows Team overview as Yes without Coming soon", async ({
   page,
 }) => {
-  await page.goto("/")
+  // The comparison of plans stands on its own public page; the landing page
+  // holds no table.
+  await page.goto("/plans")
 
   const plansTable = page.getByRole("table", { name: "Plans" })
   const row = plansTable.getByRole("row", { name: /^Team overview/ })

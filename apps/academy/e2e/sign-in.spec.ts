@@ -70,6 +70,6 @@ test("signing out leads back to Sign in and ends the session", async ({
 
   await page.goto("/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Your final-year project, from first brief to thesis"
+    "Your final-year engineering project, from first brief to thesis"
   )
 })

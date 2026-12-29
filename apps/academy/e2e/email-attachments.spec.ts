@@ -86,12 +86,13 @@ test("public website shows Email builder without Coming soon, and seed-stored em
 }) => {
   test.slow()
 
-  // Public plan table shows Email builder without "Coming soon".
-  await page.goto("/")
+  // Public plan table shows Email builder without "Coming soon". It stands on its own
+  // page; the landing page holds no table.
+  await page.goto("/plans")
 
   const emailBuilderRow = page
-    .getByRole("row", { name: /Email builder/ })
-    .first()
+    .getByRole("table", { name: "Plans" })
+    .getByRole("row", { name: /^Email builder/ })
 
   await expect(emailBuilderRow).toBeVisible()
   await expect(emailBuilderRow).not.toContainText("Coming soon")

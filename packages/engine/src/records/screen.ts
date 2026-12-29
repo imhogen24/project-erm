@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, ne } from "drizzle-orm"
 import { z } from "zod"
 
+import { getApp } from "../app/app-definition"
 import type { Database } from "../db"
 import {
   changeRequests,
@@ -17,6 +18,7 @@ import {
 } from "../document-control/document-control"
 import { isUuid } from "../fields/is-uuid"
 import { drawingOfSignature } from "../fields/on-site-signature"
+import { holdersOf } from "../notifications/raise"
 import {
   PermissionDeniedError,
   mayRequestChange,
@@ -51,6 +53,10 @@ import { UnknownToolError } from "./validate"
 export type ScreenState = Exclude<RecordState, "void"> | "notStarted"
 
 export type { CycleEntry }
+
+// Set when a submitted record on an active project can only be approved by the
+// person who submitted it, so nobody can approve until the team changes.
+export type OnlyApprover = { personId: string; name: string; isActor: boolean }
 
 // What the record screen shows one person for one tool of a project. It holds
 // the answers the server gives, so the page never works out permissions.
@@ -94,6 +100,10 @@ export type RecordScreen = {
   // and the next cycle once it is open, each named by what it is for, such
   // as "2.2 Fabrication Milestone (Design Approval)". Empty for any other.
   cycles: CycleEntry[]
+  // Who is the only possible approver when that person submitted this record,
+  // or null when somebody else may approve, nobody holds the approving role,
+  // the record is not submitted, or the project is not active.
+  onlyApprover: OnlyApprover | null
 }
 
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
@@ -332,6 +342,50 @@ export async function cycleRecordId(
 // or, without one, its next cycle while that is open, and otherwise its
 // newest record. Reading needs read access to the tool; anyone else gets the
 // same refusal as a project they are not on.
+// Works out whether the only person who may approve this submitted record is
+// the person who submitted it, using the same `roleAllows` rule as approving.
+async function onlyApproverOf(
+  database: Database,
+  actor: string,
+  projectId: string,
+  toolId: string,
+  record: { state: RecordState; submittedBy: string | null },
+  active: boolean
+): Promise<OnlyApprover | null> {
+  if (!active || record.state !== "submitted" || !record.submittedBy) {
+    return null
+  }
+
+  const approvingRoles = getApp().roles.filter((role) =>
+    roleAllows([role], toolId, "approve")
+  )
+
+  if (approvingRoles.length === 0) {
+    return null
+  }
+
+  const approvers = await holdersOf(database, projectId, approvingRoles)
+
+  if (approvers.length !== 1 || approvers[0] !== record.submittedBy) {
+    return null
+  }
+
+  const [submitter] = await database
+    .select({ name: people.name })
+    .from(people)
+    .where(eq(people.id, record.submittedBy))
+
+  if (!submitter) {
+    return null
+  }
+
+  return {
+    personId: record.submittedBy,
+    name: submitter.name,
+    isActor: record.submittedBy === actor,
+  }
+}
+
 export async function getRecordScreen(
   database: Database,
   actor: string,
@@ -422,6 +476,7 @@ export async function getRecordScreen(
       control: null,
       changeRequested: false,
       cycles,
+      onlyApprover: null,
     }
   }
 
@@ -474,7 +529,8 @@ export async function getRecordScreen(
         active &&
         record.state === "submitted" &&
         record.submittedBy === actor &&
-        roleAllows(held, toolId, "write"),
+        (roleAllows(held, toolId, "write") ||
+          roleAllows(held, toolId, "approve")),
       requestChange:
         active &&
         record.state === "locked" &&
@@ -488,5 +544,13 @@ export async function getRecordScreen(
     control: await getDocumentControl(database, actor, record.id),
     changeRequested: openRequest?.status === "requested",
     cycles,
+    onlyApprover: await onlyApproverOf(
+      database,
+      actor,
+      projectId,
+      toolId,
+      record,
+      active
+    ),
   }
 }

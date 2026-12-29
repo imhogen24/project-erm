@@ -1,6 +1,6 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Reader } from "@imhogen/engine/permissions"
-import { eq, inArray } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 
 import { meetingPeople } from "@/db/schema"
 import type { Invitable } from "@/lib/meetings/fields"
@@ -89,4 +89,25 @@ export async function setInvited(
   await transaction
     .insert(meetingPeople)
     .values(personIds.map((personId) => ({ meetingId, personId })))
+}
+
+// Keeps which version of a meeting was sent to each of these people, who are all invited
+// already.
+export async function noteSequence(
+  transaction: Transaction,
+  meetingId: string,
+  personIds: readonly string[],
+  sequences: { lastSequence: number; invitedSequence?: number }
+): Promise<void> {
+  if (personIds.length > 0) {
+    await transaction
+      .update(meetingPeople)
+      .set(sequences)
+      .where(
+        and(
+          eq(meetingPeople.meetingId, meetingId),
+          inArray(meetingPeople.personId, [...personIds])
+        )
+      )
+  }
 }

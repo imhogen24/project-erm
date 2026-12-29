@@ -43,13 +43,14 @@ async function seenBy(name: string) {
 const titled = (lines: readonly { title: string; status: string }[]) =>
   lines.map(({ title, status }) => [title, status])
 
-it("has two meetings to come, the soonest first, and one that took place", async () => {
+it("has three meetings to come, the soonest first, and one that took place", async () => {
   const { upcoming, past, plan } = await readMeetings(
     await seenBy("meeting.lead")
   )
 
   expect(titled(upcoming)).toEqual([
     ["P1 specification review", "confirmed"],
+    ["Drum bearing check", "cancelled"],
     ["Lab visit, feed trials", "planned"],
   ])
   expect(titled(past)).toEqual([["Weekly huddle, drum feed", "took_place"]])
@@ -72,18 +73,57 @@ it("has draft minutes of the confirmed ones", async () => {
 
   expect(minutes).toEqual([
     ["P1 specification review", "draft"],
+    null,
     undefined,
     ["Weekly huddle, drum feed", "draft"],
   ])
 })
 
-it("has an observer, who sees only the confirmed ones", async () => {
+it("has one that the leader cancelled, whose minutes are gone", async () => {
+  const at = await seenBy("meeting.lead")
+  const { upcoming } = await readMeetings(at)
+  const id = upcoming.find(({ title }) => title === "Drum bearing check")!.id
+
+  expect(
+    await readMeeting({ ...at, input: { ...at.input, meetingId: id } })
+  ).toMatchObject({
+    status: "cancelled",
+    form: "Weekly Design Huddle & Lab Sync",
+    where: "Mechanical lab 2",
+    cancelled: { reason: "The bearings have not arrived", by: "Selasi Agbeko" },
+    minutes: null,
+    may: { confirm: false, delete: false, cancel: false, sendAgain: false },
+    change: undefined,
+  })
+})
+
+it("says Not sent beside everyone, as seeding sends no email", async () => {
+  const at = await seenBy("meeting.lead")
+  const { upcoming } = await readMeetings(at)
+
+  const id = upcoming.find(
+    ({ title }) => title === "P1 specification review"
+  )!.id
+
+  const shown = await readMeeting({
+    ...at,
+    input: { ...at.input, meetingId: id },
+  })
+
+  expect(shown.people.map(({ invitation }) => invitation)).toEqual(
+    Array(4).fill("not_sent")
+  )
+  expect(shown.may.sendAgain).toBe(true)
+})
+
+it("has an observer, who sees no planned one", async () => {
   const { upcoming, past, plan } = await readMeetings(
     await seenBy("meeting.observer")
   )
 
   expect(titled([...upcoming, ...past])).toEqual([
     ["P1 specification review", "confirmed"],
+    ["Drum bearing check", "cancelled"],
     ["Weekly huddle, drum feed", "took_place"],
   ])
   expect(plan).toBeUndefined()

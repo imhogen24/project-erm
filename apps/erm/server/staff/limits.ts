@@ -17,8 +17,8 @@ export const workloadLimits: readonly WorkloadLimit[] = [
 // completed project frees it.
 export const countedStatuses: readonly ProjectStatus[] = ["active", "on_hold"]
 
-// The roles a project has exactly one of.
-export const oneHolderRoles: readonly Role[] = ["PM", "OM"]
+// The roles a project has at most one of.
+export const oneHolderRoles: readonly Role[] = ["PM", "OM", "LE"]
 
 export function limitFor(role: Role): WorkloadLimit | undefined {
   return workloadLimits.find((entry) => entry.roles.includes(role))

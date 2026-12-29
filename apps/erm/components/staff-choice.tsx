@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { CheckCircleIcon, CircleDashedIcon, XIcon } from "@phosphor-icons/react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
@@ -96,14 +96,43 @@ export function StaffChoice({
   const [chosen, setChosen] = useState("")
   const [message, setMessage] = useState<string>()
   const [pending, startTransition] = useTransition()
+  const sectionRef = useRef<HTMLElement>(null)
+  const removedIndexRef = useRef<number | null>(null)
 
   const showRole = new Set(options.map((option) => option.role)).size > 1
   const hasChoice = !(single && members.length > 0)
 
+  useEffect(() => {
+    const removedIndex = removedIndexRef.current
+
+    if (removedIndex === null) {
+      return
+    }
+
+    removedIndexRef.current = null
+    const root = sectionRef.current
+
+    if (!root) {
+      return
+    }
+
+    const removeButtons = root.querySelectorAll<HTMLButtonElement>(
+      'button[aria-label^="Remove "]'
+    )
+
+    if (removeButtons.length > 0) {
+      removeButtons[Math.min(removedIndex, removeButtons.length - 1)]?.focus()
+
+      return
+    }
+
+    root.querySelector<HTMLElement>('[role="combobox"]')?.focus()
+  }, [members])
+
   function send(
     change: Change,
     run: (change: Change) => Promise<Result>,
-    undo?: () => void
+    options?: { undo?: () => void; removedAt?: number }
   ) {
     setMessage(undefined)
     startTransition(async () => {
@@ -111,7 +140,13 @@ export function StaffChoice({
 
       if (result.status === "error") {
         setMessage(result.message)
-        undo?.()
+        options?.undo?.()
+
+        return
+      }
+
+      if (options?.removedAt !== undefined) {
+        removedIndexRef.current = options.removedAt
       }
     })
   }
@@ -131,28 +166,34 @@ export function StaffChoice({
       send(
         { projectId, personId: option.personId, role: option.role },
         assign,
-        () => setChosen(previous)
+        { undo: () => setChosen(previous) }
       )
     }
   }
 
+  const overLimit = single && members.length > 1
+  const needsAction = members.length === 0 || overLimit
   let status = `${members.length} assigned`
 
   if (members.length === 0) {
     status = "None yet"
-  } else if (single) {
+  } else if (single && members.length === 1) {
     status = "Filled"
   }
 
   return (
-    <section aria-label={title} className="tile flex flex-col gap-5">
+    <section
+      ref={sectionRef}
+      aria-label={title}
+      className="tile flex flex-col gap-5"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-base font-semibold">{title}</h2>
           <p className="text-sm text-muted-foreground">{hint}</p>
         </div>
-        <span data-open={members.length === 0} className="status-chip">
-          {members.length === 0 ? (
+        <span data-open={needsAction} className="status-chip">
+          {needsAction ? (
             <CircleDashedIcon aria-hidden className="size-3.5" />
           ) : (
             <CheckCircleIcon aria-hidden weight="fill" className="size-3.5" />
@@ -162,7 +203,7 @@ export function StaffChoice({
       </div>
       {members.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {members.map((member) => (
+          {members.map((member, index) => (
             <li
               key={`${member.personId}:${member.role}`}
               className="inset-row flex items-center gap-3"
@@ -197,7 +238,8 @@ export function StaffChoice({
                       personId: member.personId,
                       role: member.role,
                     },
-                    unassign
+                    unassign,
+                    { removedAt: index }
                   )
                 }
               >
@@ -210,7 +252,13 @@ export function StaffChoice({
       )}
       {hasChoice && (
         <div className="flex flex-col gap-3 2xl:flex-row">
-          <Select value={chosen} onValueChange={setChosen}>
+          <Select
+            value={chosen}
+            onValueChange={(value) => {
+              setChosen(value)
+              setMessage(undefined)
+            }}
+          >
             <SelectTrigger
               aria-label={`Choose ${title.toLowerCase()}`}
               disabled={options.length === 0}

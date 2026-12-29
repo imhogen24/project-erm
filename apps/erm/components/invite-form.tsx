@@ -150,10 +150,17 @@ export function InviteForm({ projects, roles, create }: Props) {
     name: ["name", "access", "projectId", "roles"],
   })
 
+  function clearError() {
+    setResult((previous) =>
+      previous?.status === "error" ? undefined : previous
+    )
+  }
+
   const everyProject = access === "all"
 
   // Client is only ever given on one project, so it cannot stay ticked.
   function chooseAccess(access: Values["access"]) {
+    clearError()
     form.setValue("access", access)
     form.setValue("projectId", "")
 
@@ -197,7 +204,11 @@ export function InviteForm({ projects, roles, create }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+      <form
+        noValidate
+        onChange={clearError}
+        onSubmit={form.handleSubmit(onSubmit)}
+      >
         {result?.status === "error" && (
           <FieldError
             ref={showRefusal}
@@ -314,7 +325,13 @@ export function InviteForm({ projects, roles, create }: Props) {
                   <FieldLabel htmlFor="project" className="text-sm">
                     Project
                   </FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      clearError()
+                      field.onChange(value)
+                    }}
+                  >
                     <SelectTrigger
                       id="project"
                       aria-invalid={fieldState.invalid}
@@ -366,13 +383,14 @@ export function InviteForm({ projects, roles, create }: Props) {
                             aria-label={role}
                             disabled={everyProject && role === "Client"}
                             checked={field.value.includes(role)}
-                            onCheckedChange={(checked) =>
+                            onCheckedChange={(checked) => {
+                              clearError()
                               field.onChange(
                                 checked
                                   ? [...field.value, role]
                                   : field.value.filter((held) => held !== role)
                               )
-                            }
+                            }}
                           />
                           <span className="flex min-w-0 flex-col gap-0.5">
                             <span className="text-sm font-semibold">

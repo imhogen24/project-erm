@@ -2,6 +2,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { projectDetails, workspaces } from "@/db/schema"
+import { projectNotFound } from "@/server/projects/project-errors"
 
 import { checkLimit, limitsOf } from "./check-limit"
 
@@ -36,7 +37,9 @@ export async function requireImport(
 ): Promise<void> {
   const workspace = await workspaceOf(database, projectId)
 
-  if (workspace) {
-    checkLimit({ workspace, limit: "dataImport" })
+  if (!workspace) {
+    throw projectNotFound()
   }
+
+  checkLimit({ workspace, limit: "dataImport" })
 }

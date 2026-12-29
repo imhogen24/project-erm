@@ -2,31 +2,15 @@ import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import { gridSourcesOf } from "@imhogen/engine/fields/item-grid"
-import {
-  inOneLine,
-  rowNamesOf,
-  wordsOfError,
-} from "@imhogen/engine/records/error-words"
 import { assertMay, type ToolRecord } from "@imhogen/engine/records/record"
 import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import { refusal } from "@imhogen/engine/records/record-result"
-import {
-  validateAgainst,
-  ValidationError,
-  type FieldError,
-} from "@imhogen/engine/records/validate"
-import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import { and, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 
 import { files } from "@/db/schema"
-import {
-  type CheckAnswer,
-  type ImportReport,
-  type SaveAnswer,
-  type ToCorrect,
-} from "@/lib/import-data"
+import type { CheckAnswer, ImportReport, SaveAnswer } from "@/lib/import-data"
 import { refusalOf } from "@/lib/refusal"
 import { saveScreen } from "@/server/phases/save-screen"
 import { readShownScreen } from "@/server/phases/shown-screen"
@@ -38,6 +22,7 @@ import { requireImport } from "@/server/workspaces/data-import"
 import { answerChanges } from "./answer-changes"
 import { answersOver } from "./import-answers"
 import { readImportFile } from "./import-file"
+import { toCorrectIn, type Mistakes } from "./to-correct"
 
 type Screen = { projectId: string; toolId: string }
 
@@ -63,7 +48,12 @@ class StaleImportError extends Error {}
 const reasonLength = 200
 
 // What an import would do, or has done, in the caller's transaction.
-type Done = ImportReport & { updatedAt: string | null; saved?: ToolRecord }
+type Done = Omit<ImportReport, "toCorrect"> & {
+  // Put in words only once the transaction has ended, so nobody waits for that.
+  mistakes: Mistakes
+  updatedAt: string | null
+  saved?: ToolRecord
+}
 
 // The same refusals as typing on the screen has, then that of the plan.
 async function mayImport(
@@ -120,100 +110,6 @@ async function uploadsOf(
     names: new Map(found.map(({ id, name }) => [id, name])),
     types: new Map(found.map(({ id, type }) => [id, type])),
   }
-}
-
-// The cells of a grid that are wrong. The check names only the grid, so each cell is
-// checked alone.
-function wrongGridCells(
-  tool: ToolDefinition,
-  named: JsonObject,
-  key: string
-): ToCorrect[] {
-  const field = tool.fields.find((each) => each.key === key)
-  const cells = z.record(z.string(), z.record(z.string(), z.json()))
-
-  const value = z
-    .object({
-      own: cells.catch({}).default({}),
-      cells: z.record(z.string(), cells).catch({}).default({}),
-    })
-    .safeParse(named[key]).data
-
-  if (field?.type !== "itemGrid" || !value) {
-    return []
-  }
-
-  const alone = { ...tool, fields: [field] }
-  const { rows } = gridSourcesOf(field, named)
-  const names = rowNamesOf(field, rows)
-
-  const nameOf = (id: string) =>
-    names[rows.findIndex((row) => row.id === id)] ?? id
-
-  const problemsOf = (answer: string, grid: JsonObject): ToCorrect[] => {
-    const checked = validateAgainst(
-      alone,
-      { [key]: grid },
-      { forSubmit: false }
-    )
-
-    return checked.ok
-      ? []
-      : checked.errors.map(({ message }) => ({ answer, problem: message }))
-  }
-
-  return [
-    ...Object.entries(value.own).flatMap(([row, held]) =>
-      Object.entries(held).flatMap(([cell, answer]) => {
-        const label = [...field.before, ...field.after].find(
-          (column) => column.key === cell
-        )?.label
-
-        return problemsOf(inOneLine(field.label, nameOf(row), label ?? cell), {
-          own: { [row]: { [cell]: answer } },
-        })
-      })
-    ),
-    ...Object.entries(value.cells).flatMap(([item, held]) =>
-      Object.entries(held).flatMap(([row, answers]) =>
-        Object.entries(answers).flatMap(([cell, answer]) => {
-          const label = field.cells.find((each) => each.key === cell)?.label
-
-          return problemsOf(
-            inOneLine(field.label, nameOf(row), `${item} ${label ?? cell}`),
-            { cells: { [item]: { [row]: { [cell]: answer } } } }
-          )
-        })
-      )
-    ),
-  ]
-}
-
-function toCorrectIn(
-  tool: ToolDefinition,
-  named: JsonObject,
-  errors: readonly FieldError[]
-): ToCorrect[] {
-  const rows = errors.flatMap((error): ToCorrect[] => {
-    const cells =
-      error.row === undefined ? wrongGridCells(tool, named, error.field) : []
-
-    return cells.length > 0
-      ? cells
-      : [
-          {
-            answer: wordsOfError(tool.fields, named, error),
-            problem: error.message,
-          },
-        ]
-  })
-
-  // A grid has an error for each wrong cell, and all of them name every one.
-  return [
-    ...new Map(
-      rows.map((row) => [`${row.answer}\n${row.problem}`, row])
-    ).values(),
-  ]
 }
 
 // Loads the file into the screen through its one way to save, and says what that did.
@@ -273,7 +169,7 @@ async function importInto(
     uploads: uploads.types,
   })
 
-  const wrong = [...errors]
+  let wrong = errors
   let saved: ToolRecord | undefined
 
   try {
@@ -286,14 +182,15 @@ async function importInto(
       throw error
     }
 
-    wrong.push(...error.errors)
+    // Not with `push`, which cannot take as many as a file may have.
+    wrong = [...errors, ...error.errors]
   }
 
-  const toCorrect = toCorrectIn(tool, named, wrong)
+  const mistakes = { tool, named, errors: wrong }
 
   // All or nothing, so there is no change to show beside a mistake.
-  if (!saved || toCorrect.length > 0) {
-    return { toCorrect, changes: [], notTaken, updatedAt }
+  if (!saved || wrong.length > 0) {
+    return { mistakes, changes: [], notTaken, updatedAt }
   }
 
   const after = await read()
@@ -303,7 +200,7 @@ async function importInto(
   }
 
   return {
-    toCorrect,
+    mistakes,
     changes: answerChanges(after.tool, {
       before: { values: before, files: uploads.names },
       // Whatever it holds now came from one of the two.
@@ -333,9 +230,15 @@ async function reported(
     return await change()
   } catch (error) {
     if (error instanceof NothingKept) {
-      const { toCorrect, changes, notTaken, updatedAt } = error.done
+      const { mistakes, changes, notTaken, updatedAt } = error.done
 
-      return { status: "checked", toCorrect, changes, notTaken, updatedAt }
+      return {
+        status: "checked",
+        toCorrect: toCorrectIn(mistakes),
+        changes,
+        notTaken,
+        updatedAt,
+      }
     }
 
     if (error instanceof StaleImportError) {

@@ -315,6 +315,29 @@ describe("saving a file", () => {
     expect(await importLines()).toEqual([])
   })
 
+  it("names thousands of mistakes without holding up the server", async () => {
+    const file = await exported(MASTER_SPEC)
+
+    const specifications = Array.from({ length: 20_000 }, () => ({
+      priority: "X",
+    }))
+
+    const started = performance.now()
+
+    const { toCorrect } = await checkedAt(MASTER_SPEC, {
+      ...file,
+      payload: { ...file.payload, specifications },
+    })
+
+    // Naming the rows again for each mistake takes far longer.
+    expect(performance.now() - started).toBeLessThan(15_000)
+    expect(toCorrect).toHaveLength(20_000)
+    expect(toCorrect.at(-1)).toEqual({
+      answer: "Master design specification, Row 20000, F/S/W",
+      problem: "Must be one of: F, S, W",
+    })
+  })
+
   it("takes a missing answer and a pick of a row that is gone, as a draft may", async () => {
     const good = await exported(MASTER_SPEC)
 

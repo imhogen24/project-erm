@@ -273,15 +273,19 @@ test("when another student saves in between, nothing of theirs is lost", async (
 
   const theirs = await recordOf(project.id, SPEC)
 
-  await button(page, "Save changes").click()
+  // With the keyboard alone, which stays on the button.
+  await button(page, "Save changes").focus()
+  await page.keyboard.press("Enter")
   await expect(dialog(page).getByRole("alert")).toHaveText(
     "Someone else saved this screen. Check the file again."
   )
+  await expect(button(page, "Check again")).toBeFocused()
   expect(await recordOf(project.id, SPEC)).toEqual(theirs)
 
-  await button(page, "Check again").click()
+  await page.keyboard.press("Enter")
   await expect(dialog(page).getByRole("alert")).toHaveCount(0)
   await expect(button(page, "Save changes")).toBeEnabled()
+  await expect(dialog(page).getByText("specs.json")).toBeFocused()
 })
 
 test("only a student on a paid plan has the button, also on a new screen", async ({

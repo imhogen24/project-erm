@@ -1,7 +1,14 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { useId, useState, type ComponentProps, type ReactNode } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
@@ -186,6 +193,18 @@ export function DialogForm({
   children?: ReactNode
 }) {
   const id = useId()
+  const submit = useRef<HTMLButtonElement>(null)
+  const wasBusy = useRef(false)
+
+  // A button that is turned off loses the focus. When the form stays open, the keyboard
+  // goes on from the button, unless the form moved it to a field to correct.
+  useEffect(() => {
+    if (wasBusy.current && !busy && document.activeElement === document.body) {
+      submit.current?.focus()
+    }
+
+    wasBusy.current = busy
+  }, [busy])
 
   return (
     <>
@@ -206,6 +225,7 @@ export function DialogForm({
           </Button>
         )}
         <Button
+          ref={submit}
           type="submit"
           form={id}
           variant={variant}

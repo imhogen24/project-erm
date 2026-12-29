@@ -30,18 +30,40 @@ function suggestionOf(typed: string) {
     : []
 }
 
+// Where the text of a check of a screen starts and lists its warnings
+// (lib/screen-ai/material.ts). Nothing a student typed can hold these marks.
+const SCREEN = "<screen>"
+
+const WARNINGS = /<warnings>\n([\s\S]*)\n<\/warnings>/
+
+const adviceFor = (line: string) => {
+  const key = /^\[(.+?)\] /.exec(line)?.[1]
+
+  return key === undefined
+    ? []
+    : [{ key, advice: `Practice advice: look at ${key} again.` }]
+}
+
+const checkOf = (text: string) => ({
+  advice: (WARNINGS.exec(text)?.[1] ?? "").split("\n").flatMap(adviceFor),
+  notes: [],
+  suggestions: [],
+})
+
 // Stands in for the AI where no key is set and NODE_ENV is not production (ai-mode.ts).
-// Each line that starts with one of the words above becomes one suggestion, in the shape
-// the minutes ask for (server/minutes/suggestion-schema.ts). A helper with a shape of its
-// own adds what it needs here.
+// For minutes, each line starting with "Task:", "Decision:" or "Open point:" becomes one
+// suggestion. For a screen check, each warning in <warnings> gets practice advice with its
+// key, which then goes through the same checks as an AI answer.
 export const practiceHelper: AiProvider = {
   model: "practice",
   async ask({ text, schema }) {
-    const suggestions = text.split(/\r?\n/).flatMap(suggestionOf)
+    const raw = text.startsWith(SCREEN)
+      ? checkOf(text)
+      : { suggestions: text.split(/\r?\n/).flatMap(suggestionOf) }
 
     return {
       // So a wrong shape is refused here as it is from the AI.
-      answer: readAnswer(schema, JSON.stringify({ suggestions })),
+      answer: readAnswer(schema, JSON.stringify(raw)),
       tokens: { tokensIn: 0, tokensOut: 0 },
     }
   },

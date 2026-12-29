@@ -7,6 +7,7 @@ import { sendQueued } from "@/server/email/queued-email"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { supervisorOn } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
+import { lapseScreenAiForTools } from "@/server/screen-ai/check-screen"
 import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { movePhase } from "./change-phases"
@@ -136,6 +137,10 @@ export async function submitPhase({
       },
       now,
     })
+    await lapseScreenAiForTools(
+      { transaction, actor, projectId },
+      { toolIds: work.screens.map(({ toolId }) => toolId), now }
+    )
     await movePhase(
       { transaction, actor, projectId },
       {

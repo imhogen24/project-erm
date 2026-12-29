@@ -750,16 +750,22 @@ function stageT3D18a() {
 }
 
 // Every Tier 1 tool built, in order, as each stage project has it.
-// The OM's internal review request, every review done, approved by the HE.
+// The OM's internal review request, the four fixed reviews done and one the OM
+// added, approved by the HE.
 function stageD19() {
   return payloadOf({
     primaryObjective:
       "Confirm the information is accurate and the client's demands are realistic.",
     priority: "High",
-    reviews: reviewDirectives.map((each) => ({
-      ...each,
-      status: "Passed",
-    })),
+    reviews: [
+      ...reviewDirectives.map((each) => ({ ...each, status: "Passed" })),
+      {
+        category: "Site Access & Safety",
+        reviewer: "Kojo Antwi",
+        focus: "Can the crane reach the mill floor?",
+        status: "Required",
+      },
+    ],
   })
 }
 
@@ -782,7 +788,14 @@ function stageD110() {
         justification: "The existing frame needs an engineering review.",
       },
     ],
-    commercialAlignment: answered(commercialCriteria, "Partial"),
+    commercialAlignment: [
+      ...answered(commercialCriteria, "Partial"),
+      {
+        criterion: "Import Duty on Parts",
+        status: "Partial",
+        justification: "The duty rate is not confirmed yet",
+      },
+    ],
     overallCapabilityStatus: "Partially Capable",
     primaryBottleneck: "The requested timeline against the core team's size.",
     assessorSignature: {

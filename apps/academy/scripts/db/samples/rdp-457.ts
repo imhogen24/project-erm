@@ -132,22 +132,24 @@ export const closingResearch: Sample = {
       output: "research",
     },
   },
-  alsoProject: {
-    ...shared,
-    requestId: DISPROVED_PROJECT,
-    name: "Flash Dryer Research with a Disproved Idea",
-    workspace: DISPROVED_WORKSPACE,
-    team: [{ person: disprovedLead, role: "PL" }],
-    leaderAlso: ["DE", "AN", "TE"],
-    details: {
-      problemStatement:
-        "A hybrid of solar heat and a biomass gasifier looked feasible for drying cassava mash, but one of the test runs at 150°C left the flour too wet. Write up what the tests showed and why the idea does not hold.",
-      academicLevel: "final_year_capstone",
-      defenceDate: "2027-05-28",
-      durationWeeks: 20,
-      output: "research",
+  alsoProject: [
+    {
+      ...shared,
+      requestId: DISPROVED_PROJECT,
+      name: "Flash Dryer Research with a Disproved Idea",
+      workspace: DISPROVED_WORKSPACE,
+      team: [{ person: disprovedLead, role: "PL" }],
+      leaderAlso: ["DE", "AN", "TE"],
+      details: {
+        problemStatement:
+          "A hybrid of solar heat and a biomass gasifier looked feasible for drying cassava mash, but one of the test runs at 150°C left the flour too wet. Write up what the tests showed and why the idea does not hold.",
+        academicLevel: "final_year_capstone",
+        defenceDate: "2027-05-28",
+        durationWeeks: 20,
+        output: "research",
+      },
     },
-  },
+  ],
   screens: [...(closing.screens ?? []), ...(disproved.screens ?? [])],
   reviews: [...(closing.reviews ?? []), ...(disproved.reviews ?? [])],
   nextScreens: [

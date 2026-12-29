@@ -12,6 +12,11 @@ export type RequestSheet = {
   groups: RequestGroup[]
 }
 
+// An answer as a person reads it, on the page and in the PDF.
+export function answerShown(value: string) {
+  return value === "" ? "Not given" : value
+}
+
 // One column of the website's row, shown under a label. A list of choices
 // reads as one line.
 type Field = { column: string; label: string }

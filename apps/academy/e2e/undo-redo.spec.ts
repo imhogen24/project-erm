@@ -275,6 +275,15 @@ test("whoever only reads has Export and no Undo, and the head fits at every widt
       await expect(exportButton(page)).toBeVisible()
       await expect(button(page, "Undo")).toHaveCount(isTeam ? 1 : 0)
 
+      // Whoever only reads gets a date as text, like every other cell.
+      if (!isTeam) {
+        const day = page.locator("main .date-trigger").first()
+
+        await expect(day).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
+        await expect(day).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+        await expect(day).toHaveCSS("padding-left", "0px")
+      }
+
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 900 })
         expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)

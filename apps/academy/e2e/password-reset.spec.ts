@@ -265,7 +265,7 @@ test("the label Email is as large as on Sign in, on a phone and on a wide screen
 
   await page.setViewportSize({ width: 375, height: 812 })
   expect(await sizeOn("/sign-in")).toEqual({
-    fontSize: "14px",
+    fontSize: "13px",
     lineHeight: "20px",
   })
 

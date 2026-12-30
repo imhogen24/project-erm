@@ -456,17 +456,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A day that can no longer be changed is text, as every other answer beside it. */
-.look-drawer[data-slot="sheet-content"]
-  [data-final="true"]
-  button.date-trigger.date-trigger[data-variant][data-size]:disabled {
-  height: var(--look-press-normal);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  padding-inline: 0;
-}
-
 @media (min-width: 768px) {
   .look-drawer[data-slot="sheet-content"][data-side] {
     inset: var(--look-gap) var(--look-gap) var(--look-gap) auto;

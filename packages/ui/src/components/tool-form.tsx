@@ -1078,6 +1078,7 @@ export function ToolForm({
     form,
     element,
     fields: tool.fields,
+    leaves: undo?.leaves,
     idOf,
     follows: {
       read: () => ({

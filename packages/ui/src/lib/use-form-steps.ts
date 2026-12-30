@@ -15,6 +15,11 @@ import {
   type FormSteps,
 } from "@imhogen/ui/lib/form-steps"
 import { withOtherIds, type GivenIds } from "@imhogen/ui/lib/kept-rows"
+import {
+  isSameButLeft,
+  withLeftCells,
+  type LeftCell,
+} from "@imhogen/ui/lib/left-cells"
 import { useOpenForm } from "@imhogen/ui/lib/open-forms"
 
 // A box people type in, whose keys are one step until they pause.
@@ -38,6 +43,7 @@ export function useFormSteps<Answer, Follows>({
   form,
   element,
   fields,
+  leaves = [],
   idOf,
   follows,
   save,
@@ -51,6 +57,8 @@ export function useFormSteps<Answer, Follows>({
   }
   element: RefObject<HTMLElement | null>
   fields: readonly Field[]
+  // The cells no step changes.
+  leaves?: readonly LeftCell[]
   idOf: (key: string) => string
   // What the form remembers of the answers that follow others. Without it an answer that
   // was put back would no longer follow, or would follow once more.
@@ -110,7 +118,11 @@ export function useFormSteps<Answer, Follows>({
     const before = now.current
     const values = reread()
 
-    if (!before || before[field] === values[field]) {
+    if (
+      !before ||
+      before[field] === values[field] ||
+      isSameButLeft(leaves, field, before[field], values[field])
+    ) {
       return
     }
 
@@ -137,7 +149,17 @@ export function useFormSteps<Answer, Follows>({
       return
     }
 
-    const { held, field } = moved.to
+    const { field } = moved.to
+
+    const held = {
+      ...moved.to.held,
+      values: withLeftCells(
+        leaves,
+        keptColumnsOf(fields),
+        moved.to.held.values,
+        values
+      ),
+    }
 
     const others = Object.keys(held.values).filter(
       (key) => !isSameAnswer(values[key], held.values[key])

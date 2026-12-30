@@ -42,7 +42,9 @@ import { minutesProblems } from "@/lib/minutes/problems"
 import { textIn } from "@/lib/minutes/rows"
 import {
   heldSignOff,
+  PENDING,
   savedRows,
+  SIGN_OFF,
   SIGNED_TABLE,
   withHeldSignOffs,
   withoutSignOffs,
@@ -357,7 +359,10 @@ function MinutesSheet({
 
   const app = useMemo(
     (): RecordApp => ({
-      undo: { savedRows: "asNew" },
+      undo: {
+        savedRows: "asNew",
+        leaves: [{ table: SIGNED_TABLE, column: SIGN_OFF, otherwise: PENDING }],
+      },
       hasLiveValues: () => true,
       liveValues: (_form, typed) =>
         minutesSums(

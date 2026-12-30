@@ -1601,6 +1601,16 @@ body:not(:has(.look)) {
     border-color: var(--look-field-line);
   }
 
+  /* One that can no longer be changed is text, as every other answer beside it. */
+  &
+    [data-final="true"]
+    button.date-trigger.date-trigger[data-variant][data-size]:disabled {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+
   &
     button.date-trigger.date-trigger[data-variant][data-size][aria-invalid="true"] {
     border-color: var(--destructive);

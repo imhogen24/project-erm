@@ -30,7 +30,7 @@ const text = z.string().catch("")
 
 const tableRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 
-const rowsOf = (values: FormValues, table: string) =>
+export const rowsOf = (values: FormValues, table: string) =>
   tableRows.parse(values[table])
 
 // A grid's answers with other IDs for its items, its rows or both, where they are the

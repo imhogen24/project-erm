@@ -214,12 +214,12 @@ export const recordPdfPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/pdf${version === undefined ? "" : `?version=${version}`}`
 
 // Where its answers download as data, in the same way.
+export const recordDataPath = (recordId: string, version?: number) =>
+  `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
+
 // The Excel file of a screen, also of an earlier version.
 export const recordXlsxPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/xlsx${version === undefined ? "" : `?version=${version}`}`
-
-export const recordDataPath = (recordId: string, version?: number) =>
-  `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
 
 // Where Export PDF of a screen leads, as it is now or in an earlier version of its
 // phase. Its page and the command menu both ask here, so both give the same file. A

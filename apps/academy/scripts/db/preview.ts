@@ -75,20 +75,20 @@ const screens: Preview[] = [
     screen: "Sign in (RDP-364)",
     path: "/sign-in",
     expect:
-      'The drawing with "Every project, from first brief to thesis, in one place." on the left (hidden on a phone), and Email and Password on the right, with "New to Academy? Create an account" under them and "IMHOGEN Academy" at the bottom. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
+      'The logo and the form stand on the edge of the landing page, with "New to Academy? Create an account" under them. The machine of the landing page stands at the right, finished, and on a phone at the foot of the page. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
   },
   {
     screen: "Create your account (RDP-364)",
     path: "/sign-up",
     expect:
-      "Full name, Email and Password with Show and Hide. Create account on the empty form names each of the three. A name takes 3 to 100 characters. Signing up opens Check your email, and does the same for an address that already has an account, such as " +
+      "Full name, Email and Password with Show and Hide, beside the bench of the machine, whose other parts are only outlines. Create account on the empty form names each of the three. A name takes 3 to 100 characters. Signing up opens Check your email, and does the same for an address that already has an account, such as " +
       `${KWAKU}.`,
   },
   {
     screen: "Check your email (RDP-364)",
     path: "/verify-email?email=yaw@university.example",
     expect:
-      'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
+      'The address the link went to beside the machine with its drums on, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
     screen: "Public demo overview (RDP-407)",
@@ -134,7 +134,7 @@ const screens: Preview[] = [
     loginAs: YAW,
     path: "/welcome",
     expect:
-      '"Set up your account" beside the drawing: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
+      '"Set up your account" beside the machine with its hopper on: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "Set up already (RDP-366)",
@@ -182,14 +182,14 @@ const screens: Preview[] = [
     loginAs: FINANCE,
     path: "/finance/vouchers",
     expect:
-      'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then the boxes Voucher (reference BANK-2026-1187, Used 0 of 10, Each team GHS 150), Teams with "No team has used it yet", and History with Created. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
+      'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then four figures (Used 0 of 10, Teams paid for, Amount, Each team GHS 150), Teams with "No team has used it yet", History with Created, and the box Voucher with reference BANK-2026-1187. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
   },
   {
     screen: "Payments (RDP-450)",
     loginAs: FINANCE,
     path: "/finance/payments",
     expect:
-      'The second link under Finance. One row for each project with a payment, the last changed first. The filter To refund leaves Cassava Grater with Folding Stand: Received GHS 150, To refund GHS 50, Part paid. Searching "afia" finds it too, and "nothing" says "No payment matches" with Clear search. The address keeps both. As ops@imhogen.example, a student and supervisor.cl3@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'The second link under Finance. One row for each project with a payment, the last changed first. State on To refund leaves Cassava Grater with Folding Stand: Received GHS 150, To refund GHS 50, Part paid. Searching "afia" finds it too, and "nothing" says "No payment matches" with Clear search. The address keeps both. As ops@imhogen.example, a student and supervisor.cl3@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row has its amounts under its name.',
   },
   {
     screen: "Refunding what was paid too much (RDP-450)",
@@ -398,7 +398,7 @@ const screens: Preview[] = [
     loginAs: "meeting.lead@university.example",
     path: "/projects/<the id of IGA-2026-464, from its tile>/meetings",
     expect:
-      "At 390px each meeting is a card: Meeting, When, Where, People and Status, each label over what it says. The state is a small chip, as wide as its word and never a bar across the card. At 320px the day and its times stand on one line, and the page does not scroll sideways. So it is for every table: on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
+      "At 390px each meeting is a row: the leaf of its day, its title over its kind, the state as a small chip at the right, and under them When, Where and People. At 320px the day and its times stand on one line, and the page does not scroll sideways. So it is on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
   },
   {
     screen: "A department on a small phone (RDP-479)",
@@ -636,7 +636,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
     expect:
-      'Minutes, after Limits in the menu of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, that one shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes with Blank page makes one: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen and each row is a card. Reset the database afterwards.',
+      'Minutes, after Limits in the menu of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, that one shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes with Blank page makes one: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen, and All minutes and the cross stay in view. Reset the database afterwards.',
   },
   {
     screen: "The forms of the minutes (RDP-404)",
@@ -664,7 +664,7 @@ const screens: Preview[] = [
     loginAs: "test.engineer@university.example",
     path: "/projects/<the id of IGA-2026-009, from its tile>",
     expect:
-      "Minutes, then Tasks at the top of the panel, lists ACT-01 and ACT-02 under the totals: 2 Total Items, 0 Resolved Items, 0.0%, 1 Open High Actions and 0 Open Parking Lot. Mine shows only the person's own. A status saves as it is picked, the totals follow, and a resolved item leaves the list until Show is All. The title in the last column opens the minutes, and All tasks leads back.",
+      "Minutes, then Tasks at the top of the panel, lists ACT-01 and ACT-02 under the totals: 2 Total Items, 0 Resolved Items, 0.0%, 1 Open High Actions and 0 Open Parking Lot. Mine shows only the person's own. A status saves as it is picked, the totals follow, and a resolved item leaves the list until Show is All. The title at the end of a task opens the minutes, and All tasks leads back.",
   },
   {
     screen: "Review minutes before a phase is approved (RDP-406)",
@@ -1134,7 +1134,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      'At the foot of the menu, ruled off above the name, the button Standards and methods: here, on a project\'s Overview and on a screen of a phase. It opens a panel from the right with the focus in the search box, "31 entries", and two boxes, Standards with 17 and Methods with 14, each row marked Placeholder. "iso12100" leaves one row. It opens ISO 12100 with Standard, what it is used for and "The text for this entry is not written yet." All standards and methods leads back to that row. "zzz" says "Nothing fits this search", and Clear search brings back all 31. Show on Methods leaves 14, and pressing it again changes nothing. Escape, the cross or a click beside it closes the panel, with the focus on the button. Opened again, also from another page, it is as it was left, until the page is loaded again. At 375px the button is last in Menu, which closes as the panel fills the screen. Check light, dark and the keyboard alone.',
+      'At the foot of the menu, ruled off above the name, the button Standards and methods: here, on a project\'s Overview and on a screen of a phase. It opens a panel from the right with the focus in the search box, "31 entries", and two groups, Standards with 17 and Methods with 14, each row marked Placeholder. "iso12100" leaves one row. It opens ISO 12100 with Standard, what it is used for and "The text for this entry is not written yet." All standards and methods leads back to that row. "zzz" says "Nothing fits this search", and Clear search brings back all 31. Show on Methods leaves 14, and pressing it again changes nothing. Escape, the cross or a click beside it closes the panel, with the focus on the button. Opened again, also from another page, it is as it was left, until the page is loaded again. At 375px the button is last in Menu, which closes as the panel fills the screen. Check light, dark and the keyboard alone.',
   },
   {
     screen: "Standards and methods over a sheet (RDP-390)",

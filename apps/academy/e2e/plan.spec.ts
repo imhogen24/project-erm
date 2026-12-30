@@ -195,6 +195,71 @@ test("a dialog that is refused shows the purchase somebody else started", async 
   await context.close()
 })
 
+for (const { how, end, message } of [
+  {
+    how: "paid",
+    end: async (page: Page) => {
+      await button(page, "Pay all that is left, GHS 400").click()
+      await button(page, "Pay").click()
+      await expect(box(page, "Plan")).toContainText("Capstone Pro")
+    },
+    message: "This plan is paid already.",
+  },
+  {
+    how: "cancelled",
+    end: async (page: Page) => {
+      await button(page, "Cancel purchase").click()
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Cancel purchase" })
+        .click()
+    },
+    message: "This plan cannot be bought now.",
+  },
+]) {
+  test(`why a payment was refused stays after somebody else ${how} the purchase`, async ({
+    page,
+    browser,
+  }) => {
+    test.slow()
+
+    const owner = await makePerson("Abla Mensah")
+    const member = await makePerson("Yaw Tetteh")
+    const workspace = await makeWorkspace(owner.id, "Yam Slicer Team")
+    const path = `${workspace.path}/plan`
+    const dialog = dialogOf(page)
+
+    await joinWorkspace(workspace.id, owner.id, member.id)
+    await signIn(page, owner.email)
+    await page.goto(path)
+    await button(page, "Buy Capstone Pro").click()
+    await dialog.getByRole("radio", { name: /16 weeks/ }).click()
+    await dialog.getByRole("radio", { name: /One person pays/ }).click()
+    await dialog.getByRole("button", { name: "Continue" }).click()
+    await expect(dialog).toBeHidden()
+
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    const pay = button(other, "Pay all that is left, GHS 400")
+
+    await signIn(other, member.email)
+    await other.goto(path)
+    await expect(pay).toBeVisible()
+
+    await end(page)
+    await expect(box(page, "Purchase")).toHaveCount(0)
+
+    // The member's page is from before.
+    await pay.click()
+    await expect(box(other, "Purchase")).toHaveCount(0)
+    await expect(pay).toHaveCount(0)
+    await expect(
+      other.getByRole("main").getByRole("alert").filter({ hasText: message })
+    ).toBeInViewport({ ratio: 1 })
+    await context.close()
+  })
+}
+
 test("the greyed Start new project leads to the plans, and nothing is wider than a phone", async ({
   page,
 }) => {

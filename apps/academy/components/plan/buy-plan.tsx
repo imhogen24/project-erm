@@ -112,6 +112,7 @@ export function BuyPlan({
   purchaseId,
   label,
   isMain = false,
+  isSmall = isMain,
   startsOpen = false,
   ...asked
 }: Asked & {
@@ -120,6 +121,8 @@ export function BuyPlan({
   // What the button says, such as "Add weeks".
   label: string
   isMain?: boolean
+  // Among other things, and not in a row of buttons.
+  isSmall?: boolean
   // For somebody who chose this plan as they signed up.
   startsOpen?: boolean
 }) {
@@ -159,7 +162,7 @@ export function BuyPlan({
     <FormDialog
       trigger={
         <Button
-          size={isMain ? "sm" : undefined}
+          size={isSmall ? "sm" : undefined}
           variant={isMain ? "default" : "secondary"}
         >
           {label}

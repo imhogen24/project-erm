@@ -52,6 +52,17 @@
   outline: none;
 }
 
+/* One that takes the focus shows it, also where the page's own title says its name. */
+.look-block-title:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.look-block:has(> .sr-only > .look-block-title:focus-visible) {
+  border-radius: var(--look-row-radius);
+  outline: 2px solid var(--foreground);
+}
+
 .look-block-title > span {
   margin-inline-start: 0.5rem;
   color: var(--look-quiet);

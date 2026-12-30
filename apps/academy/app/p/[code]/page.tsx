@@ -2,20 +2,19 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Metadata } from "next"
 import Image from "next/image"
 
-import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { PictureView } from "@imhogen/ui/components/picture-view"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { Badge } from "@imhogen/ui/components/ui/badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { LookPage } from "@/components/look/page"
-import { Line } from "@/components/table-line"
+import { LookChip } from "@/components/look/panel"
+import { LookRing } from "@/components/look/ring"
 import { authPage } from "@/lib/auth-page"
 import { shownResultNames, teamOf } from "@/lib/portfolio"
 import { publicPicturePath } from "@/lib/project-paths"
@@ -56,115 +55,166 @@ export default async function Page({ params }: Props) {
         </a>
       }
     >
-      <PageSheet
-        title={shown.title}
-        below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <Badge variant="secondary" className="whitespace-normal">
+      <article className="look-show">
+        {backTo && (
+          <div
+            role="status"
+            className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
+          >
+            <p className="font-medium">
+              Private. Only people on this project can see this page.
+            </p>
+            <a href={backTo} className="look-text-link">
+              Back to Portfolio
+            </a>
+          </div>
+        )}
+        <header className="look-show-head">
+          <h1>{shown.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <LookChip className="h-auto min-h-7 py-1 whitespace-normal">
               {shown.route}
-            </Badge>
-            <Badge variant="secondary">Approved project</Badge>
+            </LookChip>
+            <LookChip>
+              <LookRing part={1} />
+              Approved project
+            </LookChip>
             {shown.finishedOn && (
-              <span>Final approval {shownDay(shown.finishedOn)}</span>
+              <span className="px-1.5 text-sm">
+                Final approval {shownDay(shown.finishedOn)}
+              </span>
             )}
           </div>
-        }
-      >
-        <div className="@container relative flex flex-col gap-6">
-          {backTo && (
-            <div
-              role="status"
-              className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
-            >
-              <p className="font-medium">
-                Private. Only people on this project can see this page.
-              </p>
-              <a href={backTo} className="w-fit underline underline-offset-4">
-                Back to Portfolio
-              </a>
-            </div>
-          )}
-          <TableBox title="Project">
-            <FieldGrid>
-              <FieldItem label="Kind of project">
-                <Line>{shown.kind}</Line>
-              </FieldItem>
-              <FieldItem label="Where">
-                <Line typed>{shown.where}</Line>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-          {shown.about !== "" && (
-            <TableBox title="About the project">
-              <p className="max-w-[75ch] p-4 text-base [overflow-wrap:anywhere] whitespace-pre-line">
-                {shown.about}
-              </p>
-            </TableBox>
-          )}
+        </header>
+        <div className="look-overview">
           {shown.pictures.length > 0 && (
-            <TableBox title="Pictures">
-              <ul className="grid gap-6 p-4 @3xl:grid-cols-2">
+            <LookBlock title="Pictures">
+              <ul className="look-show-pictures">
                 {shown.pictures.map(({ id, caption }) => (
-                  <li key={id} className="flex min-w-0 flex-col gap-2">
+                  <li key={id} className="look-gallery">
                     <PictureView
                       src={publicPicturePath(code, id)}
                       label={caption}
                     />
-                    <Line typed>{caption}</Line>
+                    <p>{caption}</p>
                   </li>
                 ))}
               </ul>
-            </TableBox>
+            </LookBlock>
           )}
-          <TableBox title="Team">
-            <p className="p-4">{teamOf(shown.students)}</p>
-            {shown.team.length > 0 && (
-              <div className="border-t border-foreground/20">
-                <DataTable
-                  label="Team"
-                  columns={["Name", "Role"]}
-                  widths={widthsOf(["text", "long"])}
+          <div className="look-columns">
+            <div className="look-page">
+              {shown.about !== "" && (
+                <LookBlock title="About the project">
+                  <p className="look-letter-body px-2">{shown.about}</p>
+                </LookBlock>
+              )}
+              <LookBlock title="Phases">
+                <LookList
+                  label="Phases"
+                  columns={{ name: "Phase", state: "Result" }}
+                  template="minmax(0, 1fr) max-content"
+                  className="look-list-signs"
                 >
-                  {shown.team.map(({ name, roles }, index) => (
-                    <DataRow key={index}>
-                      <DataCell label="Name">
-                        <Line typed>{name}</Line>
-                      </DataCell>
-                      <DataCell label="Role">
-                        <Line>{roles.join(", ")}</Line>
-                      </DataCell>
-                    </DataRow>
+                  {shown.phases.map(({ name, result, day }) => (
+                    <LookListRow
+                      key={name}
+                      name={
+                        <LookListName
+                          label="Phase"
+                          lead={
+                            <LookRing
+                              part={result && result !== "skipped" ? 1 : 0}
+                              isSkipped={result === "skipped"}
+                            />
+                          }
+                        >
+                          <span className="look-list-title">{name}</span>
+                        </LookListName>
+                      }
+                      state={
+                        <LookListState label="Result">
+                          <span className="flex flex-wrap justify-end gap-x-4 text-end">
+                            {result ? shownResultNames[result] : "-"}
+                            {day && (
+                              <span className="whitespace-nowrap tabular-nums">
+                                {shownDay(day)}
+                              </span>
+                            )}
+                          </span>
+                        </LookListState>
+                      }
+                    />
                   ))}
-                </DataTable>
-              </div>
-            )}
-          </TableBox>
-          {shown.supervisor !== undefined && (
-            <TableBox title="Supervisor">
-              <p className="p-4 [overflow-wrap:anywhere]">{shown.supervisor}</p>
-            </TableBox>
-          )}
-          <TableBox title="Phases">
-            <DataTable
-              label="Phases"
-              columns={["Phase", "Result"]}
-              widths={widthsOf(["long", "text"])}
-            >
-              {shown.phases.map(({ name, result, day }) => (
-                <DataRow key={name}>
-                  <DataCell label="Phase">
-                    <Line>{name}</Line>
-                  </DataCell>
-                  <DataCell label="Result">
-                    <Line>{result ? shownResultNames[result] : "-"}</Line>
-                    {day && <Line quiet>{shownDay(day)}</Line>}
-                  </DataCell>
-                </DataRow>
-              ))}
-            </DataTable>
-          </TableBox>
+                </LookList>
+              </LookBlock>
+            </div>
+            <div className="look-page">
+              <LookBlock title="Project">
+                <LookDetails>
+                  <LookDetail label="Kind of project">{shown.kind}</LookDetail>
+                  <LookDetail label="Where">{shown.where}</LookDetail>
+                </LookDetails>
+              </LookBlock>
+              <LookBlock
+                title="Team"
+                end={
+                  <span className="look-block-note">
+                    {teamOf(shown.students)}
+                  </span>
+                }
+              >
+                {shown.team.length > 0 && (
+                  <LookList
+                    label="Team"
+                    columns={{ name: "Name and role" }}
+                    template="minmax(0, 1fr)"
+                  >
+                    {shown.team.map(({ name, roles }, index) => (
+                      <LookListRow
+                        key={index}
+                        name={
+                          <LookListName
+                            label="Name and role"
+                            lead={<LookFace name={name} size="large" />}
+                          >
+                            <span className="look-list-title">{name}</span>
+                            <span>{roles.join(", ")}</span>
+                          </LookListName>
+                        }
+                      />
+                    ))}
+                  </LookList>
+                )}
+              </LookBlock>
+              {shown.supervisor !== undefined && (
+                <LookBlock title="Supervisor">
+                  <LookList
+                    label="Supervisor"
+                    columns={{ name: "Name" }}
+                    template="minmax(0, 1fr)"
+                  >
+                    <LookListRow
+                      name={
+                        <LookListName
+                          label="Name"
+                          lead={
+                            <LookFace name={shown.supervisor} size="large" />
+                          }
+                        >
+                          <span className="look-list-title">
+                            {shown.supervisor}
+                          </span>
+                        </LookListName>
+                      }
+                    />
+                  </LookList>
+                </LookBlock>
+              )}
+            </div>
+          </div>
         </div>
-      </PageSheet>
+      </article>
     </LookPage>
   )
 }

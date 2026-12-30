@@ -6,6 +6,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 // in it. A reader finds it as a region of that name.
 export function LookBlock({
   title,
+  level = 2,
   count,
   id,
   titleId,
@@ -17,6 +18,8 @@ export function LookBlock({
   children,
 }: {
   title: string
+  // 3 for one of the parts under a LookGroup.
+  level?: 2 | 3
   count?: number
   // For a part that takes the focus itself once the last of its rows is gone.
   id?: string
@@ -31,6 +34,8 @@ export function LookBlock({
   className?: string
   children: ReactNode
 }) {
+  const Title = `h${level}` as const
+
   return (
     <section
       aria-label={title}
@@ -40,14 +45,14 @@ export function LookBlock({
       className={cn("look-block", className)}
     >
       <div className={isTitleHidden ? "sr-only" : "look-block-head"}>
-        <h2
+        <Title
           id={titleId}
           tabIndex={titleId === undefined ? undefined : -1}
           className="look-block-title"
         >
           {title}
           {count !== undefined && <span aria-hidden>{count}</span>}
-        </h2>
+        </Title>
         {end}
       </div>
       {children}

@@ -292,7 +292,7 @@ test("an observer reads and downloads finished minutes, and gets no draft", asyn
 })
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`on a phone in ${colorScheme}, final minutes and the tasks are cards`, async ({
+  test(`on a phone in ${colorScheme}, final minutes and the tasks fit`, async ({
     browser,
   }) => {
     test.slow()
@@ -326,8 +326,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await sidewaysScroll(page)).toBe(0)
     await button(page, "All minutes").click()
     await panel(page).getByRole("radio", { name: "Tasks" }).click()
-    await expect(panel(page).getByRole("row")).toHaveCount(2)
-    await expect(panel(page).getByRole("columnheader")).toHaveCount(0)
+    await expect(
+      panel(page)
+        .getByRole("row")
+        .filter({ has: page.getByRole("cell") })
+    ).toHaveCount(2)
     expect(await inside()).toBeLessThanOrEqual(1)
     expect(await sidewaysScroll(page)).toBe(0)
     await context.close()

@@ -6,18 +6,20 @@ import { useEffect, useRef, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListPair,
+  LookListRow,
+} from "@/components/look/list"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { SavingSelect } from "@/components/minutes/saving-select"
 import { useLoaded } from "@/components/minutes/use-loaded"
-import { Line } from "@/components/table-line"
 import { itemStatuses } from "@/lib/minutes/steps"
 import {
   listItemsAction,
@@ -102,25 +104,15 @@ function Totals({ items }: { items: readonly ProjectItem[] }) {
   const { total, resolved, rate, openHigh, openParked } = itemTotals(items)
 
   return (
-    <TableBox title="Totals" className="@container">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 @lg:grid-cols-3">
-        {(
-          [
-            ["Total Items", total],
-            ["Resolved Items", resolved],
-            ["Resolution %", rate],
-            ["Open High Actions", openHigh],
-            ["Open Parking Lot", openParked],
-          ] as const
-        ).map(([label, value]) => (
-          <FieldItem key={label} label={label}>
-            <span className="text-[var(--text-body)] tabular-nums">
-              {value}
-            </span>
-          </FieldItem>
-        ))}
-      </div>
-    </TableBox>
+    <LookBlock title="Totals">
+      <LookDetails className="look-figures">
+        <LookDetail label="Total Items">{total}</LookDetail>
+        <LookDetail label="Resolved Items">{resolved}</LookDetail>
+        <LookDetail label="Resolution %">{rate}</LookDetail>
+        <LookDetail label="Open High Actions">{openHigh}</LookDetail>
+        <LookDetail label="Open Parking Lot">{openParked}</LookDetail>
+      </LookDetails>
+    </LookBlock>
   )
 }
 
@@ -128,10 +120,18 @@ function DueDate({ item }: { item: ProjectItem }) {
   const isLate = item.isPast && isOpenItem(item)
 
   return (
-    <Line className={isLate ? "text-destructive" : undefined}>
-      {item.date ? shownDay(item.date) : "-"}
-      {isLate && <span className="sr-only"> (passed)</span>}
-    </Line>
+    <LookListFact label="Due Date">
+      {item.date &&
+        (isLate ? (
+          <span data-open="true" className="status-chip">
+            Due {shownDay(item.date)} (passed)
+          </span>
+        ) : (
+          <span className="whitespace-nowrap tabular-nums">
+            Due {shownDay(item.date)}
+          </span>
+        ))}
+    </LookListFact>
   )
 }
 
@@ -147,84 +147,91 @@ function Row({
   onOpen: () => void
 }) {
   return (
-    <DataRow>
-      <DataCell label="ID">
-        <span className="whitespace-nowrap">{item.id}</span>
-      </DataCell>
-      <DataCell label="Item Type">
-        <Line>{itemKindNames[item.kind]}</Line>
-      </DataCell>
-      <DataCell label="Description" className="@xl:min-w-64">
-        <Line typed>{item.statement}</Line>
-      </DataCell>
-      <DataCell label="Linked Record">
-        {item.link?.path ? (
-          <Link
-            href={item.link.path}
-            className="w-fit underline underline-offset-4"
-          >
-            {item.link.name}
-          </Link>
-        ) : (
-          <Line>{item.link?.name ?? "-"}</Line>
-        )}
-      </DataCell>
-      <DataCell label="Assignee">
-        <Line>{item.person ?? "-"}</Line>
-      </DataCell>
-      <DataCell label="Due Date">
-        <DueDate item={item} />
-      </DataCell>
-      <DataCell label="Priority">
-        <Line>{item.priority ?? "-"}</Line>
-      </DataCell>
-      <DataCell label="Status">
-        {item.mayChange && item.status ? (
-          <SavingSelect
-            id={statusId(item)}
-            label={`Status of ${item.id}, ${item.minutesTitle}`}
-            value={item.status}
-            options={itemStatuses}
-            save={(value, seen) =>
-              setItemStatusAction({
-                projectId,
-                minutesId: item.minutesId,
-                rowId: item.id,
-                value,
-                seen,
-              })
-            }
-            onSaved={onStatus}
-          />
-        ) : (
-          <Line>{item.status ?? "-"}</Line>
-        )}
-      </DataCell>
-      <DataCell label="Minutes" className="@xl:min-w-48">
-        <button
-          type="button"
-          data-item={keyOf(item)}
-          onClick={onOpen}
-          className="w-fit text-left [overflow-wrap:anywhere] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {item.minutesTitle}
-        </button>
-      </DataCell>
-    </DataRow>
+    <LookListRow
+      name={
+        <LookListName label="Description">
+          <span className="look-list-title whitespace-pre-line">
+            {item.statement}
+          </span>
+          <span>
+            {item.id}, {itemKindNames[item.kind]}
+          </span>
+        </LookListName>
+      }
+      facts={
+        <>
+          <LookListPair>
+            <LookListFact label="Assignee">
+              {item.person && (
+                <span className="flex items-center gap-1.5 text-foreground">
+                  <LookFace name={item.person} />
+                  {item.person}
+                </span>
+              )}
+            </LookListFact>
+            <DueDate item={item} />
+          </LookListPair>
+          <LookListPair>
+            <LookListFact label="Priority">
+              {item.priority && `${item.priority} priority`}
+            </LookListFact>
+            <LookListFact label="Linked Record">
+              {item.link?.path ? (
+                <Link href={item.link.path} className="look-text-link">
+                  {item.link.name}
+                </Link>
+              ) : (
+                item.link?.name
+              )}
+            </LookListFact>
+          </LookListPair>
+          <LookListFact label="Minutes">
+            <button
+              type="button"
+              data-item={keyOf(item)}
+              onClick={onOpen}
+              className="look-text-link text-left [overflow-wrap:anywhere] whitespace-normal!"
+            >
+              {item.minutesTitle}
+            </button>
+          </LookListFact>
+        </>
+      }
+      action={
+        <LookListAction label="Status">
+          {item.mayChange && item.status ? (
+            <div className="w-38">
+              <SavingSelect
+                id={statusId(item)}
+                label={`Status of ${item.id}, ${item.minutesTitle}`}
+                value={item.status}
+                options={itemStatuses}
+                save={(value, seen) =>
+                  setItemStatusAction({
+                    projectId,
+                    minutesId: item.minutesId,
+                    rowId: item.id,
+                    value,
+                    seen,
+                  })
+                }
+                onSaved={onStatus}
+              />
+            </div>
+          ) : (
+            item.status && <span className="status-chip">{item.status}</span>
+          )}
+        </LookListAction>
+      }
+    />
   )
 }
 
-const columns = [
-  "ID",
-  "Item Type",
-  "Description",
-  "Linked Record",
-  "Assignee",
-  "Due Date",
-  "Priority",
-  "Status",
-  "Minutes",
-]
+const columns = {
+  name: "Description",
+  facts: ["Assignee", "Due Date", "Priority", "Linked Record", "Minutes"],
+  action: "Status",
+}
 
 // Every task, parked topic and decision of the project's finished minutes.
 export function MinutesTasks({
@@ -297,7 +304,7 @@ export function MinutesTasks({
 
   if (items.length === 0) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col p-4">
+      <div className="look-drawer-body">
         <EmptyState
           drawing="flange"
           title="No tasks yet"
@@ -308,12 +315,9 @@ export function MinutesTasks({
   }
 
   return (
-    <div
-      ref={box}
-      className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4"
-    >
+    <div ref={box} className="look-drawer-body">
       <Totals items={items} />
-      <div className="flex flex-wrap gap-x-6 gap-y-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3 px-2">
         <Filter
           id={SHOW_ID}
           label="Show"
@@ -331,21 +335,11 @@ export function MinutesTasks({
       {shown.length === 0 ? (
         <EmptyState drawing="bracket" title={nothingFits(filter)} />
       ) : (
-        <TableBox title="Tasks" className="@container">
-          <DataTable
+        <LookBlock title="Tasks" count={shown.length}>
+          <LookList
             label="Tasks"
             columns={columns}
-            widths={widthsOf([
-              "serial",
-              "short",
-              "long",
-              "short",
-              "standard",
-              "short",
-              "short",
-              "date",
-              "text",
-            ])}
+            template="minmax(0, 1.4fr) max-content minmax(0, 0.8fr) minmax(0, 1fr) max-content"
           >
             {shown.map((item) => (
               <Row
@@ -356,8 +350,8 @@ export function MinutesTasks({
                 onOpen={() => onOpen(item.minutesId, keyOf(item))}
               />
             ))}
-          </DataTable>
-        </TableBox>
+          </LookList>
+        </LookBlock>
       )}
     </div>
   )

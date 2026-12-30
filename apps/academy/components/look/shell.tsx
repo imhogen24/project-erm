@@ -1,5 +1,4 @@
 import { SignOutIcon } from "@phosphor-icons/react/ssr"
-import Image from "next/image"
 import Link from "next/link"
 import { Fragment, type ReactNode } from "react"
 
@@ -7,25 +6,20 @@ import { SidebarToggle } from "@imhogen/ui/components/sidebar-toggle"
 import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
 import { ThemeButton } from "@imhogen/ui/components/theme-button"
 import { LookPlace } from "@/components/look/place"
+import { RoundMark } from "@/components/look/round-mark"
 import { NavMenu } from "@/components/nav-menu"
 import { authPage } from "@/lib/auth-page"
 import type { Place } from "@/lib/place"
 
-function Logo({ isAhead, className }: { isAhead: boolean; className: string }) {
+function Logo({ isAhead }: { isAhead: boolean }) {
   return (
     <Link
       href="/"
       prefetch={isAhead ? undefined : false}
-      className="flex min-h-11 items-center rounded-md px-1 sm:min-h-8"
+      aria-label={authPage.name}
+      className="look-round-link"
     >
-      <Image
-        src="/logo.png"
-        alt={authPage.name}
-        width={112}
-        height={27}
-        priority
-        className={className}
-      />
+      <RoundMark />
     </Link>
   )
 }
@@ -62,7 +56,7 @@ export function LookShell({
   return (
     <>
       <header className="look-phone-bar xl:hidden">
-        <Logo isAhead={isSignedIn} className="h-auto w-20" />
+        <Logo isAhead={isSignedIn} />
         <div className="look-tools flex items-center">
           <Fragment key="menu">
             <NavMenu>
@@ -82,8 +76,8 @@ export function LookShell({
         </div>
       </header>
       <aside aria-label="Sidebar" className="look-sidebar">
-        <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-3">
-          <Logo isAhead={isSignedIn} className="h-auto w-22" />
+        <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-4">
+          <Logo isAhead={isSignedIn} />
           <div className="look-tools flex items-center">
             <Fragment key="bell">{bells?.sidebar}</Fragment>
             <SidebarToggle action="close" />

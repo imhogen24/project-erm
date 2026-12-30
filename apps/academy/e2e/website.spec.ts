@@ -293,7 +293,7 @@ for (const path of ["/", "/plans"]) {
     }
 
     await expect(
-      bar(page).getByRole("link", { name: "Sample project" })
+      bar(page).getByRole("link", { name: "Explore the sample project" })
     ).toHaveAttribute("href", "/demo")
     await bar(page).getByRole("link", { name: "Plans" }).click()
     await expect(page).toHaveURL(/\/plans$/)
@@ -794,7 +794,7 @@ for (const { button, address, answer, plans } of [
     plans: 1,
   },
   {
-    button: "Join as a supervisor",
+    button: "Supervisor account",
     address: "/sign-up?as=lecturer",
     answer: /Lecturer/,
     plans: 0,
@@ -1018,7 +1018,7 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
         return {
           // The same words are plain links in the footer, with no ground.
           main: buttons.flatMap(({ name, filled, text }) =>
-            ["Start", "Start free", "Start a design project"].includes(name) &&
+            ["Start Project", "Start free"].includes(name) &&
             filled !== "rgba(0, 0, 0, 0)"
               ? [filled === ink && text === ground]
               : []
@@ -1096,7 +1096,7 @@ test("without JavaScript the text and the links are there, and nothing moves for
   const page = await context.newPage()
 
   for (const [path, title, last] of [
-    ["/", TITLE, "Join as a supervisor"],
+    ["/", TITLE, "Supervisor account"],
     ["/plans", "Compare the plans.", "Start free"],
   ] as const) {
     // Not through page.goto, which waits for hydration, and that never comes here.
@@ -1189,7 +1189,7 @@ test("at 375px Menu is dark and leads on, one plan is shown at a time, and the r
   await page.goto("/")
 
   await expect(
-    bar(page).getByRole("link", { name: "Start", exact: true })
+    bar(page).getByRole("link", { name: "Start Project", exact: true })
   ).toHaveAttribute("href", "/sign-up?as=student")
 
   await bar(page).getByRole("button", { name: "Menu" }).click()
@@ -1275,14 +1275,18 @@ for (const width of [320, 360, 375, 768, 1440]) {
 const foot = (page: Page) => page.getByRole("contentinfo")
 
 const footNames = footLinks.columns.flatMap(({ links }) =>
-  links.map(({ name }) => name)
+  links.map(({ name, says }) => says ?? name)
 )
 
 // Where each link of the footer to a page of Academy leads: the address, and the heading
-// that is then in view. A new link needs its line here.
+// that is then in view. By what a screen reader hears. A new link needs its line here.
 const footLeads = [
   { name: "Routes", address: "/#routes", heading: "One phase at a time." },
-  { name: "Sample project", address: "/demo", heading: "Cassava Peeler" },
+  {
+    name: "Explore the sample project",
+    address: "/demo",
+    heading: "Cassava Peeler",
+  },
   {
     name: "Thesis and portfolio",
     address: "/#hand-in",
@@ -1294,12 +1298,12 @@ const footLeads = [
     heading: "Supervisors never pay.",
   },
   {
-    name: "Start a design project",
+    name: "Start Project",
     address: "/sign-up?as=student",
     heading: "Create your account",
   },
   {
-    name: "Join as a supervisor",
+    name: "Supervisor account",
     address: "/sign-up?as=lecturer",
     heading: "Create your account",
   },
@@ -1320,7 +1324,7 @@ for (const path of ["/", "/plans"]) {
       links.filter(({ href }) => href.startsWith("/"))
     )
 
-    expect(inside.map(({ name }) => name).sort()).toEqual(
+    expect(inside.map(({ name, says }) => says ?? name).sort()).toEqual(
       footLeads.map(({ name }) => name).sort()
     )
 
@@ -1409,7 +1413,8 @@ for (const path of ["/", "/plans"]) {
       const boxOf = (each: Element) => each.getBoundingClientRect()
 
       return {
-        mark: boxOf(footer.querySelector("a")!).left,
+        // The mark itself: its link is wider, for a finger.
+        mark: boxOf(footer.querySelector("a svg")!).left,
         logo: boxOf(document.querySelector("header a")!).left,
         end: boxOf(document.querySelector("header nav")!).right,
         starts: [...footer.querySelectorAll("p")].map(
@@ -1493,7 +1498,10 @@ test("the round mark has the shapes and the orange of the logo, in dark and in l
       for (const [index, part] of [
         ...document.querySelectorAll("footer svg > *"),
       ].entries()) {
-        mark.children[index]!.setAttribute("fill", getComputedStyle(part).fill)
+        const { fill, stroke } = getComputedStyle(part)
+
+        mark.children[index]!.setAttribute("fill", fill)
+        mark.children[index]!.setAttribute("stroke", stroke)
       }
 
       mark.setAttribute("xmlns", "http://www.w3.org/2000/svg")

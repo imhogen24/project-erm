@@ -14,9 +14,10 @@
   --look-bar: 4rem;
   /* A row of a list in a scene. */
   --look-row: 1.875rem;
-  /* The footer: its round mark, and a link in it, as high as a finger needs on a phone
-     and on an upright tablet. */
-  --look-foot-mark: 2rem;
+  /* The round mark, wherever it stands alone: the app's sidebar, its bar on a phone and the
+     footer. */
+  --look-round-mark: 1.25rem;
+  /* A link of the footer, as high as a finger needs on a phone and on an upright tablet. */
   --look-foot-item: 2.75rem;
 
   /* Shape: the page's frames, a window, a panel in it, and what lies in a panel. */
@@ -161,6 +162,25 @@
     color: var(--foreground);
   }
 
+  /* ---- The round mark ---- */
+
+  .look-round-mark {
+    width: var(--look-round-mark);
+    height: var(--look-round-mark);
+  }
+
+  /* The link around it is as large as a finger needs. It reaches out over the empty edge
+     at its left, so the mark itself stands on the line of what is under it. */
+  .look-round-link {
+    --around: calc((2.75rem - var(--look-round-mark)) / 2);
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    margin-inline-start: calc(-1 * var(--around));
+    padding: var(--around);
+    border-radius: 999px;
+  }
+
   /* ---- The footer ---- */
 
   .look-foot {
@@ -169,10 +189,9 @@
     padding-block: 3.5rem;
   }
 
-  .look-foot-mark {
-    width: var(--look-foot-mark);
-    height: var(--look-foot-mark);
-    border-radius: 999px;
+  /* Level with the headings beside it, whatever room its link takes. */
+  .look-foot > .look-round-link {
+    margin-block: calc(-1 * var(--around));
   }
 
   .look-foot-columns {
@@ -213,10 +232,6 @@
     .look-foot {
       grid-template-columns: repeat(4, minmax(0, 1fr)) 7.5rem;
       padding-block: 3.5rem 4.5rem;
-    }
-
-    .look-foot-mark {
-      margin-top: calc((1.25rem - var(--look-foot-mark)) / 2);
     }
 
     .look-foot-columns {
@@ -497,6 +512,12 @@
 .look-focus:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 3px;
+}
+
+/* Around the mark and not around the room for a finger, in the app too, whose own rule for
+   the ring of a link (look-app.css) is stronger. */
+.look-round-link:focus-visible {
+  outline-offset: calc(3px - var(--around)) !important;
 }
 
 /* ---- Scenes ---- */

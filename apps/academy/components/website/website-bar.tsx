@@ -20,10 +20,11 @@ function BarLinks({
 }): ReactNode {
   return (
     <>
-      {siteLinks.map(({ name, href }) => (
+      {siteLinks.map(({ name, says, href }) => (
         <LookLink
           key={name}
           href={href}
+          aria-label={says}
           aria-current={href === current ? "page" : undefined}
           className={className}
         >
@@ -43,7 +44,7 @@ export function WebsiteBar({ current }: { current?: string }) {
   return (
     <header className="sticky top-0 z-30 border-b border-(--look-line) bg-background/85 backdrop-blur-xl">
       <div className="look-width">
-        <div className="look-text flex h-(--look-bar) items-center justify-between gap-4">
+        <div className="look-text @container flex h-(--look-bar) items-center justify-between gap-4">
           <LookLink href="/" className="look-focus rounded-sm">
             <Image
               src="/logo.png"
@@ -63,12 +64,18 @@ export function WebsiteBar({ current }: { current?: string }) {
               className="look-link look-small look-focus"
             />
             <LookButton asChild tone="first" size="small">
-              <LookLink href={START_HREF}>Start a design project</LookLink>
+              <LookLink href={START_HREF}>Start Project</LookLink>
             </LookButton>
           </nav>
           <div className="flex items-center gap-2 lg:hidden">
             <LookButton asChild tone="first" size="small">
-              <LookLink href={START_HREF}>Start</LookLink>
+              <LookLink href={START_HREF} aria-label="Start Project">
+                {/* The second word from 360px on, where both fit beside the logo. */}
+                <span>
+                  Start
+                  <span className="hidden @min-[19.5rem]:inline"> Project</span>
+                </span>
+              </LookLink>
             </LookButton>
             <NavMenu>
               <BarLinks current={current} className={MENU_LINK} />

@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
+import { cn } from "@imhogen/ui/lib/utils"
 
 const FAILED = "The PDF could not be made. Try again."
 
@@ -17,9 +18,14 @@ const nameIn = (disposition: string | null) =>
 export function ThesisDownload({
   href,
   label = "Export PDF",
+  before,
+  className,
 }: {
   href: string
   label?: string
+  // Saves what was typed first. Gives what is said when that failed.
+  before?: () => Promise<string | undefined>
+  className?: string
 }) {
   const [isBusy, setIsBusy] = useState(false)
   const [message, setMessage] = useState<string>()
@@ -31,6 +37,15 @@ export function ThesisDownload({
 
     setIsBusy(true)
     setMessage(undefined)
+
+    const stopped = await before?.()
+
+    if (stopped !== undefined) {
+      setMessage(stopped)
+      setIsBusy(false)
+
+      return
+    }
 
     try {
       const response = await fetch(href)
@@ -65,7 +80,10 @@ export function ThesisDownload({
         variant="outline"
         size="lg"
         aria-disabled={isBusy}
-        className="self-start aria-disabled:cursor-wait aria-disabled:opacity-50 @2xl:self-end"
+        className={cn(
+          "self-start aria-disabled:cursor-wait aria-disabled:opacity-50 @2xl:self-end",
+          className
+        )}
         onClick={() => void download()}
       >
         <DownloadSimpleIcon aria-hidden />

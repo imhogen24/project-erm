@@ -70,9 +70,16 @@ export function RowBlocks({
   const [asked, setAsked] = useState(0)
   // Said to a screen reader once a row moved.
   const [moved, setMoved] = useState("")
+  // Somebody asked for a row more than the table takes.
+  const [askedMore, setAskedMore] = useState(false)
 
+  const fullId = `${idPrefix}${field.key}-full`
   const kind = field.rowName?.fallback ?? "Row"
   const noun = kind.toLowerCase()
+
+  const isFull = field.mostRows !== undefined && rows.length >= field.mostRows
+  // Not said twice when the app says it of the table itself.
+  const saysFull = askedMore && isFull && rows.length === field.mostRows
 
   const inBox = (selector: string) =>
     box.current?.querySelector<HTMLElement>(selector)
@@ -90,6 +97,7 @@ export function RowBlocks({
   }
 
   function remove(index: number) {
+    setAskedMore(false)
     onChange(rows.filter((_, each) => each !== index))
   }
 
@@ -121,6 +129,12 @@ export function RowBlocks({
   }
 
   function add() {
+    setAskedMore(isFull)
+
+    if (isFull) {
+      return
+    }
+
     onChange([...rows, newRow(field)])
     requestAnimationFrame(() =>
       inBox(
@@ -220,11 +234,21 @@ export function RowBlocks({
             variant="secondary"
             className="tile-action"
             data-add-row
+            aria-describedby={saysFull ? fullId : undefined}
             onClick={add}
           >
             <PlusIcon aria-hidden />
             Add {noun}
           </Button>
+          {saysFull && (
+            <p
+              id={fullId}
+              role="alert"
+              className="mt-2 text-sm text-destructive"
+            >
+              {field.mostRowsMessage}
+            </p>
+          )}
         </div>
       )}
       <p role="status" className="sr-only">

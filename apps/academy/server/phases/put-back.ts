@@ -27,7 +27,7 @@ import { holdPhase, waitingSubmission } from "./hold-phase"
 import { keptRecordsOf, keptVersionsOf } from "./kept-versions"
 import { openNext } from "./open-next"
 import { changeRefused, onlySupervisorPutsBack } from "./phase-errors"
-import { recordsOf } from "./phase-work"
+import { optionalScreensOf, recordsOf } from "./phase-work"
 import { assertSupervises } from "./supervises"
 import { tellPutBack } from "./tell-change"
 import { tellMarked } from "./tell-marks"
@@ -127,7 +127,16 @@ export async function putVersionBack({
     })
     await lapseScreenChecks(
       { transaction, actor, projectId },
-      { toolIds: records.map(({ toolId }) => toolId), now }
+      {
+        toolIds: [
+          ...records.map(({ toolId }) => toolId),
+          ...optionalScreensOf({
+            track: project.serviceTrack,
+            workbook: at.workbook,
+          }),
+        ],
+        now,
+      }
     )
 
     const waiting = await waitingSubmission(transaction, at)

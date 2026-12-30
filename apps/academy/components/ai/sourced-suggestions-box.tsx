@@ -235,7 +235,17 @@ export function SourcedSuggestionsBox({
           >
             <ul>
               {suggestions.map(
-                ({ id, title, heading, paragraphs, picks, sources, stop }) => {
+                ({
+                  id,
+                  title,
+                  heading,
+                  paragraphs,
+                  isSlide,
+                  say,
+                  picks,
+                  sources,
+                  stop,
+                }) => {
                   const isRefused = refused?.id === id
                   const isWorking = working?.id === id
                   const named = `${title}, ${heading}`
@@ -256,13 +266,28 @@ export function SourcedSuggestionsBox({
                         <Row label="Heading">
                           <Line typed>{heading}</Line>
                         </Row>
-                        <Row label="Text">
-                          {paragraphs.map((paragraph, index) => (
-                            <Line key={index} typed>
-                              {paragraph}
-                            </Line>
-                          ))}
-                        </Row>
+                        {isSlide ? (
+                          <Row label="Points">
+                            <ul className="flex list-disc flex-col gap-1 pl-4">
+                              {paragraphs.map((point, index) => (
+                                <li
+                                  key={index}
+                                  className="min-w-0 [overflow-wrap:anywhere]"
+                                >
+                                  {point}
+                                </li>
+                              ))}
+                            </ul>
+                          </Row>
+                        ) : (
+                          <Row label="Text">
+                            {paragraphs.map((paragraph, index) => (
+                              <Line key={index} typed>
+                                {paragraph}
+                              </Line>
+                            ))}
+                          </Row>
+                        )}
                         {picks.length > 0 && (
                           <Row label="From approved work">
                             <ul className="flex flex-col gap-1">
@@ -275,6 +300,11 @@ export function SourcedSuggestionsBox({
                                 </li>
                               ))}
                             </ul>
+                          </Row>
+                        )}
+                        {say && (
+                          <Row label="What to say">
+                            <Line typed>{say}</Line>
                           </Row>
                         )}
                       </dl>

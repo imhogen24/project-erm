@@ -131,12 +131,15 @@ test("Believe & Pugh: five notes that follow what is typed", async ({
   // It says what holds now.
   await cell(page, "C2/7/knowledge").fill("0.5")
   await cell(page, "C2/7/confidence").fill("0.5")
-  await expect(uncertain).toContainText("criteria 1, 3, 4, 6, 7 and 8.")
+  // Only after the save and once the page was read again, which a busy computer does slowly.
+  await expect(uncertain).toContainText("criteria 1, 3, 4, 6, 7 and 8.", {
+    timeout: 30_000,
+  })
   await cell(page, "C2/7/knowledge").fill("0.78")
   await cell(page, "C2/7/confidence").fill("0.75")
   await cell(page, "C2/4/knowledge").fill("0.85")
   await cell(page, "C2/4/confidence").fill("0.8")
-  await expect(uncertain).toHaveCount(0)
+  await expect(uncertain).toHaveCount(0, { timeout: 30_000 })
 
   await cell(page, "C3/7/confidence").fill("0.8")
   await expect(entry(page, ELSEWHERE)).toHaveCount(0)

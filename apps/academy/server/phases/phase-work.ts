@@ -46,6 +46,7 @@ import {
   problemsIn,
   type Around,
 } from "@/lib/live-values"
+import { isOptionalScreen } from "@/lib/optional-screens"
 import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
 import type { FirstMissing } from "@/lib/phase-missing"
 import type { LimitsNow } from "@/lib/project-limits"
@@ -148,13 +149,21 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
     .filter((tool) => tool.workbook === workbook && servesTrack(tool, track))
     .map(({ id, name }) => ({ toolId: id, name }))
 
-// The same without the chapters of the thesis that this project leaves out: nobody
-// writes them, and the phase is complete without them.
+// The same without the chapters of the thesis that this project leaves out and without
+// the optional screens: the phase is complete without them.
 export async function neededScreensOf(database: Reader, of: PhaseOf) {
   const leftOut = await leftOutChapters(database, of)
 
-  return screensOf(of).filter(({ toolId }) => !leftOut.has(toolId))
+  return screensOf(of).filter(
+    ({ toolId }) => !leftOut.has(toolId) && !isOptionalScreen(toolId)
+  )
 }
+
+// The IDs of its optional screens.
+export const optionalScreensOf = (of: Omit<PhaseOf, "projectId">): string[] =>
+  screensOf(of).flatMap(({ toolId }) =>
+    isOptionalScreen(toolId) ? [toolId] : []
+  )
 
 // The records of a phase's screens, without a void one and those of the chapters that
 // are left out. With `hold` they stay as they are until the transaction ends, locked in

@@ -5,8 +5,8 @@ import { aiRequests } from "@/db/schema"
 
 import { MOST_IN_A_DAY, startWithin } from "./requests"
 
-// How often a project may have a chapter drafted: one draft of a chapter at a time, and so
-// many in any 24 hours, those that failed too, apart from what the other helpers ask.
+// How often a project may have a chapter or the slides drafted, which count together: one
+// draft of a screen at a time, and so many in any 24 hours, those that failed too, apart from what the other helpers ask.
 
 const PURPOSE = "chapter_draft"
 
@@ -21,6 +21,9 @@ export const draftMessages = {
   noWork: "There is no approved work to draft from yet.",
 }
 
+export const slidesRunning =
+  "The slides are being drafted already. Try again in a moment."
+
 export const startDraft = (
   transaction: Transaction,
   request: {
@@ -30,7 +33,9 @@ export const startDraft = (
     askedBy: string
     model: string
     now: Date
-  }
+  },
+  // What is said while the same screen is being drafted.
+  running = draftMessages.running
 ): Promise<string> =>
   startWithin(
     transaction,
@@ -39,6 +44,6 @@ export const startDraft = (
       counted: eq(aiRequests.purpose, PURPOSE),
       oneAtATime: eq(aiRequests.toolId, request.toolId),
       longest: LONGEST_MS,
-      messages: draftMessages,
+      messages: { ...draftMessages, running },
     }
   )

@@ -88,7 +88,7 @@ let contractPdf: Buffer
 
 let removed: string[]
 
-const storage: Storages = {
+const storage = {
   uploadthing: {
     signedLink: async (key) => `https://signed.example/${key}`,
     read: async (key) => written.get(key) ?? contractPdf,
@@ -104,7 +104,7 @@ const storage: Storages = {
       written.delete(key)
     },
   },
-}
+} satisfies Storages
 
 async function addProject(track: "Tier_1" | "Tier_3" = "Tier_1") {
   const requestId = `${track}-${Math.round(Math.random() * 1e12)}`

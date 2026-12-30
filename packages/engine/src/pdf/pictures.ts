@@ -1,6 +1,7 @@
+import { getApp } from "../app/app-definition"
 import type { Database } from "../db"
 import { uploadedFileContent } from "../files/files"
-import { storages, type Storages } from "../files/storage"
+import type { Storages } from "../files/storage"
 
 import { isJpg, isPng } from "./picture-check"
 import type { Section } from "./record-document"
@@ -15,7 +16,7 @@ export function readPictures(
   database: Pick<Database, "select">,
   projectId: string,
   sections: readonly Section[],
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<Section[]> {
   const read: Read = async (id) => {
     try {

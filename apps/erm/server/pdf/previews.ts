@@ -8,8 +8,9 @@ import { z } from "zod"
 import type { Database } from "@/db"
 import { files, projects, toolRecords } from "@/db/schema"
 import { invoicePath } from "@/lib/approved-invoice"
+import { getApp } from "@imhogen/engine/app-definition"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
+import { storeOf, type Storages } from "@imhogen/engine/files/storage"
 import {
   InvoiceNotFoundError,
   approvedInvoice,
@@ -358,7 +359,7 @@ export async function uploadPdf(
   projectId: string,
   toolId: string,
   field: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<RecordPdf> {
   const track = await trackOf(database, projectId)
   const shown = track ? shownTool(toolId, track) : undefined

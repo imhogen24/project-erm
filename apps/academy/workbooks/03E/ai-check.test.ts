@@ -229,6 +229,14 @@ describe("notes on the instruments", () => {
     // A voltage is no rating.
     expect(rated("IP65/24VDC")).toEqual([])
     expect(rated("IP66/IP69K")).toEqual([])
+    // A number with a unit is no second rating; one before any other word is.
+    expect(rated("IP65/24VDC")).toEqual([])
+    expect(rated("IP65/24 VDC")).toEqual([])
+    expect(rated("IP65 / 24 V DC")).toEqual([])
+    expect(rated("IP65, 24.5 V")).toEqual([])
+    expect(rated("IP65, 40 °C")).toEqual([])
+    expect(rated("IP65/54 rated")).toHaveLength(1)
+    expect(rated("IP65, 54 when closed")).toHaveLength(1)
   })
 
   it("keeps Tag letters do not fit on the tag only", () => {

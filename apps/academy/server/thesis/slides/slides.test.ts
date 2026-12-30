@@ -26,6 +26,7 @@ import { slidesOf } from "@/lib/slides"
 import {
   CONCEPT_SYNTHESIS,
   MASTER_SPEC,
+  PARITY_INDEX,
   TEST_VS_SPEC,
   toolIdOf,
 } from "@/lib/tool-id"
@@ -33,7 +34,9 @@ import type { AiProvider } from "@/server/ai/provider"
 import { readAnswer } from "@/server/ai/read-answer"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { slidesContent, slidesPdf } from "@/server/pdf/slides-pdf"
-import { sendBackPhase } from "@/server/phases/decide-phase"
+import { askForChange } from "@/server/phases/ask-change"
+import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import { recordsOf } from "@/server/phases/phase-work"
 import { readCompleteness } from "@/server/phases/read-completeness"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
@@ -738,5 +741,55 @@ describe("a phase with an optional screen", () => {
       },
     })
     expect(await refused(save([{ heading: "Two" }]))).toBe(NOT_REFUSED)
+  })
+
+  it("is approved without it, stays a draft that only reads, and is in no version kept", async () => {
+    const at = { projectId: team.id, workbook: "02G" } as const
+
+    await fillPhase()
+    await save([{ heading: "One", points: "First" }])
+    await signAll()
+    await submitPhase({ ctx: ctx(team.kwaku), input: at })
+
+    const { waitingId } = await lastPhase(team.lecturer)
+
+    await approvePhase({
+      ctx: ctx(team.lecturer),
+      input: { ...at, submissionId: waitingId! },
+    })
+
+    expect((await lastPhase()).state).toBe("approved")
+
+    // Never approved itself: a draft that everyone reads and nobody writes.
+    expect((await recordOf(team, SLIDES))!.state).toBe("draft")
+    expect(await refused(save([{ heading: "Two" }]))).not.toBe(NOT_REFUSED)
+
+    for (const actor of [team.kwaku, team.lecturer]) {
+      expect(await readAs(actor)).toBe(NOT_REFUSED)
+    }
+
+    expect((await recordOf(team, PARITY_INDEX))!.state).toBe("locked")
+
+    // The records that an earlier version would keep.
+    const records = await recordsOf(database, { ...at, track: "AC-PD" })
+    const screens = records.map(({ toolId }) => toolId)
+
+    expect(screens).toContain(PARITY_INDEX)
+    expect(screens).not.toContain(SLIDES)
+
+    // No change of the last phase can be asked for, so no later version can name it.
+    expect(
+      await refused(
+        askForChange({
+          ctx: ctx(team.kwaku),
+          input: {
+            ...at,
+            reason: "The seal was replaced.",
+            screens: [PARITY_INDEX],
+            affectedIds: "",
+          },
+        })
+      )
+    ).toBe("This project has its final approval, so it cannot change.")
   })
 })

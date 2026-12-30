@@ -2,6 +2,7 @@ import { DrizzleQueryError, and, desc, eq, inArray } from "drizzle-orm"
 import { DatabaseError } from "pg"
 import { z } from "zod"
 
+import { getApp } from "@imhogen/engine/app-definition"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Database } from "@/db"
 import {
@@ -24,7 +25,11 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { advanceDueOf, contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { addressIn } from "@/server/contract/signature-contract"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import {
+  newFileStore,
+  storeOf,
+  type Storages,
+} from "@imhogen/engine/files/storage"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { createRecordIn } from "@imhogen/engine/records/create-record"
 import {
@@ -233,7 +238,7 @@ export async function startExecutedRecord(
   database: Database,
   actor: string,
   projectId: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<boolean> {
   const contract = await signedContract(database, projectId)
   const values = contract?.values
@@ -257,6 +262,7 @@ export async function startExecutedRecord(
     return false
   }
 
+  const { name: storedIn, store } = newFileStore(storage)
   const stored: string[] = []
   let kept = false
 
@@ -265,7 +271,7 @@ export async function startExecutedRecord(
 
     const [final] = id
       ? await database
-          .select({ key: files.key, name: files.name })
+          .select({ storage: files.storage, key: files.key, name: files.name })
           .from(files)
           .where(and(eq(files.id, id), eq(files.projectId, projectId)))
       : []
@@ -281,7 +287,7 @@ export async function startExecutedRecord(
       {
         name: `${base} (Executed).pdf`,
         bytes: await withPageAdded(
-          await storage.uploadthing.read(final.key),
+          await storeOf(storage, final.storage).read(final.key),
           await signaturePage(record)
         ),
       },
@@ -289,13 +295,7 @@ export async function startExecutedRecord(
     ]
 
     for (const file of made) {
-      stored.push(
-        await storage.uploadthing.write(
-          file.name,
-          "application/pdf",
-          file.bytes
-        )
-      )
+      stored.push(await store.write(file.name, "application/pdf", file.bytes))
     }
 
     await database.transaction(async (transaction) => {
@@ -303,7 +303,7 @@ export async function startExecutedRecord(
         .insert(files)
         .values(
           made.map((file, index) => ({
-            storage: "uploadthing" as const,
+            storage: storedIn,
             key: stored[index]!,
             name: file.name,
             size: file.bytes.length,
@@ -351,7 +351,7 @@ export async function startExecutedRecord(
   } finally {
     if (!kept) {
       for (const key of stored) {
-        await storage.uploadthing.remove(key).catch(() => undefined)
+        await store.remove(key).catch(() => undefined)
       }
     }
   }

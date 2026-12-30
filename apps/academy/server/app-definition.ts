@@ -1,4 +1,6 @@
 import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
+import { seedFiles, type Storages } from "@imhogen/engine/files/storage"
+import { uploadThing } from "@imhogen/engine/files/uploadthing-storage"
 import type { Access } from "@imhogen/engine/permissions"
 
 import {
@@ -53,6 +55,9 @@ const onEveryTool = {
   Mentor: "RO",
 } satisfies Partial<Record<Role, Access>>
 
+// Where Academy keeps its files, with the sample files of the seed data.
+const storages: Storages = { uploadthing: uploadThing, seed: seedFiles }
+
 // Academy has no outside client, so it names no `clientRole`, and its roles no
 // department.
 export const academyApp = {
@@ -71,6 +76,8 @@ export const academyApp = {
     "AC-RD": [],
   },
   currency: "GHS",
+  storages: () => storages,
+  newFileStorage: "uploadthing",
   access: {
     matrix: Object.fromEntries(
       workbooks

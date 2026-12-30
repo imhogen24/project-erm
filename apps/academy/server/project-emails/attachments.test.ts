@@ -967,6 +967,17 @@ describe("attaching, sending, retrying, copying and reading PDFs", () => {
       )
     ).toBe("Page not found")
 
+    // Nor can anyone when the app does not have the storage the file is in.
+    expect(
+      await refused(
+        readEmailFile({
+          ctx: world.as(team.kwaku),
+          input: { emailId, place: "1" },
+          storage: {},
+        })
+      )
+    ).toBe("Page not found")
+
     // Outsider cannot open any file either.
     const outsider = await world.addPerson("Ama Outsider", "out@x.example")
 

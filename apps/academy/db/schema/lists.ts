@@ -1,7 +1,7 @@
 import { pgEnum } from "drizzle-orm/pg-core"
 
 // Academy's own lists of values. The shared tables in @imhogen/engine store
-// them by name (role, service_track, notification_kind); the lists, and the
+// them by name (role, service_track, notification_kind, file_storage); the lists, and the
 // database types made from them, belong to Academy.
 
 // The student team, the supervisor who approves each step, an observer who
@@ -161,11 +161,22 @@ export const notificationKindEnum = pgEnum(
   notificationKinds
 )
 
+// Where a file's bytes are kept, one for each of `storages` in
+// server/app-definition.ts. `seed` is the sample files shipped with the app in
+// public/seed-files, so a seeded record can hold an upload without a storage
+// being reached.
+export const fileStorages = ["uploadthing", "seed"] as const
+
+export type FileStorageName = (typeof fileStorages)[number]
+
+export const fileStorageEnum = pgEnum("file_storage", fileStorages)
+
 // Tells the engine Academy's types, so its tables and functions use them.
 declare module "@imhogen/engine/register" {
   interface Register {
     role: Role
     serviceTrack: ServiceTrack
     notificationKind: NotificationKind
+    fileStorage: FileStorageName
   }
 }

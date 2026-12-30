@@ -1,8 +1,9 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { FileNotFoundError } from "@imhogen/engine/files/files"
 import { unsafeSendStoredFile } from "@imhogen/engine/files/send-record-file"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import type { Reader } from "@imhogen/engine/permissions"
 import {
   toolAsShown,
@@ -424,7 +425,7 @@ export async function readClientScreen({
 export async function clientScreenFile({
   ctx: { database, actor },
   input: { projectId, toolId, request },
-  storage = storages,
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { projectId: string; toolId: string; request: Request }

@@ -1,8 +1,10 @@
 import type { Database } from "../db"
 import { EngineError } from "../errors/engine-error"
+import type { Storages } from "../files/storage"
 import type { Sequence } from "../numbering/sequences"
 import type { AccessMatrix } from "../permissions/permissions"
 import type {
+  AppFileStorage,
   AppRole,
   AppServiceTrack,
   AppTier,
@@ -48,6 +50,13 @@ export type AppDefinition = {
   // The currency code amounts are written in, in messages the server
   // writes, such as the ERM's "GHS" in "GHS 250,000.00".
   currency: string
+  // Where the app keeps its files, by the names of its own list
+  // (files/storage.ts). Asked each time a file is opened or stored, so an app
+  // can choose by its settings. A file whose row names a storage that is not
+  // here is not found.
+  storages: () => Storages
+  // The storage new files go to, one of `storages`.
+  newFileStorage: AppFileStorage
   // Who may do what with each tool (permissions/permissions.ts).
   access: AppAccess
   // Whether a tool on the project only reads for now, for everyone, such as

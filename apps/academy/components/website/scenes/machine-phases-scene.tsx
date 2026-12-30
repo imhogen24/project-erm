@@ -18,7 +18,7 @@ const at = (index: number) => ({ "--i": index }) as CSSProperties
 // the plate stays, and each phase puts the machine on it in another state. All of it is
 // CSS (app/showpiece.css). Where that cannot be, or somebody asks for less movement or has
 // no JavaScript, the seven stand one under the other, which is also the order of this list.
-export function PhasesScene() {
+export function MachinePhasesScene() {
   return (
     <section id="phases" aria-labelledby="phases-heading" className="phases">
       {/* Where the page stands when a phase is shown, for its link. */}

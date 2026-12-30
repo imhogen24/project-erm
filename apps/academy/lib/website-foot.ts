@@ -1,8 +1,12 @@
-import { DEMO_PATH } from "@/lib/project-paths"
-import { START_HREF, SUPERVISOR_HREF } from "@/lib/website"
+import {
+  exploreLink,
+  START_HREF,
+  SUPERVISOR_HREF,
+  type SiteLink,
+} from "@/lib/website"
 import { PLANS_PATH } from "@/lib/website-theme"
 
-export type FootLink = { name: string; href: string }
+export type FootLink = SiteLink
 
 export type Foot = {
   columns: { title: string; links: FootLink[] }[]
@@ -22,7 +26,7 @@ export const footLinks: Foot = {
       title: "Academy",
       links: [
         { name: "Routes", href: "/#routes" },
-        { name: "Sample project", href: DEMO_PATH },
+        exploreLink,
         { name: "Thesis and portfolio", href: "/#hand-in" },
         { name: "Supervisors", href: "/#supervisors" },
       ],
@@ -30,8 +34,8 @@ export const footLinks: Foot = {
     {
       title: "Get started",
       links: [
-        { name: "Start a design project", href: START_HREF },
-        { name: "Join as a supervisor", href: SUPERVISOR_HREF },
+        { name: "Start Project", href: START_HREF },
+        { name: "Supervisor account", href: SUPERVISOR_HREF },
         { name: "Sign in", href: "/sign-in" },
         { name: "Plans", href: PLANS_PATH },
         { name: "Closing fee", href: `${PLANS_PATH}#closing-fee` },

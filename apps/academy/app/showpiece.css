@@ -669,13 +669,6 @@
   display: none;
 }
 
-.route-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-}
-
 .route-for {
   grid-row: 2;
   grid-column: 1;

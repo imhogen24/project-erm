@@ -54,8 +54,8 @@ test("the footer has every page of Academy that stands open to a visitor", () =>
 })
 
 test("what the footer shares with the top bar has the same name there", () => {
-  for (const { name, href } of siteLinks) {
-    expect(links).toContainEqual({ name, href })
+  for (const link of siteLinks) {
+    expect(links).toContainEqual(link)
   }
 })
 

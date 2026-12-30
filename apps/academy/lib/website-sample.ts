@@ -4,12 +4,16 @@ import { ghsText } from "@/lib/closing-fee"
 import {
   demoAnswersByTool,
   demoCommentPath,
+  demoPhaseView,
   DEMO_LEVEL,
+  DEMO_PHASES,
   DEMO_SUPERVISOR,
   DEMO_TEAM,
   DEMO_TITLE,
 } from "@/lib/demo-project"
+import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
+import { phaseTitle } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
 import { comparisons } from "@/lib/spec-lists"
 import { targetText } from "@/lib/spec-targets"
@@ -22,10 +26,31 @@ import { sampleParts } from "@/samples/parts"
 
 export const sampleName = DEMO_TITLE
 
-// The phase that is open.
+// The phase that is open, whose checks the status counts.
 const OPEN_PHASE = "02B"
 
 export const sampleStatusHref = phasePath(DEMO_PROJECT_ID, OPEN_PHASE)
+
+export type StatusLine = {
+  name: string
+  state: ShownPhaseState
+  text: string
+}
+
+// Where its first three phases stand.
+export function statusLines(): StatusLine[] {
+  const { checks } = demoPhaseView(OPEN_PHASE)
+  const passed = checks.filter(({ problem }) => problem === undefined).length
+
+  return DEMO_PHASES.slice(0, 3).map(({ phase, state }) => ({
+    name: phaseTitle(phase),
+    state,
+    text:
+      phase.workbook === OPEN_PHASE
+        ? `${phaseStateNames[state]}, ${passed} of ${checks.length} checks passed`
+        : phaseStateNames[state],
+  }))
+}
 
 // The pieces of the app the website shows, by what they are, and where each leads.
 export const samplePieces = {

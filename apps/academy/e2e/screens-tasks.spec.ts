@@ -88,7 +88,7 @@ for (const viewport of sizes) {
       const email = newEmail()
 
       await page.goto("/")
-      await page.getByRole("link", { name: "Start free" }).first().click()
+      await page.getByRole("link", { name: "Start Project" }).first().click()
       await expect(heading(page, "Create your account")).toBeVisible({
         timeout: 30_000,
       })

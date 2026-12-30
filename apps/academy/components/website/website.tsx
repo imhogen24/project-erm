@@ -7,18 +7,17 @@ import { LookLink } from "@/components/look/look-link"
 import { LookHeading, LookSection } from "@/components/look/section"
 import { MachineParts } from "@/components/website/machine/machine"
 import { HandIn } from "@/components/website/hand-in"
-import { PlanCells } from "@/components/website/plan-cells"
+import { PlansSection } from "@/components/website/plans-section"
 import { RouteList } from "@/components/website/route-list"
 import { ApprovalScene } from "@/components/website/scenes/approval-scene"
 import { ChecksScene } from "@/components/website/scenes/checks-scene"
 import { ConceptsScene } from "@/components/website/scenes/concepts-scene"
+import { MachinePhasesScene } from "@/components/website/scenes/machine-phases-scene"
 import { MentionScene } from "@/components/website/scenes/mention-scene"
 import { OpeningScene } from "@/components/website/scenes/opening-scene"
-import { PhasesScene } from "@/components/website/scenes/phases-scene"
 import { RequirementScene } from "@/components/website/scenes/requirement-scene"
 import { WebsitePage } from "@/components/website/website-page"
-import { DEMO_PATH } from "@/lib/project-paths"
-import { START_HREF, SUPERVISOR_HREF } from "@/lib/website"
+import { exploreLink, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
 import { readPictures, type Pictures } from "@/lib/website-pictures"
 import {
   sampleName,
@@ -36,10 +35,12 @@ function Opening(pictures: Pictures) {
         </LookHeading>
         <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
           <LookButton asChild tone="first">
-            <LookLink href={START_HREF}>Start a design project</LookLink>
+            <LookLink href={START_HREF}>Start Project</LookLink>
           </LookButton>
           <LookButton asChild>
-            <LookLink href={DEMO_PATH}>Explore the sample project</LookLink>
+            <LookLink href={exploreLink.href} aria-label={exploreLink.says}>
+              {exploreLink.name}
+            </LookLink>
           </LookButton>
         </div>
       </div>
@@ -93,7 +94,7 @@ export async function Website() {
     <WebsitePage>
       <MachineParts />
       <Opening {...pictures} />
-      <PhasesScene />
+      <MachinePhasesScene />
       <LookSection
         id="routes"
         heading="Which route is yours?"
@@ -136,7 +137,7 @@ export async function Website() {
               in one list, with one free account.
             </p>
             <LookButton asChild className="self-start sm:self-auto">
-              <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
+              <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
             </LookButton>
           </LookCell>
         </LookFrame>
@@ -148,13 +149,7 @@ export async function Website() {
       >
         <HandIn />
       </LookSection>
-      <LookSection
-        id="plans"
-        heading="Start free."
-        second="The closing fee comes once, with the last phase."
-      >
-        <PlanCells />
-      </LookSection>
+      <PlansSection />
       <section
         aria-labelledby="start-heading"
         className="look-width flex flex-col items-center py-32 text-center md:py-56"
@@ -165,10 +160,10 @@ export async function Website() {
         </h2>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <LookButton asChild tone="first">
-            <LookLink href={START_HREF}>Start a design project</LookLink>
+            <LookLink href={START_HREF}>Start Project</LookLink>
           </LookButton>
           <LookButton asChild>
-            <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
+            <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
           </LookButton>
         </div>
       </section>

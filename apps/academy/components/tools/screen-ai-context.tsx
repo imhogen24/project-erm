@@ -36,6 +36,11 @@ export const SCREEN_AI_BOX_ID = "screen-ai-suggestions"
 
 export const CHECK_AI_ID = "screen-check-with-ai"
 
+// Reading the page again can bring what was there before the check, or nothing.
+const READ_AGAIN_AFTER = 4000
+
+const MOST_READS = 5
+
 // "lost" for what may be tried again as it is.
 type DismissAnswer = DismissScreenAiResult | { status: "lost"; message: string }
 
@@ -125,6 +130,8 @@ export function ScreenAiProvider({
   const [accepted, setAccepted] = useState<Accepted>()
   const [isAccepting, setIsAccepting] = useState(false)
   const nextFocus = useRef<readonly string[]>([])
+  // The entries there were before a check that found something, until the new ones come.
+  const [awaited, setAwaited] = useState<string>()
   const savedAt = useRef(updatedAt)
   const [wasWriting, setWasWriting] = useState(isWriting)
 
@@ -171,6 +178,30 @@ export function ScreenAiProvider({
   )
 
   const waiting = stored.map(({ id }) => id).join()
+
+  if (awaited !== undefined && awaited !== waiting) {
+    setAwaited(undefined)
+  }
+
+  // A check that found something stored new entries, so the page is read until they come.
+  useEffect(() => {
+    if (awaited === undefined) {
+      return
+    }
+
+    let reads = 0
+
+    const timer = setInterval(() => {
+      reads += 1
+      router.refresh()
+
+      if (reads === MOST_READS) {
+        clearInterval(timer)
+      }
+    }, READ_AGAIN_AFTER)
+
+    return () => clearInterval(timer)
+  }, [awaited, router])
 
   // A check stores its entries anew, so the page that shows them has other IDs.
   useEffect(() => {
@@ -247,6 +278,7 @@ export function ScreenAiProvider({
       ),
     readAgain: (moves) => {
       movesFocus.current = moves
+      setAwaited(moves ? waiting : undefined)
       router.refresh()
     },
     dismiss: async (suggestionId) => {

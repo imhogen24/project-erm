@@ -42,6 +42,7 @@ import { hazardAiSample } from "./rdp-493"
 import { readingAiSample } from "./rdp-495"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
+import { checkedEvidenceSample } from "./rdp-483"
 import { benchmarkSample } from "./rdp-433"
 import { feasibilitySample } from "./rdp-435"
 import { choiceAiSample } from "./rdp-494"
@@ -97,6 +98,7 @@ export const samples: Sample[] = [
   processAiSample, // RDP-492
   closingSample, // RDP-445
   literatureReview, // RDP-428
+  checkedEvidenceSample, // RDP-483
   benchmarkSample, // RDP-433
   feasibilitySample, // RDP-435
   choiceAiSample, // RDP-494

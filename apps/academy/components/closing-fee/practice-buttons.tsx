@@ -58,15 +58,15 @@ function Answers<Result extends string>({
   }[]
   answer: (result: Result) => Promise<SaveResult>
 }) {
-  const [isBusy, setIsBusy] = useState(false)
+  const [busy, setBusy] = useState<Result>()
   const [message, setMessage] = useState<string>()
 
   async function press(result: Result) {
-    if (isBusy) {
+    if (busy) {
       return
     }
 
-    setIsBusy(true)
+    setBusy(result)
     setMessage(undefined)
 
     const answer = await send(result).catch((): SaveResult => ({
@@ -81,7 +81,7 @@ function Answers<Result extends string>({
       return
     }
 
-    setIsBusy(false)
+    setBusy(undefined)
     setMessage(
       (answer.status === "refused" ? answer.message : undefined) ?? NOT_SAVED
     )
@@ -94,11 +94,11 @@ function Answers<Result extends string>({
           <Button
             key={result}
             variant={variant}
-            aria-disabled={isBusy}
+            aria-disabled={busy !== undefined}
             className="aria-disabled:cursor-wait aria-disabled:opacity-50"
             onClick={() => void press(result)}
           >
-            {label}
+            {busy === result ? "One moment…" : label}
           </Button>
         ))}
       </div>

@@ -31,11 +31,7 @@ export function CancelPurchase({
 
   return (
     <AskFirst
-      trigger={
-        <Button size="sm" variant="secondary">
-          Cancel purchase
-        </Button>
-      }
+      trigger={<Button variant="secondary">Cancel purchase</Button>}
       title={`Cancel the purchase of ${plans[plan].name}?`}
       consequence={consequence}
       keep="Keep purchase"

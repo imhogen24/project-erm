@@ -1,14 +1,8 @@
 import type { Metadata } from "next"
 
-import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { PracticeButtons } from "@/components/closing-fee/practice-buttons"
-import { LookPage } from "@/components/look/page"
-import { Line } from "@/components/table-line"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookPanel } from "@/components/look/panel"
 import { pesewasText } from "@/lib/closing-payment"
 import { myContext, orNotFound } from "@/lib/projects"
 import { readPractice } from "@/server/closing-fee/practise"
@@ -29,25 +23,21 @@ export default async function Page({
   )
 
   return (
-    <LookPage>
-      <PageSheet
-        title="Practice payment"
-        actions={<PracticeButtons reference={reference} />}
-      >
-        <TableBox title="Payment">
-          <FieldGrid>
-            <FieldItem label={projectName === null ? "Workspace" : "Project"}>
-              <Line typed>{projectName ?? workspaceName}</Line>
-            </FieldItem>
-            <FieldItem label="Amount">
-              <Line>{pesewasText(amount)}</Line>
-            </FieldItem>
-            <FieldItem label="Reference" wide>
-              <Line typed>{reference}</Line>
-            </FieldItem>
-          </FieldGrid>
-        </TableBox>
-      </PageSheet>
-    </LookPage>
+    <main className="look-counter">
+      <LookPanel step={3} className="look-counter-panel">
+        <h1>Practice payment</h1>
+        <dl className="look-money-figure">
+          <dt>Amount</dt>
+          <dd>{pesewasText(amount)}</dd>
+        </dl>
+        <LookDetails>
+          <LookDetail label={projectName === null ? "Workspace" : "Project"}>
+            {projectName ?? workspaceName}
+          </LookDetail>
+          <LookDetail label="Reference">{reference}</LookDetail>
+        </LookDetails>
+        <PracticeButtons reference={reference} />
+      </LookPanel>
+    </main>
   )
 }

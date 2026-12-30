@@ -18,6 +18,7 @@ import {
   feeOf,
   leftOf,
   moneyText,
+  paidPart,
   paymentMethodNames,
   paymentStateOf,
   pesewasText,
@@ -61,6 +62,8 @@ export type ClosingFeeView = {
   fee: string
   paid: string
   left: string
+  // How much of the fee is paid, from 0 to 1.
+  part: number
   settledAt: Date | null
   // Set in place of the sums when no money of this team settled it.
   isCovered: boolean
@@ -390,6 +393,7 @@ export async function readClosingFee({
     fee: pesewasText(sums.amount),
     paid: pesewasText(sums.counted),
     left: pesewasText(payment?.settledAt ? 0 : leftOf(sums)),
+    part: isFree || payment?.settledAt ? 1 : paidPart(sums),
     settledAt: payment?.settledAt ?? null,
     ...(reads === "everything" && {
       payments: await paymentsOf(database, { projectId }),

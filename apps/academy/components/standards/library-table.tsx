@@ -1,20 +1,20 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import {
   AddEntry,
   EditEntry,
   RemoveEntry,
 } from "@/components/standards/entry-dialogs"
 import { OpenEntry } from "@/components/standards/open-entry"
-import { Line } from "@/components/table-line"
 import { buttonAfter } from "@/lib/groups"
 import {
   ADD_ENTRY_ID,
@@ -26,9 +26,12 @@ const TITLE = "Standards and methods"
 
 const kindNames = { standard: "Standard", method: "Method" }
 
-const columns = ["Code", "Name", "Kind", "Used for", "Updated"]
+const columns = {
+  name: "Name and used for",
+  facts: ["Code", "Kind", "Updated"],
+}
 
-const widths = ["standard", "text", "short", "long", "standard"] as const
+const template = "minmax(14rem, 1fr) minmax(5rem, 7rem) max-content max-content"
 
 // A workspace's own entries. Everybody in it reads them. Its owner adds and edits them
 // while the plan includes the library, and can always remove one.
@@ -44,11 +47,15 @@ export function LibraryTable({
   mayRemove: boolean
 }) {
   return (
-    <TableBox title={TITLE}>
+    <LookBlock
+      title={TITLE}
+      count={entries.length || undefined}
+      end={mayWrite && <AddEntry workspaceId={workspaceId} />}
+    >
       {entries.length === 0 ? (
         <EmptyState
           size="inline"
-          className="p-4"
+          className="px-2 py-3"
           drawing="flange"
           title="No entries yet"
           description={
@@ -56,41 +63,46 @@ export function LibraryTable({
           }
         />
       ) : (
-        <DataTable
+        <LookList
           label={TITLE}
-          columns={mayRemove ? [...columns, ""] : columns}
-          widths={[
-            widthsOf(widths),
-            // Room for the two buttons side by side.
-            ...(mayRemove ? ["max-content"] : []),
-          ].join(" ")}
-          keepsLast={mayRemove}
+          columns={mayRemove ? { ...columns, action: "Change" } : columns}
+          template={mayRemove ? `${template} max-content` : template}
         >
           {entries.map((entry, index) => (
-            <DataRow key={entry.id}>
-              <DataCell label="Code">
-                <Line typed>{entry.code ?? "-"}</Line>
-              </DataCell>
-              <DataCell label="Name">
-                <OpenEntry entryId={entry.id} name={entry.name} />
-              </DataCell>
-              <DataCell label="Kind">
-                <Line>{kindNames[entry.kind]}</Line>
-              </DataCell>
-              <DataCell label="Used for">
-                <Line typed>{entry.usedFor}</Line>
-              </DataCell>
-              <DataCell label="Updated">
-                <span className="whitespace-nowrap">
-                  {shownDay(entry.changedAt.toISOString().slice(0, 10))}
-                </span>
-                <Line quiet typed>
-                  {entry.changedBy}
-                </Line>
-              </DataCell>
-              {mayRemove && (
-                <DataCell label="Change">
-                  <span className="flex gap-1">
+            <LookListRow
+              key={entry.id}
+              opens
+              name={
+                <LookListName label={columns.name}>
+                  <OpenEntry entryId={entry.id} name={entry.name} />
+                  <span className="[overflow-wrap:anywhere]">
+                    {entry.usedFor}
+                  </span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Code">
+                    {entry.code !== null && (
+                      <span className="[overflow-wrap:anywhere] tabular-nums">
+                        {entry.code}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Kind">
+                    {kindNames[entry.kind]}
+                  </LookListFact>
+                  <LookListFact label="Updated">
+                    <span className="whitespace-nowrap tabular-nums">
+                      {shownDay(entry.changedAt.toISOString().slice(0, 10))}
+                    </span>
+                    <span>{entry.changedBy}</span>
+                  </LookListFact>
+                </>
+              }
+              action={
+                mayRemove && (
+                  <LookListAction label="Change">
                     {mayWrite && (
                       <EditEntry workspaceId={workspaceId} entry={entry} />
                     )}
@@ -107,18 +119,13 @@ export function LibraryTable({
                         mayWrite ? ADD_ENTRY_ID : SEE_PLANS_ID
                       )}
                     />
-                  </span>
-                </DataCell>
-              )}
-            </DataRow>
+                  </LookListAction>
+                )
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-      {mayWrite && (
-        <div className="border-t border-foreground/20 p-4">
-          <AddEntry workspaceId={workspaceId} />
-        </div>
-      )}
-    </TableBox>
+    </LookBlock>
   )
 }

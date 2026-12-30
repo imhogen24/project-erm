@@ -38,6 +38,7 @@
     "./testing/sample-files": "./src/testing/sample-files.ts",
     "./pdf/record-pdf": "./src/pdf/record-pdf.tsx",
     "./pdf/document-pdf": "./src/pdf/document-pdf.tsx",
+    "./pdf/slides-pdf": "./src/pdf/slides-pdf.tsx",
     "./pdf/*": "./src/pdf/*.ts"
   },
   "scripts": {

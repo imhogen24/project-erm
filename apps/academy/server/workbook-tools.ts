@@ -92,6 +92,7 @@ import {
   TRADE_STUDY_AND_SUPPLY,
   TRANSFORMATION,
   VV_CHARTER,
+  toolIdOf,
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
@@ -133,7 +134,12 @@ const built: ToolIds = {
   "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
   "02E": [MASTER_BOM, ASSY_TREE, EDDMS_QA],
   "02F": [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
-  "02G": [PARITY_INDEX, PORTFOLIO_LOCK, ...chapterIds("02G")],
+  "02G": [
+    PARITY_INDEX,
+    PORTFOLIO_LOCK,
+    ...chapterIds("02G"),
+    toolIdOf("02G", "SLIDES"),
+  ],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -151,7 +157,12 @@ const built: ToolIds = {
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX, SAFETY_CLOSURE],
   "03F": [SPACE_SLP, LAYOUT_TRADE_OFF, DES_SIMULATION],
   "03G": [SCOPE_AND_TWI, PARAMS_AND_SAFETY, SOP_RELEASE],
-  "03H": [TAG_PARITY, VAULT_LOCK, ...chapterIds("03H")],
+  "03H": [
+    TAG_PARITY,
+    VAULT_LOCK,
+    ...chapterIds("03H"),
+    toolIdOf("03H", "SLIDES"),
+  ],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
   "04B": [
     INVESTIGATION_PLAN,
@@ -180,7 +191,12 @@ const built: ToolIds = {
   ],
   "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, ANALYSIS_AND_NCR],
   "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL, TRIAL_LOG, POC_EVAL],
-  "04H": [RESEARCH_PARITY, RESEARCH_VAULT, ...chapterIds("04H")],
+  "04H": [
+    RESEARCH_PARITY,
+    RESEARCH_VAULT,
+    ...chapterIds("04H"),
+    toolIdOf("04H", "SLIDES"),
+  ],
 }
 
 // In development and tests only: the screens of a workbook that still misses

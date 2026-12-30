@@ -5,6 +5,7 @@ import { listTools } from "@imhogen/engine/tools/registry"
 
 import { studentRoles } from "@/db/schema"
 import { leadersOf } from "@/lib/leading-roles"
+import { isOptionalScreen } from "@/lib/optional-screens"
 import { isSkipped } from "@/lib/phase-road"
 import {
   isPhaseWorkbook,
@@ -125,7 +126,10 @@ async function phaseWorkRows(
     const ofPhase: WorkState = { of: "phase", state }
 
     const screens = tools.filter(
-      (tool) => tool.workbook === workbook && !leftOut.has(tool.toolId)
+      (tool) =>
+        tool.workbook === workbook &&
+        !leftOut.has(tool.toolId) &&
+        !isOptionalScreen(tool.toolId)
     )
 
     for (const { toolId, name, state: saved } of screens) {

@@ -6,14 +6,17 @@ import { and, count, eq } from "drizzle-orm"
 import { aiRequests, aiSuggestions } from "@/db/schema"
 import { sectionsOf } from "@/lib/chapter-problems"
 import { PARTS_COLUMN } from "@/lib/offered-work"
+import { pointsOf, slidesOf } from "@/lib/slides"
 import {
   formatSourceText,
   notMentionedLimitations,
   whyNotAcceptSection,
+  whyNotAcceptSlide,
   type ShownSourcedBox,
   type ShownSourcedSuggestion,
 } from "@/lib/sourced-suggestions"
 import { allChapters, isMarked } from "@/lib/thesis"
+import { isSlides } from "@/lib/tool-id"
 import { screenAiRights } from "@/server/ai-check/access"
 import {
   currentRowsByName,
@@ -25,8 +28,8 @@ import { isActive, type OpenedProject } from "@/server/projects/with-project"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
 import { limitationsOf } from "@/server/thesis/limitations"
 
-// Reads waiting drafted sections for a chapter screen, checks each against the approved
-// work in force and the chapter's sections, and counts accepted sections for Review.
+// Reads what waits for a chapter or the slides, checks each against the approved work in
+// force and what the screen has now, and counts accepted sections for Review.
 
 // How many drafted sections were accepted on this chapter. Stays even if edited or
 // removed.
@@ -79,7 +82,9 @@ export async function readDraftSuggestions({
     ({ request }) => request.purpose === "chapter_draft"
   )
 
-  const accepted = all.filter(({ suggestion }) => suggestion.state === "accepted")
+  const accepted = all.filter(
+    ({ suggestion }) => suggestion.state === "accepted"
+  )
 
   const waiting = all.filter(({ suggestion }) => suggestion.state === "pending")
 
@@ -104,9 +109,12 @@ export async function readDraftSuggestions({
   const chapter = allChapters.find((each) => each.toolId === toolId)
   const work = await approvedWorkOf(database, project)
 
-  const limitations = isMarked(toolId, "L")
-    ? await limitationsOf(database, project)
-    : undefined
+  const ofSlides = isSlides(toolId)
+
+  const limitations =
+    ofSlides || isMarked(toolId, "L")
+      ? await limitationsOf(database, project)
+      : undefined
 
   const currentByName = await currentRowsByName(
     database,
@@ -123,42 +131,67 @@ export async function readDraftSuggestions({
           chapter.from.length === 0 ||
           chapter.from.includes(phase.workbook)
       )
-      .flatMap(({ parts }) => parts.map(({ code, name }) => [code, name] as const))
+      .flatMap(({ parts }) =>
+        parts.map(({ code, name }) => [code, name] as const)
+      )
   )
 
   const sections = sectionsOf(payload)
+  const slides = slidesOf(payload)
 
-  const suggestions: ShownSourcedSuggestion[] = waiting.map(({ suggestion }) => {
-    const heading = suggestion.cells.heading ?? ""
-    const text = suggestion.cells.text ?? ""
-    const sourcesChanged = !sourcesStillMatch(suggestion.sources, currentByName)
+  const suggestions: ShownSourcedSuggestion[] = waiting.map(
+    ({ suggestion }) => {
+      const heading = suggestion.cells.heading ?? ""
+      const text = suggestion.cells.text ?? ""
 
-    const picks = picksOf(suggestion.cells[PARTS_COLUMN] ?? "").flatMap((code) => {
-      const name = offeredNames.get(code)
+      const sourcesChanged = !sourcesStillMatch(
+        suggestion.sources,
+        currentByName
+      )
 
-      return name === undefined ? [] : [{ code, name }]
-    })
+      const picks = picksOf(suggestion.cells[PARTS_COLUMN] ?? "").flatMap(
+        (code) => {
+          const name = offeredNames.get(code)
 
-    const sources = (suggestion.sources ?? []).map((source) => ({
-      name: source.name,
-      part: source.part,
-      href: sourceHref(project.id, source, work, project.serviceTrack),
-      text: formatSourceText(source.name, source.cells),
-    }))
+          return name === undefined ? [] : [{ code, name }]
+        }
+      )
 
-    return {
-      id: suggestion.id,
-      title: suggestion.rowId === null ? "New section" : "Text for a section",
-      heading,
-      paragraphs: text.split("\n\n").filter((each) => each.trim() !== ""),
-      picks,
-      sources,
-      stop: whyNotAcceptSection(
-        { heading, rowId: suggestion.rowId, sourcesChanged },
-        sections
-      ),
+      const sources = (suggestion.sources ?? []).map((source) => ({
+        name: source.name,
+        part: source.part,
+        href: sourceHref(project.id, source, work, project.serviceTrack),
+        text: formatSourceText(source.name, source.cells),
+      }))
+
+      if (ofSlides) {
+        return {
+          id: suggestion.id,
+          title: "New slide",
+          heading,
+          paragraphs: pointsOf(suggestion.cells.points ?? ""),
+          isSlide: true,
+          say: suggestion.cells.say || undefined,
+          picks,
+          sources,
+          stop: whyNotAcceptSlide({ heading, sourcesChanged }, slides),
+        }
+      }
+
+      return {
+        id: suggestion.id,
+        title: suggestion.rowId === null ? "New section" : "Text for a section",
+        heading,
+        paragraphs: text.split("\n\n").filter((each) => each.trim() !== ""),
+        picks,
+        sources,
+        stop: whyNotAcceptSection(
+          { heading, rowId: suggestion.rowId, sourcesChanged },
+          sections
+        ),
+      }
     }
-  })
+  )
 
   const notRead = [
     ...new Set(waiting.flatMap(({ request }) => request.notRead ?? [])),

@@ -48,7 +48,7 @@ const sameHeading = (text = "") => oneLine(text).toLowerCase()
 const together = (heading = "", text = "") =>
   `${sameHeading(heading)}\n${oneLine(text)}`
 
-const sourceOf = ({ toolId, part, cells, ...row }: ApprovedRow) => ({
+export const sourceOf = ({ toolId, part, cells, ...row }: ApprovedRow) => ({
   name: rowName(row),
   ...(toolId !== undefined && { toolId }),
   ...(part !== undefined && { part }),

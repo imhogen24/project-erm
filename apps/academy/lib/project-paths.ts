@@ -135,6 +135,10 @@ export const feedbackPath = (projectId: string, feedbackId: string) =>
 export const thesisPdfPath = (projectId: string, chapter?: string) =>
   `/api/projects/${projectId}/thesis/pdf${chapter === undefined ? "" : `?chapter=${chapter}`}`
 
+// Where the slides for the defence download as one PDF.
+export const slidesPdfPath = (projectId: string) =>
+  `/api/projects/${projectId}/slides/pdf`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`

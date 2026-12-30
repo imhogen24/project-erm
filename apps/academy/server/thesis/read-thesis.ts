@@ -96,7 +96,7 @@ export type Thesis = {
 
 // The picks of a list by what the chapter may pick. One that is not there gives nothing
 // but its code.
-function resolved<Item extends { code: string }>(
+export function resolved<Item extends { code: string }>(
   codes: readonly string[],
   work: readonly ApprovedPhase[],
   itemsOf: (phase: ApprovedPhase) => readonly Item[]
@@ -126,7 +126,7 @@ const placedChaptersOf = async (database: Reader, project: ProjectOnRoute) =>
   ).filter(({ toolId }) => getTool(toolId))
 
 // The last phase of a project as it stands, nothing until it has opened.
-const lastPhaseOf = async (database: Reader, project: ProjectOnRoute) =>
+export const lastPhaseOf = async (database: Reader, project: ProjectOnRoute) =>
   (await phaseStatesOf(database, [project.id])).find(
     ({ workbook }) =>
       workbook === routes[project.serviceTrack].phases.at(-1)!.workbook
@@ -197,6 +197,18 @@ export async function thesisChaptersOf(
   return { chapters, limitations: await limitationsOf(database, project) }
 }
 
+// Who approved the last phase, and when. Undefined while it is not approved.
+export const lastApprovalOf = async (
+  database: Reader,
+  project: ProjectOnRoute,
+  { state, workbook }: PhaseStateRow
+): Promise<StoredApproval | undefined> =>
+  isApproved(state)
+    ? (await approvalsInForce(database, [project.id])).find(
+        (approval) => approval.workbook === workbook
+      )
+    : undefined
+
 // Reads the thesis of a project without checking who may read it: the caller
 // has already checked. Undefined until the last phase has opened or while its
 // chapters are not registered.
@@ -221,11 +233,7 @@ export async function unsafeReadThesis(
     chapters,
     totals: thesisTotals(chapters),
     limitations,
-    approval: isApproved(standing.state)
-      ? (await approvalsInForce(database, [project.id])).find(
-          ({ workbook }) => workbook === phase.workbook
-        )
-      : undefined,
+    approval: await lastApprovalOf(database, project, standing),
   }
 }
 

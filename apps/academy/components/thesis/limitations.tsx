@@ -1,10 +1,11 @@
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { LimitationsTable } from "@/components/phases/failed-test-boxes"
 import { Line, LineLink } from "@/components/table-line"
 import { phasePath } from "@/lib/project-paths"
@@ -20,49 +21,59 @@ export function ThesisLimitations({
   projectId: string
   limitations: Limitations
 }) {
+  const others = [
+    ...results,
+    ...skipped.map((phase) => ({
+      phase,
+      result: "Skipped",
+      reason: undefined,
+    })),
+  ]
+
   return (
-    <TableBox title="Limitations and future work">
+    <LookBlock title="Limitations and future work">
       {tests.length > 0 && (
         <LimitationsTable projectId={projectId} limitations={tests} />
       )}
-      {(results.length > 0 || skipped.length > 0) && (
-        <DataTable
+      {others.length > 0 && (
+        <LookList
           label="Results and skipped phases"
-          columns={["Phase", "Result", "Why"]}
-          widths={widthsOf(["text", "text", "long"])}
+          columns={{ name: "Phase", state: "Result", texts: ["Why"] }}
+          template="minmax(0, 1fr) max-content"
         >
-          {results.map(({ phase, result, reason }) => (
-            <DataRow key={phase.workbook}>
-              <DataCell label="Phase">
-                <LineLink href={phasePath(projectId, phase.workbook)}>
-                  {phaseTitle(phase)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="Result">
-                <Line>{result}</Line>
-              </DataCell>
-              <DataCell label="Why">
-                <Line typed>{reason}</Line>
-              </DataCell>
-            </DataRow>
+          {others.map(({ phase, result, reason }) => (
+            <LookListRow
+              key={phase.workbook}
+              name={
+                <LookListName label="Phase">
+                  <span className="look-list-title">
+                    <LineLink
+                      isLined
+                      href={phasePath(projectId, phase.workbook)}
+                    >
+                      {phaseTitle(phase)}
+                    </LineLink>
+                  </span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="Result">
+                  <span>{result}</span>
+                </LookListState>
+              }
+              texts={
+                reason && (
+                  <LookListText label="Why">
+                    <Line typed className="text-foreground">
+                      {reason}
+                    </Line>
+                  </LookListText>
+                )
+              }
+            />
           ))}
-          {skipped.map((phase) => (
-            <DataRow key={phase.workbook}>
-              <DataCell label="Phase">
-                <LineLink href={phasePath(projectId, phase.workbook)}>
-                  {phaseTitle(phase)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="Result">
-                <Line>Skipped</Line>
-              </DataCell>
-              <DataCell label="Why">
-                <Line>-</Line>
-              </DataCell>
-            </DataRow>
-          ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

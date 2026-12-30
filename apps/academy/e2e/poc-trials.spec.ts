@@ -3,11 +3,7 @@ import { and, eq } from "drizzle-orm"
 
 import { projectCalendarDates } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
-import {
-  POC_EVAL,
-  PRE_TRIAL,
-  TRIAL_LOG,
-} from "@/lib/tool-id"
+import { POC_EVAL, PRE_TRIAL, TRIAL_LOG } from "@/lib/tool-id"
 import "@/lib/tools"
 import { withNumber } from "@/samples/test-data"
 import { sampleFailedEval } from "@/scripts/db/seed-proof"
@@ -15,7 +11,13 @@ import { saveScreen } from "@/server/phases/save-screen"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import { changeRoles } from "@/server/projects/change-people"
 
-import { asPerson, recordOf, sidewaysScroll, signIn, withDatabase } from "./support/data"
+import {
+  asPerson,
+  recordOf,
+  sidewaysScroll,
+  signIn,
+  withDatabase,
+} from "./support/data"
 import { makeProof } from "./support/proof"
 import { expect, test, type Locator, type Page } from "./support/test"
 
@@ -188,10 +190,11 @@ test("P7.4 locks results and grids while P7.3 is on hold, and supervisor can set
   await signIn(page, leader.email)
   await page.goto(toolOf(project, PRE_TRIAL))
 
-  const insp03 = row(page, "Pre-trial inspection checklist", "INSP-03").getByRole(
-    "combobox",
-    { name: /^Result/ }
-  )
+  const insp03 = row(
+    page,
+    "Pre-trial inspection checklist",
+    "INSP-03"
+  ).getByRole("combobox", { name: /^Result/ })
 
   await pick(page, insp03, "Pending")
   await keeps(project.id, PRE_TRIAL, /"result":"Pending"/)
@@ -204,12 +207,8 @@ test("P7.4 locks results and grids while P7.3 is on hold, and supervisor can set
   await expect(
     row(page, TRIALS, "TRL-01").getByRole("combobox", { name: /^Ran\?/ })
   ).toHaveCount(0)
-  await expect(
-    box(page, "Readings").locator("input")
-  ).toHaveCount(0)
-  await expect(
-    box(page, "Inputs set").locator("input")
-  ).toHaveCount(0)
+  await expect(box(page, "Readings").locator("input")).toHaveCount(0)
+  await expect(box(page, "Inputs set").locator("input")).toHaveCount(0)
 
   const scenario = row(page, TRIALS, "TRL-01").getByLabel(/^Operating Scenario/)
 
@@ -221,10 +220,10 @@ test("P7.4 locks results and grids while P7.3 is on hold, and supervisor can set
   await signIn(page, supervisor.email)
   await page.goto(`${project.path}/limits`)
 
-  await page
-    .getByRole("button", { name: "Change maximum open issues" })
-    .click()
-  await dialog(page).getByLabel(/^Value/).fill("2")
+  await page.getByRole("button", { name: "Change maximum open issues" }).click()
+  await dialog(page)
+    .getByLabel(/^Value/)
+    .fill("2")
   await dialog(page).getByLabel(/^Why/).fill("Allow two minor notes.")
   await dialog(page).getByRole("button", { name: "Save" }).click()
   await expect(dialog(page)).toHaveCount(0)
@@ -232,10 +231,10 @@ test("P7.4 locks results and grids while P7.3 is on hold, and supervisor can set
     row(page, "Limits of this project", "Maximum open issues")
   ).toContainText("2")
 
-  await page
-    .getByRole("button", { name: "Change maximum open issues" })
-    .click()
-  await dialog(page).getByLabel(/^Value/).fill("0")
+  await page.getByRole("button", { name: "Change maximum open issues" }).click()
+  await dialog(page)
+    .getByLabel(/^Value/)
+    .fill("0")
   await dialog(page).getByLabel(/^Why/).fill("Close all issues again.")
   await dialog(page).getByRole("button", { name: "Save" }).click()
   await expect(dialog(page)).toHaveCount(0)
@@ -371,9 +370,12 @@ test("P7.5 refuses TRL 5, full pass opens P8, and a failed trial opens thesis on
     .getByRole("button", { name: "Submit for a thesis-only pass" })
     .click()
   await dialog(page).getByRole("button", { name: "Submit" }).click()
-  await expect(page.locator("#phase-state")).toHaveText("In review", {
-    timeout: 30_000,
-  })
+  await expect(page.getByRole("main").locator("#phase-state")).toHaveText(
+    "In review",
+    {
+      timeout: 30_000,
+    }
+  )
 
   // Supervisor approves thesis-only pass -> P8 opens and CH-09 lists TRL-04 under Limitations.
   await signIn(page, supervisor.email)

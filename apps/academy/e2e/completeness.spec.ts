@@ -90,6 +90,18 @@ test("a student finds what is missing with the keyboard, puts it right, and it i
   )
   await expect(missing).toContainText("Required")
 
+  // Its link leads to the answer itself, and so does the count in the list of screens.
+  const toAnswer = /\?missing=specifications\.3\.unit$/
+
+  await expect(missing.getByRole("link")).toHaveAttribute("href", toAnswer)
+  await page.goto(phaseOf(project))
+  await specOnPhase(page)
+    .getByRole("link", { name: "1 answer missing" })
+    .press("Enter")
+  await expect(page).toHaveURL(toAnswer)
+  await expect(page.getByLabel("Unit, row 4", { exact: true })).toBeFocused()
+  await page.goto(checkOf(project))
+
   // On a phone each row is a card.
   await page.setViewportSize(PHONE)
   expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0)
@@ -138,6 +150,40 @@ test("a student finds what is missing with the keyboard, puts it right, and it i
     .click()
   await expect(specOnPhase(page)).toContainText("Nothing")
 })
+
+for (const viewport of [PHONE, { width: 1440, height: 900 }]) {
+  test(`a missing answer opens at itself, also below another marked one, at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    test.slow()
+
+    const { project, leader } = await makeGap()
+    const { payload } = (await recordOf(project.id, MASTER_SPEC))!
+
+    // The screen itself marks a source that is not there, in its first row.
+    await setAnswers(project.id, MASTER_SPEC, {
+      ...payload,
+      specifications: tableOf(payload, "specifications").map((row) =>
+        row.id === "DS-001" ? { ...row, sources: "LP-999" } : row
+      ),
+    })
+    await page.setViewportSize(viewport)
+    await signIn(page, leader.email)
+    await page.goto(checkOf(project))
+    await box(page, /^Missing answers, 2$/)
+      .getByRole("row")
+      .filter({ hasText: "DS-004, Unit" })
+      .getByRole("link")
+      .click()
+
+    const unit = page.getByLabel("Unit, row 4", { exact: true })
+
+    await expect(unit).toBeFocused({ timeout: 30_000 })
+    await expect(unit).toBeInViewport({ ratio: 1 })
+    await expect(unit).toHaveAccessibleDescription("Required")
+    expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0)
+  })
+}
 
 test("is not there on Academy Free, nor for whoever is no student", async ({
   page,

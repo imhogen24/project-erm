@@ -15,6 +15,9 @@ export type PhaseStateRow = {
   state: ShownPhaseState
   // The number of the approved work, 1 until it was changed.
   version: number
+  // Whether its approval in force is a thesis-only pass, also while it is open for a
+  // change: the phases after it are off the road (roadOf).
+  isThesisOnly: boolean
   // Why it is open for a change, while it says so.
   changeReason?: string
 }
@@ -67,6 +70,8 @@ export async function phaseStatesOf(
     const ofProject = (each: { projectId: string }) =>
       each.projectId === projectId
 
+    const isThesisOnly = approvals.find(ofPhase)?.isThesisOnly ?? false
+
     const state = shownState(stored, {
       last: submissions.find(ofPhase),
       reopenedAt: change?.decidedAt,
@@ -78,7 +83,7 @@ export async function phaseStatesOf(
         },
         workbook
       ),
-      isThesisOnly: approvals.find(ofPhase)?.isThesisOnly ?? false,
+      isThesisOnly,
     })
 
     return {
@@ -86,6 +91,7 @@ export async function phaseStatesOf(
       workbook,
       state,
       version,
+      isThesisOnly,
       changeReason: state === "open_for_change" ? change?.reason : undefined,
     }
   })

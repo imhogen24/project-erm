@@ -1,12 +1,16 @@
+import { FilePdfIcon } from "@phosphor-icons/react/ssr"
+
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { InvoiceFile } from "@imhogen/ui/components/invoice-file"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { Line } from "@/components/table-line"
+  LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookPanel } from "@/components/look/panel"
 import {
   composedOf,
   emailFieldNames,
@@ -46,24 +50,30 @@ export function DraftView({
       title={subjectText(values.subject)}
       below={<EmailStateChip state="draft" />}
     >
-      <div className="@container relative flex flex-col gap-6">
+      <div className="look-overview">
         <DraftBoxes>
-          <div className="flex min-w-0 flex-col gap-6">
-            <TableBox title="Email">
-              <div className="flex flex-col gap-5 p-4">
+          <div className="look-page">
+            <LookBlock title="Email">
+              <LookDetails>
                 {emailFieldNames.map((name) => (
-                  <FieldItem key={name} label={emailLabels[name]}>
-                    <Line typed>{values[name].trim() || "-"}</Line>
-                  </FieldItem>
+                  <LookDetail
+                    key={name}
+                    label={emailLabels[name]}
+                    isWide={name === "message"}
+                  >
+                    <span className="whitespace-pre-line">
+                      {values[name].trim() || "-"}
+                    </span>
+                  </LookDetail>
                 ))}
-              </div>
-            </TableBox>
+              </LookDetails>
+            </LookBlock>
             <DraftPdfsBox files={files} />
           </div>
           <EmailPreview email={composedOf(values, facts)} files={files} />
         </DraftBoxes>
         {may.delete && (
-          <div className="border-t border-foreground/20 pt-6">
+          <div>
             <DeleteDraft projectId={projectId} emailId={id} />
           </div>
         )}
@@ -96,57 +106,88 @@ export function FrozenView({
         email.mayCopy && <CopyToDraft projectId={projectId} emailId={id} />
       }
     >
-      <div className="@container relative flex flex-col gap-6">
+      <div className="look-overview">
         {state === "not_sent" && (
-          <div className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
+          <div
+            data-tone="error"
+            className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm"
+          >
             <p className="font-medium">{emailMessages.notSent}</p>
             {email.mayTryAgain && (
               <TryAgain projectId={projectId} emailId={id} />
             )}
           </div>
         )}
-        <TableBox title="Details">
-          <FieldGrid>
-            <FieldItem label="To">
-              <Recipient {...email} />
-            </FieldItem>
-            {copies && (
-              <FieldItem label="Copies to">
-                <Copies copies={copies} />
-              </FieldItem>
+        <div className="look-columns">
+          <div className="look-page">
+            <LookBlock title="Message">
+              <LookPanel step={3}>
+                <EmailBody {...email} />
+              </LookPanel>
+            </LookBlock>
+            {files.length > 0 && (
+              <LookBlock title="PDFs" count={files.length}>
+                <LookList
+                  label="PDFs"
+                  columns={{ name: "Name", state: "PDF" }}
+                  template="minmax(0, 1fr) max-content"
+                  className="look-list-signs"
+                >
+                  {files.map((file) => (
+                    <LookListRow
+                      key={file.place}
+                      name={
+                        <LookListName label="Name" lead={<FilePdfIcon />}>
+                          <span className="look-list-title">
+                            {file.fileName}
+                          </span>
+                        </LookListName>
+                      }
+                      state={
+                        <LookListState label="PDF">
+                          <span className="flex gap-4">
+                            <a
+                              href={emailFilePath(id, file.place)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="look-text-link"
+                            >
+                              View
+                            </a>
+                            <a
+                              href={emailFilePath(id, file.place, true)}
+                              download={file.fileName}
+                              className="look-text-link"
+                            >
+                              Download
+                            </a>
+                          </span>
+                        </LookListState>
+                      }
+                    />
+                  ))}
+                </LookList>
+              </LookBlock>
             )}
-            {replyTo && (
-              <FieldItem label="Reply to">
-                <Line typed>{replyTo}</Line>
-              </FieldItem>
-            )}
-            <FieldItem label="Sent by">
-              <Line typed>{sentBy}</Line>
-            </FieldItem>
-            <FieldItem label="Sent">
-              <Line>{sentAt ? `${momentText(sentAt)} UTC` : "-"}</Line>
-            </FieldItem>
-          </FieldGrid>
-        </TableBox>
-        <TableBox title="Message">
-          <EmailBody {...email} />
-        </TableBox>
-        {files.length > 0 && (
-          <TableBox title="PDFs">
-            <div className="divide-y divide-foreground/20">
-              {files.map((file) => (
-                <InvoiceFile
-                  key={file.place}
-                  inBox
-                  label={file.fileName}
-                  fileName={file.fileName}
-                  href={emailFilePath(id, file.place)}
-                  downloadHref={emailFilePath(id, file.place, true)}
-                />
-              ))}
-            </div>
-          </TableBox>
-        )}
+          </div>
+          <LookBlock title="Details" className="look-facts-first">
+            <LookDetails>
+              <LookDetail label="To">
+                <Recipient {...email} />
+              </LookDetail>
+              {copies && (
+                <LookDetail label="Copies to">
+                  <Copies copies={copies} />
+                </LookDetail>
+              )}
+              {replyTo && <LookDetail label="Reply to">{replyTo}</LookDetail>}
+              <LookDetail label="Sent by">{sentBy}</LookDetail>
+              <LookDetail label="Sent">
+                {sentAt ? `${momentText(sentAt)} UTC` : "-"}
+              </LookDetail>
+            </LookDetails>
+          </LookBlock>
+        </div>
       </div>
     </PageSheet>
   )

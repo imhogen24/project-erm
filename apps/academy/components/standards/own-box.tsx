@@ -2,9 +2,8 @@
 
 import type { ReactNode } from "react"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import { ownStandardMessages, type OwnStandards } from "@/lib/own-standards"
 
 const TITLE_ID = "own-standards"
@@ -13,11 +12,14 @@ const TITLE_ID = "own-standards"
 // row that fits, it is there only to say that they are being read or could not be.
 export function OwnBox({
   name,
+  count,
   state,
   onTryAgain,
   children,
 }: {
   name: string
+  // How many rows fit the search.
+  count?: number
   // Loading while nothing at all was read yet.
   state: OwnStandards["state"] | "loading"
   onTryAgain?: () => void
@@ -26,15 +28,12 @@ export function OwnBox({
 }) {
   const content =
     state === "loading" ? (
-      <p role="status" className="p-4 text-sm text-muted-foreground">
+      <p role="status" className="look-words">
         Loading…
       </p>
     ) : state === "failed" ? (
       <div role="alert">
-        <EmptyState
-          size="inline"
-          className="p-4"
-          drawing="bracket"
+        <LookNothing
           title={ownStandardMessages.notLoaded}
           action={
             <Button
@@ -56,13 +55,14 @@ export function OwnBox({
 
   return (
     content && (
-      <TableBox
+      <LookBlock
         title={name}
+        count={count || undefined}
         titleId={TITLE_ID}
         className="shrink-0 [overflow-wrap:anywhere]"
       >
         {content}
-      </TableBox>
+      </LookBlock>
     )
   )
 }

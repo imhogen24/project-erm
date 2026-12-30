@@ -1,12 +1,14 @@
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import Link from "next/link"
+
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line, LineLink } from "@/components/table-line"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+
 import {
   momentText,
   recipientText,
@@ -31,61 +33,68 @@ export function EmailsBox({
   hasStatus?: boolean
 }) {
   return (
-    <TableBox title={title}>
+    <LookBlock title={title} count={emails.length || undefined}>
       {emails.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title={empty} />
+        <LookNothing title={empty} />
       ) : (
-        <DataTable
+        <LookList
           label={title}
-          columns={[
-            "Subject",
-            "To",
-            "PDFs",
-            "By",
-            "When",
-            ...(hasStatus ? ["Status"] : []),
-          ]}
-          widths={widthsOf([
-            "long",
-            "text",
-            "short",
-            "standard",
-            "short",
-            ...(hasStatus ? (["short"] as const) : []),
-          ])}
+          columns={{
+            name: "Subject and recipient",
+            facts: ["PDFs", "By", "When"],
+            state: hasStatus ? "Status" : undefined,
+          }}
+          template={`minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem${hasStatus ? " 7rem" : ""}`}
         >
           {emails.map((email) => (
-            <DataRow key={email.id}>
-              <DataCell label="Subject">
-                <LineLink typed href={emailPath(projectId, email.id)}>
-                  {subjectText(email.subject)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="To">
-                <Line typed>{recipientText(email)}</Line>
-              </DataCell>
-              <DataCell label="PDFs">
-                <span className="tabular-nums">
-                  {email.pdfCount > 0 ? email.pdfCount : "-"}
-                </span>
-              </DataCell>
-              <DataCell label="By">
-                <Line typed>{email.by}</Line>
-              </DataCell>
-              <DataCell label="When">
-                <span className="whitespace-nowrap tabular-nums">
-                  {momentText(email.at)}
-                </span>
-              </DataCell>
-              {hasStatus && (
-                <DataCell label="Status">
-                  <EmailStateChip state={email.state} />
-                </DataCell>
-              )}
-            </DataRow>
+            <LookListRow
+              key={email.id}
+              opens
+              name={
+                <LookListName label="Subject and recipient">
+                  <Link
+                    href={emailPath(projectId, email.id)}
+                    className="look-list-title stretched-link"
+                  >
+                    {subjectText(email.subject)}
+                  </Link>
+                  <span className="[overflow-wrap:anywhere]">
+                    {recipientText(email)}
+                  </span>
+                </LookListName>
+              }
+              state={
+                hasStatus && (
+                  <LookListState label="Status">
+                    <EmailStateChip state={email.state} />
+                  </LookListState>
+                )
+              }
+              facts={
+                <>
+                  <LookListFact label="PDFs">
+                    {email.pdfCount > 0 && (
+                      <span className="whitespace-nowrap tabular-nums">
+                        {email.pdfCount === 1
+                          ? "1 PDF"
+                          : `${email.pdfCount} PDFs`}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="By">
+                    <span className="[overflow-wrap:anywhere]">{email.by}</span>
+                  </LookListFact>
+                  <LookListFact label="When">
+                    <span className="whitespace-nowrap tabular-nums">
+                      {momentText(email.at)}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

@@ -1,14 +1,15 @@
 import Link from "next/link"
 
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { LookWait } from "@/components/look/wait"
 import { phaseTitle } from "@/lib/project-routes"
 import { toolPath } from "@/lib/project-paths"
 import { DOE_PLAN } from "@/lib/tool-id"
@@ -16,55 +17,61 @@ import type { WaitingPlan } from "@/lib/test-plan"
 
 // The test plans that wait for the supervisor, one row for each project. Each is decided
 // above its own sheet.
-export function WaitingPlansBox({ plans }: { plans: WaitingPlan[] }) {
+export function WaitingPlansBox({
+  plans,
+  now,
+}: {
+  plans: WaitingPlan[]
+  now: Date
+}) {
   return (
-    <TableBox title="Test plans">
-      <DataTable
+    <LookBlock title="Test plans" count={plans.length}>
+      <LookList
         label="Test plans"
-        columns={["SN", "Project", "Phase", "Asked by", "Waiting", "Review"]}
-        widths={widthsOf([
-          "serial",
-          "long",
-          "text",
-          "text",
-          "standard",
-          "short",
-        ])}
-        keepsLast
+        columns={{
+          name: "Project",
+          facts: ["Phase", "Asked by", "Waiting"],
+          action: "Review",
+        }}
+        template="minmax(0, 1.3fr) minmax(0, 1fr) 10.5rem 15rem 4.75rem"
       >
-        {plans.map(({ id, project, phase, askedBy, waited }, index) => (
-          <DataRow key={id}>
-            <DataCell label="SN">
-              <span className="tabular-nums">{index + 1}</span>
-            </DataCell>
-            <DataCell label="Project">
-              <Line>{project.name}</Line>
-              <Line quiet className="whitespace-nowrap tabular-nums">
-                {project.code}
-              </Line>
-            </DataCell>
-            <DataCell label="Phase">
-              <Line>{phaseTitle(phase)}</Line>
-            </DataCell>
-            <DataCell label="Asked by">
-              <Line>{askedBy}</Line>
-            </DataCell>
-            <DataCell label="Waiting">
-              <Line className="whitespace-nowrap">{waited}</Line>
-            </DataCell>
-            <DataCell label="Review">
-              <Button asChild className="w-fit">
-                <Link
-                  href={toolPath(project.id, DOE_PLAN)}
-                  aria-label={`Review the test plan of ${project.name}`}
-                >
-                  Review
-                </Link>
-              </Button>
-            </DataCell>
-          </DataRow>
+        {plans.map(({ id, project, phase, askedBy, askedAt }) => (
+          <LookListRow
+            key={id}
+            opens
+            name={
+              <LookListName label="Project">
+                <span className="look-list-title">{project.name}</span>
+                <span className="tabular-nums">{project.code}</span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Phase">{phaseTitle(phase)}</LookListFact>
+                <LookListFact label="Asked by" says>
+                  {askedBy}
+                </LookListFact>
+                <LookListFact label="Waiting">
+                  <LookWait since={askedAt} now={now} />
+                </LookListFact>
+              </>
+            }
+            action={
+              <LookListAction label="Review">
+                <Button asChild variant="secondary">
+                  <Link
+                    href={toolPath(project.id, DOE_PLAN)}
+                    className="stretched-link"
+                    aria-label={`Review the test plan of ${project.name}`}
+                  >
+                    Review
+                  </Link>
+                </Button>
+              </LookListAction>
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }

@@ -130,7 +130,7 @@ export async function readLinked({
 
   const [only] = reasons
 
-  // A route that is not open yet says so in its own row.
+  // A route that is not open says so in its own row.
   const whyNone =
     reasons.size === 1 && only !== ROUTE_NOT_OPEN ? only : undefined
 

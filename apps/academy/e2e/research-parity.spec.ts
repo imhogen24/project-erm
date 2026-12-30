@@ -253,6 +253,10 @@ test("research that ended in P5 says why P6 and P7 were skipped, and answers thr
 
   await expect(box).toContainText("The idea is not feasible")
   await expect(box.getByRole("link", { name: "P5 Feasibility" })).toBeVisible()
+  await expect(box.getByRole("link", { name: "P5 Feasibility" })).toHaveCSS(
+    "text-decoration-line",
+    "underline"
+  )
   await expect(box).toContainText("Why")
   await expect(box).toContainText("The numbers are clear.")
   await expect(box).toContainText(`by ${supervisor.name}`)

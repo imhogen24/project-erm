@@ -26,10 +26,12 @@ const phase = (
   id: string,
   label: string,
   tools: ReturnType<typeof tool>[],
-  more: { shut?: string } = {}
+  more: { state?: "skipped"; shut?: string } = {}
 ) => ({
   id,
   label,
+  title: label,
+  state: "open" as const,
   tools,
   page: { href: `/projects/${ID}/phases/${id}`, label: "Checks and sign-off" },
   ...more,
@@ -83,6 +85,7 @@ const inside = commandSourceOf({
         ]),
         phase("02C", "Embodiment", [tool("02C-P5.1", "Spec of Loads", false)]),
         phase("02D", "Detail", [tool("02D-P6.1", "Bill", false)], {
+          state: "skipped",
           shut: "Skipped",
         }),
       ],
@@ -122,7 +125,7 @@ const found = (search: string, here?: ScreenHere, source = inside) =>
   )
 
 const spec = {
-  Screens: ["P1.6 Master Design Spec, Brief and specifications"],
+  Screens: ["P1.6 Master Design Spec, Brief and specifications, Not started"],
   Downloads: [
     "Export PDF, P1.6 Master Design Spec",
     "Export data, P1.6 Master Design Spec",
@@ -154,7 +157,7 @@ describe("what a search finds", () => {
       ],
     })
     expect(found("pugh")).toMatchObject({
-      Screens: ["P4.3 Believe & Pugh, Concepts"],
+      Screens: ["P4.3 Believe & Pugh, Concepts, Not started"],
       "Standards and methods": [expect.stringContaining("Pugh")],
     })
   })
@@ -202,7 +205,9 @@ describe("what a search finds", () => {
       Projects: ["Cassava Peeler, IGA-2026-006"],
     })
     expect(found("2026-001")).toEqual({})
-    expect(found("cafe").Screens).toEqual(["P4.4 Café Spec, Concepts"])
+    expect(found("cafe").Screens).toEqual([
+      "P4.4 Café Spec, Concepts, Not started",
+    ])
     expect(found("zzzz")).toEqual({})
   })
 
@@ -279,7 +284,10 @@ describe("before anything is typed", () => {
   it("is short inside a project", () => {
     const short = {
       Actions: ["Open meeting minutes", "Open standards and methods"],
-      Screens: ["P4.3 Believe & Pugh, Concepts", "P4.4 Café Spec, Concepts"],
+      Screens: [
+        "P4.3 Believe & Pugh, Concepts, Not started",
+        "P4.4 Café Spec, Concepts, Not started",
+      ],
       Pages: [
         "Overview",
         "Work",
@@ -296,7 +304,7 @@ describe("before anything is typed", () => {
     expect(found("   ")).toEqual(short)
     // The pages of the phases come with a search.
     expect(found("sign-off p1").Pages).toEqual([
-      "P1 Brief and specifications, Checks and sign-off",
+      "P1 Brief and specifications, Checks and sign-off, Open",
     ])
   })
 

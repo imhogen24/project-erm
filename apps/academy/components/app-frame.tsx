@@ -1,18 +1,16 @@
 import type { ReactNode } from "react"
 
 import { CommandMenuButton } from "@imhogen/ui/components/command-menu"
-import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
-import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
 import { AcademyCommandMenu } from "@/components/command/academy-command-menu"
 import { InboxLink } from "@/components/inbox/inbox-link"
-import { NavMenu } from "@/components/nav-menu"
+import { LookPerson } from "@/components/look/person"
+import { LookShell } from "@/components/look/shell"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
 import { StandardsHere } from "@/components/standards/standards-provider"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
-import { authPage } from "@/lib/auth-page"
 import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { hasMeetingsLink } from "@/lib/meetings-page"
@@ -21,6 +19,8 @@ import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
 import { listFinanceLinks } from "@/lib/my-vouchers"
+import { placeOf } from "@/lib/place"
+import { INVITATIONS_PATH, newProjectPath, toolPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
@@ -36,6 +36,7 @@ import { emailsLink } from "@/lib/project-emails/link"
 import { requireSession } from "@/lib/session"
 import { loadPhaseTree } from "@/lib/phase-tree"
 import { backPathOf, homePathOf } from "@/lib/start-path"
+import { teamsPath } from "@/lib/team-overview"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
 // What every signed-in page sits in: the sidebar on a wide screen, the top bar
@@ -125,10 +126,44 @@ export async function AppFrame({
       }),
     }
 
+  // Every page of the menu that is not a phase's, by its address. Your projects passes none.
+  const places = inside
+    ? inside.pages
+    : [
+        ...links.work,
+        ...links.supervisors,
+        ...links.finance,
+        ...(links.inbox ? [links.inbox] : []),
+        // Without a link while none waits, but its page can be open.
+        { href: INVITATIONS_PATH, label: "Invitations" },
+        ...(entered
+          ? [
+              {
+                href: newProjectPath(entered.workspace.id),
+                label: "Start new project",
+              },
+              // Without a link for whoever's plan does not have it.
+              {
+                href: teamsPath(entered.workspace.id),
+                label: "Team overview",
+              },
+            ]
+          : []),
+      ]
+
+  const place = placeOf(current ?? links.home, {
+    links:
+      current === undefined
+        ? [{ href: links.home, label: "Your projects" }]
+        : places,
+    phases: inside?.phases,
+    toolPath: (toolId) => toolPath(inside?.project.id ?? "", toolId),
+  })
+
   // Search and the foot stay in view while a long menu scrolls between them.
   const nav = (
     <>
-      <div className="nav-section shrink-0 border-b py-2">
+      <div className="nav-section shrink-0 pt-0 pb-3">
         <CommandMenuButton>Search</CommandMenuButton>
       </div>
       {inside ? (
@@ -144,7 +179,7 @@ export async function AppFrame({
       ) : (
         <AppNav entered={entered} current={current} links={links} />
       )}
-      <div className="nav-section shrink-0 border-t py-2">
+      <div className="nav-section shrink-0 pt-2 pb-0">
         {links.inbox && (
           <InboxLink count={links.inbox.count} current={current} />
         )}
@@ -157,24 +192,19 @@ export async function AppFrame({
     <AcademyCommandMenu source={commandSourceOf({ links, projects, inside })}>
       {project && <MinutesHere projectId={project.project.id} />}
       {standardsPlace && <StandardsHere {...standardsPlace} />}
-      <MobileBarFrame
-        logoAlt={authPage.name}
-        bell={<NotificationBell variant="sheet" />}
-        className="xl:hidden"
+      <LookShell
+        nav={nav}
+        bells={{
+          sidebar: <NotificationBell variant="popover" />,
+          bar: <NotificationBell variant="sheet" />,
+        }}
+        foot={
+          <LookPerson name={session.user.name} email={session.user.email} />
+        }
+        place={place}
       >
-        <NavMenu>{nav}</NavMenu>
-      </MobileBarFrame>
-      <div className="drafting-grid min-h-svh py-[var(--inset)]">
-        <SidebarFrame
-          logoAlt={authPage.name}
-          bell={<NotificationBell variant="popover" />}
-          name={session.user.name}
-          detail={session.user.email}
-        >
-          {nav}
-        </SidebarFrame>
-        <main className="table-project table-home">{children}</main>
-      </div>
+        {children}
+      </LookShell>
     </AcademyCommandMenu>
   )
 }

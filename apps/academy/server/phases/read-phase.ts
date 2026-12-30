@@ -21,7 +21,7 @@ import type { Workbook } from "@/db/workbook-list"
 import { allPass, isReached } from "@/lib/failed-tests"
 import { linkedRefusal } from "@/lib/linked-projects"
 import type { ReviewMinutesCheck } from "@/lib/minutes/review-minutes"
-import { changeRefusal, heldBy } from "@/lib/phase-changes"
+import { changeRefusal, holdsOn, type Hold } from "@/lib/phase-changes"
 import { phaseResultRules, resultName } from "@/lib/phase-results"
 import { isSkipped } from "@/lib/phase-road"
 import { isEarlier } from "@/lib/phase-versions"
@@ -159,6 +159,8 @@ export type PhaseView = {
   approvedVersion: number
   // Why another phase stops this one from being submitted, or from being approved.
   held: string[]
+  // The same, each with where it is settled.
+  holds: Hold[]
   // What it used of an earlier phase that changed since: the oldest first until it is
   // settled, then the newest first.
   marks: { open: MarkView[]; closed: MarkView[] }
@@ -190,12 +192,16 @@ export type PhaseView = {
     // Whether this person may ask for it now, and whether nothing is missing.
     mayAsk: boolean
     isReady: boolean
+    // Why it may not be asked for as the work is now, or nothing (whyNoPass).
+    refusal?: string
   }
   // Of the last phase: the failed tests of the passes in force, for the thesis.
   limitations: { phase: Phase; tests: FailedTest[] }[]
   releases: ReleaseAnswer[]
   signOffs: SignOffRow[]
   reviews: Review[]
+  // The submission that waits for the supervisor.
+  submitted?: { at: Date; by: string }
   // The work as this page shows it, sent along with a signature.
   version: string
   // Every point but the signatures holds, of a full pass or of a thesis-only pass, so
@@ -572,9 +578,9 @@ async function read(
     isConfirmed &&
     supervisor.id === actor
 
-  const held =
+  const holds =
     isActiveNow && (stored?.state === "open" || stored?.state === "in_review")
-      ? heldBy(facts, workbook, isOpen ? "submit" : "approve")
+      ? holdsOn(facts, workbook, isOpen ? "submit" : "approve")
       : []
 
   const changes = await changesOf(
@@ -612,11 +618,12 @@ async function read(
   const mayPass =
     rules !== undefined && !(last?.asksThesisOnly && work.passRefusal)
 
-  const isPassReady = !whyNoPass(workbook, work, targetDate, now)
+  const noPass = whyNoPass(workbook, work, targetDate, now)
+  const isPassReady = !noPass
 
   const isSigned =
     isConfirmed &&
-    held.length === 0 &&
+    holds.length === 0 &&
     rows.every(({ holders, signed }) => holders.length > 0 && signed?.counts)
 
   const isApprovedNow = stored?.state === "approved"
@@ -653,7 +660,8 @@ async function read(
     result: result && { ...result, linkedRefusal: linkedRefusal(facts) },
     skippedBy: skipOf(facts, workbook),
     approvedVersion: version,
-    held,
+    held: holds.map(({ why }) => why),
+    holds,
     marks: {
       open: marks.filter(({ closed }) => !closed),
       closed: marks
@@ -694,6 +702,7 @@ async function read(
             mayAsk:
               mayFillIn && isReached(targetDate, now) && work.tests.length > 0,
             isReady: isPassReady && isSigned,
+            refusal: noPass,
           }
         : undefined,
     limitations,
@@ -710,6 +719,10 @@ async function read(
       ),
     ],
     reviews: reviewsOf(submissions),
+    submitted:
+      isInReview && last
+        ? { at: last.submittedAt, by: last.submittedBy }
+        : undefined,
     version: work.version,
     isComplete: work.isComplete || isPassReady,
     isReadyToSubmit: work.isComplete && isSigned,

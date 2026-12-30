@@ -1,71 +1,86 @@
-import { DataCell } from "@imhogen/ui/components/sheet-table"
-import { Line } from "@/components/table-line"
+import { LookFace } from "@/components/look/face"
+import { LookListFact, LookListName } from "@/components/look/list"
+import { Email } from "@/components/projects/team-cells"
 import { teamKindNames } from "@/lib/supervisor-requests"
 
-// The cells that the tables about teams and their supervisors share.
+// The cells that the lists about teams and their supervisors share.
 
-export function ProjectCell({
-  project,
-}: {
-  project: { name: string; code: string }
-}) {
+type Project = { name: string; code: string }
+
+type Supervisor = { name: string; email: string; phone: string | null }
+
+type AboutTeam = {
+  teamKind: keyof typeof teamKindNames
+  group?: string
+  students: string[]
+}
+
+function SupervisorWords({ email, phone }: Supervisor) {
   return (
-    <DataCell label="Project">
-      <Line>{project.name}</Line>
-      <Line quiet className="whitespace-nowrap tabular-nums">
-        {project.code}
-      </Line>
-    </DataCell>
+    <>
+      <Email>{email}</Email>
+      {phone && <span className="tabular-nums">{phone}</span>}
+    </>
   )
 }
 
-export function TeamCell({
+// Where a row is about the supervisor. None while somebody must be chosen.
+export function SupervisorName({ supervisor }: { supervisor?: Supervisor }) {
+  return (
+    <LookListName
+      label="Supervisor"
+      lead={
+        supervisor ? (
+          <LookFace name={supervisor.name} size="large" />
+        ) : (
+          <span className="look-seat" />
+        )
+      }
+    >
+      <span className="look-list-title">{supervisor?.name ?? "None"}</span>
+      {supervisor && <SupervisorWords {...supervisor} />}
+    </LookListName>
+  )
+}
+
+export function SupervisorFact({ supervisor }: { supervisor?: Supervisor }) {
+  return (
+    <LookListFact label="Supervisor">
+      <span className="text-(--text-body)">{supervisor?.name ?? "None"}</span>
+      {supervisor && <SupervisorWords {...supervisor} />}
+    </LookListFact>
+  )
+}
+
+export function ProjectName({ project }: { project: Project }) {
+  return (
+    <LookListName label="Project">
+      <span className="look-list-title">{project.name}</span>
+      <span className="tabular-nums">{project.code}</span>
+    </LookListName>
+  )
+}
+
+export function ProjectFact({ project }: { project: Project }) {
+  return (
+    <LookListFact label="Project">
+      <span className="[overflow-wrap:anywhere]">
+        <span className="text-(--text-body)">{project.name}</span>{" "}
+        <span className="whitespace-nowrap tabular-nums">{project.code}</span>
+      </span>
+    </LookListFact>
+  )
+}
+
+export function TeamFact({
   team: { teamKind, group, students },
 }: {
-  team: {
-    teamKind: keyof typeof teamKindNames
-    group?: string
-    students: string[]
-  }
+  team: AboutTeam
 }) {
   return (
-    <DataCell label="Team">
-      <Line>{teamKindNames[teamKind]}</Line>
-      {group && <Line quiet>{group}</Line>}
-      <Line quiet>{students.join(", ")}</Line>
-    </DataCell>
-  )
-}
-
-export function SupervisorCell({
-  supervisor,
-}: {
-  // None while somebody must be chosen.
-  supervisor?: { name: string; email: string; phone: string | null }
-}) {
-  if (!supervisor) {
-    return (
-      <DataCell label="Supervisor">
-        <Line>None</Line>
-      </DataCell>
-    )
-  }
-
-  // A long email goes on to a second line after its @, and nowhere else.
-  const [inbox, domain] = supervisor.email.split("@")
-
-  return (
-    <DataCell label="Supervisor">
-      <Line>{supervisor.name}</Line>
-      <Line quiet>
-        {inbox}@<wbr />
-        {domain}
-      </Line>
-      {supervisor.phone && (
-        <Line quiet className="tabular-nums">
-          {supervisor.phone}
-        </Line>
-      )}
-    </DataCell>
+    <LookListFact label="Team">
+      <span>{[teamKindNames[teamKind], group].filter(Boolean).join(", ")}</span>
+      <span className="[overflow-wrap:anywhere]">{students.join(", ")}</span>
+    </LookListFact>
   )
 }

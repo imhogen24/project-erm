@@ -4,7 +4,8 @@ import { factoryLayoutRecords } from "@/scripts/db/seed-factory-layout"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 
-import { recordOf, sidewaysScroll, signIn, withDatabase } from "./support/data"
+import { recordOf, signIn, withDatabase } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { makeProcessProject } from "./support/process"
 import { expect, test, type Page } from "./support/test"
 
@@ -99,9 +100,7 @@ test("the zones and pairs follow the typing, and the checks name what is wrong",
   const press = row(page, ZONES, "ZN-03")
 
   await press.getByLabel("Maint Clear (m)").fill("1.1")
-  await expect(press.getByLabel(/^Clearance/)).toHaveText(
-    "Too narrow"
-  )
+  await expect(press.getByLabel(/^Clearance/)).toHaveText("Too narrow")
   await expect(total(page, "Clearance passed")).toHaveText("5 of 6")
 
   // A mistake says so at its cell, and goes with it.
@@ -117,9 +116,7 @@ test("the zones and pairs follow the typing, and the checks name what is wrong",
 
   await apart.getByLabel("Cross-Traffic?").click()
   await page.getByRole("option", { name: "Yes", exact: true }).click()
-  await expect(apart.getByLabel(/^Hygiene ?, row/)).toHaveText(
-    "Cross-traffic"
-  )
+  await expect(apart.getByLabel(/^Hygiene ?, row/)).toHaveText("Cross-traffic")
   await holds(project.id, SPACE, /"crossTraffic":"Yes"/)
   await holds(project.id, SPACE, /"clearance":1\.1/)
 
@@ -322,7 +319,7 @@ test("the supervisor types nothing, comments on rows and sets the limit", async 
   await expect(row(page, ZONES, "ZN-03")).toContainText("Too narrow")
 })
 
-test("on a phone each row is a card and nothing scrolls sideways", async ({
+test("on a phone the tables scroll in their own box, and the page never sideways", async ({
   page,
 }) => {
   const { leader, space, layout } = await makeArrangedLine()
@@ -341,8 +338,7 @@ test("on a phone each row is a card and nothing scrolls sideways", async ({
       await expect(
         page.locator("main").getByText(id, { exact: true }).first()
       ).toBeVisible()
-      await expect(page.getByRole("columnheader").first()).toBeHidden()
-      expect(await sidewaysScroll(page)).toBe(0)
+      await expectTablesFitPhone(page)
     }
   }
 })

@@ -13,7 +13,12 @@ import { and, eq } from "drizzle-orm"
 import { projectPhases } from "@/db/schema"
 import type { MissingAnswer, WorthALook } from "@/lib/completeness"
 import { isOpenStatus } from "@/lib/minutes/steps"
-import { completenessPath, toolPath } from "@/lib/project-paths"
+import {
+  answerPlace,
+  completenessPath,
+  missingAnswerPath,
+  toolPath,
+} from "@/lib/project-paths"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { finishedItems } from "@/server/minutes/finished-items"
@@ -75,7 +80,7 @@ async function ofScreen(of: Of, screen: Screen): Promise<FromScreen> {
   return {
     missing: errors.map((error, index) => ({
       screen: where,
-      path,
+      path: missingAnswerPath(projectId, toolId, answerPlace(error)),
       answer: words[index]!,
       problem: error.message,
     })),

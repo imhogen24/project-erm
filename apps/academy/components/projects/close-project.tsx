@@ -43,7 +43,7 @@ function CloseForm({
       keep={{ label: "Keep it", onKeep }}
       onSubmit={submit}
     >
-      <p className="text-sm text-muted-foreground">
+      <p className="look-beside">
         It stays readable and cannot be opened again.
       </p>
       <Controller

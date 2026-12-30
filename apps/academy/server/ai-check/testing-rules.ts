@@ -14,7 +14,7 @@ import { withStarts } from "@/server/limits/read-limits"
 import { checkedScreenSuggestions } from "./checks"
 import { materialOfScreen, snapshotOfScreen } from "./material"
 import type { ScreenAiSuggested } from "./schema"
-import { askedWarnings } from "./warnings"
+import { askedWarnings, checkedWarnings } from "./warnings"
 
 // The rules of one screen on answers a test makes, with no database: what they find, what
 // they send, and what is left of an answer of the AI.
@@ -116,6 +116,15 @@ export function rulesOn(
         { suggestions: [...suggestions] },
         { rule, kinds, material, now, findings, earlier: [], warnings }
       ),
+    // The advice of the AI that may be shown, by the key of its warning.
+    advised: (advice: { key: string; advice: string }[]) =>
+      checkedWarnings(advice, {
+        warnings,
+        asked,
+        refusedWords: rule.refusedWords,
+        values,
+        tool,
+      }).map(({ warningKey, advice: kept }) => [warningKey, kept]),
   }
 }
 
@@ -123,15 +132,23 @@ export type Rules = ReturnType<typeof rulesOn>
 
 export const noteAt = (
   kind: string,
-  [table, row, cell]: readonly [table: string, row: string, cell: string],
-  { quote, why = "" }: { quote: string; why?: string }
+  [table, row, ...cells]: readonly [
+    table: string,
+    row: string,
+    ...cells: string[],
+  ],
+  {
+    quote,
+    why = "",
+    secondRow = null,
+  }: { quote: string; why?: string; secondRow?: string | null }
 ): ScreenAiSuggested => ({
   kind,
   mode: "note",
   table,
   row,
-  secondRow: null,
-  cells: [{ cell, value: null }],
+  secondRow,
+  cells: cells.map((cell) => ({ cell, value: null })),
   why,
   quote,
 })

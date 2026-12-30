@@ -25,8 +25,8 @@ export function ShowChoice({
   const [picked, setPicked] = useOptimistic(show)
 
   return (
-    // Six options are too wide for a phone, so there they go on to a second line.
-    <div className="flex min-w-0 flex-col items-start gap-2 [&_.segmented]:flex-wrap">
+    // Six options are too wide for a phone, so there they fill two lines of one box.
+    <div className="look-choices flex min-w-0 flex-col items-start gap-2">
       <span aria-hidden className="text-sm font-medium">
         Show
       </span>

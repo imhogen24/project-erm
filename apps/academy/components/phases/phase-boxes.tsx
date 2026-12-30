@@ -1,37 +1,64 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { ToolState } from "@imhogen/engine/projects/projects"
+import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookFace } from "@/components/look/face"
+import { LookState, RingSign, StateRing } from "@/components/look/state"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { StateBadge } from "@imhogen/ui/components/state-badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { cn } from "@imhogen/ui/lib/utils"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
+import { screensOfCheck, type StatedCheck } from "@/lib/check-state"
 import { THESIS_PAGE } from "@/lib/gate"
-import { SIGN_OFF_ID, signButtonId } from "@/lib/phase-page"
+import {
+  CHECKS_ID,
+  checkRowId,
+  GATE_ID,
+  RELEASE_LIST_ID,
+  SCREENS_ID,
+  SIGN_OFF_ID,
+  signButtonId,
+} from "@/lib/phase-page"
+import type { FirstMissing } from "@/lib/phase-missing"
 import {
   decisionName,
   putBackName,
   type ReviewDecision,
 } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
-import { keptToolPath, thesisPath, toolPath } from "@/lib/project-paths"
+import {
+  keptToolPath,
+  missingAnswerPath,
+  thesisPath,
+  toolPath,
+} from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
-import { toolTitle } from "@/lib/tool-id"
+import { wordOf, type StateOf } from "@/lib/states"
+import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
-// The boxes of a phase's page, in order. Each has the same rows for everyone;
-// only the controls differ.
+// The lists of a phase's page. Each has the same rows for everyone; only the controls
+// differ. How a row stands is the ring before it and its word at the end, and what is
+// missing or wrong is said in words, in ink, while everything in order steps back.
 
 type OfPhase = { projectId: string; workbook: string }
+
+const addressOf = (projectId: string, toolId: string, version?: number) =>
+  toolId === THESIS_PAGE
+    ? thesisPath(projectId)
+    : version === undefined
+      ? toolPath(projectId, toolId)
+      : keptToolPath(projectId, toolId, version)
 
 // A screen, or the page Thesis, as a link once its phase has opened.
 function ScreenName({
@@ -46,23 +73,43 @@ function ScreenName({
   // The earlier version it is of, on that version's page.
   version?: number
 }) {
-  const isThesis = toolId === THESIS_PAGE
-  const title = isThesis ? name : toolTitle({ toolId, name })
+  const title = toolId === THESIS_PAGE ? name : toolTitle({ toolId, name })
 
   return isOpened ? (
-    <LineLink
-      href={
-        isThesis
-          ? thesisPath(projectId)
-          : version === undefined
-            ? toolPath(projectId, toolId)
-            : keptToolPath(projectId, toolId, version)
-      }
-    >
+    <LineLink isLined href={addressOf(projectId, toolId, version)}>
       {title}
     </LineLink>
   ) : (
     <Line>{title}</Line>
+  )
+}
+
+// The name of a list's row that opens a screen from anywhere on it, its number in grey.
+export function ScreenRowName({
+  screen: { toolId, name },
+  href,
+}: {
+  screen: { toolId: string; name: string }
+  // Left out for a phase that never opened.
+  href?: string
+}) {
+  const words = (
+    <>
+      {toolId !== THESIS_PAGE && (
+        <>
+          <span className="look-item-code">{shownToolId(toolId)}</span>{" "}
+        </>
+      )}
+      {name}
+    </>
+  )
+
+  return href === undefined ? (
+    <span className="look-list-title">{words}</span>
+  ) : (
+    <Link href={href} className="look-list-title stretched-link">
+      {words}
+    </Link>
   )
 }
 
@@ -92,7 +139,14 @@ export function ScreensBox({
   replaced,
 }: {
   projectId: string
-  screens: { toolId: string; name: string; state: ToolState; wrong: number }[]
+  // `first` for whoever may open the answer that is missing.
+  screens: {
+    toolId: string
+    name: string
+    state: ToolState
+    wrong: number
+    first?: FirstMissing
+  }[]
   // Said while the phase has no screens built.
   noScreens?: string
   isOpened: boolean
@@ -103,171 +157,217 @@ export function ScreensBox({
   const changedSince = replaced && `Changed since version ${replaced.version}`
 
   return (
-    <TableBox title="Screens">
+    <LookBlock
+      id={SCREENS_ID}
+      title="Screens"
+      count={noScreens ? undefined : screens.length}
+    >
       {noScreens ? (
-        <EmptyState size="inline" className="p-4" title={noScreens} />
+        <LookNothing title={noScreens} />
       ) : (
-        <DataTable
+        <LookList
           label="Screens"
-          columns={[
-            "Screen",
-            "State",
-            "What is missing",
-            ...(changedSince ? [changedSince] : []),
-          ]}
-          widths={widthsOf([
-            "long",
-            "short",
-            "standard",
-            ...(changedSince ? (["long"] as const) : []),
-          ])}
+          columns={{
+            name: "Screen",
+            state: "State",
+            facts: ["What is missing"],
+            texts: changedSince ? [changedSince] : [],
+          }}
+          template="minmax(0, 1fr) max-content 7rem"
+          className="look-list-signs"
         >
-          {screens.map((screen) => (
-            <DataRow key={screen.toolId}>
-              <DataCell label="Screen">
-                <ScreenName
-                  projectId={projectId}
-                  screen={screen}
-                  isOpened={isOpened}
-                />
-              </DataCell>
-              <DataCell label="State">
-                <span className="flex">
-                  <StateBadge state={screen.state} />
-                </span>
-              </DataCell>
-              <DataCell label="What is missing">
-                <Line>{missingOf(screen)}</Line>
-              </DataCell>
-              {changedSince && (
-                <DataCell label={changedSince}>
-                  <Line>
-                    {replaced.changed.get(screen.toolId)?.join(", ") || "-"}
-                  </Line>
-                </DataCell>
-              )}
-            </DataRow>
-          ))}
-        </DataTable>
+          {screens.map((screen) => {
+            const isWhole = screen.state !== "notStarted" && screen.wrong === 0
+            const changed = replaced?.changed.get(screen.toolId)?.join(", ")
+
+            return (
+              <LookListRow
+                key={screen.toolId}
+                opens={isOpened}
+                isQuiet={!isOpened}
+                name={
+                  <LookListName
+                    label="Screen"
+                    lead={<StateRing kind="screen" is={screen.state} />}
+                  >
+                    <ScreenRowName
+                      screen={screen}
+                      href={
+                        isOpened
+                          ? addressOf(projectId, screen.toolId)
+                          : undefined
+                      }
+                    />
+                  </LookListName>
+                }
+                state={
+                  <LookListState label="State">
+                    {wordOf("screen", screen.state)}
+                  </LookListState>
+                }
+                facts={
+                  <LookListFact label="What is missing">
+                    {/* Said once: its state has the same words. */}
+                    {screen.state !== "notStarted" &&
+                      (isOpened && screen.first ? (
+                        <Link
+                          href={missingAnswerPath(
+                            projectId,
+                            screen.toolId,
+                            screen.first.place
+                          )}
+                          // Over the link of its row, and clear of the name's words.
+                          className="look-text-link z-2 after:-inset-y-1!"
+                        >
+                          <span>{missingOf(screen)}</span> missing
+                        </Link>
+                      ) : (
+                        // One with nothing missing says so only to a screen reader.
+                        <span className={isWhole ? "sr-only" : "look-ink-full"}>
+                          <span>{missingOf(screen)}</span> missing
+                        </span>
+                      ))}
+                  </LookListFact>
+                }
+                texts={
+                  changedSince &&
+                  changed && (
+                    <LookListText label={changedSince} says>
+                      <Line>{changed}</Line>
+                    </LookListText>
+                  )
+                }
+              />
+            )
+          })}
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
+}
+
+type ShownCheck = {
+  id: string
+  check: string
+  found: string
+  needed: string
+  screen: { toolId: string; name: string }
+  alsoScreens?: { toolId: string; name: string }[]
+  alsoScreen?: { toolId: string; name: string }
+  problem?: string
+  note?: string
 }
 
 export function ChecksBox({
   projectId,
   checks,
   isOpened,
-  wasChecked = isOpened,
   version,
 }: {
   projectId: string
-  checks: {
-    id: string
-    check: string
-    found: string
-    needed: string
-    screen: { toolId: string; name: string }
-    alsoScreens?: { toolId: string; name: string }[]
-    alsoScreen?: { toolId: string; name: string }
-    problem?: string
-    note?: string
-  }[]
+  checks: readonly StatedCheck<ShownCheck>[]
   isOpened: boolean
-  // Nothing was checked yet in a phase that is not open, nor in one that was
-  // approved without being submitted.
-  wasChecked?: boolean
   // The earlier version these are of, on that version's page.
   version?: number
 }) {
+  const failed = checks.filter(
+    ({ is, problem }) => is !== "unchecked" && problem !== undefined
+  )
+
+  const row = (each: StatedCheck<ShownCheck>) => {
+    const { id, check, found, needed, problem, note, is, isWaiting } = each
+    const wasChecked = is !== "unchecked"
+
+    return (
+      <LookListRow
+        key={id}
+        id={checkRowId(id)}
+        isQuiet={!wasChecked}
+        name={
+          <LookListName label="Check" lead={<StateRing kind="check" is={is} />}>
+            <span className="look-list-title">{check}</span>
+          </LookListName>
+        }
+        state={
+          <LookListState label="Result">
+            <span>{wordOf("check", is)}</span>
+          </LookListState>
+        }
+        facts={
+          <>
+            <LookListFact label="ID" className="whitespace-nowrap tabular-nums">
+              <span>{id}</span>
+            </LookListFact>
+            <LookListFact label="Found" says className="tabular-nums">
+              <span>{wasChecked ? found : "-"}</span>
+            </LookListFact>
+            <LookListFact label="Needed" says className="tabular-nums">
+              <span>{needed}</span>
+            </LookListFact>
+            <LookListFact label="Screen">
+              {screensOfCheck(each).map((screen) => (
+                <ScreenName
+                  key={screen.toolId}
+                  projectId={projectId}
+                  screen={screen}
+                  isOpened={isOpened}
+                  version={version}
+                />
+              ))}
+            </LookListFact>
+          </>
+        }
+        texts={
+          wasChecked &&
+          (problem ?? note) && (
+            <LookListText label="Why">
+              <span
+                className={
+                  problem !== undefined && !isWaiting
+                    ? "look-ink-full"
+                    : undefined
+                }
+              >
+                {problem ?? note}
+              </span>
+            </LookListText>
+          )
+        }
+      />
+    )
+  }
+
   return (
-    <TableBox title="Checks">
+    <LookBlock
+      id={CHECKS_ID}
+      title="Checks"
+      count={checks.length || undefined}
+      end={
+        failed.length > 0 && (
+          <span className="look-block-note">{failed.length} failed</span>
+        )
+      }
+    >
       {checks.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No checks in this phase"
-        />
+        <LookNothing title="No checks in this phase" />
       ) : (
-        <DataTable
+        <LookList
           label="Checks"
-          columns={["ID", "Check", "Found", "Needed", "Screen", "Result"]}
-          widths={widthsOf([
-            "serial",
-            "text",
-            // Some say several things, such as "4 of 4 operands, 5 of 5 operators,
-            // 7 stages", so they wrap, as wide as Result, which stays in view.
-            "long",
-            "long",
-            "text",
-            "long",
-          ])}
+          columns={{
+            name: "Check",
+            state: "Result",
+            facts: ["ID", "Found", "Needed", "Screen"],
+            texts: ["Why"],
+          }}
+          template="minmax(0, 1.4fr) max-content minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 4rem"
+          className="look-list-signs"
         >
-          {checks.map(
-            ({
-              id,
-              check,
-              found,
-              needed,
-              screen,
-              alsoScreen,
-              alsoScreens = alsoScreen ? [alsoScreen] : [],
-              problem,
-              note,
-            }) => (
-              <DataRow key={id}>
-                <DataCell label="ID">
-                  <Line className="whitespace-nowrap">{id}</Line>
-                </DataCell>
-                <DataCell label="Check">
-                  <Line>{check}</Line>
-                </DataCell>
-                <DataCell label="Found">
-                  <Line className="tabular-nums">
-                    {wasChecked ? found : "-"}
-                  </Line>
-                </DataCell>
-                <DataCell label="Needed">
-                  <Line className="tabular-nums">{needed}</Line>
-                </DataCell>
-                <DataCell label="Screen">
-                  <ScreenName
-                    projectId={projectId}
-                    screen={screen}
-                    isOpened={isOpened}
-                    version={version}
-                  />
-                  {alsoScreens.map((each) => (
-                    <ScreenName
-                      key={each.toolId}
-                      projectId={projectId}
-                      screen={each}
-                      isOpened={isOpened}
-                      version={version}
-                    />
-                  ))}
-                </DataCell>
-                <DataCell label="Result">
-                  {!wasChecked ? (
-                    <Line>-</Line>
-                  ) : problem ? (
-                    <>
-                      <Line className="text-destructive">Failed</Line>
-                      <Line quiet>{problem}</Line>
-                    </>
-                  ) : (
-                    <>
-                      <Line>Passed</Line>
-                      {note && <Line quiet>{note}</Line>}
-                    </>
-                  )}
-                </DataCell>
-              </DataRow>
-            )
-          )}
-        </DataTable>
+          {/* What failed comes first, each in the order of the sheet. */}
+          {failed.map(row)}
+          {checks.filter((each) => !failed.includes(each)).map(row)}
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }
 
@@ -289,54 +389,76 @@ export function ReleaseBox({
   isIssued: boolean
 }) {
   return (
-    <TableBox title="Release list">
+    <LookBlock
+      id={RELEASE_LIST_ID}
+      title="Release list"
+      count={releases.length || undefined}
+    >
       {releases.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No documents in this phase"
-        />
+        <LookNothing title="No documents in this phase" />
       ) : (
-        <DataTable
+        <LookList
           label="Release list"
-          columns={[
-            "ID",
-            "Deliverable",
-            "Owner",
-            "Checked by the team",
-            "Status",
-          ]}
-          widths={widthsOf(["serial", "long", "short", "standard", "short"])}
+          columns={{
+            name: "Deliverable",
+            state: "Checked by the team",
+            facts: ["ID", "Owner", "Status"],
+          }}
+          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5rem max-content"
+          className="look-list-signs look-release"
         >
           {releases.map(({ id, deliverable, owner, isChecked }) => (
-            <DataRow key={id}>
-              <DataCell label="ID">
-                <Line className="whitespace-nowrap">{id}</Line>
-              </DataCell>
-              <DataCell label="Deliverable">
-                <Line>{deliverable}</Line>
-              </DataCell>
-              <DataCell label="Owner">
-                <Line className="whitespace-nowrap">{owner}</Line>
-              </DataCell>
-              <DataCell label="Checked by the team">
-                <ReleaseChoice
-                  projectId={projectId}
-                  workbook={workbook}
-                  item={id}
-                  deliverable={deliverable}
-                  isChecked={isChecked}
-                  mayTick={mayTick}
-                />
-              </DataCell>
-              <DataCell label="Status">
-                <Line>{isIssued ? "Issued" : "Pending"}</Line>
-              </DataCell>
-            </DataRow>
+            <LookListRow
+              key={id}
+              name={
+                <LookListName
+                  label="Deliverable"
+                  lead={
+                    <StateRing
+                      kind="release"
+                      is={isIssued ? "issued" : "pending"}
+                    />
+                  }
+                >
+                  <span className="look-list-title">{deliverable}</span>
+                </LookListName>
+              }
+              // Beside the name on a phone too, as somebody goes down the list with it.
+              state={
+                <LookListState label="Checked by the team">
+                  <ReleaseChoice
+                    projectId={projectId}
+                    workbook={workbook}
+                    item={id}
+                    deliverable={deliverable}
+                    isChecked={isChecked}
+                    mayTick={mayTick}
+                  />
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact
+                    label="ID"
+                    className="whitespace-nowrap tabular-nums"
+                  >
+                    <span>{id}</span>
+                  </LookListFact>
+                  <LookListFact label="Owner">
+                    <span>{owner}</span>
+                  </LookListFact>
+                  <LookListFact label="Status">
+                    <span>
+                      {wordOf("release", isIssued ? "issued" : "pending")}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }
 
@@ -351,6 +473,32 @@ export type SignOff = {
   comment?: string
   problem?: string
   signAs?: Role
+}
+
+const signatures = {
+  Pending: "pending",
+  Approved: "approved",
+  "Revision Required": "revision",
+} as const satisfies Record<SignOff["decision"], StateOf<"signature">>
+
+// One the work outgrew has the ring of what must be done, and says both.
+function SignatureState({
+  row: { decision, isChanged },
+}: {
+  row: Pick<SignOff, "decision" | "isChanged">
+}) {
+  const is = signatures[decision]
+
+  return isChanged ? (
+    <LookState kind="signature" is="changed">
+      <span className="block">{wordOf("signature", is)}</span>
+      <span className="look-ink-full block">
+        {wordOf("signature", "changed")}
+      </span>
+    </LookState>
+  ) : (
+    <LookState kind="signature" is={is} />
+  )
 }
 
 export function SignOffBox({
@@ -378,75 +526,97 @@ export function SignOffBox({
 
   return (
     // Takes the focus once the last row is signed.
-    <div id={SIGN_OFF_ID} tabIndex={-1} className="outline-none">
-      <TableBox title="Sign-off">
-        <DataTable
-          label="Sign-off"
-          columns={[
-            "Role",
-            "Name",
-            "Signs for",
-            "Decision",
-            "Date",
-            "Comment",
-            ...(hasButtons ? ["Sign"] : []),
-          ]}
-          widths={widthsOf([
-            "text",
-            "text",
-            "text",
-            "standard",
-            "short",
-            "text",
-            ...(hasButtons ? (["short"] as const) : []),
-          ])}
-          keepsLast={hasButtons}
-        >
-          {rows.map((row) => (
-            <DataRow key={row.key}>
-              <DataCell label="Role">
-                <Line>{row.role}</Line>
-              </DataCell>
-              <DataCell label="Name">
-                {row.names.length === 0 && !row.problem && <Line>-</Line>}
+    <LookBlock
+      id={SIGN_OFF_ID}
+      title="Sign-off"
+      end={
+        // Said once for every Sign, which are all off for the same reason.
+        hasButtons &&
+        signing &&
+        !signing.isComplete && (
+          <a
+            href={`#${GATE_ID}`}
+            className="look-block-note look-text-link whitespace-normal!"
+          >
+            Sign once the rest is in order
+          </a>
+        )
+      }
+    >
+      <LookList
+        label="Sign-off"
+        columns={{
+          name: "Name",
+          state: "Decision",
+          facts: ["Role", "Signs for", "Date"],
+          action: hasButtons ? "Sign" : undefined,
+          texts: ["Comment"],
+        }}
+        template={`minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 8rem${hasButtons ? " max-content" : ""}`}
+      >
+        {rows.map((row) => (
+          <LookListRow
+            key={row.key}
+            name={
+              <LookListName
+                label="Name"
+                lead={
+                  row.names[0] ? (
+                    <LookFace name={row.names[0]} size="large" />
+                  ) : row.isChanged ? (
+                    // Its state has the ring of the row, so the place stays empty.
+                    <span />
+                  ) : (
+                    <RingSign ring="nobody" className="look-ring-seat" />
+                  )
+                }
+              >
+                {row.names.length === 0 && !row.problem && <span>-</span>}
                 {row.names.map((name) => (
-                  <Line key={name}>{name}</Line>
+                  <span key={name} className="look-list-title">
+                    {name}
+                  </span>
                 ))}
                 {row.problem && (
-                  <Line className="text-sm text-destructive">
-                    {row.problem}
-                  </Line>
+                  <span className="look-ink-full">{row.problem}</span>
                 )}
-              </DataCell>
-              <DataCell label="Signs for">
-                <Line>{row.signsFor}</Line>
-              </DataCell>
-              <DataCell label="Decision">
-                <Line
-                  className={cn(
-                    "whitespace-nowrap",
-                    row.decision === "Revision Required" && "text-destructive"
+              </LookListName>
+            }
+            state={
+              <LookListState label="Decision">
+                {row.names.length === 0 && !row.isChanged ? (
+                  <span>{row.decision}</span>
+                ) : (
+                  <SignatureState row={row} />
+                )}
+              </LookListState>
+            }
+            facts={
+              <>
+                <LookListFact label="Role">
+                  <span>{row.role}</span>
+                </LookListFact>
+                <LookListFact label="Signs for">
+                  {row.signsFor !== "-" && <span>{row.signsFor}</span>}
+                </LookListFact>
+                <LookListFact label="Date">
+                  {row.date && (
+                    <span className="whitespace-nowrap">{shown(row.date)}</span>
                   )}
-                >
-                  {row.decision}
-                </Line>
-                {row.isChanged && (
-                  <Line className="text-sm whitespace-nowrap text-destructive">
-                    Changed since signed
-                  </Line>
-                )}
-              </DataCell>
-              <DataCell label="Date">
-                <Line className="whitespace-nowrap">
-                  {row.date ? shown(row.date) : "-"}
-                </Line>
-              </DataCell>
-              <DataCell label="Comment">
-                <Line typed>{row.comment ?? "-"}</Line>
-              </DataCell>
-              {hasButtons && (
-                <DataCell label="Sign">
-                  {signing && row.signAs ? (
+                </LookListFact>
+              </>
+            }
+            texts={
+              row.comment && (
+                <LookListText label="Comment" className="look-comment">
+                  <Line typed>{row.comment}</Line>
+                </LookListText>
+              )
+            }
+            action={
+              hasButtons && (
+                <LookListAction label="Sign">
+                  {signing && row.signAs && (
                     <SignButton
                       projectId={signing.projectId}
                       workbook={signing.workbook}
@@ -458,16 +628,14 @@ export function SignOffBox({
                       isOff={!signing.isComplete}
                       focusAfter={focusAfter(row.key)}
                     />
-                  ) : (
-                    <Line>-</Line>
                   )}
-                </DataCell>
-              )}
-            </DataRow>
-          ))}
-        </DataTable>
-      </TableBox>
-    </div>
+                </LookListAction>
+              )
+            }
+          />
+        ))}
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -487,44 +655,56 @@ export function ReviewsBox({
   }[]
 }) {
   return (
-    <TableBox title="Earlier reviews">
-      <DataTable
+    <LookBlock title="Earlier reviews" count={reviews.length}>
+      <LookList
         label="Earlier reviews"
-        columns={["Submitted", "Decision", "Decided", "Comment"]}
-        widths={widthsOf(["standard", "short", "standard", "long"])}
+        columns={{
+          name: "Decision",
+          facts: ["Submitted", "Decided"],
+          texts: ["Comment"],
+        }}
+        template="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
+        className="look-list-signs"
       >
         {reviews.map((review) => (
-          <DataRow key={review.id}>
-            <DataCell label="Submitted">
-              <Line className="whitespace-nowrap">
-                {shown(review.submittedAt)}
-              </Line>
-              <Line quiet>{review.submittedBy}</Line>
-            </DataCell>
-            <DataCell label="Decision">
-              <Line
-                className={cn(
-                  "whitespace-nowrap",
-                  review.decision === "sent_back" && "text-destructive"
-                )}
+          <LookListRow
+            key={review.id}
+            name={
+              <LookListName
+                label="Decision"
+                lead={<StateRing kind="review" is={review.decision} />}
               >
-                {review.decision === "put_back"
-                  ? putBackName(review.putBackVersion ?? 1)
-                  : decisionName(review.decision, review.isThesisOnly)}
-              </Line>
-            </DataCell>
-            <DataCell label="Decided">
-              <Line className="whitespace-nowrap">
-                {shown(review.decidedAt)}
-              </Line>
-              <Line quiet>{review.decidedBy}</Line>
-            </DataCell>
-            <DataCell label="Comment">
-              <Line typed>{review.comment ?? "-"}</Line>
-            </DataCell>
-          </DataRow>
+                <span className="look-list-title">
+                  {review.decision === "put_back"
+                    ? putBackName(review.putBackVersion ?? 1)
+                    : decisionName(review.decision, review.isThesisOnly)}
+                </span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Submitted" says>
+                  <span>
+                    {shown(review.submittedAt)}, by {review.submittedBy}
+                  </span>
+                </LookListFact>
+                <LookListFact label="Decided" says>
+                  <span>
+                    {shown(review.decidedAt)}, by {review.decidedBy}
+                  </span>
+                </LookListFact>
+              </>
+            }
+            texts={
+              review.comment && (
+                <LookListText label="Comment" className="look-comment">
+                  <Line typed>{review.comment}</Line>
+                </LookListText>
+              )
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }

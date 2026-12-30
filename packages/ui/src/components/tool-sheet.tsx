@@ -16,7 +16,10 @@ export function ToolSheet({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-[calc(var(--cell)/4)] xl:gap-0">
+    <div
+      data-slot="tool-sheet"
+      className="flex flex-col gap-[calc(var(--cell)/4)] xl:gap-0"
+    >
       {/* Pinned on a wide screen, so the document control stays in view. */}
       <div className="paper-mat">
         <RecordTopBar {...topBar} />

@@ -1,13 +1,15 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { Email } from "@/components/projects/team-cells"
 import {
   ADD_LIST_PERSON_ID,
   buttonAfter,
@@ -34,74 +36,78 @@ export function SupervisorList({
   const { title, one, many } = listNames[kind]
 
   return (
-    <TableBox title={title}>
+    <LookBlock
+      title={title}
+      count={people.length || undefined}
+      foot={<AddListPerson groupId={groupId} kind={kind} />}
+    >
       {people.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          drawing={searched ? "bracket" : "flange"}
+        <LookNothing
           title={searched ? "Nobody matches the search" : `No ${many} yet`}
           description={
             searched ? undefined : `Press Add ${one} to start the list.`
           }
         />
       ) : (
-        <DataTable
+        <LookList
           label={title}
-          columns={["SN", "Name", "Email", "Phone", "Added", ""]}
-          widths={widthsOf([
-            "serial",
-            "text",
-            "long",
-            "short",
-            "standard",
-            "action",
-          ])}
+          columns={{
+            name: "Name",
+            facts: ["Email", "Phone", "Added"],
+            action: "Remove",
+          }}
+          template="minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 10rem max-content"
         >
           {people.map((person, index) => (
-            <DataRow key={person.id}>
-              <DataCell label="SN">
-                <span className="tabular-nums">{index + 1}</span>
-              </DataCell>
-              <DataCell label="Name">
-                <span className="[overflow-wrap:anywhere]">{person.name}</span>
-                <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                  {person.title}
-                </span>
-              </DataCell>
-              <DataCell label="Email">
-                <span className="[overflow-wrap:anywhere]">{person.email}</span>
-                {person.isOtherEmail && (
-                  <span className="text-sm text-muted-foreground">
-                    Other email
+            <LookListRow
+              key={person.id}
+              name={
+                <LookListName
+                  label="Name"
+                  lead={<LookFace name={person.name} size="large" />}
+                >
+                  <span className="look-list-title">{person.name}</span>
+                  <span className="[overflow-wrap:anywhere]">
+                    {person.title}
                   </span>
-                )}
-              </DataCell>
-              <DataCell label="Phone">
-                <span className="tabular-nums">{person.phone ?? "-"}</span>
-              </DataCell>
-              <DataCell label="Added">
-                <span className="whitespace-nowrap">
-                  {shownDay(person.addedAt.toISOString().slice(0, 10))}
-                </span>
-                <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                  {person.addedBy}
-                </span>
-              </DataCell>
-              <DataCell label="Remove" className="@xl:items-center">
-                <RemoveListPerson
-                  listPersonId={person.id}
-                  name={person.name}
-                  focusAfter={buttonAfter(people, index, ADD_LIST_PERSON_ID)}
-                />
-              </DataCell>
-            </DataRow>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Email">
+                    <Email>{person.email}</Email>
+                    {person.isOtherEmail && (
+                      <span className="text-(--text-body)">Other email</span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Phone">
+                    {person.phone && (
+                      <span className="tabular-nums">{person.phone}</span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Added" says>
+                    <span className="whitespace-nowrap">
+                      {shownDay(person.addedAt.toISOString().slice(0, 10))}
+                    </span>
+                    <span className="[overflow-wrap:anywhere]">
+                      {person.addedBy}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+              action={
+                <LookListAction label="Remove">
+                  <RemoveListPerson
+                    listPersonId={person.id}
+                    name={person.name}
+                    focusAfter={buttonAfter(people, index, ADD_LIST_PERSON_ID)}
+                  />
+                </LookListAction>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-      <div className="border-t border-foreground/20 p-4">
-        <AddListPerson groupId={groupId} kind={kind} />
-      </div>
-    </TableBox>
+    </LookBlock>
   )
 }

@@ -1,21 +1,24 @@
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import type { ReactNode } from "react"
+import { LinkIcon } from "@phosphor-icons/react/ssr"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { CopyButton } from "@imhogen/ui/components/copy-button"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { PictureView } from "@imhogen/ui/components/picture-view"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookFace } from "@/components/look/face"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { LookPanel } from "@/components/look/panel"
+import { LookGroup } from "@/components/look/rows"
 import { EditAbout } from "@/components/portfolio/edit-about"
 import { EditPictures } from "@/components/portfolio/edit-pictures"
 import {
@@ -24,7 +27,6 @@ import {
   StopSharing,
 } from "@/components/portfolio/portfolio-buttons"
 import { TemplateReuseBox } from "@/components/portfolio/template-reuse"
-import { Line } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import {
   portfolioPath,
@@ -45,27 +47,6 @@ import {
 const rolesOf = ({ roles }: PortfolioView["people"][number]) =>
   roles.map((role) => roleNames[role]).join(", ")
 
-// One part of what the page shows: its name, its button, then what it holds.
-function Part({
-  title,
-  edit,
-  children,
-}: {
-  title: string
-  edit: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-3 p-4 not-last:border-b not-last:border-foreground/20">
-      <div className="flex min-h-12 items-center justify-between gap-4">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {edit}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 function NamesBox({
   projectId,
   people,
@@ -75,53 +56,54 @@ function NamesBox({
   mayChangeName: boolean
 }) {
   return (
-    <TableBox title="Names on the page">
-      <DataTable
+    <LookBlock title="Names on the page">
+      <LookList
         label="Names on the page"
-        columns={[
-          "Name",
-          "Role",
-          "On the page",
-          ...(mayChangeName ? ["Change"] : []),
-        ]}
-        widths={widthsOf([
-          "text",
-          "long",
-          "standard",
-          ...(mayChangeName ? (["standard"] as const) : []),
-        ])}
+        columns={{
+          name: "Name and role",
+          facts: ["On the page"],
+          action: mayChangeName ? "Change" : undefined,
+        }}
+        template={`minmax(12rem, 1fr) max-content${mayChangeName ? " minmax(max-content, 8rem)" : ""}`}
       >
         {people.map((person) => (
-          <DataRow key={person.id}>
-            <DataCell label="Name">
-              <Line typed>{person.name}</Line>
-            </DataCell>
-            <DataCell label="Role">
-              <Line>{rolesOf(person)}</Line>
-            </DataCell>
-            <DataCell label="On the page">
-              <span className="whitespace-nowrap">
-                {person.hasAgreed ? "Name shown" : "Name not shown"}
-              </span>
-            </DataCell>
-            {mayChangeName && (
-              <DataCell
-                label="Change"
-                className={person.isMe ? undefined : "@max-xl:hidden"}
+          <LookListRow
+            key={person.id}
+            name={
+              <LookListName
+                label="Name and role"
+                lead={<LookFace name={person.name} size="large" />}
               >
-                {person.isMe && (
-                  <OwnName
-                    projectId={projectId}
-                    isShown={person.hasAgreed}
-                    shownAs={`${person.name}, ${rolesOf(person)}`}
-                  />
-                )}
-              </DataCell>
-            )}
-          </DataRow>
+                <span className="look-list-title">{person.name}</span>
+                <span>{rolesOf(person)}</span>
+              </LookListName>
+            }
+            facts={
+              <LookListFact label="On the page">
+                <span
+                  className={person.hasAgreed ? "text-foreground" : undefined}
+                >
+                  {person.hasAgreed ? "Name shown" : "Name not shown"}
+                </span>
+              </LookListFact>
+            }
+            action={
+              mayChangeName && (
+                <LookListAction label="Change">
+                  {person.isMe && (
+                    <OwnName
+                      projectId={projectId}
+                      isShown={person.hasAgreed}
+                      shownAs={`${person.name}, ${rolesOf(person)}`}
+                    />
+                  )}
+                </LookListAction>
+              )
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -187,88 +169,104 @@ export default async function Page({
           </>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-overview">
           {sharedAt && (
-            <TableBox title="Link">
-              <div className="flex items-center justify-between gap-4 p-4">
-                <Line typed>{address}</Line>
-                <CopyButton text={address} label="the link" />
-              </div>
-            </TableBox>
+            <LookPanel
+              step={3}
+              role="region"
+              aria-label="Link"
+              className="flex items-center gap-3 py-2 pr-2 pl-4 text-sm"
+            >
+              <LinkIcon aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-foreground">
+                {address}
+              </span>
+              <CopyButton text={address} label="the link" />
+            </LookPanel>
           )}
-          <NamesBox
-            projectId={projectId}
-            people={people}
-            mayChangeName={isOnPage || mayHideName}
-          />
-          <TemplateReuseBox projectId={projectId} reuse={reuse} />
-          <TableBox title="What the page shows">
-            <Part
-              title="About the project"
-              edit={
-                isLeader && (
-                  <EditAbout
-                    projectId={projectId}
-                    revision={revision}
-                    text={about ?? opened.details.problemStatement}
-                  />
-                )
-              }
-            >
-              {about ? (
-                <Line typed>{about}</Line>
-              ) : (
-                <EmptyState size="inline" title="No text yet" />
-              )}
-            </Part>
-            <Part
-              title="Pictures"
-              edit={
-                isLeader &&
-                offered.length > 0 && (
-                  <EditPictures
-                    projectId={projectId}
-                    revision={revision}
-                    pictures={pictures.map(({ fileId, caption }) => ({
-                      picture: fileId,
-                      caption,
-                    }))}
-                    options={offered.map(({ fileId, name, recordId }) => ({
-                      fileId,
-                      name,
-                      src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
-                    }))}
-                  />
-                )
-              }
-            >
-              {pictures.length > 0 ? (
-                <ol className="grid gap-4 @2xl:grid-cols-2">
-                  {pictures.map(({ id, caption, source }) => (
-                    <li key={id} className="flex min-w-0 flex-col gap-2">
-                      <PictureView
-                        src={publicPicturePath(code, id)}
-                        label={caption}
+          <div className="look-columns">
+            <LookGroup title="What the page shows">
+              <div className="look-page gap-6! pt-1">
+                <LookBlock
+                  title="About the project"
+                  level={3}
+                  end={
+                    isLeader && (
+                      <EditAbout
+                        projectId={projectId}
+                        revision={revision}
+                        text={about ?? opened.details.problemStatement}
                       />
-                      <Line typed>{caption}</Line>
-                      <Line quiet typed>
-                        {source}
-                      </Line>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <EmptyState
-                  size="inline"
-                  title={
-                    isLeader && offered.length === 0
-                      ? "The approved work has no drawings"
-                      : "No pictures yet"
+                    )
                   }
-                />
-              )}
-            </Part>
-          </TableBox>
+                >
+                  {about ? (
+                    <p className="look-words max-w-[70ch] whitespace-pre-line">
+                      {about}
+                    </p>
+                  ) : (
+                    <LookNothing title="No text yet" />
+                  )}
+                </LookBlock>
+                <LookBlock
+                  title="Pictures"
+                  level={3}
+                  count={pictures.length || undefined}
+                  end={
+                    isLeader &&
+                    offered.length > 0 && (
+                      <EditPictures
+                        projectId={projectId}
+                        revision={revision}
+                        pictures={pictures.map(({ fileId, caption }) => ({
+                          picture: fileId,
+                          caption,
+                        }))}
+                        options={offered.map(({ fileId, name, recordId }) => ({
+                          fileId,
+                          name,
+                          src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
+                        }))}
+                      />
+                    )
+                  }
+                >
+                  {pictures.length > 0 ? (
+                    <ol className="look-gallery look-words grid gap-5 text-muted-foreground @2xl:grid-cols-2">
+                      {pictures.map(({ id, caption, source }) => (
+                        <li key={id} className="flex min-w-0 flex-col gap-2">
+                          <PictureView
+                            src={publicPicturePath(code, id)}
+                            label={caption}
+                          />
+                          <span className="[overflow-wrap:anywhere]">
+                            <span className="text-foreground">{caption}</span>
+                            <span className="block">{source}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <LookNothing
+                      title={
+                        isLeader && offered.length === 0
+                          ? "The approved work has no drawings"
+                          : "No pictures yet"
+                      }
+                    />
+                  )}
+                </LookBlock>
+              </div>
+            </LookGroup>
+            <div className="look-page">
+              <NamesBox
+                projectId={projectId}
+                people={people}
+                mayChangeName={isOnPage || mayHideName}
+              />
+              <TemplateReuseBox projectId={projectId} reuse={reuse} />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

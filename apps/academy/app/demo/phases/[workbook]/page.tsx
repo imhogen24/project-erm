@@ -10,11 +10,15 @@ import {
   ScreensBox,
   SignOffBox,
 } from "@/components/phases/phase-boxes"
-import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { PhaseGate } from "@/components/phases/phase-gate"
+import { PhaseStateLine } from "@/components/phases/phase-state-line"
+import { statedChecks } from "@/lib/check-state"
 import { demoPhaseView, isDemoWorkbook } from "@/lib/demo-project"
+import { waitOfPhase } from "@/lib/next-step"
 import { isApproved } from "@/lib/phase-state"
 import { DEMO_PATH, DEMO_PROJECT_ID, phasePath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
+import { wordOf } from "@/lib/states"
 
 // One open phase of the public demo (02A or 02B). Any other phase is not found.
 export default async function DemoPhasePage({
@@ -29,7 +33,8 @@ export default async function DemoPhasePage({
   }
 
   const view = demoPhaseView(workbook)
-  const { phase, state, targetDate, screens, checks, releases, signOffs } = view
+  const { phase, state, targetDate, screens, releases, signOffs } = view
+  const checks = statedChecks(view.checks, view)
 
   return (
     <DemoFrame current={phasePath(DEMO_PROJECT_ID, workbook)}>
@@ -41,33 +46,39 @@ export default async function DemoPhasePage({
         }
         title={phaseTitle(phase)}
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <div className="look-facts">
             <PhaseStateLine state={state} version={1} />
             <span>{phase.gate}</span>
             <span>Target date {shownDay(targetDate)}</span>
           </div>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <ScreensBox
-            projectId={DEMO_PROJECT_ID}
-            screens={screens}
-            isOpened
-          />
-          <ChecksBox
-            projectId={DEMO_PROJECT_ID}
+        <div className="look-page look-phase-page">
+          <PhaseGate
+            headline={wordOf("phase", state)}
+            says={waitOfPhase(state, "the supervisor")?.says}
             checks={checks}
-            isOpened
-            wasChecked
           />
-          <ReleaseBox
-            projectId={DEMO_PROJECT_ID}
-            workbook={workbook}
-            releases={releases}
-            mayTick={false}
-            isIssued={isApproved(state)}
-          />
-          <SignOffBox rows={signOffs} />
+          <div className="look-columns">
+            <div className="look-column">
+              <ScreensBox
+                projectId={DEMO_PROJECT_ID}
+                screens={screens}
+                isOpened
+              />
+              <ChecksBox projectId={DEMO_PROJECT_ID} checks={checks} isOpened />
+            </div>
+            <div className="look-column">
+              <SignOffBox rows={signOffs} />
+              <ReleaseBox
+                projectId={DEMO_PROJECT_ID}
+                workbook={workbook}
+                releases={releases}
+                mayTick={false}
+                isIssued={isApproved(state)}
+              />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </DemoFrame>

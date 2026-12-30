@@ -155,7 +155,12 @@ test("a result typed on a page that is out of date is refused, and what was type
   const measured = cell(page, "Measured Result", 2)
 
   await measured.fill("170")
-  await expect(page.getByText(NOT_CLEARED)).toBeVisible()
+
+  // It is longer than a phone is wide, and all of it is in view.
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(page.getByText(NOT_CLEARED)).toBeInViewport({ ratio: 1 })
+  }
 
   // Put back as it was, the sheet saves again and the message goes.
   await measured.fill("168")

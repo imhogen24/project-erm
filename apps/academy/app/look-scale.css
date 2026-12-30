@@ -1,0 +1,97 @@
+/* The scale of Academy's app: a few steps, each with a name and a job, and nothing between
+   two of them. This is the only place where a size is written as a number. A part takes the
+   name, a screen takes the part. What each step is for is in docs/UI_CONTEXT/_.md, "The one
+   family". e2e/family.spec.ts and app/family.test.ts read the steps from here, by the start
+   of their names, so a step that is added here is allowed everywhere. */
+
+:root {
+  /* What can be pressed, picked or typed in, and a chip: small in a row or a table, normal
+     nearly everywhere, large before signing in and wherever a finger is used. */
+  --look-control-small: 1.5rem;
+  --look-control-normal: 2rem;
+  --look-control-large: 2.75rem;
+
+  /* The space at the sides of each step, the same in all that has it. */
+  --look-side-small: 0.5rem;
+  --look-side-normal: 0.75rem;
+  --look-side-large: 1rem;
+
+  /* A line of words, which a count and the place of a sign are as high as. */
+  --look-line-one: 1.25rem;
+
+  /* The four corners. What lies inside something has a smaller one than what holds it: a
+     row or a field, a panel or a menu, the page or a dialog. Round is for what is pressed,
+     for a chip and for a face. */
+  --look-corner-small: 0.375rem;
+  --look-corner-normal: 0.625rem;
+  --look-corner-large: 1rem;
+  --look-corner-round: 999px;
+
+  /* Words: what stands beside, what matters, the name of a panel, the title of a page. */
+  --look-text-small: 0.8125rem;
+  --look-text-normal: 0.875rem;
+  --look-text-strong: 1rem;
+  --look-text-title: 1.5rem;
+  --look-leading-strong: 1.5rem;
+  --look-leading-title: 2rem;
+
+  --look-weight-normal: 400;
+  --look-weight-medium: 500;
+  --look-weight-strong: 600;
+
+  /* An icon or a ring beside words, and an icon that stands alone. */
+  --look-icon-small: 0.875rem;
+  --look-icon-alone: 1.125rem;
+
+  /* Space, in steps of 4px. */
+  --look-space-1: 0.25rem;
+  --look-space-2: 0.5rem;
+  --look-space-3: 0.75rem;
+  --look-space-4: 1rem;
+  --look-space-6: 1.5rem;
+  --look-space-8: 2rem;
+  --look-space-12: 3rem;
+
+  /* What a step comes to where a finger is used: everything that can be pressed is large,
+     and a row is as high. A row has one line, or two, and grows by a whole line for each
+     one more. */
+  --look-press-small: var(--look-control-large);
+  --look-press-normal: var(--look-control-large);
+  --look-press-side-small: var(--look-side-large);
+  --look-press-side: var(--look-side-large);
+  --look-row-pad: 0.75rem;
+  --look-row-one: calc(var(--look-line-one) + 2 * var(--look-row-pad));
+  --look-row-two: calc(2 * var(--look-line-one) + 2 * var(--look-row-pad));
+  /* Buttons that have a line of a row to themselves take so many whole lines. */
+  --look-row-action: calc(3 * var(--look-line-one));
+
+  /* How long an answer to a press takes to be seen. */
+  --look-quick: 180ms;
+}
+
+/* With a mouse, and room. */
+@media (min-width: 768px) and (pointer: fine) {
+  :root {
+    --look-press-small: var(--look-control-small);
+    --look-press-normal: var(--look-control-normal);
+    --look-press-side-small: var(--look-side-small);
+    --look-press-side: var(--look-side-normal);
+    --look-row-pad: 0.5rem;
+    --look-row-action: calc(2 * var(--look-line-one));
+  }
+}
+
+/* The three inks: what matters, what stands beside it, what cannot be used. And the head of
+   a group, a step over the ground it lies on. */
+:root,
+.dark,
+body {
+  --look-ink-full: var(--foreground);
+  --look-ink-quiet: var(--look-quiet);
+  --look-ink-off: var(--look-off);
+  /* Two colours that are no ink: words on the white button, and what went wrong. */
+  --look-tone-on: var(--look-on-ink);
+  --look-tone-wrong: var(--destructive-text);
+  --look-band: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --look-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
+}

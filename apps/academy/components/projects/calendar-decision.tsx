@@ -3,13 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 
-import { ActionButton } from "@imhogen/ui/components/sheet-actions"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import {
   DialogForm,
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { LookDock } from "@/components/look/dock"
 import { ReasonField } from "@/components/projects/reason-field"
 import { useSend } from "@/components/use-send"
 import {
@@ -73,24 +74,21 @@ export function DecideCalendar(props: Props) {
     void send(() => agreeCalendarAction(props.projectId, props.seen))
 
   return (
-    <div className="flex flex-col gap-3 border-t border-foreground/20 pt-6">
-      {message && <FieldError role="alert">{message}</FieldError>}
-      <div className="flex flex-col gap-3 @md:flex-row @md:justify-end">
-        <FormDialog
-          title="Send back the calendar"
-          trigger={
-            <ActionButton variant="secondary" disabled={busy}>
-              Send back
-            </ActionButton>
-          }
-        >
-          {(save) => <SendBackDialogForm {...props} save={save} />}
-        </FormDialog>
-        <ActionButton disabled={busy} onClick={agree}>
-          {busy ? "Agreeing…" : "Agree"}
-        </ActionButton>
-      </div>
-    </div>
+    <LookDock refusal={message}>
+      <FormDialog
+        title="Send back the calendar"
+        trigger={
+          <Button variant="secondary" disabled={busy}>
+            Send back
+          </Button>
+        }
+      >
+        {(save) => <SendBackDialogForm {...props} save={save} />}
+      </FormDialog>
+      <Button disabled={busy} onClick={agree}>
+        {busy ? "Agreeing…" : "Agree"}
+      </Button>
+    </LookDock>
   )
 }
 
@@ -101,13 +99,20 @@ export function ChangeCalendar({ projectId, seen }: Props) {
   const reopen = () => void send(() => reopenCalendarAction(projectId, seen))
 
   return (
-    <div className="flex flex-col gap-3 border-t border-foreground/20 pt-6">
-      {message && <FieldError role="alert">{message}</FieldError>}
-      <div className="flex flex-col @md:items-end">
-        <ActionButton variant="secondary" disabled={busy} onClick={reopen}>
-          Change
-        </ActionButton>
-      </div>
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="secondary"
+        disabled={busy}
+        onClick={reopen}
+        className="w-fit"
+      >
+        Change
+      </Button>
+      {message && (
+        <FieldError role="alert" className="text-sm">
+          {message}
+        </FieldError>
+      )}
     </div>
   )
 }

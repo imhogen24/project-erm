@@ -1,16 +1,58 @@
 import Link from "next/link"
-
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import { LibraryTable } from "@/components/standards/library-table"
 import { SEE_PLANS_ID, standardsPath } from "@/lib/own-standards"
 import { planPath } from "@/lib/plan-page"
-import { myContext, orNotFound } from "@/lib/projects"
+import { myContext } from "@/lib/projects"
 import { workspacePath } from "@/lib/workspace-path"
-import { enterWorkspace } from "@/lib/workspaces"
+import { enterWorkspace, type EnteredWorkspace } from "@/lib/workspaces"
 import { listStandards } from "@/server/standards/read-standards"
 import { limitProblem } from "@/server/workspaces/check-limit"
+
+async function readLibrary({
+  workspaceId,
+  entered: { role, workspace },
+}: {
+  workspaceId: string
+  entered: EnteredWorkspace
+}) {
+  const entries = await listStandards({
+    ctx: await myContext(),
+    input: { workspaceId },
+  })
+
+  const problem = limitProblem({ workspace, limit: "ownStandardsLibrary" })
+  const isOwner = role === "owner"
+
+  return (
+    <>
+      {problem && (
+        <div className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+          <p className="font-medium">{problem}</p>
+          <Link
+            id={SEE_PLANS_ID}
+            href={planPath(workspaceId)}
+            className="look-text-link"
+          >
+            See plans
+          </Link>
+        </div>
+      )}
+      {(entries.length > 0 || !problem) && (
+        <LibraryTable
+          workspaceId={workspaceId}
+          entries={entries}
+          mayWrite={isOwner && !problem}
+          mayRemove={isOwner}
+        />
+      )}
+    </>
+  )
+}
 
 // The standards and methods a workspace's owner writes for its teams, who find them in
 // the panel Standards and methods. Once the plan no longer includes them, they can still
@@ -23,17 +65,6 @@ export default async function Page({
   const { workspaceId } = await params
   const entered = await enterWorkspace(workspaceId)
 
-  const entries = await orNotFound(
-    listStandards({ ctx: await myContext(), input: { workspaceId } })
-  )
-
-  const problem = limitProblem({
-    workspace: entered.workspace,
-    limit: "ownStandardsLibrary",
-  })
-
-  const isOwner = entered.role === "owner"
-
   return (
     <AppFrame entered={entered} current={standardsPath(workspaceId)}>
       <PageSheet
@@ -44,27 +75,15 @@ export default async function Page({
         }
         title="Standards library"
       >
-        <div className="@container relative flex flex-col gap-6">
-          {problem && (
-            <div className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-              <p className="font-medium">{problem}</p>
-              <Link
-                id={SEE_PLANS_ID}
-                href={planPath(workspaceId)}
-                className="rounded-[var(--radius-control)] underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                See plans
-              </Link>
-            </div>
-          )}
-          {(entries.length > 0 || !problem) && (
-            <LibraryTable
-              workspaceId={workspaceId}
-              entries={entries}
-              mayWrite={isOwner && !problem}
-              mayRemove={isOwner}
-            />
-          )}
+        <div className="look-page">
+          <LookPart
+            ghost={
+              <LookLoading>
+                <LookGhostList rows={4} />
+              </LookLoading>
+            }
+            read={() => readLibrary({ workspaceId, entered })}
+          />
         </div>
       </PageSheet>
     </AppFrame>

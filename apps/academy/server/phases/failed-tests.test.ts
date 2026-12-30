@@ -349,6 +349,7 @@ describe("explaining a failure", () => {
       from: TARGET,
       mayAsk: false,
       isReady: false,
+      refusal: "A thesis-only pass is possible from 14 Dec 2026.",
     })
     expect((await world.auditLines(team.id)).at(-1)).toMatchObject({
       field: "test.02F.TST-06",

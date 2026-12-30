@@ -266,6 +266,8 @@ export const synthesisCheck: ScreenAiCheck = {
 - Quote the words of the option or the text you question.
 - In why, name no concept other than the one the note is about. Never compare concepts, never say which is better, and never suggest another option.`,
   checkSuggestion: checkSynthesis,
+  noteIdentity: ({ kind, reason }, sent) =>
+    kind === MAY_BREAK_FIXED ? fixedNamedIn(reason, sent)[0] : undefined,
   practice: practiceOnSynthesis,
 }
 

@@ -1,4 +1,4 @@
-import type { CheckKind, ScreenAiCheck } from "@/lib/ai-check"
+import type { CheckKind, ScreenAiCheck, SentAnswers } from "@/lib/ai-check"
 import { DESIGN_BASIS } from "@/lib/tool-id"
 
 import { unitOperationsTable } from "../unit-operations"
@@ -25,8 +25,34 @@ export const designBasisKinds = {
   },
 } as const satisfies Record<string, CheckKind>
 
-// A moisture is a number, so words without one are about something else.
-export const isAboutMoisture = (quote: string) => /\p{N}/u.test(quote)
+// A moisture is a number, so words without one are about something else. The number of an
+// ID such as S-07 is none.
+export function isAboutMoisture(
+  quote: string,
+  { screen, otherScreens }: SentAnswers
+): boolean {
+  const ids = [screen, ...Object.values(otherScreens)]
+    .flatMap(({ tables }) => Object.values(tables).flat())
+    .map(({ key }) => key.toLowerCase())
+    // S-10 before S-1.
+    .toSorted((one, other) => other.length - one.length)
+
+  const words = ids.reduce(
+    (text, id) => text.replaceAll(id, " "),
+    quote.toLowerCase()
+  )
+
+  return /\p{N}/u.test(words)
+}
+
+const parameterTexts = ["value", "unit", "standard", "note"]
+
+// Where a moisture may be written. A temperature is another number.
+const moistureCells = new Map([
+  [designBasisTable.key, parameterTexts],
+  [otherParametersTable.key, parameterTexts],
+  [unitOperationsTable.key, ["function", "buffer"]],
+])
 
 const parameterColumns = [
   "id",
@@ -66,7 +92,12 @@ export const designBasisAiCheck: ScreenAiCheck = {
     "The design basis with its notes and standards, the other parameters and the unit operations are sent to Anthropic, an AI service.",
   checkSuggestion({ kind, tableKey, rowId, held, quote }, { sent }) {
     if (kind === WET_DRY_BASIS) {
-      return isAboutMoisture(quote) ? "keep" : "drop"
+      const cells = moistureCells.get(tableKey) ?? []
+
+      return Object.keys(held).every((cell) => cells.includes(cell)) &&
+        isAboutMoisture(quote, sent)
+        ? "keep"
+        : "drop"
     }
 
     const units = sent.screen.tables[unitOperationsTable.key] ?? []

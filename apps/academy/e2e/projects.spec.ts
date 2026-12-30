@@ -168,7 +168,7 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(page.getByRole("radio", { name })).toBeEnabled()
   }
 
-  await expect(page.getByText("Not available yet")).toHaveCount(0)
+  await expect(page.getByText("Choose one of the routes shown.")).toHaveCount(0)
 
   // A new line is open, with or without research first.
   await page.getByRole("radio", { name: /^New processing line/ }).click()

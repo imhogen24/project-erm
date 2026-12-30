@@ -6,8 +6,10 @@ import type { PlanView } from "@/lib/plan-page"
 import type { PaidPlan } from "@/lib/plan-prices"
 import { comparePlans } from "@/lib/website"
 
-// The table of the public website, with the plan in force marked and a button under each
-// plan this person may buy. A plan that can be bought here has no mark "Coming soon".
+// The plans this workspace can have or has, side by side: Academy Free, each one sold here,
+// the one in force and the one of a purchase that waits. The plan in force is marked, and
+// there is a button under each plan this person may buy. With nothing to compare it is not
+// there: the facts above it name the plan.
 export function PlansBox({
   workspaceId,
   plan: { inForce, offers, purchase, sold, students, endNote },
@@ -24,6 +26,18 @@ export function PlansBox({
     purchase || endNote?.kind === "ending"
       ? undefined
       : planKeys.find((key) => offers.some(({ offer }) => offer.plan === key))
+
+  const isHere = (key: PaidPlan) =>
+    sold.includes(key) || inForce === key || purchase?.plan === key
+
+  const comparison = comparePlans(plans, {
+    capstone_pro: isHere("capstone_pro"),
+    studio_ai: isHere("studio_ai"),
+  })
+
+  if (comparison.columns.length < 2) {
+    return null
+  }
 
   const actionsOf = (key: (typeof planKeys)[number]) => {
     // The plan of the purchase that waits is changed with Change.
@@ -63,10 +77,7 @@ export function PlansBox({
           label="Plans"
           compares="Plan"
           inBox
-          comparison={comparePlans(plans, {
-            capstone_pro: sold.includes("capstone_pro"),
-            studio_ai: sold.includes("studio_ai"),
-          })}
+          comparison={comparison}
           startsOn={opens ?? inForce}
           actions={Object.fromEntries(
             planKeys.map((key) => [key, actionsOf(key)])

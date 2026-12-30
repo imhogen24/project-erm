@@ -7,7 +7,7 @@ import { LookLink } from "@/components/look/look-link"
 import { LookHeading, LookSection } from "@/components/look/section"
 import { MachineParts } from "@/components/website/machine/machine"
 import { HandIn } from "@/components/website/hand-in"
-import { PlanCells } from "@/components/website/plan-cells"
+import { PlansSection } from "@/components/website/plans-section"
 import { RouteLanes } from "@/components/website/route-lanes"
 import { ApprovalScene } from "@/components/website/scenes/approval-scene"
 import { ChecksScene } from "@/components/website/scenes/checks-scene"
@@ -150,13 +150,7 @@ export async function Website() {
       >
         <HandIn />
       </LookSection>
-      <LookSection
-        id="plans"
-        heading="Start free."
-        second="The closing fee comes once, with the last phase."
-      >
-        <PlanCells />
-      </LookSection>
+      <PlansSection />
       <section
         aria-labelledby="start-heading"
         className="look-width flex flex-col items-center py-32 text-center md:py-56"

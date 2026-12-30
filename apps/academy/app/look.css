@@ -116,8 +116,6 @@
 
   .look {
     --muted-foreground: var(--look-quiet);
-    /* The mark "Coming soon", in the warm grey of the page. */
-    --secondary: var(--muted);
     min-height: 100svh;
     background: var(--background);
     color: var(--look-quiet);
@@ -583,7 +581,7 @@
 /* The comparison of the plans fills its frame, with room for the name of a row on one
    line. On a phone its switch stands over it. */
 .look-plans [role="table"] {
-  --template: minmax(10rem, 17rem) repeat(3, minmax(0, 1fr)) !important;
+  --template: minmax(10rem, 17rem) repeat(var(--columns), minmax(0, 1fr)) !important;
 }
 
 .look-plans [role="radiogroup"] {

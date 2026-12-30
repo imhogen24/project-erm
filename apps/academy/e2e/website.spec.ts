@@ -28,8 +28,6 @@ const bar = (page: Page) => page.getByRole("banner")
 
 const section = (page: Page, name: string) => page.getByRole("region", { name })
 
-const plansTable = (page: Page) => page.getByRole("table", { name: "Plans" })
-
 const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains("dark"))
 
@@ -142,7 +140,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "Decide with numbers.",
         "Supervisors never pay.",
         "Hand in a thesis.",
-        "Start free.",
+        "Start for nothing.",
         "Start with a brief.",
       ]) {
         await expect(
@@ -298,7 +296,10 @@ for (const path of ["/", "/plans"]) {
     await bar(page).getByRole("link", { name: "Plans" }).click()
     await expect(page).toHaveURL(/\/plans$/)
     await expect(
-      page.getByRole("heading", { name: "Compare the plans.", level: 1 })
+      page.getByRole("heading", {
+        name: "Free until the last phase.",
+        level: 1,
+      })
     ).toBeVisible()
   })
 }
@@ -350,7 +351,7 @@ for (const [where, viewport] of [
       "One phase at a time.",
       "Plans",
       /\/plans$/,
-      "Compare the plans.",
+      "Free until the last phase.",
     ],
     [
       "Supervisors",
@@ -423,7 +424,7 @@ for (const width of [1440, 390]) {
       })
     )
 
-    // The opening's, a piece's in each cell, and "Every row" of the plans.
+    // The opening's, a piece's in each cell, and the closing fee.
     expect(apart.length).toBeGreaterThanOrEqual(7)
     expect(Math.max(...apart)).toBeLessThanOrEqual(1)
 
@@ -788,7 +789,7 @@ test("a session that was ended on the server shows the website", async ({
 
 for (const { button, address, answer, plans } of [
   {
-    button: "Start free",
+    button: "Start Project",
     address: "/sign-up?as=student",
     answer: /Student/,
     plans: 1,
@@ -916,60 +917,6 @@ test("the routes share one scale of phase numbers, and run downwards on a phone"
   expect(await sidewaysScroll(page)).toBe(0)
 })
 
-test("the plans stand side by side with one button, and Plans compares every row", async ({
-  page,
-}) => {
-  await page.goto("/")
-
-  const short = section(page, "Start free.")
-
-  await expect(short.getByText("Coming soon")).toHaveCount(2)
-  await expect(
-    short.getByText("A closing fee of GHS 200 for one project")
-  ).toBeVisible()
-  await expect(short.getByRole("link")).toHaveCount(2)
-  await expect(short.getByRole("link", { name: "Start free" })).toHaveAttribute(
-    "href",
-    "/sign-up?as=student"
-  )
-  await short.getByRole("link", { name: "Compare the plans" }).click()
-  await arrivesAt(page, /\/plans$/)
-
-  await expect(
-    plansTable(page).getByRole("columnheader", {
-      name: "Capstone Pro, Coming soon",
-    })
-  ).toBeVisible()
-  await expect(
-    plansTable(page).getByRole("columnheader", {
-      name: "Studio AI, Coming soon",
-    })
-  ).toBeVisible()
-
-  const clientPortalRow = plansTable(page).getByRole("row", {
-    name: /^Client portal/,
-  })
-
-  await expect(clientPortalRow).toContainText("Yes")
-  await expect(clientPortalRow).not.toContainText("Coming soon")
-  await expect(
-    plansTable(page).getByRole("row", { name: /^Price/ })
-  ).toContainText("GHS 800 for 16 weeks, GHS 1,400 for 32 weeks")
-  await expect(plansTable(page).getByRole("link")).toHaveCount(1)
-  await expect(
-    plansTable(page).getByRole("link", { name: "Start free" })
-  ).toHaveAttribute("href", "/sign-up?as=student")
-
-  const fees = page
-    .getByRole("list", { name: "The closing fees" })
-    .getByRole("listitem")
-
-  await expect(fees).toHaveCount(3)
-  await expect(fees.filter({ hasText: "each team" })).toContainText(
-    /GHS 150.*GHS 37\.50/
-  )
-})
-
 test("the main buttons are ink on the ground turned round, in dark and in light, and none is orange", async ({
   page,
 }) => {
@@ -1018,8 +965,9 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
         return {
           // The same words are plain links in the footer, with no ground.
           main: buttons.flatMap(({ name, filled, text }) =>
-            ["Start", "Start free", "Start a design project"].includes(name) &&
-            filled !== "rgba(0, 0, 0, 0)"
+            ["Start", "Start Project", "Start a design project"].includes(
+              name
+            ) && filled !== "rgba(0, 0, 0, 0)"
               ? [filled === ink && text === ground]
               : []
           ),
@@ -1029,7 +977,7 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
 
       // Two in the bar, for a wide and a narrow screen, then the page's own.
       expect(main).toEqual(
-        Array.from({ length: path === "/" ? 5 : 3 }, () => true)
+        Array.from({ length: path === "/" ? 5 : 4 }, () => true)
       )
       expect(orange).toEqual([])
     }
@@ -1097,7 +1045,7 @@ test("without JavaScript the text and the links are there, and nothing moves for
 
   for (const [path, title, last] of [
     ["/", TITLE, "Join as a supervisor"],
-    ["/plans", "Compare the plans.", "Start free"],
+    ["/plans", "Free until the last phase.", "Start Project"],
   ] as const) {
     // Not through page.goto, which waits for hydration, and that never comes here.
     await page.mainFrame().goto(path)
@@ -1182,7 +1130,7 @@ test("the sample report turns page by page with the keyboard, and gives the focu
   await expect(report(page)).toContainText("Page 1 of 4")
 })
 
-test("at 375px Menu is dark and leads on, one plan is shown at a time, and the report fits", async ({
+test("at 375px Menu is dark and leads on, and the report fits", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE)
@@ -1225,17 +1173,9 @@ test("at 375px Menu is dark and leads on, one plan is shown at a time, and the r
   await menu.getByRole("link", { name: "Plans" }).click()
   await arrivesAt(page, /\/plans$/)
 
-  const planSwitch = page.getByRole("radiogroup", { name: "Plan to show" })
-
-  await planSwitch.getByRole("radio", { name: "Pro" }).click()
-  await expect(plansTable(page)).toContainText(
-    "GHS 400 for 16 weeks, GHS 700 for 32 weeks"
-  )
-  await expect(plansTable(page).getByRole("link")).toHaveCount(0)
-
-  // Pressed again, the chosen one stays.
-  await planSwitch.getByRole("radio", { name: "Pro" }).click()
-  await expect(planSwitch.getByRole("radio", { name: "Pro" })).toBeChecked()
+  await expect(
+    page.getByRole("heading", { name: "Free until the last phase." })
+  ).toBeInViewport()
 })
 
 for (const width of [320, 360, 375, 768, 1440]) {
@@ -1248,11 +1188,9 @@ for (const width of [320, 360, 375, 768, 1440]) {
     await page.goto("/plans")
     expect(await sidewaysScroll(page)).toBe(0)
 
-    const control = page.getByRole("radiogroup", { name: "Plan to show" })
-
-    if (!(await control.isVisible())) {
-      return
-    }
+    const control = page.getByRole("radiogroup", {
+      name: "Students in your team",
+    })
 
     const track = await control.boundingBox()
 
@@ -1262,10 +1200,10 @@ for (const width of [320, 360, 375, 768, 1440]) {
 
       const box = await option.boundingBox()
 
-      // Inside the track, with its edge of 4px still around the options.
-      expect(box!.x).toBeGreaterThanOrEqual(track!.x + 3.5)
+      // Inside the track, with its edge of 3px still around the options.
+      expect(box!.x).toBeGreaterThanOrEqual(track!.x + 2.5)
       expect(box!.x + box!.width).toBeLessThanOrEqual(
-        track!.x + track!.width - 3.5
+        track!.x + track!.width - 2.5
       )
       expect(await sidewaysScroll(page)).toBe(0)
     }
@@ -1304,7 +1242,7 @@ const footLeads = [
     heading: "Create your account",
   },
   { name: "Sign in", address: "/sign-in", heading: "Sign in" },
-  { name: "Plans", address: "/plans", heading: "Compare the plans." },
+  { name: "Plans", address: "/plans", heading: "Free until the last phase." },
   {
     name: "Closing fee",
     address: "/plans#closing-fee",
@@ -1556,7 +1494,7 @@ test("someone signed in opens /plans, and someone without a set-up account does 
   await signIn(page, email)
   await page.goto("/plans")
   await expect(
-    page.getByRole("heading", { name: "Compare the plans.", level: 1 })
+    page.getByRole("heading", { name: "Free until the last phase.", level: 1 })
   ).toBeVisible()
 
   await page.context().clearCookies()

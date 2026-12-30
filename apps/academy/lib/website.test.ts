@@ -3,16 +3,28 @@ import { describe, expect, it } from "vitest"
 import { plans } from "@/db/plans"
 import { closingFees, ghsText, shareOf } from "@/lib/closing-fee"
 import type { Comparison } from "@/lib/comparison"
+import { plansOnSale } from "@/lib/plan-prices"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import {
+  closingFeeLines,
   closingFeeRows,
-  comingSoon,
   comparePlans,
+  freeCells,
+  handInShown,
   planCells,
+  plansDescriptionOf,
+  plansShown,
   routeCells,
-  SUPERVISOR_HREF,
   START_HREF,
+  SUPERVISOR_HREF,
+  whatWorks,
 } from "@/lib/website"
+
+const none = { capstone_pro: false, studio_ai: false }
+
+const pro = { capstone_pro: true, studio_ai: false }
+
+const both = { capstone_pro: true, studio_ai: true }
 
 const cellsOf = ({ rows }: Comparison, name: string) => {
   const row = rows.find((each) => each.name === name)
@@ -26,11 +38,10 @@ const cellsOf = ({ rows }: Comparison, name: string) => {
 
 describe("the plans on the website", () => {
   const free = plans.academy_free.limits
-  const pro = plans.capstone_pro.limits
-  const studio = plans.studio_ai.limits
+  const paid = [plans.capstone_pro.limits, plans.studio_ai.limits]
 
-  it("shows every row of the table", () => {
-    const { columns, rows } = comparePlans()
+  it("shows every row that works, with both paid plans on sale", () => {
+    const { columns, rows } = comparePlans(plans, both)
 
     expect(columns.map(({ name }) => name)).toEqual([
       "Academy Free",
@@ -69,29 +80,50 @@ describe("the plans on the website", () => {
       ["Completeness check", "-", "Yes", "Yes"],
       ["Meeting calendar", "-", "Yes", "Yes"],
       ["Email builder", "-", "Yes", "Yes"],
-      ["AI helpers", "-", "-", "Yes"],
-      ["AI suggestions from minutes", "-", "-", "Yes"],
       ["Own standards library", "-", "-", "Yes"],
       ["Team overview", "-", "-", "Yes"],
       ["Client portal", "-", "-", "Yes"],
     ])
   })
 
-  it("marks the plans that are not on sale, and each row that is not built yet", () => {
-    const { columns, rows } = comparePlans()
+  it("leaves out a plan that is not on sale, and a row that no plan shown has", () => {
+    const namesOf = ({ columns }: Comparison) => columns.map(({ name }) => name)
 
-    expect(columns.map(({ isComing }) => isComing)).toEqual([false, true, true])
-    expect(
-      rows.filter(({ isComing }) => isComing).map(({ name }) => name)
-    ).toEqual([
-      "AI helpers",
-      "AI suggestions from minutes",
+    expect(plansShown).toEqual(plansOnSale)
+    expect(namesOf(comparePlans(plans, none))).toEqual(["Academy Free"])
+    expect(namesOf(comparePlans(plans, pro))).toEqual([
+      "Academy Free",
+      "Capstone Pro",
     ])
-    expect(rows.find(({ name }) => name === "Client portal")).toEqual({
-      name: "Client portal",
-      isComing: false,
-      cells: ["-", "-", "Yes"],
-    })
+
+    const rowsWithPro = comparePlans(plans, pro).rows.map(({ name }) => name)
+
+    expect(rowsWithPro).toContain("Email builder")
+
+    for (const { name, cells } of comparePlans(plans, pro).rows) {
+      expect(new Set(cells), name).not.toEqual(new Set(["-"]))
+    }
+
+    // Only Studio AI has it.
+    expect(rowsWithPro).not.toContain("Client portal")
+  })
+
+  it("leaves out a row for every plan while it does not work, and shows it once it does", () => {
+    const rowsOf = (works = whatWorks) =>
+      comparePlans(plans, both, works).rows.map(({ name }) => name)
+
+    for (const [name, needs] of [
+      ["AI helpers", "aiHelpers"],
+      ["AI suggestions from minutes", "aiMinutesSuggestions"],
+      ["Client portal", "clientPortal"],
+      ["Download your data", "dataDownload"],
+    ] as const) {
+      expect(rowsOf({ ...whatWorks, [needs]: false })).not.toContain(name)
+      expect(rowsOf({ ...whatWorks, [needs]: true })).toContain(name)
+    }
+
+    expect(rowsOf()).not.toContain("AI helpers")
+    expect(rowsOf()).not.toContain("AI suggestions from minutes")
   })
 
   it("follows every limit of db/plans.ts, whichever way it is set", () => {
@@ -108,18 +140,24 @@ describe("the plans on the website", () => {
       "Client portal": "clientPortal",
     } as const
 
+    const works = { ...whatWorks, aiHelpers: true, aiMinutesSuggestions: true }
+
     for (const [name, limit] of Object.entries(switches)) {
-      expect(cellsOf(comparePlans(), name), name).toEqual(
-        [free, pro, studio].map((limits) => (limits[limit] ? "Yes" : "-"))
+      expect(cellsOf(comparePlans(plans, both, works), name), name).toEqual(
+        [free, ...paid].map((limits) => (limits[limit] ? "Yes" : "-"))
       )
 
-      const turned = comparePlans({
-        ...plans,
-        academy_free: {
-          ...plans.academy_free,
-          limits: { ...free, [limit]: !free[limit] },
+      const turned = comparePlans(
+        {
+          ...plans,
+          academy_free: {
+            ...plans.academy_free,
+            limits: { ...free, [limit]: !free[limit] },
+          },
         },
-      })
+        both,
+        works
+      )
 
       expect(cellsOf(turned, name)[0], name).toBe(free[limit] ? "-" : "Yes")
     }
@@ -149,10 +187,19 @@ describe("the plans on the website", () => {
 
 describe("the short plans", () => {
   const linesOf = (cells: ReturnType<typeof planCells>, key: string) =>
-    cells.find((plan) => plan.key === key)!.lines.map(({ text }) => text)
+    cells.find((plan) => plan.key === key)!.lines
+
+  it("are only those that can be had", () => {
+    const namesOf = (paid: typeof none) =>
+      planCells(plans, paid).map(({ name }) => name)
+
+    expect(namesOf(none)).toEqual(["Academy Free"])
+    expect(namesOf(pro)).toEqual(["Academy Free", "Capstone Pro"])
+    expect(namesOf(both)).toEqual(["Academy Free", "Capstone Pro", "Studio AI"])
+  })
 
   it("have at most five lines, and Academy Free names the closing fee", () => {
-    const cells = planCells()
+    const cells = planCells(plans, both)
 
     for (const { name, lines } of cells) {
       expect(lines.length, name).toBeGreaterThan(0)
@@ -170,23 +217,29 @@ describe("the short plans", () => {
   })
 
   it("follow a limit that is changed", () => {
-    const changed = planCells({
-      ...plans,
-      academy_free: {
-        ...plans.academy_free,
-        limits: {
-          ...plans.academy_free.limits,
-          activeProjects: 2,
-          studentsInTeam: 6,
-          pdfWithoutWatermark: true,
-          paysClosingFee: false,
+    const works = { ...whatWorks, aiHelpers: true }
+
+    const changed = planCells(
+      {
+        ...plans,
+        academy_free: {
+          ...plans.academy_free,
+          limits: {
+            ...plans.academy_free.limits,
+            activeProjects: 2,
+            studentsInTeam: 6,
+            pdfWithoutWatermark: true,
+            paysClosingFee: false,
+          },
+        },
+        studio_ai: {
+          ...plans.studio_ai,
+          limits: { ...plans.studio_ai.limits, aiHelpers: false },
         },
       },
-      studio_ai: {
-        ...plans.studio_ai,
-        limits: { ...plans.studio_ai.limits, aiHelpers: false },
-      },
-    })
+      both,
+      works
+    )
 
     expect(linesOf(changed, "academy_free")).toEqual([
       "2 active projects",
@@ -195,23 +248,55 @@ describe("the short plans", () => {
       "PDFs without a watermark",
       "Closing fee included",
     ])
-    expect(linesOf(planCells(), "studio_ai")).toContain("AI helpers")
+    expect(linesOf(planCells(plans, both, works), "studio_ai")).toContain(
+      "AI helpers"
+    )
     expect(linesOf(changed, "studio_ai")).not.toContain("AI helpers")
   })
 
-  it("mark a plan that is not sold as a whole, and else each line that is not built", () => {
-    const [free, pro, studio] = planCells(plans, {
-      capstone_pro: false,
-      studio_ai: true,
-    })
-
-    expect(free!.isComing).toBe(false)
-    expect(pro!.isComing).toBe(true)
-    expect(pro!.lines.some(({ isComing }) => isComing)).toBe(false)
-    expect(studio!.isComing).toBe(false)
+  it("leave out a line that does not work", () => {
+    expect(linesOf(planCells(plans, both), "studio_ai")).toEqual([
+      "No limit on projects",
+      "Own standards library",
+      "Team overview",
+      "Closing fee included",
+    ])
     expect(
-      studio!.lines.find(({ text }) => text === "AI helpers")!.isComing
-    ).toBe(comingSoon.aiHelpers)
+      linesOf(
+        planCells(plans, both, { ...whatWorks, screenPdf: false }),
+        "academy_free"
+      )
+    ).not.toContain("PDFs with a watermark")
+  })
+})
+
+describe("what there is from the first day", () => {
+  const free = plans.academy_free.limits
+
+  it("follows the limits of Academy Free", () => {
+    const wordsOf = (limits = free) =>
+      freeCells(limits)
+        .map(({ name, text }) => `${name}: ${text}`)
+        .join(" ")
+
+    expect(wordsOf()).toMatch(/1 active project: Up to 4 students/)
+    expect(wordsOf()).toContain("a PDF with a watermark")
+    expect(wordsOf({ ...free, activeProjects: 2, studentsInTeam: 6 })).toMatch(
+      /2 active projects: Up to 6 students/
+    )
+    expect(wordsOf({ ...free, pdfWithoutWatermark: true })).not.toContain(
+      "watermark"
+    )
+  })
+
+  it("has nothing that does not work", () => {
+    const keysOf = (works: typeof whatWorks) =>
+      freeCells(free, works).map(({ key }) => key)
+
+    expect(keysOf(whatWorks)).toEqual(["phases", "team", "standards", "data"])
+    expect(
+      keysOf({ ...whatWorks, everyPhase: false, dataDownload: false })
+    ).toEqual(["team", "standards"])
   })
 })
 
@@ -234,21 +319,23 @@ describe("the routes on the website", () => {
     )
   })
 
-  it("lose the mark once the data opens them", () => {
-    const isComing = (isOpen: boolean) =>
+  it("leave out one that is closed", () => {
+    const tracksOf = (isOpen: boolean) =>
       routeCells({
         ...routes,
         "AC-PR-B": { ...routes["AC-PR-B"], isOpen },
-      }).find(({ track }) => track === "AC-PR-B")!.isComing
+      }).map(({ track }) => track)
 
-    expect(isComing(false)).toBe(true)
-    expect(isComing(true)).toBe(false)
+    expect(tracksOf(false)).toEqual(["AC-PD", "AC-PR-A", "AC-RD"])
+    expect(tracksOf(true)).toContain("AC-PR-B")
   })
 })
 
 describe("the closing fee", () => {
   it("is GHS 200, 320 and 150, shared by four students", () => {
-    expect(closingFeeRows).toEqual([
+    expect(
+      closingFeeRows.map(({ isFor, fee, each }) => ({ isFor, fee, each }))
+    ).toEqual([
       { isFor: "One project", fee: "GHS 200", each: "GHS 50" },
       {
         isFor: "Research with a linked design",
@@ -260,6 +347,32 @@ describe("the closing fee", () => {
         fee: "GHS 150",
         each: "GHS 37.50",
       },
+    ])
+  })
+
+  it("is divided between four, three and two students to the last pesewa", () => {
+    const [project] = closingFeeRows
+
+    expect(project!.splits.map(({ text }) => text)).toEqual([
+      "4 students, GHS 50 each",
+      "3 students, GHS 66.67 or GHS 66.66 each",
+      "2 students, GHS 100 each",
+    ])
+    expect(project!.splits[1]!.shares).toEqual([
+      "GHS 66.67",
+      "GHS 66.67",
+      "GHS 66.66",
+    ])
+  })
+
+  it("says what it unlocks and how it is paid only once it can be paid", () => {
+    const linesWith = (closingPayment: boolean) =>
+      closingFeeLines({ ...whatWorks, closingPayment })
+
+    expect(linesWith(false)).toEqual([])
+    expect(linesWith(true)).toEqual([
+      "It unlocks the final approval, the clean thesis and the portfolio page.",
+      "Teams can split it. Pay with Mobile Money, a card or a department voucher.",
     ])
   })
 
@@ -277,4 +390,22 @@ describe("the closing fee", () => {
 it("starts sign-up on Student or on Lecturer", () => {
   expect(START_HREF).toBe("/sign-up?as=student")
   expect(SUPERVISOR_HREF).toBe("/sign-up?as=lecturer")
+})
+
+it("hands in only what works", () => {
+  const keysOf = (works: typeof whatWorks) =>
+    handInShown(works).map(({ key }) => key)
+
+  expect(keysOf(whatWorks)).toEqual(["thesis", "portfolio"])
+  expect(keysOf({ ...whatWorks, portfolio: false })).toEqual(["thesis"])
+})
+
+it("tells search engines of a paid plan only while it is on sale", () => {
+  expect(plansDescriptionOf(none)).toBe(
+    "Academy is free until the last phase. Then a team pays one closing fee of GHS 200 for its project."
+  )
+  expect(plansDescriptionOf(pro)).toMatch(/See what Capstone Pro adds\.$/)
+  expect(plansDescriptionOf(both)).toMatch(
+    /See what Capstone Pro and Studio AI add\.$/
+  )
 })

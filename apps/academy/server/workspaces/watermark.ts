@@ -5,8 +5,7 @@ import { projectDetails, workspaces } from "@/db/schema"
 
 import { limitsOf } from "./check-limit"
 
-// The words across every page of a PDF of a team that does not pay.
-export const WATERMARK = "IMHOGEN ACADEMY FREE"
+export { WATERMARK } from "@/lib/watermark"
 
 // Whether the PDFs of a project's screens have the watermark now: the plan of its
 // workspace decides, whoever downloads. It is only read, never refused, so not

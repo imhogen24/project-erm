@@ -24,9 +24,9 @@ export const planPrices: Record<PaidPlan, Record<PassLength, number>> = {
 
 export type PlansOnSale = Record<PaidPlan, boolean>
 
-// Whether the live app sells a plan. It is also what takes the mark "Coming soon" off the
-// public website. What must be true before one is set to true is in docs/DEPLOYMENT/_.md,
-// "Putting a plan on sale".
+// Whether the live app sells a plan. It also decides whether the plan is on the public
+// website at all: one that is not on sale is not named there. What must be true before one
+// is set to true is in docs/DEPLOYMENT/_.md, "Putting a plan on sale".
 export const plansOnSale: PlansOnSale = {
   capstone_pro: false,
   studio_ai: false,

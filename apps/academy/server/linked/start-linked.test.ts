@@ -403,13 +403,13 @@ describe("why one cannot start", () => {
     expect((await world.listOf(team)).whyNone).toBe("This project is closed.")
   })
 
-  it("is a route that is not open yet", async () => {
+  it("is a route that is not open", async () => {
     await refusedWhole(
       () =>
         startOne(team, "EQ-02", {
           rules: { ...world.openRules, open: [] },
         }),
-      "Not available yet"
+      "Academy has no route for this result."
     )
   })
 

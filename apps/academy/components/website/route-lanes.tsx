@@ -1,10 +1,9 @@
 import type { CSSProperties } from "react"
 
 import { LookCell, LookFrame } from "@/components/look/frame"
-import { ComingSoon } from "@/components/website/coming-soon"
 import { GATE } from "@/components/website/scenes/phase-strip"
 import { routes } from "@/lib/project-routes"
-import { comingSoon, routeCells } from "@/lib/website"
+import { routeCells } from "@/lib/website"
 
 // A route's phases as stations on one line. Every route has the same places for P1 to P8,
 // so it shows which phases one leaves out. On a narrow screen the line runs downwards.
@@ -48,37 +47,26 @@ function Lane({
   )
 }
 
-// The four routes under each other on one scale of phase numbers. The last row says so
-// while no team can reach the end of one.
+// The routes under each other on one scale of phase numbers.
 export function RouteLanes() {
   return (
     <LookFrame>
-      {routeCells().map(
-        ({ track, name, isFor, phases, leavesOut, isComing }) => (
-          <LookCell
-            key={track}
-            className="gap-7 px-(--look-pad) py-8 lg:flex-row lg:gap-10 xl:gap-14"
-          >
-            <div className="flex flex-col gap-1 lg:w-56 lg:shrink-0 xl:w-64">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h3 className="look-name text-[0.9375rem] leading-6">{name}</h3>
-                <span className="look-small">{phases.length} phases</span>
-                {isComing && <ComingSoon />}
-              </div>
-              <p className="look-small">{isFor}.</p>
-              <p className="look-small">{leavesOut}</p>
+      {routeCells().map(({ track, name, isFor, phases, leavesOut }) => (
+        <LookCell
+          key={track}
+          className="gap-7 px-(--look-pad) py-8 lg:flex-row lg:gap-10 xl:gap-14"
+        >
+          <div className="flex flex-col gap-1 lg:w-56 lg:shrink-0 xl:w-64">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h3 className="look-name text-[0.9375rem] leading-6">{name}</h3>
+              <span className="look-small">{phases.length} phases</span>
             </div>
-            <Lane name={name} phases={routes[track].phases} />
-          </LookCell>
-        )
-      )}
-      {comingSoon.everyPhase && (
-        <LookCell className="flex-row flex-wrap items-center gap-x-3 gap-y-1 px-(--look-pad) py-5">
-          <p className="look-name look-body">Every phase</p>
-          <ComingSoon />
-          <p className="look-body">No team can finish a whole route yet.</p>
+            <p className="look-small">{isFor}.</p>
+            <p className="look-small">{leavesOut}</p>
+          </div>
+          <Lane name={name} phases={routes[track].phases} />
         </LookCell>
-      )}
+      ))}
     </LookFrame>
   )
 }

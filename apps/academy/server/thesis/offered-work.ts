@@ -7,18 +7,27 @@ import { projects } from "@/db/schema"
 import type { Offered } from "@/lib/offered-work"
 import { keptToolPath, toolPath } from "@/lib/project-paths"
 import { allChapters, type OfThesis } from "@/lib/thesis"
+import { isSlides } from "@/lib/tool-id"
 
 import { approvedWorkOf, type ApprovedPhase } from "./approved-work"
 
-const chapterOf = (toolId: string) =>
-  allChapters.find((chapter) => chapter.toolId === toolId)
+// A screen that picks from approved work, and the phases it is about, none for the whole
+// project.
+type Picker = Pick<OfThesis, "from">
 
-// The approved work of the phases a chapter is about, or of all for one about the whole
+const wholeProject: Picker = { from: [] }
+
+const pickerOf = (toolId: string): Picker | undefined =>
+  isSlides(toolId)
+    ? wholeProject
+    : allChapters.find((chapter) => chapter.toolId === toolId)
+
+// The approved work of the phases a screen is about, or of all for one about the whole
 // project.
 async function workFor(
   database: Reader,
   projectId: string,
-  { from }: OfThesis
+  { from }: Picker
 ): Promise<ApprovedPhase[]> {
   const [project] = await database
     .select({ id: projects.id, serviceTrack: projects.serviceTrack })
@@ -31,7 +40,7 @@ async function workFor(
 }
 
 const offeredOf = (
-  { from }: OfThesis,
+  { from }: Picker,
   parts: string[],
   files: string[]
 ): Offered => ({
@@ -43,16 +52,16 @@ const offeredOf = (
 const codesOf = (items: readonly { code: string }[]) =>
   items.map(({ code }) => code)
 
-// What a chapter may pick now. Undefined for any other screen.
+// What a chapter or the slides may pick now. Undefined for any other screen.
 export async function offeredTo(
   database: Reader,
   projectId: string,
   toolId: string
 ): Promise<Offered | undefined> {
-  const chapter = chapterOf(toolId)
+  const picker = pickerOf(toolId)
 
   return (
-    chapter && offeredFrom(await workFor(database, projectId, chapter), toolId)
+    picker && offeredFrom(await workFor(database, projectId, picker), toolId)
   )
 }
 
@@ -62,19 +71,19 @@ export function offeredFrom(
   work: readonly ApprovedPhase[],
   toolId: string
 ): Offered | undefined {
-  const chapter = chapterOf(toolId)
+  const picker = pickerOf(toolId)
 
-  if (!chapter) {
+  if (!picker) {
     return undefined
   }
 
   const its = work.filter(
     ({ phase }) =>
-      chapter.from.length === 0 || chapter.from.includes(phase.workbook)
+      picker.from.length === 0 || picker.from.includes(phase.workbook)
   )
 
   return offeredOf(
-    chapter,
+    picker,
     codesOf(its.flatMap(({ parts }) => parts)),
     codesOf(its.flatMap(({ files }) => files))
   )
@@ -134,13 +143,13 @@ export async function withApprovedWork(
   projectId: string,
   tool: ToolDefinition
 ): Promise<ToolDefinition> {
-  const chapter = chapterOf(tool.id)
+  const picker = pickerOf(tool.id)
 
-  if (!chapter) {
+  if (!picker) {
     return tool
   }
 
-  const work = await workFor(database, projectId, chapter)
+  const work = await workFor(database, projectId, picker)
 
   const filled = <Cell extends Field | Column>(cell: Cell): Cell => {
     const kind = workOfCell(cell)
@@ -160,9 +169,9 @@ export async function withApprovedWork(
 
 // What a chapter may pick, from its lists as `withApprovedWork` filled them in.
 export function offeredIn({ id, fields }: ToolDefinition): Offered | undefined {
-  const chapter = chapterOf(id)
+  const picker = pickerOf(id)
 
-  if (!chapter) {
+  if (!picker) {
     return undefined
   }
 
@@ -177,5 +186,5 @@ export function offeredIn({ id, fields }: ToolDefinition): Offered | undefined {
           : []
       )
 
-  return offeredOf(chapter, optionsOf("parts"), optionsOf("files"))
+  return offeredOf(picker, optionsOf("parts"), optionsOf("files"))
 }

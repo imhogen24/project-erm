@@ -180,7 +180,7 @@ const heldElsewhere = (
     })
   )
 
-// The same for a note at a cell of a table: what it rests on beside its own cell.
+// The same for a note or a change at a cell of a table: what it rests on beside its own cell.
 export function withFurtherCells(
   placed: Placed,
   raw: ScreenAiSuggested,
@@ -207,6 +207,19 @@ export function withFurtherCells(
     return undefined
   }
 
+  const row = context.readTables.get(tableKey)?.get(rowId)
+
+  // A change that rests on further cells can no longer be accepted once one of them changed.
+  if (mode === "change") {
+    return {
+      ...placed,
+      held: {
+        ...placed.held,
+        ...heldOf(further, asItIs, (key) => row?.cells[key] ?? ""),
+      },
+    }
+  }
+
   if (
     mode !== "note" ||
     (further.length === 0 && linked.length === 0 && !second)
@@ -214,7 +227,6 @@ export function withFurtherCells(
     return placed
   }
 
-  const row = context.readTables.get(tableKey)?.get(rowId)
   const named = raw.cells.map(({ cell }) => cell)
 
   const ownHeld = Object.fromEntries(

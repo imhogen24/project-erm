@@ -7,13 +7,31 @@ export const toolIdOf = <Of extends Workbook, Number extends string>(
   number: Number
 ) => `${workbook}-${number}` as const
 
+// The screen Defence slides of the last phase of each route. It has no number, so people
+// only ever see its name.
+export const SLIDES_NAME = "Defence slides"
+
+export const slideScreens = [
+  toolIdOf("02G", "SLIDES"),
+  toolIdOf("03H", "SLIDES"),
+  toolIdOf("04H", "SLIDES"),
+] as const
+
+export const isSlides = (toolId: string) =>
+  slideScreens.some((each) => each === toolId)
+
 // The ID as people see it, "P1.1", never the workbook.
 export const shownToolId = (toolId: string) =>
-  toolId.replace(/^\d{2}[A-Z]?-/, "")
+  isSlides(toolId) ? SLIDES_NAME : toolId.replace(/^\d{2}[A-Z]?-/, "")
 
 // "P1.1 Design Brief".
-export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
-  `${shownToolId(toolId)} ${name}`
+export const toolTitle = ({
+  toolId,
+  name,
+}: {
+  toolId: string
+  name: string
+}) => (isSlides(toolId) ? name : `${shownToolId(toolId)} ${name}`)
 
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")

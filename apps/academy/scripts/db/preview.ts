@@ -75,20 +75,20 @@ const screens: Preview[] = [
     screen: "Sign in (RDP-364)",
     path: "/sign-in",
     expect:
-      'The logo and the form stand on the edge of the landing page, with "New to Academy? Create an account" under them. The machine of the landing page stands at the right, finished, and on a phone at the foot of the page. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
+      'The form stands in the middle of the left half, with "New to Academy? Create an account" under it. The finished machine of the landing page fills a dark panel at the right, also in light colours, and on a phone the panel is under the form. Create an account changes the picture softly. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
   },
   {
     screen: "Create your account (RDP-364)",
     path: "/sign-up",
     expect:
-      "Full name, Email and Password with Show and Hide, beside the bench of the machine, whose other parts are only outlines. Create account on the empty form names each of the three. A name takes 3 to 100 characters. Signing up opens Check your email, and does the same for an address that already has an account, such as " +
+      "Full name, Email and Password with Show and Hide, beside the glowing box with the brief in it. On a phone the box is whole under the form, or left out where there is no room, as at 320 by 640. Create account on the empty form names each of the three. A name takes 3 to 100 characters. Signing up opens Check your email, and does the same for an address that already has an account, such as " +
       `${KWAKU}.`,
   },
   {
     screen: "Check your email (RDP-364)",
     path: "/verify-email?email=yaw@university.example",
     expect:
-      'The address the link went to beside the machine with its drums on, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
+      'The address the link went to beside the glowing box with the brief, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, beside the machine in clay, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
     screen: "Forgot your password? (RDP-500)",
@@ -159,7 +159,7 @@ const screens: Preview[] = [
     loginAs: YAW,
     path: "/welcome",
     expect:
-      '"Set up your account" beside the machine with its hopper on: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
+      '"Set up your account" beside the machine in glass, which stays while the form scrolls: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "Set up already (RDP-366)",

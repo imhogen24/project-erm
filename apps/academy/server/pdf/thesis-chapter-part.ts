@@ -42,7 +42,8 @@ export const sourceOf = ({
   version: number
 }) => `${shownToolId(toolId)}, approved version ${version}`
 
-const isDrawn = ({ kind }: Section) => kind === "drawing" || kind === "diagram"
+export const isDrawn = ({ kind }: Section) =>
+  kind === "drawing" || kind === "diagram"
 
 function partBlock(part: ResolvedPart): Block {
   if (part.isRemoved) {

@@ -3,10 +3,12 @@ import { isEngineError } from "@imhogen/engine/errors"
 import { z } from "zod"
 
 import type { DecideResult } from "@/lib/minutes/suggestions"
+import { isSlides } from "@/lib/tool-id"
+import { acceptDraftedSlide } from "@/server/thesis/slides/accept-slide"
 
 import { acceptDraftSection, rejectDraftSection } from "./decide-draft"
 
-// What the two actions of a chapter's AI suggestions box answer. The browser sends only
+// What the two actions of the box AI suggestions of a chapter or the slides answer. The browser sends only
 // which suggestion; any extra fields are stripped.
 
 const one = z.object({
@@ -39,7 +41,12 @@ export function answerAcceptDraft(
 ): Promise<DecideResult> {
   const parsed = one.parse(input)
 
-  return answered(() => acceptDraftSection({ ctx, input: parsed }))
+  return answered(() =>
+    (isSlides(parsed.toolId) ? acceptDraftedSlide : acceptDraftSection)({
+      ctx,
+      input: parsed,
+    })
+  )
 }
 
 export function answerRejectDraft(

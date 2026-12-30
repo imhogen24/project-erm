@@ -25,12 +25,13 @@ describe("in production", () => {
       "02G-P7.1",
       "02G-P7.3",
       ...chapters.map(({ id }) => `02G-${id}`),
+      "02G-SLIDES",
     ]
 
     const of = (workbook: string) =>
       allTools.flatMap((tool) => (tool.workbook === workbook ? [tool.id] : []))
 
-    expect(screens).toHaveLength(12)
+    expect(screens).toHaveLength(13)
     expect(of("02G")).toEqual(screens)
     expect(workbookTools["02G"]).toEqual(screens)
 

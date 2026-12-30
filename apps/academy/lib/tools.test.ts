@@ -130,18 +130,25 @@ const PROOF = ["04G-P7.1", "04G-P7.2", "04G-P7.3", "04G-P7.4", "04G-P7.5"].map(
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
-const CLOSING = [["02G", "02G-P7.1"], ["02G", "02G-P7.3"], ...thesisOf("02G")]
+const CLOSING = [
+  ["02G", "02G-P7.1"],
+  ["02G", "02G-P7.3"],
+  ...thesisOf("02G"),
+  ["02G", "02G-SLIDES"],
+]
 
 const CLOSING_LINE = [
   ["03H", "03H-P8.1"],
   ["03H", "03H-P8.3"],
   ...thesisOf("03H"),
+  ["03H", "03H-SLIDES"],
 ]
 
 const CLOSING_RESEARCH = [
   ["04H", "04H-P8.1"],
   ["04H", "04H-P8.3"],
   ...thesisOf("04H"),
+  ["04H", "04H-SLIDES"],
 ]
 
 const BUILT = [

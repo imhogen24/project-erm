@@ -248,6 +248,8 @@ export type Paper = {
   // Between the margins.
   width: number
   tall: ReadonlySet<string>
+  // The size of the text in a table. Left out, it follows the number of columns.
+  tablePoints?: number
   // The sections that start on a page of their own, as the one before had room for
   // nothing but their heading.
   moved: ReadonlySet<string>

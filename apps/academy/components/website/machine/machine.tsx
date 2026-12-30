@@ -64,46 +64,10 @@ export function MachineParts() {
   )
 }
 
-export function MachinePart({
-  name,
-  className,
-  move,
-}: {
-  name: PartName
-  className?: string
-  // How far it is drawn from its place.
-  move?: readonly [x: number, y: number]
-}) {
-  return (
-    <use
-      href={`#machine-${name}`}
-      className={className}
-      transform={move && `translate(${move.join(" ")})`}
-    />
-  )
-}
-
 // The machine, or only some of its parts, in the order they stand behind each other.
-export function Machine({
-  only = order,
-  classes = {},
-  moves = {},
-}: {
-  only?: readonly PartName[]
-  classes?: Partial<Record<PartName, string>>
-  moves?: Partial<Record<PartName, readonly [x: number, y: number]>>
-}) {
+export function Machine({ only = order }: { only?: readonly PartName[] }) {
   return order.flatMap((name) =>
-    only.includes(name) ? (
-      <MachinePart
-        key={name}
-        name={name}
-        className={classes[name]}
-        move={moves[name]}
-      />
-    ) : (
-      []
-    )
+    only.includes(name) ? <use key={name} href={`#machine-${name}`} /> : []
   )
 }
 

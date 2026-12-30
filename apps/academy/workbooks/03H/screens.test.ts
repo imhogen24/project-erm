@@ -22,12 +22,13 @@ it("production has the two screens, the ten chapters, five checks and three rele
     "03H-P8.1",
     "03H-P8.3",
     ...chapters.map(({ id }) => `03H-${id}`),
+    "03H-SLIDES",
   ]
 
   const of = (workbook: string) =>
     allTools.flatMap((tool) => (tool.workbook === workbook ? [tool.id] : []))
 
-  expect(screens).toHaveLength(12)
+  expect(screens).toHaveLength(13)
   expect(of("03H")).toEqual(screens)
   expect(workbookTools["03H"]).toEqual(screens)
 

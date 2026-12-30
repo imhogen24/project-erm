@@ -14,6 +14,7 @@ import { z } from "zod"
 
 import type { SuggestedCells } from "@/db/ai-lists"
 import {
+  otherHeldKey,
   secondRowKey,
   type NotedItems,
   type ScreenProposal,
@@ -124,18 +125,23 @@ export function notedItemsIn(
 
 const second = secondRowKey("")
 
+const otherScreen = otherHeldKey("")
+
 // Whether the cells a suggestion is about hold what the AI read, and those of its second
 // row too. Exactly, as the checks compare it: once a note is hidden, a new one may come.
+// What it rests on from another screen is judged on the server, at the next check.
 const holdsStill = (
   held: SuggestedCells,
   row: JsonObject,
   secondRow: JsonObject | undefined
 ) =>
-  Object.entries(held).every(([key, was]) =>
-    key.startsWith(second)
-      ? secondRow !== undefined &&
-        screenTextIn(secondRow, key.slice(second.length)) === was
-      : screenTextIn(row, key) === was
+  Object.entries(held).every(
+    ([key, was]) =>
+      key.startsWith(otherScreen) ||
+      (key.startsWith(second)
+        ? secondRow !== undefined &&
+          screenTextIn(secondRow, key.slice(second.length)) === was
+        : screenTextIn(row, key) === was)
   )
 
 type StoredNote = Extract<StoredScreenAiEntry, { entryKind: "note" }>

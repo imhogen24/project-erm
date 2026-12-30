@@ -388,14 +388,21 @@ const works = new Map<string, Work>([
       winnerLine: "winningConcept",
     },
   ],
-  [MATH_GROUPS, { totals: mathValues, problems: mathProblems }],
+  [
+    MATH_GROUPS,
+    { totals: mathValues, problems: mathProblems, reads: [CONSTR_REQS] },
+  ],
   [
     PRELIM_LAYOUT,
     { totals: prelimLayoutValues, problems: prelimLayoutProblems },
   ],
   [
     DEFINITIVE_SPEC,
-    { totals: definitiveSpecValues, problems: definitiveSpecProblems },
+    {
+      totals: definitiveSpecValues,
+      problems: definitiveSpecProblems,
+      reads: [MATH_GROUPS, CAD_CLASH_DFMA],
+    },
   ],
   [
     CAD_CLASH_DFMA,
@@ -405,7 +412,14 @@ const works = new Map<string, Work>([
       reads: [PRELIM_LAYOUT],
     },
   ],
-  [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    VV_CHARTER,
+    {
+      totals: charterValues,
+      problems: charterProblems,
+      reads: [CONSTR_REQS],
+    },
+  ],
   [
     MESH_PARITY,
     {

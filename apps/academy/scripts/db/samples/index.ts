@@ -34,6 +34,7 @@ import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
 import { coarseMeshSample } from "./rdp-489"
+import { strengthStudioSample } from "./rdp-490"
 import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
 import { workshopAiSample } from "./rdp-491"
@@ -92,6 +93,7 @@ export const samples: Sample[] = [
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
   coarseMeshSample, // RDP-489
+  strengthStudioSample, // RDP-490
   partsListSample, // RDP-423
   prototypeSample, // RDP-437
   workshopAiSample, // RDP-491

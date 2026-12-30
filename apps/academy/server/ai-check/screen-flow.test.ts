@@ -162,7 +162,7 @@ describe("screen AI server flows (02B)", () => {
       { projectId: team.id, personId: mentor, role: "Mentor" },
     ])
 
-    // Button only on P3b and P4.1, not P3a or Organ & Topology.
+    // Button on P3b, P4.1 and Organ & Topology, not P3a.
     expect(
       await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
@@ -178,13 +178,13 @@ describe("screen AI server flows (02B)", () => {
     expect(
       await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
-        toolId: TRANSFORMATION,
+        toolId: ORGANS,
       })
-    ).toMatchObject({ mayAsk: false, maySee: false })
+    ).toEqual({ maySee: true, mayDecide: true, mayAsk: true })
     expect(
       await rightsOn(ctx(team.kwaku), {
         projectId: team.id,
-        toolId: ORGANS,
+        toolId: TRANSFORMATION,
       })
     ).toMatchObject({ mayAsk: false, maySee: false })
 

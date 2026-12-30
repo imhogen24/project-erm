@@ -130,6 +130,12 @@ export type RestsOn = {
   second?: readonly string[]
   // Of the row its item is, where the items are rows of a table of the same screen.
   item?: readonly string[]
+  // Values of other screens, such as a load's design load, by a key of their own. A pure
+  // function. The next check judges them, and lets a waiting note go once one changed.
+  elsewhere?: (
+    note: Pick<CandidateSuggestion, "rowId" | "reason">,
+    sent: SentAnswers
+  ) => SuggestedCells
 }
 
 // A list or a table the AI may add to. A kind that adds does nothing else.
@@ -218,6 +224,10 @@ export const secondRowKey = (cell: string) => `second:${cell}`
 
 // The same for a cell of the row its item is.
 export const itemRowKey = (cell: string) => `item:${cell}`
+
+// The key in `held` for a value on another screen that a note rests on (such as a load's
+// design load). Checked on the server at the next check, and ignored in the browser.
+export const otherHeldKey = (key: string) => `other:${key}`
 
 const textList = z.array(z.string()).catch([])
 

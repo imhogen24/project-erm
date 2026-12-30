@@ -123,7 +123,7 @@ const factorNeeded = (limit: number | null) =>
   limit === null ? NOT_SET : withUnit(factorLimit, limit)
 
 // "MM-4 has a safety factor of 1.997, below 2.0", or nothing for one that passes.
-function whyNot(
+export function whyNot(
   calculation: Calculation,
   minimum: number | null
 ): string | undefined {

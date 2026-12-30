@@ -235,7 +235,7 @@ body:not(:has(.look)) {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding-inline: 0.75rem 0.375rem;
+    padding-inline: var(--look-gutter) 0.375rem;
     background: var(--background);
     box-shadow: 0 1px 0 var(--look-hair);
   }
@@ -2092,6 +2092,11 @@ body:not(:has(.look)) {
         0 / 100% 56rem no-repeat,
       var(--look-panel-2);
     box-shadow: inset 0 1px 0 var(--look-glint);
+  }
+
+  /* The mark stays over the text of the panel, which now has an edge of its own. */
+  body:not(:has(.look)) .look-phone-bar {
+    padding-inline-start: calc(var(--look-gap) + 1px + var(--look-gutter));
   }
 
   body:not(:has(.look))

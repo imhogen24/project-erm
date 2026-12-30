@@ -120,7 +120,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         side.getByRole("button", { name: "Standards and methods" })
       ).toHaveCount(0)
       await expect(
-        side.getByRole("link", { name: "Start a design project" })
+        side.getByRole("link", { name: "Start Project" })
       ).toHaveAttribute("href", "/sign-up?as=student")
       await expect(
         side.getByRole("link", { name: "Sign in" })
@@ -378,14 +378,14 @@ test("drawings on Design Brief and 02B load while signed out and open large with
   }
 })
 
-test("Start a design project opens sign-up and confirms straight onto Student", async ({
+test("Start Project opens sign-up and confirms straight onto Student", async ({
   page,
 }) => {
   const email = newEmail()
 
   await page.goto("/demo")
   await sidebar(page)
-    .getByRole("link", { name: "Start a design project" })
+    .getByRole("link", { name: "Start Project" })
     .click()
 
   await expect(page).toHaveURL(/\/sign-up\?as=student$/)
@@ -432,7 +432,7 @@ test("unknown demo paths and /projects/demo behave as required", async ({
   ).toBeVisible()
 })
 
-test("at 375px the phone top bar has Menu and Start, and no page scrolls sideways", async ({
+test("at 375px the phone top bar has Menu and Start Project, and no page scrolls sideways", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE)
@@ -440,7 +440,7 @@ test("at 375px the phone top bar has Menu and Start, and no page scrolls sideway
 
   const header = page.locator("header")
 
-  await expect(header.getByRole("link", { name: "Start", exact: true })).toHaveAttribute(
+  await expect(header.getByRole("link", { name: "Start Project", exact: true })).toHaveAttribute(
     "href",
     "/sign-up?as=student"
   )
@@ -450,7 +450,7 @@ test("at 375px the phone top bar has Menu and Start, and no page scrolls sideway
   const dialog = menu(page)
 
   await expect(
-    dialog.getByRole("link", { name: "Start a design project" })
+    dialog.getByRole("link", { name: "Start Project" })
   ).toHaveAttribute("href", "/sign-up?as=student")
   await expect(dialog.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
@@ -490,6 +490,6 @@ test("on a phone the chosen concept of a grid is raised, and is no second white 
 
   expect(chosen).not.toBe(await fillOf(concepts.getByRole("button").first()))
   expect(chosen).not.toBe(
-    await fillOf(page.getByRole("link", { name: "Start", exact: true }).first())
+    await fillOf(page.getByRole("link", { name: "Start Project", exact: true }).first())
   )
 })

@@ -50,7 +50,7 @@ describe("every demo page draws with a database that throws on any use", () => {
       expect(html).toContain("Sample project")
       expect(html).toContain("Kwaku Boateng")
       expect(html).toContain("Dr. K. Mensah-Bonsu")
-      expect(html).toContain("Start a design project")
+      expect(html).toContain("Start Project")
       expect(html).toContain('href="/sign-up?as=student"')
       expect(html).toContain('href="/sign-in"')
       expect(html).not.toContain("/projects/")

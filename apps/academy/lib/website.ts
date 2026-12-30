@@ -99,14 +99,25 @@ export const plansShown: PlansOnSale = {
   studio_ai: whatWorks.studioAi,
 }
 
+// `says` is what a screen reader hears, where that is more than the name. It begins with it.
+export type SiteLink = { name: string; says?: string; href: string }
+
+// The way to the sample project has one name everywhere. A screen reader hears what is
+// explored.
+export const exploreLink = {
+  name: "Explore",
+  says: "Explore the sample project",
+  href: DEMO_PATH,
+}
+
 // The links of the top bar and the phone's Menu, the same on both pages. One with a `#`
 // leads to a section of the landing page. The footer has its own list (website-foot.ts).
-export const siteLinks = [
+export const siteLinks: SiteLink[] = [
   { name: "Routes", href: "/#routes" },
   { name: "Plans", href: PLANS_PATH },
   { name: "Supervisors", href: "/#supervisors" },
-  { name: "Sample project", href: DEMO_PATH },
-] as const
+  exploreLink,
+]
 
 const routeFor: Record<ServiceTrack, string> = {
   "AC-PD": "A machine, device, component or prototype",

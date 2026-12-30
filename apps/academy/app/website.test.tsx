@@ -154,7 +154,7 @@ describe("the plans on sale", () => {
 
       expect(names.length).toBeGreaterThan(2)
 
-      for (const name of names.filter((one) => !one.includes("design"))) {
+      for (const name of names) {
         expect(name.split(" ").length, name).toBeLessThanOrEqual(2)
       }
     }

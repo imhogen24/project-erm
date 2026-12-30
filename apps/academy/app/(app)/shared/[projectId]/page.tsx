@@ -1,20 +1,23 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
   FieldGrid,
   FieldItem,
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { PhaseRing } from "@/components/look/phase-ring"
+import {
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookRows,
+} from "@/components/look/rows"
 import { StateChip } from "@/components/projects/state-chip"
-import { Line, LineLink } from "@/components/table-line"
 import { ThesisDownload } from "@/components/thesis/thesis-download"
 import { clientPhaseStateNames } from "@/lib/client-portal"
 import {
@@ -66,7 +69,7 @@ export default async function Page({
           </div>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-phase-page">
           <TableBox title="Project">
             <FieldGrid>
               <FieldItem label="Project leader">
@@ -81,51 +84,62 @@ export default async function Page({
               </FieldItem>
             </FieldGrid>
           </TableBox>
-          <TableBox title="Phases">
-            <DataTable
+          <LookGroup title="Phases" count={project.phases.length}>
+            <LookRows
               label="Phases"
-              columns={["SN", "Phase", "State", "Version", "Approved on"]}
-              widths={widthsOf([
-                "serial",
-                "long",
-                "standard",
-                "short",
-                "standard",
-              ])}
+              columns={["Phase", "State", "Version", "Approved on"]}
             >
               {project.phases.map((phase) => (
-                <DataRow key={phase.sn}>
-                  <DataCell label="SN">
-                    <span className="tabular-nums">{phase.sn}</span>
-                  </DataCell>
-                  <DataCell label="Phase">
+                <LookEntry
+                  key={phase.sn}
+                  mark={
+                    <PhaseRing
+                      state={
+                        phase.state === "not_approved"
+                          ? "not_open"
+                          : phase.state
+                      }
+                    />
+                  }
+                  isQuiet={!phase.canOpen}
+                  className="look-shared-phase"
+                >
+                  <LookCell part="name" label="Phase">
                     {phase.canOpen ? (
-                      <LineLink
+                      <Link
                         href={sharedPhasePath(project.id, phase.workbook)}
+                        className="look-entry-name stretched-link"
                       >
                         {phase.name}
-                      </LineLink>
+                      </Link>
                     ) : (
-                      <Line>{phase.name}</Line>
+                      <span className="look-entry-name">{phase.name}</span>
                     )}
-                  </DataCell>
-                  <DataCell label="State">
-                    <span className="status-chip w-fit whitespace-nowrap">
-                      {clientPhaseStateNames[phase.state]}
-                    </span>
-                  </DataCell>
-                  <DataCell label="Version">
-                    <span className="tabular-nums">{phase.version ?? "-"}</span>
-                  </DataCell>
-                  <DataCell label="Approved on">
+                  </LookCell>
+                  <LookCell part="state" label="State">
+                    <span>{clientPhaseStateNames[phase.state]}</span>
+                  </LookCell>
+                  <LookCell
+                    part="state"
+                    label="Version"
+                    showsLabel
+                    className={phase.version ? undefined : "look-said"}
+                  >
+                    <span>{phase.version ?? "-"}</span>
+                  </LookCell>
+                  <LookCell
+                    part="state"
+                    label="Approved on"
+                    className={phase.approvedOn ? undefined : "look-said"}
+                  >
                     <span className="whitespace-nowrap">
                       {phase.approvedOn ? shownDay(phase.approvedOn) : "-"}
                     </span>
-                  </DataCell>
-                </DataRow>
+                  </LookCell>
+                </LookEntry>
               ))}
-            </DataTable>
-          </TableBox>
+            </LookRows>
+          </LookGroup>
         </div>
       </PageSheet>
     </AppFrame>

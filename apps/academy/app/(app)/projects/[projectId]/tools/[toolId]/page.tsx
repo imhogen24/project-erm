@@ -13,6 +13,8 @@ import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
+import { LookStreamed } from "@/components/look/streamed"
+import { ScreenSkeleton } from "@/components/phases/phase-skeleton"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { CheckWithAi } from "@/components/tools/check-with-ai"
@@ -35,10 +37,16 @@ import {
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
+import type { JsonObject } from "@/db/schema"
 import { faceInitials } from "@/lib/face-initials"
 import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { isOpenPhase } from "@/lib/project-work"
-import { enterProject, myContext, orNotFound } from "@/lib/projects"
+import {
+  enterProject,
+  myContext,
+  orNotFound,
+  type EnteredProject,
+} from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 import { draftedPhasesLine } from "@/lib/sourced-suggestions"
 import { draftedChapter, isChapter, isMarked } from "@/lib/thesis"
@@ -61,6 +69,167 @@ import { saveDraftAction } from "./actions"
 import { acceptScreenAiAction, dismissScreenAiAction } from "./ai-actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { checkImportAction, saveImportAction } from "./import-actions"
+
+type Shown = Extract<
+  Awaited<ReturnType<typeof readShownScreen>>,
+  { screen: unknown }
+>
+
+// What stands under the name of a screen: what must be known before typing, the record,
+// and the comments on it.
+async function Screen({
+  entered,
+  toolId,
+  shown,
+  now,
+  values,
+  seesAi,
+}: {
+  entered: EnteredProject
+  toolId: string
+  shown: Shown
+  now: Shown["screen"]
+  values: JsonObject
+  seesAi: boolean
+}) {
+  const { project } = entered
+  const projectId = project.id
+  const { tool, phase } = shown
+  const { record, state, cycle, can } = now
+  const ctx = await myContext()
+  const isPhaseOpen = isOpenPhase(shown.standing.state)
+
+  const [threads, noComment, others, sentBack, marks, limitations] =
+    await Promise.all([
+      record && listComments({ ctx, input: { recordId: record.id } }),
+      whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
+      record ? mentionable(ctx.database, { projectId, toolId }) : [],
+      record &&
+        state !== "notStarted" &&
+        sentBackReason(ctx.database, { id: record.id, state }),
+      marksOnScreen(ctx.database, {
+        projectId,
+        track: project.serviceTrack,
+        workbook: phase.workbook,
+        toolId,
+      }),
+      isMarked(toolId, "L") ? limitationsOf(ctx.database, project) : undefined,
+    ])
+
+  const review = isChapter(toolId)
+    ? await readChapterReview({
+        ctx,
+        input: { projectId, toolId, shown: { updatedAt: record?.updatedAt } },
+      })
+    : undefined
+
+  const drafts = isChapter(toolId)
+    ? await readDraftSuggestions({
+        database: ctx.database,
+        actor: ctx.actor,
+        opened: entered,
+        toolId,
+        recordId: record?.id,
+        payload: record?.payload,
+        isPhaseOpen,
+      })
+    : undefined
+
+  const testPlan =
+    toolId === DOE_PLAN
+      ? await readTestPlan({
+          ctx,
+          // The hash a decision is sent with is of the sheet under the box.
+          input: { projectId, shown: { payload: record?.payload } },
+        })
+      : undefined
+
+  const comments =
+    record && threads
+      ? {
+          recordId: record.id,
+          threads: shownThreads(threads, faceInitials),
+          add: addCommentAction,
+          resolve: resolveCommentAction,
+          canWrite: noComment === undefined,
+          roleTitles: roleNames,
+          mentionable: others
+            .filter(({ id }) => id !== ctx.actor)
+            .map(({ name, roles }) => ({
+              name,
+              roles: roles.map((role) => roleNames[role]).join(", "),
+            })),
+        }
+      : null
+
+  const sheetContent =
+    record || can.write ? (
+      <AcademyRecordApp around={shown.around}>
+        <ScreenRecordForm
+          tool={tool}
+          projectId={projectId}
+          cycle={cycle}
+          // SAFETY: a saved payload was checked against the tool's
+          // definition when it was written, and a starting one is made of
+          // its fields.
+          values={values as FormValues}
+          recordId={record?.id}
+          updatedAt={record?.updatedAt.toISOString()}
+          canWrite={can.write}
+          canApprove={false}
+          signable={[]}
+          save={saveDraftAction}
+          // The supervisor's words when they sent the whole phase back.
+          sentBack={sentBack || undefined}
+          openForChange={shown.standing.changeReason}
+          notes={
+            <>
+              {marks.map((mark) => (
+                <ChangedDataNote
+                  key={mark.id}
+                  projectId={projectId}
+                  mark={mark}
+                />
+              ))}
+              {seesAi && <ScreenAiBox />}
+            </>
+          }
+        />
+      </AcademyRecordApp>
+    ) : (
+      <EmptyState drawing="gear" title="Not started yet" />
+    )
+
+  return (
+    <>
+      {review && (
+        <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
+      )}
+      {isChapter(toolId) && (
+        <ChapterSuggestions
+          projectId={projectId}
+          toolId={toolId}
+          sheetId={CHAPTER_SHEET_ID}
+          box={drafts?.box}
+        />
+      )}
+      {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
+      <RowComments comments={comments} tables={commentTablesOf(toolId)}>
+        {isChapter(toolId) ? (
+          <div id={CHAPTER_SHEET_ID} tabIndex={-1} className="outline-none">
+            {sheetContent}
+          </div>
+        ) : (
+          sheetContent
+        )}
+        {limitations && (
+          <ThesisLimitations projectId={projectId} limitations={limitations} />
+        )}
+        {comments && <RecordComments {...comments} />}
+      </RowComments>
+    </>
+  )
+}
 
 // One screen of a phase, whichever it is: its state and document control, its
 // fields, and the comments on it. A whole phase is submitted and approved, never
@@ -148,56 +317,13 @@ export default async function Page({
     )
   }
 
-  const { record, state, cycle, can } = shown.screen
+  const { record, state, can } = shown.screen
 
-  const [threads, noComment, others, start, sentBack, marks, limitations] =
-    await Promise.all([
-      record && listComments({ ctx, input: { recordId: record.id } }),
-      whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
-      record ? mentionable(ctx.database, { projectId, toolId }) : [],
-      record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
-      record &&
-        state !== "notStarted" &&
-        sentBackReason(ctx.database, { id: record.id, state }),
-      marksOnScreen(ctx.database, {
-        projectId,
-        track: project.serviceTrack,
-        workbook: phase.workbook,
-        toolId,
-      }),
-      isMarked(toolId, "L") ? limitationsOf(ctx.database, project) : undefined,
-    ])
-
-  const review = isChapter(toolId)
-    ? await readChapterReview({
-        ctx,
-        input: { projectId, toolId, shown: { updatedAt: record?.updatedAt } },
-      })
-    : undefined
+  const start =
+    record || !can.write ? {} : await startingValues(ctx, { projectId, toolId })
 
   // Also after it was sent back or opened for a change. The same for every AI helper here.
   const isPhaseOpen = isOpenPhase(shown.standing.state)
-
-  const drafts = isChapter(toolId)
-    ? await readDraftSuggestions({
-        database: ctx.database,
-        actor: ctx.actor,
-        opened,
-        toolId,
-        recordId: record?.id,
-        payload: record?.payload,
-        isPhaseOpen,
-      })
-    : undefined
-
-  const testPlan =
-    toolId === DOE_PLAN
-      ? await readTestPlan({
-          ctx,
-          // The hash a decision is sent with is of the sheet under the box.
-          input: { projectId, shown: { payload: record?.payload } },
-        })
-      : undefined
 
   const chapterToDraft = draftedChapter(toolId)
 
@@ -263,93 +389,20 @@ export default async function Page({
 
   const values = { ...start, ...shown.values }
 
-  const comments =
-    record && threads
-      ? {
-          recordId: record.id,
-          threads: shownThreads(threads, faceInitials),
-          add: addCommentAction,
-          resolve: resolveCommentAction,
-          canWrite: noComment === undefined,
-          roleTitles: roleNames,
-          mentionable: others
-            .filter(({ id }) => id !== ctx.actor)
-            .map(({ name, roles }) => ({
-              name,
-              roles: roles.map((role) => roleNames[role]).join(", "),
-            })),
-        }
-      : null
-
-  const sheetContent =
-    record || can.write ? (
-      <AcademyRecordApp around={shown.around}>
-        <ScreenRecordForm
-          tool={tool}
-          projectId={projectId}
-          cycle={cycle}
-          // SAFETY: a saved payload was checked against the tool's
-          // definition when it was written, and a starting one is made of
-          // its fields.
-          values={values as FormValues}
-          recordId={record?.id}
-          updatedAt={record?.updatedAt.toISOString()}
-          canWrite={can.write}
-          canApprove={false}
-          signable={[]}
-          save={saveDraftAction}
-          // The supervisor's words when they sent the whole phase back.
-          sentBack={sentBack || undefined}
-          openForChange={shown.standing.changeReason}
-          notes={
-            <>
-              {marks.map((mark) => (
-                <ChangedDataNote
-                  key={mark.id}
-                  projectId={projectId}
-                  mark={mark}
-                />
-              ))}
-              {screenAi.maySee && <ScreenAiBox />}
-            </>
-          }
-        />
-      </AcademyRecordApp>
-    ) : (
-      <EmptyState drawing="gear" title="Not started yet" />
-    )
-
   const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
-        {review && (
-          <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
-        )}
-        {isChapter(toolId) && (
-          <ChapterSuggestions
-            projectId={projectId}
-            toolId={toolId}
-            sheetId={CHAPTER_SHEET_ID}
-            box={drafts?.box}
-          />
-        )}
-        {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
-        <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-          {isChapter(toolId) ? (
-            <div id={CHAPTER_SHEET_ID} tabIndex={-1} className="outline-none">
-              {sheetContent}
-            </div>
-          ) : (
-            sheetContent
-          )}
-          {limitations && (
-            <ThesisLimitations
-              projectId={projectId}
-              limitations={limitations}
-            />
-          )}
-          {comments && <RecordComments {...comments} />}
-        </RowComments>
+        <LookStreamed
+          skeleton={<ScreenSkeleton />}
+          content={Screen({
+            entered: opened,
+            toolId: toolId,
+            shown: shown,
+            now: shown.screen,
+            values: values,
+            seesAi: screenAi.maySee,
+          })}
+        />
       </ToolSheet>
     </AppFrame>
   )

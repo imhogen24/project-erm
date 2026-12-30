@@ -256,21 +256,21 @@ test("feedback is logged, answered, asked again and closed", async ({
   await expect(point(page, "FB-01")).toContainText("Added the table.")
   await expect(button(page, "Close")).toBeFocused()
 
-  // On a laptop the answer and the status are read beside the kept buttons.
-  await page.setViewportSize({ width: 1440, height: 900 })
+  // The answer and the status are read together with the buttons, without a scroll.
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await button(page, "Close").scrollIntoViewIfNeeded()
 
-  const cell = async (name: string) =>
-    (await point(page, "FB-01")
-      .getByRole("cell")
-      .filter({ hasText: new RegExp(`^${name}`) })
-      .boundingBox())!
-
-  const decision = await cell("Decision")
-
-  for (const name of ["Comment", "Resolution", "Status"]) {
-    const { x, width } = await cell(name)
-
-    expect(x + width).toBeLessThanOrEqual(decision.x + 1)
+    for (const name of ["Comment", "Resolution", "Status", "Decision"]) {
+      await expect(
+        point(page, "FB-01")
+          .getByRole("cell")
+          .filter({ hasText: new RegExp(`^${name}`) })
+      ).toBeInViewport({ ratio: 1 })
+    }
   }
 
   await answer("Table 2.4.")

@@ -2,14 +2,16 @@ import type { ReactNode } from "react"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import {
-  DataCell,
-  DataRow,
-  DataTable,
   FieldGrid,
   FieldItem,
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+import {
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookRows,
+} from "@/components/look/rows"
 import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
 import { putBackName, versionName } from "@/lib/phase-state"
@@ -91,96 +93,101 @@ export function ChangeRequestedBox({
   )
 }
 
+// "Version 2 approved" over its day, or what else became of the change.
 function Result({ result }: Pick<Change, "result">) {
   if (!result) {
-    return <Line>-</Line>
+    return <span>-</span>
   }
 
   if (result.kind === "approved") {
     return (
-      <>
-        <Line className="whitespace-nowrap">
+      <span>
+        <span className="text-foreground">
           {versionName(result.version)} approved
-        </Line>
-        <Line quiet className="whitespace-nowrap">
-          {shown(result.at)}
-        </Line>
-      </>
+        </span>{" "}
+        {shown(result.at)}
+      </span>
     )
   }
 
   if (result.kind === "put_back") {
     return (
       <>
-        <Line className="whitespace-nowrap">{putBackName(result.version)}</Line>
-        <Line quiet>
+        <span>
+          <span className="text-foreground">{putBackName(result.version)}</span>{" "}
           {shown(result.at)}, by {result.by}
+        </span>
+        <Line typed className="block text-foreground">
+          {result.reason}
         </Line>
-        <Line typed>{result.reason}</Line>
       </>
     )
   }
 
   return (
-    <Line className="whitespace-nowrap">
+    <span>
       {result.kind === "open" ? "Open for a change" : "Project closed"}
-    </Line>
+    </span>
   )
 }
 
 // Every request to change the phase, the newest first.
 export function ChangesBox({ changes }: { changes: Change[] }) {
   return (
-    <TableBox title="Changes">
-      <DataTable
+    <LookGroup title="Changes" count={changes.length}>
+      <LookRows
         label="Changes"
         columns={["Asked", "What should change", "Decision", "Result"]}
-        widths={widthsOf(["standard", "long", "text", "text"])}
       >
         {changes.map((change) => (
-          <DataRow key={change.id}>
-            <DataCell label="Asked">
-              <Line className="whitespace-nowrap">{shown(change.askedAt)}</Line>
-              <Line quiet>by {change.askedBy}</Line>
-            </DataCell>
-            <DataCell label="What should change">
-              <Line typed>{change.reason}</Line>
-              <Line quiet>{screenNames(change)}</Line>
+          <LookEntry key={change.id} className="look-history look-change">
+            <LookCell part="state" label="Asked">
+              <span>
+                {shown(change.askedAt)}, by {change.askedBy}
+              </span>
+            </LookCell>
+            <LookCell part="name" label="What should change">
+              <Line typed className="look-entry-name block">
+                {change.reason}
+              </Line>
+              <span className="block">{screenNames(change)}</span>
               {change.affectedIds && (
-                <Line quiet typed>
+                <Line typed className="block">
                   {change.affectedIds}
                 </Line>
               )}
-            </DataCell>
-            <DataCell label="Decision">
+            </LookCell>
+            <LookCell part="text" label="Decision" showsLabel>
               {change.decided ? (
                 <>
-                  <Line
-                    className={
-                      change.decided.as === "rejected"
-                        ? "text-destructive"
-                        : undefined
-                    }
-                  >
-                    {decisionNames[change.decided.as]}
-                  </Line>
-                  <Line quiet>
+                  <span>
+                    <span
+                      className={
+                        change.decided.as === "rejected"
+                          ? "text-destructive"
+                          : "text-foreground"
+                      }
+                    >
+                      {decisionNames[change.decided.as]}
+                    </span>{" "}
                     {shown(change.decided.at)}, by {change.decided.by}
-                  </Line>
+                  </span>
                   {change.decided.reason && (
-                    <Line typed>{change.decided.reason}</Line>
+                    <Line typed className="block text-foreground">
+                      {change.decided.reason}
+                    </Line>
                   )}
                 </>
               ) : (
-                <Line>Waiting</Line>
+                <span>Waiting</span>
               )}
-            </DataCell>
-            <DataCell label="Result">
+            </LookCell>
+            <LookCell part="text" label="Result" showsLabel>
               <Result result={change.result} />
-            </DataCell>
-          </DataRow>
+            </LookCell>
+          </LookEntry>
         ))}
-      </DataTable>
-    </TableBox>
+      </LookRows>
+    </LookGroup>
   )
 }

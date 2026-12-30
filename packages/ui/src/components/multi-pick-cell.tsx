@@ -101,7 +101,7 @@ export function MultiPickCell({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="multi-pick" className="flex flex-col gap-2">
       {picks.length > 0 && (
         <ul
           // Whole names are read one under the other.

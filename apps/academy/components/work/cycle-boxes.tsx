@@ -2,14 +2,14 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { cn } from "@imhogen/ui/lib/utils"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookLine,
+  LookRows,
+} from "@/components/look/rows"
 import { IntoView } from "@/components/work/into-view"
 import { WorkTable } from "@/components/work/work-table"
 import { workPath } from "@/lib/project-paths"
@@ -41,8 +41,8 @@ function CyclesTable({
   picked: number
 }) {
   return (
-    <TableBox title="Cycles">
-      <DataTable
+    <LookGroup title="Cycles" count={cycles.length}>
+      <LookRows
         label="Cycles"
         columns={[
           "Cycle",
@@ -53,34 +53,24 @@ function CyclesTable({
           "Finished",
           "Late",
         ]}
-        widths={widthsOf([
-          "standard",
-          "short",
-          "long",
-          "standard",
-          "short",
-          "short",
-          "short",
-        ])}
       >
         {cycles.map((cycle) => {
           const { number } = cycle
           const counts = cycleCounts(rows, semester, number)
+          const isPicked = number === picked
 
           return (
-            <DataRow
+            <LookEntry
               key={number}
-              className={
-                number === picked ? "bg-[var(--surface-chosen)]" : undefined
-              }
+              className={cn("look-cycle", isPicked && "look-picked")}
             >
-              <DataCell label="Cycle">
+              <LookCell part="name" label="Cycle">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Link
                     href={`${workPath(projectId)}${workQuery({ view: "Cycles" }, number)}`}
                     scroll={false}
-                    aria-current={number === picked ? "true" : undefined}
-                    className="whitespace-nowrap underline-offset-4 hover:underline"
+                    aria-current={isPicked ? "true" : undefined}
+                    className="look-entry-name stretched-link whitespace-nowrap"
                   >
                     Cycle {number}
                   </Link>
@@ -88,46 +78,45 @@ function CyclesTable({
                     <span className="status-chip">Now</span>
                   )}
                 </span>
-              </DataCell>
-              <DataCell label="Weeks">
-                <Line className="whitespace-nowrap">{cycle.weeks}</Line>
-              </DataCell>
-              <DataCell label="Dates">
-                <Line>{datesOf(cycle)}</Line>
-              </DataCell>
-              <DataCell label="Phases due">
-                {counts.phases.length === 0 ? (
-                  <Line>-</Line>
-                ) : (
-                  counts.phases.map((phase) => (
-                    <Line key={phase} className="whitespace-nowrap">
-                      {phase}
-                    </Line>
-                  ))
-                )}
-              </DataCell>
-              <DataCell label="Planned">
-                <span className="tabular-nums">{counts.planned}</span>
-              </DataCell>
-              <DataCell label="Finished">
-                <span className="tabular-nums">{counts.finished}</span>
-              </DataCell>
-              <DataCell label="Late">
-                <span
+              </LookCell>
+              <LookLine>
+                <LookCell label="Weeks">
+                  <span className="whitespace-nowrap">{cycle.weeks}</span>
+                </LookCell>
+                <LookCell label="Dates">
+                  <span>{datesOf(cycle)}</span>
+                </LookCell>
+                <LookCell
+                  label="Phases due"
+                  showsLabel
                   className={
-                    counts.late > 0
-                      ? "text-destructive tabular-nums"
-                      : "tabular-nums"
+                    counts.phases.length === 0 ? "look-said" : undefined
                   }
                 >
-                  {counts.late}
-                </span>
-              </DataCell>
-            </DataRow>
+                  <span className="text-foreground">
+                    {counts.phases.join(", ") || "-"}
+                  </span>
+                </LookCell>
+              </LookLine>
+              <LookCell part="state" label="Planned" showsLabel>
+                <span>{counts.planned}</span>
+              </LookCell>
+              <LookCell part="state" label="Finished" showsLabel>
+                <span>{counts.finished}</span>
+              </LookCell>
+              <LookCell
+                part="state"
+                label="Late"
+                showsLabel
+                className={counts.late > 0 ? "text-destructive" : undefined}
+              >
+                <span>{counts.late}</span>
+              </LookCell>
+            </LookEntry>
           )
         })}
-      </DataTable>
-    </TableBox>
+      </LookRows>
+    </LookGroup>
   )
 }
 
@@ -172,13 +161,13 @@ export function CycleBoxes({
       />
       <IntoView of={picked.number}>
         {due.length === 0 ? (
-          <TableBox title={title}>
+          <LookGroup title={title}>
             <EmptyState
               size="inline"
               className="p-4"
               title="Nothing is due in this cycle"
             />
-          </TableBox>
+          </LookGroup>
         ) : (
           <WorkTable title={title} rows={due} />
         )}

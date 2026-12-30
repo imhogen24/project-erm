@@ -326,9 +326,9 @@ export const draftedChaptersSample: Sample = {
     {
       screen: "Drafted sections and Review as supervisor (RDP-497)",
       loginAs: mensahBonsu.email,
-      path: `${ch08Path} and ${ch07Path}`,
+      path: ch07Path,
       expect:
-        'On CH-08, "AI suggestions, 2" shows without Accept or Reject, and there is no Draft with AI button. On CH-07, Review shows "Drafted with AI: 1 section".',
+        'Review shows "Drafted with AI: 1 section". On CH-08, "AI suggestions, 2" shows without Accept or Reject, and there is no Draft with AI button.',
     },
   ],
 }

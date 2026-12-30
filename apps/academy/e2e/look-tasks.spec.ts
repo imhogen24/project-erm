@@ -194,6 +194,14 @@ for (const viewport of sizes) {
       await signIn(theirs, leader.email)
       await openProject(theirs, project)
       await expect(next(theirs)).toContainText("Compare a second motor.")
+
+      // And first on the phase's own page.
+      await theirs.goto(`${project.path}/phases/02A`)
+      await expect(
+        theirs
+          .getByRole("region", { name: "What is missing" })
+          .getByText("Compare a second motor.")
+      ).toBeInViewport()
       await context.close()
     })
   })

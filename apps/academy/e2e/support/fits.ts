@@ -66,7 +66,12 @@ const wordsPastTheirBox = (page: Page) =>
         ...[...range.getClientRects()].map((line) => line.right)
       )
 
-      if (right > edge + 1) {
+      // Where a person's own line breaks are kept, the space at the end of a line hangs
+      // over its box, and nobody sees it.
+      const hangs =
+        getComputedStyle(parent).whiteSpaceCollapse === "preserve" ? 5 : 0
+
+      if (right > edge + 1 + hangs) {
         past.push(`${text.textContent.trim()} by ${Math.round(right - edge)}px`)
       }
     }

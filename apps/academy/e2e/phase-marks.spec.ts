@@ -121,7 +121,9 @@ test("a student sees what changed and says what was checked, with the keyboard a
   await expect(box(page, OPEN)).toContainText(ANSWER)
   await expect(page.locator("#data-that-changed")).toBeFocused()
   await expect(button(page, "No change needed")).toHaveCount(0)
-  await expect(page.locator("#phase-state")).toHaveText("Approved")
+  await expect(page.getByRole("main").locator("#phase-state")).toHaveText(
+    "Approved"
+  )
 })
 
 async function openQueue(page: Page) {

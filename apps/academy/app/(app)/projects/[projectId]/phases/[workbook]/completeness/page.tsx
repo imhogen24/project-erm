@@ -37,7 +37,7 @@ export default async function Page({
         above={<BackLink href={backTo}>{phaseTitle(phase)}</BackLink>}
         title="Completeness check"
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-phase-page">
           <MissingAnswersBox missing={missing} />
           <WorthALookBox rows={worthALook} />
         </div>

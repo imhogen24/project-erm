@@ -33,7 +33,9 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
     .getByRole("complementary", { name: "Sidebar" })
     .getByRole("link", { name: "Work", exact: true })
     .press("Enter")
-  await expect(page.getByText("1 to do, 8 finished")).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("1 to do, 8 finished")
+  ).toBeVisible()
   await expect(work(page, SIGN_OFF)).toBeVisible()
   await expect(work(page, "Screen")).toHaveCount(0)
 
@@ -123,7 +125,7 @@ test("a name with its roles takes two lines at most on a laptop, and Due stays i
   await page.goto(`${project.path}/work`)
 
   for (const name of [SIGN_OFF, "ACT-01"]) {
-    const who = work(page, name).getByRole("cell").nth(3).locator("span").last()
+    const who = work(page, name).getByRole("cell").nth(2).locator("span").last()
 
     const lines = await who.evaluate((line) => {
       const range = document.createRange()
@@ -138,9 +140,9 @@ test("a name with its roles takes two lines at most on a laptop, and Due stays i
   }
 
   // The wider column does not push the date out of view.
-  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
-    ratio: 1,
-  })
+  await expect(
+    work(page, SIGN_OFF).getByRole("cell").filter({ hasText: "Due" })
+  ).toBeInViewport({ ratio: 1 })
 })
 
 test("at 1280px with only tasks, the Work column stays wide enough that ordinary words stay whole", async ({
@@ -155,16 +157,16 @@ test("at 1280px with only tasks, the Work column stays wide enough that ordinary
   await signIn(page, analyst.email)
   await page.goto(`${project.path}/work?whose=mine`)
 
-  const cell = work(page, "ACT-01").getByRole("cell").nth(1)
+  const cell = work(page, "ACT-01").getByRole("cell").first()
 
   await expect(cell).toBeVisible()
 
   const box = await cell.boundingBox()
 
   expect(box!.width).toBeGreaterThanOrEqual(220)
-  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
-    ratio: 1,
-  })
+  await expect(
+    work(page, "ACT-01").getByRole("cell").filter({ hasText: "Due" })
+  ).toBeInViewport({ ratio: 1 })
 })
 
 test("without an agreed calendar the cycles lead to it, and a stranger finds no page", async ({
@@ -203,7 +205,9 @@ test("on a phone nothing scrolls sideways, and a picked cycle comes into view", 
 
     for (const query of ["?show=all", "?view=cycles"]) {
       await page.goto(`${project.path}/work${query}`)
-      await expect(page.getByText("1 to do, 8 finished")).toBeVisible()
+      await expect(
+        page.getByRole("main").getByText("1 to do, 8 finished")
+      ).toBeVisible()
       expect(await sidewaysScroll(page)).toBe(0)
     }
   }

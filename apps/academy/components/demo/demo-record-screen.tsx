@@ -63,6 +63,7 @@ export function DemoRecordScreen({
         typedProblems(toolId, current, definition, around),
       picksWithoutPdf: true,
       picksMayGo: true,
+      keepsTables: true,
       fileAddress: demoFileAddress,
       upload: async () => [],
     }),

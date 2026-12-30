@@ -433,7 +433,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/work",
     expect:
-      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, with What is missing "Nothing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, with What is missing "Nothing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Work, the cycles (RDP-413)",
@@ -615,7 +615,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/phases/02A",
     expect:
-      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. Eight screens with Nothing missing, six checks Passed (G-1.1 with 17 of 17, G-1.2 with 20 of 20, G-1.3 and G-1.4 with 0, G-1.5 with 7 of 7 steps and 5 of 5 cycles, G-1.6 with 32 of 32), REL-01 to REL-04 on Yes, and nobody signed. Submit for review is off. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: emptying the Unit of DS-001 in Master Design Spec turns the signatures to "Changed since signed" and says "Incomplete: DS-001." The phase of Concepts says Not open yet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. The panel first on the page has a full dial, "6 of 6 checks passed", and under What is missing one row, "3 signatures are missing", which leads to Sign-off. Eight screens with Nothing missing, six checks Passed (G-1.1 with 17 of 17, G-1.2 with 20 of 20, G-1.3 and G-1.4 with 0, G-1.5 with 7 of 7 steps and 5 of 5 cycles, G-1.6 with 32 of 32), REL-01 to REL-04 on Yes, and nobody signed. Submit for review is off, with that row beside it. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: emptying the Unit of DS-001 in Master Design Spec turns the signatures to "Changed since signed" and says "Incomplete: DS-001." The phase of Concepts says "Opens when P1 is approved", and who must act. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Phases to review (RDP-374)",
@@ -629,7 +629,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-007>/phases/02A",
     expect:
-      'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above each screen and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the eight screens, says Issued four times and opens Concepts. As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+      'In review, with "Waits for your decision", who submitted it, and a bar over the lower edge of the page with "6 of 6 checks passed", Send back and Approve, the one white button. Three signatures are Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above each screen and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the eight screens, says Issued four times and opens Concepts. As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
   },
   {
     screen: "Meeting minutes (RDP-403)",
@@ -671,7 +671,7 @@ const screens: Preview[] = [
     loginAs: AKOSUA,
     path: "/projects/<the id of IGA-2026-009, from its tile>/phases/02A",
     expect:
-      'After Checks is the box Review minutes: Technical & Stage-Gate Review, the link to "AG-1 Review of the Slicer Specification" with its date (which opens the panel), Missing in red, and "ACT-01 of AG-1 Review of the Slicer Specification has high priority and is still open." Approve is off and Send back works. Once test.engineer@university.example sets ACT-01 to Resolved, the box says Ready and Approve works; the approved phase still shows which minutes it was based on. On IGA-2026-007 as supervisor.cl3@university.example, P1 shows no Review minutes box and can be approved as before. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'Beside the screens, first, is Review minutes: Technical & Stage-Gate Review, the link to "AG-1 Review of the Slicer Specification" with its date (which opens the panel), Missing in red, and "ACT-01 of AG-1 Review of the Slicer Specification has high priority and is still open." In the bar at the foot Approve is off, with the reason beside it as a link to the minutes, and Send back works. Once test.engineer@university.example sets ACT-01 to Resolved, the box says Ready and Approve works; the approved phase still shows which minutes it was based on. On IGA-2026-007 as supervisor.cl3@university.example, P1 shows no Review minutes box and can be approved as before. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Approval setting on Limits (RDP-406)",
@@ -699,7 +699,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
     expect:
-      'P1 Brief and specifications, Approved, with Version 2 beside it, and no Request a change. Above the other boxes, Change requested: "The workshop can only bend sheets up to 1,000 mm.", P1.6 Master Design Spec, DS-014, 1 working day before the database was seeded, by Nana Yaa Serwaa, and Withdraw request. At the end, Changes has two rows: this one, Waiting, and "The mill in Techiman needs 180 kg/hr, not 150 kg/hr." with P1.1 Design Brief and DS-014 under it, Approved, "Version 2 approved". Withdraw request asks first; then the row says Withdrawn and Request a change is back. Sending it empty says "Say what needs to change, and why." and "Pick at least one screen." The project page says Version 2 in its table Phases. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1 Brief and specifications, Approved, with Version 2 beside it, and no Request a change. Right under the first panel, Change requested: "The workshop can only bend sheets up to 1,000 mm.", P1.6 Master Design Spec, DS-014, 1 working day before the database was seeded, by Nana Yaa Serwaa, and Withdraw request. At the end, Changes has two rows: this one, Waiting, and "The mill in Techiman needs 180 kg/hr, not 150 kg/hr." with P1.1 Design Brief and DS-014 under it, Approved, "Version 2 approved". Withdraw request asks first; then the row says Withdrawn and Request a change is back. Sending it empty says "Say what needs to change, and why." and "Pick at least one screen." The project page says Version 2 in its table Phases. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Change requests to decide (RDP-375)",
@@ -819,7 +819,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
     expect:
-      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, eight screens, six checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, eight screens, six checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "A screen of an earlier version (RDP-376)",
@@ -833,14 +833,14 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-008>/phases/02A",
     expect:
-      'Approve the request that waits, and open the phase again. Screens has the column "Changed since version 2" with "-" in every row, and Earlier versions lists 2 and 1. As test.lead@university.example, empty the Unit of DS-001 in Master Design Spec: the column says Master design specification, G-1.3 says "Incomplete: DS-001.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Unit is kg/hr. A requirement added during the change is gone, and its ID is not given to the next one. Reset the database afterwards.',
+      'Approve the request that waits, and open the phase again. No row of Screens says that anything changed since version 2, and Earlier versions lists 2 and 1. As test.lead@university.example, empty the Unit of DS-001 in Master Design Spec: its row says "Changed since version 2 Master design specification", G-1.3 says "Incomplete: DS-001.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Unit is kg/hr. A requirement added during the change is gone, and its ID is not given to the next one. Reset the database afterwards.',
   },
   {
     screen: "A phase that used data which changed (RDP-377)",
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02B",
     expect:
-      'The project page has "Data changed" in orange beside P2 Concepts and on no other phase. P2 Concepts, Approved, has the box Data that changed above Screens: P1 Brief and specifications, version 2, with the date; P1.1 Design Brief: Primary Objective, with >=180 kg/hr over "Was:" and >=150 kg/hr; P3a TrfP & Operators; To check; and No change needed. Sent empty, it says "Say what you checked." With an answer the status is Waiting for the supervisor, the answer has the name and the date, and the phase stays Approved. The bell has "P2 used data that changed in P1". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'The project page has "Data changed" in orange beside P2 Concepts and on no other phase. P2 Concepts, Approved, has the box Data that changed above Screens: P1 Brief and specifications, version 2, with the date; P1.1 Design Brief: Primary Objective, with >=180 kg/hr over "Was:" and >=150 kg/hr; P3a TrfP & Operators; To check; and No change needed. Sent empty, it says "Say what you checked." With an answer the status is Waiting for the supervisor, the answer has the name and the date, and the phase stays Approved. The bell has "P2 used data that changed in P1". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "The note on a screen that used it (RDP-377)",
@@ -945,7 +945,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-016, from its tile>/phases/02F",
     expect:
-      'P6 Prototype and tests, Open, target date 14 Dec 2026. Of the ten checks, G-6.8 failed with "Not passed: TST-06." and G-6.9 with "Not closed: ECO-P6-01.", and the other eight passed. All five release rows are Yes. Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, "At most 0 drops/min", "4 drops/min", both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P6 Prototype and tests, Open, target date 14 Dec 2026. Of the ten checks, G-6.8 failed with "Not passed: TST-06." and G-6.9 with "Not closed: ECO-P6-01.", and the other eight passed. All five release rows are Yes. Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, "At most 0 drops/min", "4 drops/min", both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Test vs Spec & ECO, with one failed test (RDP-438)",

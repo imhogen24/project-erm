@@ -1,14 +1,16 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookLine,
+  LookRows,
+} from "@/components/look/rows"
+import { LookMark } from "@/components/look/mark"
 import { Line, LineLink } from "@/components/table-line"
 import type { ReviewMinutesCheck } from "@/lib/minutes/review-minutes"
+import { REVIEW_MINUTES_ID } from "@/lib/phase-page"
 import { phasePath } from "@/lib/project-paths"
 import type { Phase } from "@/lib/project-routes"
 
@@ -26,49 +28,56 @@ export function ReviewMinutesBox({
   const { neededName, found, isReady, problems } = reviewMinutes
 
   return (
-    <TableBox title="Review minutes">
-      <DataTable
+    <LookGroup id={REVIEW_MINUTES_ID} title="Review minutes">
+      <LookRows
         label="Review minutes"
         columns={["Needed", "Found", "Result", "What is missing"]}
-        widths={widthsOf(["text", "long", "short", "long"])}
       >
-        <DataRow>
-          <DataCell label="Needed">
-            <Line>{neededName}</Line>
-          </DataCell>
-          <DataCell label="Found">
-            {found ? (
-              <LineLink
-                typed
-                href={`${phasePath(projectId, workbook)}?minutes=${found.id}`}
-              >
-                {found.date
-                  ? `${found.title}, ${shownDay(found.date)}`
-                  : found.title}
-              </LineLink>
-            ) : (
-              <Line>None yet</Line>
-            )}
-          </DataCell>
-          <DataCell label="Result">
-            <Line className={isReady ? undefined : "text-destructive"}>
+        <LookEntry mark={<LookMark is={isReady ? "done" : "failed"} />}>
+          <LookLine>
+            <LookCell label="Needed" showsLabel>
+              <span>{neededName}</span>
+            </LookCell>
+          </LookLine>
+          <LookCell part="name" label="Found">
+            <span className="look-entry-name">
+              {found ? (
+                <LineLink
+                  typed
+                  href={`${phasePath(projectId, workbook)}?minutes=${found.id}`}
+                >
+                  {found.date
+                    ? `${found.title}, ${shownDay(found.date)}`
+                    : found.title}
+                </LineLink>
+              ) : (
+                "None yet"
+              )}
+            </span>
+          </LookCell>
+          <LookCell part="state" label="Result">
+            <span className={isReady ? undefined : "text-destructive"}>
               {isReady ? "Ready" : "Missing"}
-            </Line>
-          </DataCell>
-          <DataCell label="What is missing">
+            </span>
+          </LookCell>
+          <LookCell
+            part="text"
+            label="What is missing"
+            className={problems.length === 0 ? "look-said" : undefined}
+          >
             {problems.length === 0 ? (
-              <Line>-</Line>
+              <span>-</span>
             ) : (
               // A problem may name the minutes by the title a person typed.
               problems.map((problem) => (
-                <Line key={problem} typed>
+                <Line key={problem} typed className="block text-foreground">
                   {problem}
                 </Line>
               ))
             )}
-          </DataCell>
-        </DataRow>
-      </DataTable>
-    </TableBox>
+          </LookCell>
+        </LookEntry>
+      </LookRows>
+    </LookGroup>
   )
 }

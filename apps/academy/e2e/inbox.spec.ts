@@ -299,7 +299,8 @@ test("on a phone a card has no label for an action that is not there", async ({
   }
 })
 
-test("on a phone a button and a chip in a card are as wide as their words, and a card is as wide inside as the shared part makes it", async ({
+// A chip in a card: every-screen.spec.ts measures those of every screen.
+test("on a phone a button in a card is as wide as its words, and a card is as wide inside as the shared part makes it", async ({
   page,
 }) => {
   const { supervisor } = await makeSubmittedPhase()
@@ -353,17 +354,6 @@ test("on a phone a button and a chip in a card are as wide as their words, and a
     expect(lines, name).toEqual(lines.map(() => 0))
     expect(Math.abs(inside - room), name).toBeLessThan(1)
   }
-
-  // The phase it opens has a table with a state in every card.
-  await card.getByRole("link", { name: /^Review / }).click()
-
-  const chip = page
-    .getByRole("table", { name: "Screens" })
-    .locator('[role="cell"] .state-badge')
-    .first()
-
-  await expect(chip).toBeVisible()
-  expect(await partOfItsCell(chip)).toBeLessThan(0.5)
 })
 
 test("staff on no project have no link, and nothing in it", async ({

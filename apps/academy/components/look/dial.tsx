@@ -1,16 +1,20 @@
 import { cn } from "@imhogen/ui/lib/utils"
 
-export type DialPart = "done" | "open" | "waiting"
+// `failed` is only for what somebody looked at and turned out wrong.
+export type DialPart = "done" | "open" | "waiting" | "failed"
 
 const RADIUS = 46
 
 const waiting = "var(--look-line-strong)"
+
+const failed = "var(--destructive)"
 
 const colours = {
   large: {
     done: "var(--look-mark)",
     open: "color-mix(in oklab, var(--look-mark) 48%, transparent)",
     waiting,
+    failed,
   },
   // In a list every row has one, so what is approved is in ink there and the light is only
   // where people work now.
@@ -18,6 +22,7 @@ const colours = {
     done: "color-mix(in oklab, var(--foreground) 72%, transparent)",
     open: "var(--look-mark)",
     waiting,
+    failed,
   },
 } satisfies Record<string, Record<DialPart, string>>
 

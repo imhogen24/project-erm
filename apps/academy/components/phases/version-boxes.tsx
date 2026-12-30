@@ -1,18 +1,19 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { StateBadge } from "@imhogen/ui/components/state-badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line, LineLink } from "@/components/table-line"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookLine,
+  LookRows,
+} from "@/components/look/rows"
+import { ScreenRowName } from "@/components/phases/phase-boxes"
+import { stateLabel } from "@imhogen/ui/components/state-badge"
+import { LookMark } from "@/components/look/mark"
 import { THESIS_ONLY } from "@/lib/phase-results"
 import { dayOf } from "@/lib/project-calendar"
 import { keptToolPath, versionPath } from "@/lib/project-paths"
-import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -33,106 +34,90 @@ export function EarlierVersionsBox({
   }[]
 }) {
   return (
-    <TableBox title="Earlier versions">
-      <DataTable
+    <LookGroup title="Earlier versions" count={versions.length}>
+      <LookRows
         label="Earlier versions"
         columns={["Version", "Approved", "Replaced", "Open"]}
-        widths={widthsOf(["short", "long", "standard", "standard"])}
       >
         {versions.map(({ number, approvedAt, approvedBy, ...version }) => (
-          <DataRow key={number}>
-            <DataCell label="Version">
-              <Line className="tabular-nums">{number}</Line>
-            </DataCell>
-            <DataCell label="Approved">
-              <Line>
-                {shown(approvedAt)}, by {approvedBy}
-              </Line>
-              {version.isThesisOnly && <Line quiet>{THESIS_ONLY}</Line>}
-            </DataCell>
-            <DataCell label="Replaced">
-              <Line className="whitespace-nowrap">
-                {version.replacedAt ? shown(version.replacedAt) : "-"}
-              </Line>
-            </DataCell>
-            <DataCell label="Open">
-              <LineLink href={versionPath(projectId, workbook, number)}>
+          <LookEntry key={number} className="look-history">
+            <LookCell part="name" label="Version" showsLabel>
+              <span className="look-entry-name tabular-nums">{number}</span>
+            </LookCell>
+            <LookLine>
+              <LookCell label="Approved" showsLabel>
+                <span>
+                  {shown(approvedAt)}, by {approvedBy}
+                </span>
+                {version.isThesisOnly && <span> {THESIS_ONLY}</span>}
+              </LookCell>
+              <LookCell
+                label="Replaced"
+                showsLabel
+                className={version.replacedAt ? undefined : "look-said"}
+              >
+                <span>
+                  {version.replacedAt ? shown(version.replacedAt) : "-"}
+                </span>
+              </LookCell>
+            </LookLine>
+            <LookCell part="state" label="Open">
+              <Link
+                href={versionPath(projectId, workbook, number)}
+                className="stretched-link text-foreground"
+              >
                 Open version {number}
-              </LineLink>
-            </DataCell>
-          </DataRow>
+              </Link>
+            </LookCell>
+          </LookEntry>
         ))}
-      </DataTable>
-    </TableBox>
+      </LookRows>
+    </LookGroup>
   )
 }
 
 // The screens of an approved phase or earlier version. With `hrefOf`, links go
-// to that address instead of the team's earlier-version screen; with `numbered`,
-// rows show SN and Screen without State (for the client's phase page).
+// to that address instead of the team's earlier-version screen; with `isApproved`, rows
+// show the screen alone, as every one of them is approved (for the client's phase page).
 export function KeptScreensBox({
   projectId,
   version,
   screens,
   hrefOf,
-  numbered = false,
+  isApproved = false,
 }: {
   projectId?: string
   version?: number
   screens: { toolId: string; name: string }[]
   hrefOf?: (toolId: string) => string
-  numbered?: boolean
+  isApproved?: boolean
 }) {
   const addressOf = (toolId: string) =>
     hrefOf ? hrefOf(toolId) : keptToolPath(projectId!, toolId, version!)
 
-  if (numbered) {
-    return (
-      <TableBox title="Screens">
-        <DataTable
-          label="Screens"
-          columns={["SN", "Screen"]}
-          widths={widthsOf(["serial", "long"])}
-        >
-          {screens.map(({ toolId, name }, index) => (
-            <DataRow key={toolId}>
-              <DataCell label="SN">
-                <Line className="tabular-nums">{index + 1}</Line>
-              </DataCell>
-              <DataCell label="Screen">
-                <LineLink href={addressOf(toolId)}>
-                  {toolTitle({ toolId, name })}
-                </LineLink>
-              </DataCell>
-            </DataRow>
-          ))}
-        </DataTable>
-      </TableBox>
-    )
-  }
-
   return (
-    <TableBox title="Screens">
-      <DataTable
+    <LookGroup title="Screens" count={screens.length}>
+      <LookRows
         label="Screens"
-        columns={["Screen", "State"]}
-        widths={widthsOf(["long", "standard"])}
+        columns={isApproved ? ["Screen"] : ["Screen", "State"]}
       >
-        {screens.map(({ toolId, name }) => (
-          <DataRow key={toolId}>
-            <DataCell label="Screen">
-              <LineLink href={addressOf(toolId)}>
-                {toolTitle({ toolId, name })}
-              </LineLink>
-            </DataCell>
-            <DataCell label="State">
-              <span className="flex">
-                <StateBadge state="locked" />
-              </span>
-            </DataCell>
-          </DataRow>
+        {screens.map((screen) => (
+          <LookEntry
+            key={screen.toolId}
+            mark={<LookMark is="done" />}
+            className="look-screen"
+          >
+            <LookCell part="name" label="Screen">
+              <ScreenRowName screen={screen} href={addressOf(screen.toolId)} />
+            </LookCell>
+            {!isApproved && (
+              <LookCell part="state" label="State">
+                {stateLabel("locked")}
+              </LookCell>
+            )}
+          </LookEntry>
         ))}
-      </DataTable>
-    </TableBox>
+      </LookRows>
+    </LookGroup>
   )
 }

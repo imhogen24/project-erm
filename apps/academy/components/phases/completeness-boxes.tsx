@@ -1,12 +1,13 @@
+import Link from "next/link"
+
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line, LineLink } from "@/components/table-line"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookRows,
+} from "@/components/look/rows"
+import { Line } from "@/components/table-line"
 import type { MissingAnswer, WorthALook } from "@/lib/completeness"
 
 // The two lists of the page Completeness check. Nothing in them can be changed: each row
@@ -14,44 +15,50 @@ import type { MissingAnswer, WorthALook } from "@/lib/completeness"
 
 // What keeps the phase from being submitted.
 export function MissingAnswersBox({ missing }: { missing: MissingAnswer[] }) {
-  const title = `Missing answers, ${missing.length}`
+  const title = "Missing answers"
+  const label = `${title}, ${missing.length}`
 
   return (
-    <TableBox title={title}>
+    <LookGroup title={title} label={label} count={missing.length}>
       {missing.length === 0 ? (
         <EmptyState size="inline" className="p-4" title="Nothing is missing" />
       ) : (
-        <DataTable
-          label={title}
-          columns={["Screen", "Answer", "What is wrong"]}
-          widths={widthsOf(["text", "long", "long"])}
-        >
+        <LookRows label={label} columns={["Screen", "Answer", "What is wrong"]}>
           {missing.map(({ screen, path, answer, problem }, index) => (
-            <DataRow key={index}>
-              <DataCell label="Screen">
-                <LineLink href={path}>{screen}</LineLink>
-              </DataCell>
+            <LookEntry key={index} className="look-missing">
+              <LookCell part="name" label="Screen">
+                <Link href={path} className="stretched-link">
+                  {screen}
+                </Link>
+              </LookCell>
               {/* A row may be called by what a person typed. */}
-              <DataCell label="Answer">
-                <Line typed>{answer}</Line>
-              </DataCell>
-              <DataCell label="What is wrong">
+              <LookCell
+                part="text"
+                label="Answer"
+                className={answer === "-" ? "look-said" : undefined}
+              >
+                <Line typed className="text-foreground">
+                  {answer}
+                </Line>
+              </LookCell>
+              <LookCell part="text" label="What is wrong">
                 <Line typed>{problem}</Line>
-              </DataCell>
-            </DataRow>
+              </LookCell>
+            </LookEntry>
           ))}
-        </DataTable>
+        </LookRows>
       )}
-    </TableBox>
+    </LookGroup>
   )
 }
 
 // What stops nothing.
 export function WorthALookBox({ rows }: { rows: WorthALook[] }) {
-  const title = `Worth a look, ${rows.length}`
+  const title = "Worth a look"
+  const label = `${title}, ${rows.length}`
 
   return (
-    <TableBox title={title}>
+    <LookGroup title={title} label={label} count={rows.length}>
       {rows.length === 0 ? (
         <EmptyState
           size="inline"
@@ -59,25 +66,26 @@ export function WorthALookBox({ rows }: { rows: WorthALook[] }) {
           title="Nothing else to look at"
         />
       ) : (
-        <DataTable
-          label={title}
-          columns={["Where", "What"]}
-          widths={widthsOf(["text", "long"])}
-        >
-          {rows.map(({ where, isMinutes, path, what }, index) => (
-            <DataRow key={index}>
-              <DataCell label="Where">
-                <LineLink href={path} typed={isMinutes}>
+        <LookRows label={label} columns={["Where", "What"]}>
+          {rows.map(({ where, path, what }, index) => (
+            <LookEntry key={index} className="look-missing">
+              <LookCell part="name" label="Where">
+                <Link
+                  href={path}
+                  className="stretched-link [overflow-wrap:anywhere]"
+                >
                   {where}
-                </LineLink>
-              </DataCell>
-              <DataCell label="What">
-                <Line typed>{what}</Line>
-              </DataCell>
-            </DataRow>
+                </Link>
+              </LookCell>
+              <LookCell part="text" label="What">
+                <Line typed className="text-foreground">
+                  {what}
+                </Line>
+              </LookCell>
+            </LookEntry>
           ))}
-        </DataTable>
+        </LookRows>
       )}
-    </TableBox>
+    </LookGroup>
   )
 }

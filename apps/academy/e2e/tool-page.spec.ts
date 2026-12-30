@@ -421,7 +421,7 @@ test("a project that is not ready has no screen to open", async ({ page }) => {
   ).toHaveCount(0)
 })
 
-test("on a phone each row is a card, the menu has the phases, and nothing scrolls sideways", async ({
+test("on a phone a table stays a table, the menu has the phases, and nothing scrolls sideways", async ({
   page,
 }) => {
   const { project, leader } = await makeReadyProject()
@@ -436,7 +436,7 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
     expect(await sidewaysScroll(page)).toBe(0)
   }
 
-  // Stacked: the statement is under the life phase, not beside it.
+  // The statement is beside the life phase, not under it.
   const phase = (await page
     .getByLabel("Life Phase, row 1", { exact: true })
     .boundingBox())!
@@ -445,7 +445,8 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
     .getByLabel(/^Requirement Statement.*row 1$/)
     .boundingBox())!
 
-  expect(statement.y).toBeGreaterThan(phase.y + phase.height)
+  expect(statement.y).toBeLessThan(phase.y + phase.height)
+  expect(statement.x).toBeGreaterThanOrEqual(phase.x + phase.width)
 
   await page.getByRole("button", { name: "Menu" }).click()
   await page

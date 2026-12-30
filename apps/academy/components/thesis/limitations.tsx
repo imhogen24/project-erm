@@ -1,10 +1,9 @@
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookRows,
+} from "@/components/look/rows"
 import { LimitationsTable } from "@/components/phases/failed-test-boxes"
 import { Line, LineLink } from "@/components/table-line"
 import { phasePath } from "@/lib/project-paths"
@@ -20,49 +19,50 @@ export function ThesisLimitations({
   projectId: string
   limitations: Limitations
 }) {
+  const others = [
+    ...results,
+    ...skipped.map((phase) => ({
+      phase,
+      result: "Skipped",
+      reason: undefined,
+    })),
+  ]
+
   return (
-    <TableBox title="Limitations and future work">
+    <LookGroup title="Limitations and future work">
       {tests.length > 0 && (
         <LimitationsTable projectId={projectId} limitations={tests} />
       )}
-      {(results.length > 0 || skipped.length > 0) && (
-        <DataTable
+      {others.length > 0 && (
+        <LookRows
           label="Results and skipped phases"
           columns={["Phase", "Result", "Why"]}
-          widths={widthsOf(["text", "text", "long"])}
         >
-          {results.map(({ phase, result, reason }) => (
-            <DataRow key={phase.workbook}>
-              <DataCell label="Phase">
-                <LineLink href={phasePath(projectId, phase.workbook)}>
-                  {phaseTitle(phase)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="Result">
-                <Line>{result}</Line>
-              </DataCell>
-              <DataCell label="Why">
-                <Line typed>{reason}</Line>
-              </DataCell>
-            </DataRow>
+          {others.map(({ phase, result, reason }) => (
+            <LookEntry key={phase.workbook}>
+              <LookCell part="name" label="Phase">
+                <span className="look-entry-name">
+                  <LineLink href={phasePath(projectId, phase.workbook)}>
+                    {phaseTitle(phase)}
+                  </LineLink>
+                </span>
+              </LookCell>
+              <LookCell part="state" label="Result">
+                <span>{result}</span>
+              </LookCell>
+              <LookCell
+                part="text"
+                label="Why"
+                className={reason ? undefined : "look-said"}
+              >
+                <Line typed className="text-foreground">
+                  {reason ?? "-"}
+                </Line>
+              </LookCell>
+            </LookEntry>
           ))}
-          {skipped.map((phase) => (
-            <DataRow key={phase.workbook}>
-              <DataCell label="Phase">
-                <LineLink href={phasePath(projectId, phase.workbook)}>
-                  {phaseTitle(phase)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="Result">
-                <Line>Skipped</Line>
-              </DataCell>
-              <DataCell label="Why">
-                <Line>-</Line>
-              </DataCell>
-            </DataRow>
-          ))}
-        </DataTable>
+        </LookRows>
       )}
-    </TableBox>
+    </LookGroup>
   )
 }

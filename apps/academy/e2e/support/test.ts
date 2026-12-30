@@ -1,4 +1,5 @@
 import {
+  expect,
   test as base,
   type Browser,
   type BrowserContext,
@@ -14,6 +15,10 @@ export * from "@playwright/test"
 // marks the page once it is hydrated (packages/ui/src/components/hydration-mark.tsx), so
 // every page load in a test waits for the mark before the test goes on.
 const HYDRATED = "html[data-hydrated]"
+
+// A page in two parts (components/look/streamed.tsx) has its second one a moment later. Until
+// React has put it in its place, its words are on the page twice, once in a hidden block.
+const ARRIVING = '.look-skeleton, div[hidden][id^="S:"]'
 
 const ready = new WeakSet<Page>()
 
@@ -53,6 +58,7 @@ async function untilHydrated(page: Page, response: Response | null) {
 
   if (html) {
     await page.locator(HYDRATED).waitFor({ state: "attached" })
+    await expect(page.locator(ARRIVING)).toHaveCount(0, { timeout: 30_000 })
   }
 
   return response

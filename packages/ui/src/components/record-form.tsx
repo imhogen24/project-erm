@@ -719,6 +719,7 @@ export function RecordForm({
         {sheet.stale && (
           <div
             role="alert"
+            data-slot="record-stale"
             className="flex flex-col gap-3 border border-destructive/40 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="text-sm text-destructive">{STALE}</p>

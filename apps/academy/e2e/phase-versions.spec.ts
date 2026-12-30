@@ -35,7 +35,7 @@ const button = (page: Page, name: string) =>
 const dialog = (page: Page) => page.getByRole("dialog")
 
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name)
+  expect(page.getByRole("main").locator("#phase-state")).toHaveText(name)
 
 const phaseOf = (project: { path: string }) => `${project.path}/phases/02A`
 
@@ -122,7 +122,7 @@ test("a change that cannot pass ends by putting the version back, with the keybo
 
   await expect(dialog(page)).toHaveCount(0)
   await state(page, "Approved")
-  await expect(page.locator("#phase-state")).toBeFocused()
+  await expect(page.getByRole("main").locator("#phase-state")).toBeFocused()
   await expect(button(page, "Put version 1 back")).toHaveCount(0)
   await expect(
     page.getByRole("columnheader", { name: /^Changed since/ })

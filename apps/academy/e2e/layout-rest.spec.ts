@@ -68,11 +68,7 @@ test("Prelim Layout checks mass, machine size, and oversized zones live and feed
   await expect(total(page, "Mass left")).toHaveText("0.4 kg over")
 
   // Machine length 860 shows 10 mm over; zone length over machine shows its message and clears when fixed.
-  await type(
-    page,
-    cell(page, "Overall machine size", "Machine (mm)", 1),
-    "860"
-  )
+  await type(page, cell(page, "Overall machine size", "Machine (mm)", 1), "860")
   await expect(
     cell(page, "Overall machine size", "Room Left (mm)", 1)
   ).toHaveText("10 mm over")
@@ -86,7 +82,11 @@ test("Prelim Layout checks mass, machine size, and oversized zones live and feed
     page.getByText("This is more than the machine's length.")
   ).toHaveCount(0)
 
-  await keeps(project.id, PRELIM, /"mass":15.*"machine":860|"machine":860.*"mass":15/)
+  await keeps(
+    project.id,
+    PRELIM,
+    /"mass":15.*"machine":860|"machine":860.*"mass":15/
+  )
 
   await page.goto(`${project.path}/phases/02C`)
   await expect(check(page, "G-3.5")).toContainText("The length is 10 mm over.")
@@ -214,13 +214,15 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
   ).toHaveText("Pass")
   await expect
     .poll(
-      async () => JSON.stringify((await recordOf(project.id, CAD_DFMA))?.payload),
+      async () =>
+        JSON.stringify((await recordOf(project.id, CAD_DFMA))?.payload),
       { timeout: 15_000 }
     )
     .toMatch(/"actual":100/)
   await expect
     .poll(
-      async () => JSON.stringify((await recordOf(project.id, CAD_DFMA))?.payload),
+      async () =>
+        JSON.stringify((await recordOf(project.id, CAD_DFMA))?.payload),
       { timeout: 15_000 }
     )
     .not.toContain('"fitsLocked":"No"')
@@ -254,7 +256,9 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
 
   await expect(submit).toBeEnabled()
   await submit.click()
-  await expect(page.locator("#phase-state")).toContainText("In review")
+  await expect(page.getByRole("main").locator("#phase-state")).toContainText(
+    "In review"
+  )
 
   // Supervisor reads all three screens (nothing to type), sees P3 on Limits, approves and opens P4.
   await signIn(page, supervisor.email)
@@ -273,9 +277,9 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
     /Maximum dry mass/,
     /Minimum safety factor/,
   ]) {
-    await expect(
-      page.getByRole("row").filter({ hasText: name })
-    ).toContainText("P3")
+    await expect(page.getByRole("row").filter({ hasText: name })).toContainText(
+      "P3"
+    )
   }
 
   await page.goto(`${project.path}/phases/02C`)
@@ -291,9 +295,7 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
 
   await page.goto(project.path)
   await expect(
-    page
-      .getByRole("row")
-      .filter({ hasText: "Simulation" })
+    page.getByRole("row").filter({ hasText: "Simulation" })
   ).toContainText("Open")
 })
 

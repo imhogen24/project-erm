@@ -1,12 +1,13 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookCell,
+  LookEntry,
+  LookGroup,
+  LookLine,
+  LookRows,
+} from "@/components/look/rows"
+import { LookMark } from "@/components/look/mark"
 import { ExplainTest } from "@/components/phases/explain-test"
 import { Line, LineLink } from "@/components/table-line"
 import {
@@ -15,6 +16,7 @@ import {
   testTitle,
   type FailedTest,
 } from "@/lib/failed-tests"
+import { FAILED_TESTS_ID } from "@/lib/phase-page"
 import { phasePath } from "@/lib/project-paths"
 import { phaseTitle, type Phase } from "@/lib/project-routes"
 
@@ -33,18 +35,17 @@ function TextCell({
   isSafety?: boolean
 }) {
   return (
-    <DataCell label={label}>
+    <LookCell part="text" label={label} showsLabel>
       {isSafety ? (
-        <Line className="text-destructive">{MUST_PASS}</Line>
+        <span className="text-destructive">{MUST_PASS}</span>
       ) : text ? (
-        // Its words may break anywhere, so it needs a least width of its own.
-        <Line typed className="@xl:min-w-36">
+        <Line typed className="text-foreground">
           {text}
         </Line>
       ) : (
-        <Line className="text-destructive">Missing</Line>
+        <span className="text-destructive">Missing</span>
       )}
-    </DataCell>
+    </LookCell>
   )
 }
 
@@ -65,13 +66,16 @@ export function FailedTestsBox({
   mayExplain?: boolean
 }) {
   return (
-    <TableBox title="Failed tests">
-      {possibleFrom && (
-        <p className="border-b border-foreground/20 px-4 py-2.5 text-sm text-muted-foreground">
-          Thesis-only pass possible from {shownDay(possibleFrom)}
-        </p>
-      )}
-      <DataTable
+    <LookGroup
+      id={FAILED_TESTS_ID}
+      title="Failed tests"
+      count={tests.length}
+      note={
+        possibleFrom &&
+        `Thesis-only pass possible from ${shownDay(possibleFrom)}`
+      }
+    >
+      <LookRows
         label="Failed tests"
         columns={[
           "Test",
@@ -82,40 +86,36 @@ export function FailedTestsBox({
           NEXT,
           ...(mayExplain ? ["Explain"] : []),
         ]}
-        widths={widthsOf([
-          "long",
-          "short",
-          "short",
-          "short",
-          "long",
-          "long",
-          ...(mayExplain ? (["short"] as const) : []),
-        ])}
-        keepsLast={mayExplain}
       >
         {tests.map((test) => {
           const isSafety = test.kind === "Safety"
 
           return (
-            <DataRow key={test.id}>
-              <DataCell label="Test">
-                <Line>{testTitle(test)}</Line>
-              </DataCell>
-              <DataCell label="Kind">
-                <Line>{test.kind}</Line>
-              </DataCell>
-              <DataCell label="Needed">
-                <Line className="tabular-nums">{test.needed}</Line>
-              </DataCell>
-              <DataCell label="Found">
-                <Line typed>{test.found ?? NOT_RUN}</Line>
-              </DataCell>
+            <LookEntry key={test.id} mark={<LookMark is="failed" />}>
+              <LookCell part="name" label="Test">
+                <span className="look-entry-name">{testTitle(test)}</span>
+              </LookCell>
+              <LookLine>
+                <LookCell label="Kind">
+                  <span>{test.kind}</span>
+                </LookCell>
+                <LookCell label="Needed" showsLabel className="tabular-nums">
+                  <span>{test.needed}</span>
+                </LookCell>
+                <LookCell label="Found" showsLabel>
+                  <Line typed>{test.found ?? NOT_RUN}</Line>
+                </LookCell>
+              </LookLine>
               <TextCell label={WHY} text={test.why} isSafety={isSafety} />
               <TextCell label={NEXT} text={test.next} isSafety={isSafety} />
               {mayExplain && (
-                <DataCell label="Explain">
+                <LookCell
+                  part="act"
+                  label="Explain"
+                  className={isSafety ? "look-said" : undefined}
+                >
                   {isSafety ? (
-                    <Line>-</Line>
+                    <span>-</span>
                   ) : (
                     <ExplainTest
                       projectId={projectId}
@@ -123,13 +123,13 @@ export function FailedTestsBox({
                       test={test}
                     />
                   )}
-                </DataCell>
+                </LookCell>
               )}
-            </DataRow>
+            </LookEntry>
           )
         })}
-      </DataTable>
-    </TableBox>
+      </LookRows>
+    </LookGroup>
   )
 }
 
@@ -144,43 +144,38 @@ export function LimitationsTable({
   limitations: Limitations
 }) {
   return (
-    <DataTable
+    <LookRows
       label="Limitations and future work"
       columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
-      widths={widthsOf([
-        "text",
-        "text",
-        "standard",
-        "standard",
-        "long",
-        "long",
-      ])}
     >
       {limitations.flatMap(({ phase, tests }) =>
         tests.map((test) => (
-          <DataRow key={`${phase.workbook} ${test.id}`}>
-            <DataCell label="Phase">
+          <LookEntry
+            key={`${phase.workbook} ${test.id}`}
+            mark={<LookMark is="failed" />}
+          >
+            <LookCell part="state" label="Phase" className="look-links">
               <LineLink href={phasePath(projectId, phase.workbook)}>
                 {phaseTitle(phase)}
               </LineLink>
-            </DataCell>
-            <DataCell label="Test">
-              <Line>{testTitle(test)}</Line>
-            </DataCell>
-            <DataCell label="Needed">
-              <Line className="tabular-nums">{test.needed}</Line>
-            </DataCell>
-            <DataCell label="Found">
-              <Line typed className="@xl:min-w-20">
-                {test.found ?? NOT_RUN}
-              </Line>
-            </DataCell>
+            </LookCell>
+            <LookCell part="name" label="Test">
+              <span className="look-entry-name">{testTitle(test)}</span>
+            </LookCell>
+            <LookLine>
+              <LookCell label="Needed" showsLabel className="tabular-nums">
+                <span>{test.needed}</span>
+              </LookCell>
+              <LookCell label="Found" showsLabel>
+                <Line typed>{test.found ?? NOT_RUN}</Line>
+              </LookCell>
+            </LookLine>
             <TextCell label="Why" text={test.why} />
             <TextCell label={NEXT} text={test.next} />
-          </DataRow>
+          </LookEntry>
         ))
       )}
-    </DataTable>
+    </LookRows>
   )
 }
 
@@ -190,8 +185,8 @@ export function LimitationsBox(props: {
   limitations: Limitations
 }) {
   return (
-    <TableBox title="Limitations and future work">
+    <LookGroup title="Limitations and future work">
       <LimitationsTable {...props} />
-    </TableBox>
+    </LookGroup>
   )
 }

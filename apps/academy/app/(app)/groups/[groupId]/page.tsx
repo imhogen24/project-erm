@@ -3,20 +3,22 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { notFound } from "next/navigation"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { AddContact, RemoveContact } from "@/components/groups/contact-dialogs"
 import { EditGroup } from "@/components/groups/group-forms"
 import { SupervisorList } from "@/components/groups/supervisor-list"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookFace } from "@/components/look/face"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { Email } from "@/components/projects/team-cells"
 import { ContactVouchers } from "@/components/vouchers/contact-vouchers"
 import type { GroupFields } from "@/lib/group-fields"
 import {
@@ -66,8 +68,6 @@ async function enterGroup(groupId: string, search: string) {
   }
 }
 
-const columns = ["SN", "Name", "Email", "Position", "Added"]
-
 // One department or association with its contacts and the supervisors it knows.
 // IMHOGEN's staff change all of it; its own contacts change only the list of
 // supervisors; anyone else gets the 404.
@@ -112,94 +112,94 @@ export default async function Page({
         toolbar={
           <ListSearch
             label={`Search ${listNames[group.kind].many}`}
-            placeholder="Search by name or email"
+            placeholder="Name or email"
             query={search}
           />
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page">
           <ContactVouchers groupId={group.id} />
-          <TableBox title="Contacts">
+          <LookBlock
+            title="Contacts"
+            count={contacts.length || undefined}
+            foot={
+              canChange && <AddContact groupId={group.id} kind={group.kind} />
+            }
+          >
             {contacts.length === 0 ? (
-              <EmptyState
-                size="inline"
-                className="p-4"
-                title="No contacts yet"
-                description="Press Add contact to list the first one."
-              />
+              <LookNothing title="No contacts yet" />
             ) : (
-              <DataTable
+              <LookList
                 label="Contacts"
-                columns={canChange ? [...columns, ""] : columns}
-                widths={widthsOf([
-                  "serial",
-                  "text",
-                  "long",
-                  "standard",
-                  "standard",
-                  ...(canChange ? (["action"] as const) : []),
-                ])}
+                columns={{
+                  name: "Name",
+                  facts: ["Email", "Position", "Added"],
+                  action: canChange ? "Remove" : undefined,
+                }}
+                template={`minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 10rem ${canChange ? "max-content" : ""}`}
               >
                 {contacts.map((contact, index) => (
-                  <DataRow key={contact.id}>
-                    <DataCell label="SN">
-                      <span className="tabular-nums">{index + 1}</span>
-                    </DataCell>
-                    <DataCell label="Name">
-                      <span className="[overflow-wrap:anywhere]">
-                        {contact.name}
-                      </span>
-                      {contact.howChecked && (
-                        <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                          {contact.howChecked}
-                        </span>
-                      )}
-                    </DataCell>
-                    <DataCell label="Email">
-                      <span className="[overflow-wrap:anywhere]">
-                        {contact.email}
-                      </span>
-                      {!contact.hasAccount && (
-                        <span className="text-sm text-muted-foreground">
-                          Not signed up yet
-                        </span>
-                      )}
-                    </DataCell>
-                    <DataCell label="Position">
-                      <span>{positionNames[contact.position]}</span>
-                    </DataCell>
-                    <DataCell label="Added">
-                      <span className="whitespace-nowrap">
-                        {shownDay(contact.addedAt.toISOString().slice(0, 10))}
-                      </span>
-                      <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
-                        {contact.addedBy}
-                      </span>
-                    </DataCell>
-                    {canChange && (
-                      <DataCell label="Remove" className="@xl:items-center">
-                        <RemoveContact
-                          contactId={contact.id}
-                          name={contact.name}
-                          group={name}
-                          focusAfter={buttonAfter(
-                            contacts,
-                            index,
-                            ADD_CONTACT_ID
+                  <LookListRow
+                    key={contact.id}
+                    name={
+                      <LookListName
+                        label="Name"
+                        lead={<LookFace name={contact.name} size="large" />}
+                      >
+                        <span className="look-list-title">{contact.name}</span>
+                        {contact.howChecked && (
+                          <span className="[overflow-wrap:anywhere]">
+                            {contact.howChecked}
+                          </span>
+                        )}
+                      </LookListName>
+                    }
+                    facts={
+                      <>
+                        <LookListFact label="Email">
+                          <Email>{contact.email}</Email>
+                          {!contact.hasAccount && (
+                            <span className="text-(--text-body)">
+                              Not signed up yet
+                            </span>
                           )}
-                        />
-                      </DataCell>
-                    )}
-                  </DataRow>
+                        </LookListFact>
+                        <LookListFact label="Position">
+                          {positionNames[contact.position]}
+                        </LookListFact>
+                        <LookListFact label="Added" says>
+                          <span className="whitespace-nowrap">
+                            {shownDay(
+                              contact.addedAt.toISOString().slice(0, 10)
+                            )}
+                          </span>
+                          <span className="[overflow-wrap:anywhere]">
+                            {contact.addedBy}
+                          </span>
+                        </LookListFact>
+                      </>
+                    }
+                    action={
+                      canChange && (
+                        <LookListAction label="Remove">
+                          <RemoveContact
+                            contactId={contact.id}
+                            name={contact.name}
+                            group={name}
+                            focusAfter={buttonAfter(
+                              contacts,
+                              index,
+                              ADD_CONTACT_ID
+                            )}
+                          />
+                        </LookListAction>
+                      )
+                    }
+                  />
                 ))}
-              </DataTable>
+              </LookList>
             )}
-            {canChange && (
-              <div className="border-t border-foreground/20 p-4">
-                <AddContact groupId={group.id} kind={group.kind} />
-              </div>
-            )}
-          </TableBox>
+          </LookBlock>
           <SupervisorList
             groupId={group.id}
             kind={group.kind}

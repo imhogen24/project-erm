@@ -1,13 +1,14 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { cn } from "@imhogen/ui/lib/utils"
 import { LookMark } from "@/components/look/mark"
 import { PhaseRing } from "@/components/look/phase-ring"
 import { missingOf } from "@/components/phases/phase-boxes"
@@ -49,93 +50,92 @@ export function WorkTable({
   rows: readonly WorkRow[]
 }) {
   return (
-    <LookGroup title={title} count={rows.length}>
-      <LookRows
+    <LookBlock title={title} count={rows.length}>
+      <LookList
         label={title}
-        columns={["Work", "Phase", "Who", "State", "What is missing", "Due"]}
-        className="look-works"
+        columns={{
+          name: "Work",
+          state: "State",
+          facts: ["Phase", "Who", "What is missing", "Due"],
+        }}
+        template="minmax(12rem, 2fr) minmax(7rem, 1.2fr) minmax(7rem, 1.3fr) 5.5rem 7rem 5.5rem"
+        className="look-list-signs"
       >
         {rows.map((row) => {
           const { name, path, kind, task, phase, who, missing } = row
-          const missingText = missing ? missingOf(missing) : "-"
+
+          const isMissing =
+            missing && missing.state !== "notStarted" && missing.wrong > 0
 
           return (
-            <LookEntry
+            <LookListRow
               key={row.key}
-              mark={<WorkMark row={row} />}
+              opens={Boolean(path)}
               isQuiet={!path}
-              className="look-work"
-            >
-              {/* The words of a task are a person's own. */}
-              <LookCell part="name" label="Work">
-                {path ? (
-                  <Link href={path} className="look-entry-name stretched-link">
-                    {name}
-                  </Link>
-                ) : (
-                  <span className="look-entry-name">{name}</span>
-                )}
-                <span className="block">
-                  {workKindNames[kind]}
-                  {task && ` ${task.id}`}
-                </span>
-                {task && (
-                  <Line typed className="block">
-                    {task.minutes}
-                  </Line>
-                )}
-              </LookCell>
-              <LookCell
-                label="Phase"
-                className={cn(
-                  "look-work-phase",
-                  // The row of the sign-off says it already.
-                  kind === "signOff" && "look-said"
-                )}
-              >
-                <span>{phase?.title ?? "Project setup"}</span>
-                {phase && (
-                  <span className="look-work-phase-state">
-                    {phaseStateNames[phase.state]}
-                  </span>
-                )}
-              </LookCell>
-              <LookCell label="Who" className="look-work-who">
-                <span>{who}</span>
-              </LookCell>
-              <LookCell part="state" label="State">
-                <span>{stateText(row.state)}</span>
-              </LookCell>
-              <LookCell
-                label="What is missing"
-                className={cn(
-                  "look-work-missing",
-                  (!missing ||
-                    missing.state === "notStarted" ||
-                    missing.wrong === 0) &&
-                    "look-said"
-                )}
-              >
-                <span className="text-foreground">{missingText}</span>
-              </LookCell>
-              <LookCell
-                label="Due"
-                className={cn("look-work-due", !row.due && "look-said")}
-              >
-                <span
-                  className={cn(
-                    "whitespace-nowrap",
-                    row.isLate && "text-destructive"
+              // The words of a task are a person's own.
+              name={
+                <LookListName label="Work" lead={<WorkMark row={row} />}>
+                  {path ? (
+                    <Link
+                      href={path}
+                      className="look-list-title stretched-link"
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="look-list-title">{name}</span>
                   )}
-                >
-                  {shownDay(row.due ?? "-")}
-                  {row.isLate && " (late)"}
-                </span>
-              </LookCell>
-            </LookEntry>
+                  <span>
+                    {workKindNames[kind]}
+                    {task && ` ${task.id}`}
+                  </span>
+                  {task && <Line typed>{task.minutes}</Line>}
+                </LookListName>
+              }
+              state={
+                <LookListState label="State">
+                  <span>{stateText(row.state)}</span>
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="Phase">
+                    <span>{phase?.title ?? "Project setup"}</span>
+                    {/* The row of the sign-off says it already. */}
+                    {phase && kind !== "signOff" && (
+                      <span>{phaseStateNames[phase.state]}</span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Who">
+                    <span>{who}</span>
+                  </LookListFact>
+                  <LookListFact label="What is missing">
+                    {isMissing && (
+                      <span className="text-foreground">
+                        {missingOf(missing)}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Due" says>
+                    {row.due && (
+                      <span
+                        className={
+                          row.isLate
+                            ? "whitespace-nowrap text-destructive"
+                            : "whitespace-nowrap"
+                        }
+                      >
+                        {shownDay(row.due)}
+                        {row.isLate && " (late)"}
+                      </span>
+                    )}
+                  </LookListFact>
+                </>
+              }
+            />
           )
         })}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }

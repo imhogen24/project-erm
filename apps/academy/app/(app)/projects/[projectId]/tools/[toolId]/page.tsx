@@ -13,7 +13,7 @@ import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
-import { LookStreamed } from "@/components/look/streamed"
+import { LookPart } from "@/components/look/part"
 import { ScreenSkeleton } from "@/components/phases/phase-skeleton"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
@@ -415,17 +415,19 @@ export default async function Page({
   const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
-        <LookStreamed
-          skeleton={<ScreenSkeleton />}
-          content={Screen({
-            entered: opened,
-            toolId: toolId,
-            shown: shown,
-            now: shown.screen,
-            values: values,
-            seesAi: screenAi.maySee,
-            missingAt: missing && [missing].flat().join(),
-          })}
+        <LookPart
+          ghost={<ScreenSkeleton />}
+          read={() =>
+            Screen({
+              entered: opened,
+              toolId,
+              shown,
+              now: shown.screen,
+              values,
+              seesAi: screenAi.maySee,
+              missingAt: missing && [missing].flat().join(),
+            })
+          }
         />
       </ToolSheet>
     </AppFrame>

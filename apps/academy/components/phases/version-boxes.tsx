@@ -1,13 +1,15 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookLine,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { ScreenRowName } from "@/components/phases/phase-boxes"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
 import { LookMark } from "@/components/look/mark"
@@ -34,45 +36,56 @@ export function EarlierVersionsBox({
   }[]
 }) {
   return (
-    <LookGroup title="Earlier versions" count={versions.length}>
-      <LookRows
+    <LookBlock title="Earlier versions" count={versions.length}>
+      <LookList
         label="Earlier versions"
-        columns={["Version", "Approved", "Replaced", "Open"]}
+        columns={{
+          name: "Version",
+          facts: ["Approved", "Replaced"],
+          action: "Open",
+        }}
+        template="8rem minmax(0, 1fr) minmax(0, 1fr) max-content"
       >
         {versions.map(({ number, approvedAt, approvedBy, ...version }) => (
-          <LookEntry key={number} className="look-history">
-            <LookCell part="name" label="Version" showsLabel>
-              <span className="look-entry-name tabular-nums">{number}</span>
-            </LookCell>
-            <LookLine>
-              <LookCell label="Approved" showsLabel>
-                <span>
-                  {shown(approvedAt)}, by {approvedBy}
+          <LookListRow
+            key={number}
+            opens
+            name={
+              <LookListName label="Version">
+                <span className="look-list-title tabular-nums">
+                  Version <span>{number}</span>
                 </span>
-                {version.isThesisOnly && <span> {THESIS_ONLY}</span>}
-              </LookCell>
-              <LookCell
-                label="Replaced"
-                showsLabel
-                className={version.replacedAt ? undefined : "look-said"}
-              >
-                <span>
-                  {version.replacedAt ? shown(version.replacedAt) : "-"}
-                </span>
-              </LookCell>
-            </LookLine>
-            <LookCell part="state" label="Open">
-              <Link
-                href={versionPath(projectId, workbook, number)}
-                className="stretched-link text-foreground"
-              >
-                Open version {number}
-              </Link>
-            </LookCell>
-          </LookEntry>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Approved" says>
+                  <span>
+                    {shown(approvedAt)}, by {approvedBy}
+                  </span>
+                  {version.isThesisOnly && <span>{THESIS_ONLY}</span>}
+                </LookListFact>
+                <LookListFact label="Replaced" says>
+                  {version.replacedAt && (
+                    <span>{shown(version.replacedAt)}</span>
+                  )}
+                </LookListFact>
+              </>
+            }
+            action={
+              <LookListAction label="Open">
+                <Link
+                  href={versionPath(projectId, workbook, number)}
+                  className="stretched-link text-foreground"
+                >
+                  Open version {number}
+                </Link>
+              </LookListAction>
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -96,28 +109,35 @@ export function KeptScreensBox({
     hrefOf ? hrefOf(toolId) : keptToolPath(projectId!, toolId, version!)
 
   return (
-    <LookGroup title="Screens" count={screens.length}>
-      <LookRows
+    <LookBlock title="Screens" count={screens.length}>
+      <LookList
         label="Screens"
-        columns={isApproved ? ["Screen"] : ["Screen", "State"]}
+        columns={{ name: "Screen", state: isApproved ? undefined : "State" }}
+        template={`minmax(0, 1fr)${isApproved ? "" : " max-content"}`}
+        className="look-list-signs"
       >
         {screens.map((screen) => (
-          <LookEntry
+          <LookListRow
             key={screen.toolId}
-            mark={<LookMark is="done" />}
-            className="look-screen"
-          >
-            <LookCell part="name" label="Screen">
-              <ScreenRowName screen={screen} href={addressOf(screen.toolId)} />
-            </LookCell>
-            {!isApproved && (
-              <LookCell part="state" label="State">
-                {stateLabel("locked")}
-              </LookCell>
-            )}
-          </LookEntry>
+            opens
+            name={
+              <LookListName label="Screen" lead={<LookMark is="done" />}>
+                <ScreenRowName
+                  screen={screen}
+                  href={addressOf(screen.toolId)}
+                />
+              </LookListName>
+            }
+            state={
+              !isApproved && (
+                <LookListState label="State">
+                  {stateLabel("locked")}
+                </LookListState>
+              )
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }

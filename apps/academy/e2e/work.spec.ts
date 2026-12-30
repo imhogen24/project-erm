@@ -156,7 +156,7 @@ test("a name with its roles takes two lines at most on a laptop, and Due stays i
   await page.goto(`${project.path}/work`)
 
   for (const name of [SIGN_OFF, "ACT-01"]) {
-    const who = work(page, name).getByRole("cell").nth(2).locator("span").last()
+    const who = work(page, name).getByRole("cell").nth(3).locator("span").last()
 
     const lines = await who.evaluate((line) => {
       const range = document.createRange()

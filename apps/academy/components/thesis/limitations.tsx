@@ -1,9 +1,11 @@
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { LimitationsTable } from "@/components/phases/failed-test-boxes"
 import { Line, LineLink } from "@/components/table-line"
 import { phasePath } from "@/lib/project-paths"
@@ -29,40 +31,49 @@ export function ThesisLimitations({
   ]
 
   return (
-    <LookGroup title="Limitations and future work">
+    <LookBlock title="Limitations and future work">
       {tests.length > 0 && (
         <LimitationsTable projectId={projectId} limitations={tests} />
       )}
       {others.length > 0 && (
-        <LookRows
+        <LookList
           label="Results and skipped phases"
-          columns={["Phase", "Result", "Why"]}
+          columns={{ name: "Phase", state: "Result", texts: ["Why"] }}
+          template="minmax(0, 1fr) max-content"
         >
           {others.map(({ phase, result, reason }) => (
-            <LookEntry key={phase.workbook}>
-              <LookCell part="name" label="Phase">
-                <span className="look-entry-name">
-                  <LineLink href={phasePath(projectId, phase.workbook)}>
-                    {phaseTitle(phase)}
-                  </LineLink>
-                </span>
-              </LookCell>
-              <LookCell part="state" label="Result">
-                <span>{result}</span>
-              </LookCell>
-              <LookCell
-                part="text"
-                label="Why"
-                className={reason ? undefined : "look-said"}
-              >
-                <Line typed className="text-foreground">
-                  {reason ?? "-"}
-                </Line>
-              </LookCell>
-            </LookEntry>
+            <LookListRow
+              key={phase.workbook}
+              name={
+                <LookListName label="Phase">
+                  <span className="look-list-title">
+                    <LineLink
+                      isLined
+                      href={phasePath(projectId, phase.workbook)}
+                    >
+                      {phaseTitle(phase)}
+                    </LineLink>
+                  </span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="Result">
+                  <span>{result}</span>
+                </LookListState>
+              }
+              texts={
+                reason && (
+                  <LookListText label="Why">
+                    <Line typed className="text-foreground">
+                      {reason}
+                    </Line>
+                  </LookListText>
+                )
+              }
+            />
           ))}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }

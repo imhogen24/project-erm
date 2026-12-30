@@ -1,12 +1,15 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
-import { cn } from "@imhogen/ui/lib/utils"
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { ChangedValues } from "@/components/phases/changed-values"
 import { CheckMark, SettleMark } from "@/components/phases/decide-mark"
 import { Line, LineLink } from "@/components/table-line"
@@ -54,17 +57,20 @@ function ChangedInCell({
   const { phase, version, at } = changedIn
 
   return (
-    <LookCell part="name" label="Changed in">
+    <LookListName label="Changed in">
       {/* A line in the bell opens the page here. */}
-      <span id={markRowId(id)} className="flex flex-wrap gap-x-3">
-        <span className="look-entry-name">
-          <LineLink href={phasePath(projectId, phase.workbook)}>
+      <span
+        id={markRowId(id)}
+        className="flex flex-wrap items-baseline gap-x-3"
+      >
+        <span className="look-list-title">
+          <LineLink isLined href={phasePath(projectId, phase.workbook)}>
             {phaseTitle(phase)}, version {version}
           </LineLink>
         </span>
         <span>{shown(at)}</span>
       </span>
-    </LookCell>
+    </LookListName>
   )
 }
 
@@ -75,7 +81,7 @@ function WhatChangedCell({
   mark: { changes, before },
 }: InProject & { mark: Mark }) {
   return (
-    <LookCell part="text" label="What changed" className="look-changed">
+    <LookListText label="What changed" className="look-changed">
       {changes.map(({ screen, field, label, values }) => (
         <span key={`${screen.toolId} ${field}`} className="flex flex-col">
           <span>
@@ -86,15 +92,16 @@ function WhatChangedCell({
               <ChangedValues values={values} />
             </span>
           ) : (
-            <span className="look-links">
-              <LineLink href={keptToolPath(projectId, screen.toolId, before)}>
-                Open version {before}
-              </LineLink>
-            </span>
+            <LineLink
+              isLined
+              href={keptToolPath(projectId, screen.toolId, before)}
+            >
+              Open version {before}
+            </LineLink>
           )}
         </span>
       ))}
-    </LookCell>
+    </LookListText>
   )
 }
 
@@ -114,15 +121,8 @@ function AnswerCell({
 }: {
   mark: Pick<Mark, "answer" | "comment">
 }) {
-  const isSaid = answer !== undefined || comment !== undefined
-
   return (
-    <LookCell
-      part="text"
-      label="Answer"
-      showsLabel={isSaid}
-      className={isSaid ? undefined : "look-said"}
-    >
+    <LookListText label="Answer" says>
       {answer && <SaidLines said={answer} />}
       {comment && (
         <>
@@ -130,8 +130,7 @@ function AnswerCell({
           <SaidLines said={comment} />
         </>
       )}
-      {!isSaid && <span>-</span>}
-    </LookCell>
+    </LookListText>
   )
 }
 
@@ -159,50 +158,49 @@ export function MarksBox({
 
   return (
     // Takes the focus once the last one is answered.
-    <LookGroup id={MARKS_ID} title="Data that changed" count={marks.length}>
-      <LookRows
+    <LookBlock id={MARKS_ID} title="Data that changed" count={marks.length}>
+      <LookList
         label="Data that changed"
-        columns={[
-          "Changed in",
-          "What changed",
-          "Used in",
-          "Status",
-          "Answer",
-          ...(hasButtons ? ["Decision"] : []),
-        ]}
+        columns={{
+          name: "Changed in",
+          state: "Status",
+          facts: ["Used in"],
+          action: hasButtons ? "Decision" : undefined,
+          texts: ["What changed", "Answer"],
+        }}
+        template={`minmax(0, 1fr) minmax(0, 1fr) max-content${hasButtons ? " max-content" : ""}`}
       >
-        {marks.map((mark) => {
-          const isMine = toCheck.includes(mark) || toSettle.includes(mark)
-
-          return (
-            <LookEntry key={mark.id} className="look-point">
-              <ChangedInCell projectId={projectId} mark={mark} />
-              <WhatChangedCell projectId={projectId} mark={mark} />
-              <LookCell
-                part="text"
-                label="Used in"
-                showsLabel
-                className="look-links"
-              >
+        {marks.map((mark) => (
+          <LookListRow
+            key={mark.id}
+            name={<ChangedInCell projectId={projectId} mark={mark} />}
+            state={
+              <LookListState label="Status">
+                <span>{markStatusNames[mark.status]}</span>
+              </LookListState>
+            }
+            facts={
+              <LookListFact label="Used in" says>
                 {mark.usedIn.map((screen) => (
                   <LineLink
                     key={screen.toolId}
+                    isLined
                     href={toolPath(projectId, screen.toolId)}
                   >
                     {toolTitle(screen)}
                   </LineLink>
                 ))}
-              </LookCell>
-              <LookCell part="state" label="Status">
-                <span>{markStatusNames[mark.status]}</span>
-              </LookCell>
-              <AnswerCell mark={mark} />
-              {hasButtons && (
-                <LookCell
-                  part="act"
-                  label="Decision"
-                  className={cn("look-entry-act", !isMine && "look-said")}
-                >
+              </LookListFact>
+            }
+            texts={
+              <>
+                <WhatChangedCell projectId={projectId} mark={mark} />
+                <AnswerCell mark={mark} />
+              </>
+            }
+            action={
+              hasButtons && (
+                <LookListAction label="Decision">
                   {toCheck.includes(mark) ? (
                     <CheckMark
                       projectId={projectId}
@@ -216,23 +214,24 @@ export function MarksBox({
                         PHASE_STATE_ID,
                       ]}
                     />
-                  ) : toSettle.includes(mark) && mark.answer ? (
-                    <SettleMark
-                      projectId={projectId}
-                      markId={mark.id}
-                      answeredAt={mark.answer.at}
-                      title={phaseTitle(phase)}
-                    />
                   ) : (
-                    <span>-</span>
+                    toSettle.includes(mark) &&
+                    mark.answer && (
+                      <SettleMark
+                        projectId={projectId}
+                        markId={mark.id}
+                        answeredAt={mark.answer.at}
+                        title={phaseTitle(phase)}
+                      />
+                    )
                   )}
-                </LookCell>
-              )}
-            </LookEntry>
-          )
-        })}
-      </LookRows>
-    </LookGroup>
+                </LookListAction>
+              )
+            }
+          />
+        ))}
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -242,33 +241,45 @@ export function SettledMarksBox({
   marks,
 }: InProject & { marks: Mark[] }) {
   return (
-    <LookGroup title="Checked after a change" count={marks.length}>
-      <LookRows
+    <LookBlock title="Checked after a change" count={marks.length}>
+      <LookList
         label="Checked after a change"
-        columns={["Changed in", "What changed", "Answer", "Closed"]}
+        columns={{
+          name: "Changed in",
+          facts: ["Closed"],
+          texts: ["What changed", "Answer"],
+        }}
+        template="minmax(0, 1fr) minmax(0, 1fr)"
       >
         {marks.map((mark) => (
-          <LookEntry key={mark.id}>
-            <ChangedInCell projectId={projectId} mark={mark} />
-            <WhatChangedCell projectId={projectId} mark={mark} />
-            <AnswerCell mark={mark} />
-            <LookCell part="text" label="Closed">
-              {mark.closed && (
-                <>
-                  <span className="text-foreground">
-                    {mark.closed.version === undefined
-                      ? "Agreed"
-                      : `Approved with version ${mark.closed.version}`}
-                  </span>
-                  <span className="block">
-                    {shown(mark.closed.at)}, by {mark.closed.by}
-                  </span>
-                </>
-              )}
-            </LookCell>
-          </LookEntry>
+          <LookListRow
+            key={mark.id}
+            name={<ChangedInCell projectId={projectId} mark={mark} />}
+            facts={
+              <LookListFact label="Closed">
+                {mark.closed && (
+                  <>
+                    <span className="text-foreground">
+                      {mark.closed.version === undefined
+                        ? "Agreed"
+                        : `Approved with version ${mark.closed.version}`}
+                    </span>
+                    <span>
+                      {shown(mark.closed.at)}, by {mark.closed.by}
+                    </span>
+                  </>
+                )}
+              </LookListFact>
+            }
+            texts={
+              <>
+                <WhatChangedCell projectId={projectId} mark={mark} />
+                <AnswerCell mark={mark} />
+              </>
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }

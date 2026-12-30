@@ -1,6 +1,11 @@
 import { addStaff } from "@/server/staff/staff"
 
-import { makePerson, signIn, withDatabase } from "./support/data"
+import {
+  makePerson,
+  sidewaysScroll,
+  signIn,
+  withDatabase,
+} from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
 const PAYMENTS = "/finance/payments"
@@ -22,6 +27,17 @@ test("typing or choosing again before the list has followed keeps what was chose
   await signIn(page, finance.email, "Vouchers")
   await page.goto(PAYMENTS)
   await expect(list(page, "State")).toHaveText("All")
+
+  // Both start on All, so each has its name in view, also on a phone.
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const search = page.getByRole("search", { name: "Filter payments" })
+
+    await expect(search.getByText("For", { exact: true })).toBeVisible()
+    await expect(search.getByText("State", { exact: true })).toBeVisible()
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  }
 
   // Every page that is asked for from now on waits.
   const { promise: arrives, resolve: letThrough } =

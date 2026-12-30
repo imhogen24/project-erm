@@ -1,25 +1,22 @@
-import { shownDay } from "@imhogen/engine/fields/shown-day"
-
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { InviteClient, RemoveClient } from "@/components/clients/client-dialogs"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import {
-  InviteClient,
-  RemoveClient,
-} from "@/components/clients/client-dialogs"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import {
   SendAgain,
   WithdrawInvitation,
 } from "@/components/projects/people-dialogs"
-import { NameCell } from "@/components/projects/team-cells"
+import {
+  InviteStatus,
+  PersonName,
+  SinceDay,
+} from "@/components/projects/team-cells"
 import { buttonAfter } from "@/lib/groups"
-import { statusNames } from "@/lib/invitation-fields"
-import { dayOf } from "@/lib/project-calendar"
 import type { TeamRow } from "@/lib/team-row"
 
 const TITLE = "Clients"
@@ -53,37 +50,28 @@ export function ClientsBox({
   const showChange = mayRemove && (mayChangePending || removable.length > 0)
 
   return (
-    <TableBox title={TITLE} titleId={TITLE_ID}>
+    <LookBlock
+      title={TITLE}
+      titleId={TITLE_ID}
+      count={clients.length || undefined}
+      foot={
+        mayInvite && <InviteClient projectId={projectId} buttonId={INVITE_ID} />
+      }
+    >
       {clients.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No clients yet"
-          description={
-            mayInvite
-              ? "Press Invite client to share approved work."
-              : undefined
-          }
-        />
+        <LookNothing title="No clients yet" />
       ) : (
-        <DataTable
+        <LookList
           label={TITLE}
-          columns={[
-            "SN",
-            "Name",
-            "Status",
-            "Since",
-            ...(showChange ? ["Change"] : []),
-          ]}
-          widths={widthsOf([
-            "serial",
-            "text",
-            "short",
-            "standard",
-            ...(showChange ? (["text"] as const) : []),
-          ])}
+          columns={{
+            name: "Name",
+            state: "Status",
+            facts: ["Since"],
+            action: showChange ? "Change" : undefined,
+          }}
+          template={`minmax(0, 1fr) max-content 7rem ${showChange ? "minmax(11rem, max-content)" : ""}`}
         >
-          {clients.map((row, index) => {
+          {clients.map((row) => {
             const focusAfter = buttonAfter(
               removable,
               removable.indexOf(row),
@@ -91,64 +79,57 @@ export function ClientsBox({
             )
 
             return (
-              <DataRow key={row.id}>
-                <DataCell label="SN">
-                  <span className="tabular-nums">{index + 1}</span>
-                </DataCell>
-                <NameCell label="Name" row={row} />
-                <DataCell label="Status">
-                  <span
-                    className={
-                      row.status === "declined" ? "text-destructive" : undefined
-                    }
-                  >
-                    {statusNames[row.status]}
-                  </span>
-                </DataCell>
-                <DataCell label="Since">
-                  <span className="whitespace-nowrap">
-                    {shownDay(dayOf(row.since))}
-                  </span>
-                </DataCell>
-                {showChange && (
-                  <DataCell label="Change">
-                    <div className="flex flex-wrap gap-2">
-                      {row.isOnProject && (
-                        <RemoveClient
-                          projectId={projectId}
-                          personId={row.id}
-                          name={row.name}
-                          focusAfter={focusAfter}
-                        />
-                      )}
-                      {row.status === "pending" && mayChangePending && (
+              <LookListRow
+                key={row.id}
+                name={<PersonName label="Name" row={row} />}
+                state={
+                  <LookListState label="Status">
+                    <InviteStatus status={row.status} />
+                  </LookListState>
+                }
+                facts={
+                  <LookListFact label="Since" says>
+                    <SinceDay since={row.since} />
+                  </LookListFact>
+                }
+                action={
+                  showChange && (
+                    <LookListAction label="Change">
+                      {removable.includes(row) && (
                         <>
-                          <SendAgain
-                            projectId={projectId}
-                            invitationId={row.id}
-                            name={row.name}
-                          />
-                          <WithdrawInvitation
-                            projectId={projectId}
-                            invitationId={row.id}
-                            name={row.name}
-                            focusAfter={focusAfter}
-                          />
+                          {row.isOnProject && (
+                            <RemoveClient
+                              projectId={projectId}
+                              personId={row.id}
+                              name={row.name}
+                              focusAfter={focusAfter}
+                            />
+                          )}
+                          {row.status === "pending" && mayChangePending && (
+                            <>
+                              <SendAgain
+                                projectId={projectId}
+                                invitationId={row.id}
+                                name={row.name}
+                              />
+                              <WithdrawInvitation
+                                projectId={projectId}
+                                invitationId={row.id}
+                                name={row.name}
+                                focusAfter={focusAfter}
+                              />
+                            </>
+                          )}
                         </>
                       )}
-                    </div>
-                  </DataCell>
-                )}
-              </DataRow>
+                    </LookListAction>
+                  )
+                }
+              />
             )
           })}
-        </DataTable>
+        </LookList>
       )}
-      {mayInvite && (
-        <div className="border-t border-foreground/20 p-4">
-          <InviteClient projectId={projectId} buttonId={INVITE_ID} />
-        </div>
-      )}
-    </TableBox>
+    </LookBlock>
   )
 }

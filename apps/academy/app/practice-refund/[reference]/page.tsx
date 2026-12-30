@@ -1,14 +1,8 @@
 import type { Metadata } from "next"
 
-import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { PracticeRefundButtons } from "@/components/closing-fee/practice-buttons"
-import { LookPage } from "@/components/look/page"
-import { Line } from "@/components/table-line"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookPanel } from "@/components/look/panel"
 import { moneyText } from "@/lib/closing-payment"
 import { myContext, orNotFound } from "@/lib/projects"
 import { readPracticeRefund } from "@/server/refunds/practise-refund"
@@ -29,30 +23,22 @@ export default async function Page({
   )
 
   return (
-    <LookPage>
-      <PageSheet
-        title="Practice refund"
-        actions={<PracticeRefundButtons reference={reference} />}
-      >
-        <TableBox title="Refund">
-          <FieldGrid>
-            <FieldItem
-              label={ownerKind === "project" ? "Project" : "Workspace"}
-            >
-              <Line typed>{ownerName}</Line>
-            </FieldItem>
-            <FieldItem label="To">
-              <Line typed>{payer}</Line>
-            </FieldItem>
-            <FieldItem label="Amount">
-              <Line>{moneyText(amount, currency!)}</Line>
-            </FieldItem>
-            <FieldItem label="Reference" wide>
-              <Line typed>{reference}</Line>
-            </FieldItem>
-          </FieldGrid>
-        </TableBox>
-      </PageSheet>
-    </LookPage>
+    <main className="look-counter">
+      <LookPanel step={3} className="look-counter-panel">
+        <h1>Practice refund</h1>
+        <dl className="look-money-figure">
+          <dt>Amount</dt>
+          <dd>{moneyText(amount, currency!)}</dd>
+        </dl>
+        <LookDetails>
+          <LookDetail label={ownerKind === "project" ? "Project" : "Workspace"}>
+            {ownerName}
+          </LookDetail>
+          <LookDetail label="To">{payer}</LookDetail>
+          <LookDetail label="Reference">{reference}</LookDetail>
+        </LookDetails>
+        <PracticeRefundButtons reference={reference} />
+      </LookPanel>
+    </main>
   )
 }

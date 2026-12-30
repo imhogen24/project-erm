@@ -1,19 +1,24 @@
 "use client"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
+import { FilePdfIcon } from "@phosphor-icons/react"
+
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { focusFirstOf } from "@/lib/focus"
 import { pickKey, type EmailPick } from "@/lib/project-emails/attachments"
-import type { AttachableGroup, DraftAttachment } from "@/lib/project-emails/shown"
+import type {
+  AttachableGroup,
+  DraftAttachment,
+} from "@/lib/project-emails/shown"
 
 import { ATTACH_PDFS_ID, AttachPdfsDialog } from "./attach-pdfs-dialog"
 
@@ -51,63 +56,58 @@ export function DraftPdfsBox({
   }
 
   return (
-    <TableBox title="PDFs">
+    <LookBlock title="PDFs" count={files.length || undefined}>
       {files.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title="No PDFs attached" />
+        <LookNothing title="No PDFs attached" />
       ) : (
-        <DataTable
+        <LookList
           label="PDFs"
-          columns={[
-            "Name",
-            "From",
-            "State",
-            "PDF",
-            ...(canEdit ? [""] : []),
-          ]}
-          widths={widthsOf([
-            "long",
-            "text",
-            "standard",
-            "short",
-            ...(canEdit ? (["short"] as const) : []),
-          ])}
+          columns={{
+            name: "Name",
+            facts: ["From", "State"],
+            state: "PDF",
+            action: canEdit ? "Remove" : undefined,
+          }}
+          template={`minmax(9rem, 1fr) minmax(5rem, 0.6fr) max-content max-content${canEdit ? " max-content" : ""}`}
+          className="look-list-signs"
         >
-          {files.map((file, index) => {
-            const key = pickKey(file)
-
-            return (
-              <DataRow key={key}>
-                <DataCell label="Name">
-                  <Line typed>{file.name}</Line>
-                </DataCell>
-                <DataCell label="From">
-                  <Line>{file.from}</Line>
-                </DataCell>
-                <DataCell label="State">
-                  {file.isMissing ? (
-                    <span className="text-sm text-destructive">
-                      {file.state}
-                    </span>
-                  ) : (
-                    <Line>{file.state}</Line>
-                  )}
-                </DataCell>
-                <DataCell label="PDF">
+          {files.map((file, index) => (
+            <LookListRow
+              key={pickKey(file)}
+              name={
+                <LookListName label="Name" lead={<FilePdfIcon />}>
+                  <span className="look-list-title">{file.name}</span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="PDF">
                   {file.href && !file.isMissing ? (
                     <a
                       href={file.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="whitespace-nowrap underline underline-offset-4"
+                      className="look-text-link"
                     >
                       Open
                     </a>
                   ) : (
-                    <Line>-</Line>
+                    "-"
                   )}
-                </DataCell>
-                {canEdit && (
-                  <DataCell label="">
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="From">{file.from}</LookListFact>
+                  <LookListFact label="State">
+                    <span className={file.isMissing ? "look-bad" : undefined}>
+                      {file.state}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+              action={
+                canEdit && (
+                  <LookListAction label="Remove">
                     <Button
                       id={removeId(index)}
                       type="button"
@@ -118,15 +118,15 @@ export function DraftPdfsBox({
                     >
                       Remove
                     </Button>
-                  </DataCell>
-                )}
-              </DataRow>
-            )
-          })}
-        </DataTable>
+                  </LookListAction>
+                )
+              }
+            />
+          ))}
+        </LookList>
       )}
       {onChange && (
-        <div className="flex flex-col items-start gap-2 border-t border-foreground/20 p-4">
+        <div className="flex flex-col items-start gap-2 px-2 pt-2">
           <AttachPdfsDialog
             attachable={attachable}
             attached={files.map(({ kind, targetId }) => ({ kind, targetId }))}
@@ -139,6 +139,6 @@ export function DraftPdfsBox({
           )}
         </div>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

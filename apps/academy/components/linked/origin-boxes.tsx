@@ -1,15 +1,13 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { Line, LineLink } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import type { OriginView } from "@/lib/origin-view"
@@ -34,10 +32,10 @@ export function OriginBoxes({
   origin: OriginView
 }) {
   return (
-    <div className="@container relative flex flex-col gap-6">
-      <TableBox title="Started from">
-        <FieldGrid>
-          <FieldItem label="Project">
+    <>
+      <LookBlock title="Started from">
+        <LookDetails>
+          <LookDetail label="Project">
             {source.path ? (
               <LineLink typed href={source.path}>
                 {source.title}
@@ -48,24 +46,24 @@ export function OriginBoxes({
             <Line quiet className="tabular-nums">
               {source.code}
             </Line>
-          </FieldItem>
-          <FieldItem label="Result">
+          </LookDetail>
+          <LookDetail label="Result">
             <Line typed>
               {result.id} {result.name}
             </Line>
-          </FieldItem>
-          <FieldItem label="Phase">
+          </LookDetail>
+          <LookDetail label="Phase">
             <Line>
               {phase}, Version {version}
             </Line>
-          </FieldItem>
-          <FieldItem label="Started">
+          </LookDetail>
+          <LookDetail label="Started">
             <Line>
               {shownDay(dayOf(started.at))}, by {started.by}
             </Line>
-          </FieldItem>
+          </LookDetail>
           {sentBack && (
-            <FieldItem label="Sent back">
+            <LookDetail label="Sent back">
               <Line>
                 {sentBack.refused ??
                   [
@@ -73,42 +71,58 @@ export function OriginBoxes({
                     ...(sentBack.at ? [shownDay(dayOf(sentBack.at))] : []),
                   ].join(", ")}
               </Line>
-            </FieldItem>
+            </LookDetail>
           )}
-        </FieldGrid>
-      </TableBox>
+        </LookDetails>
+      </LookBlock>
       {note && <p className="note-panel text-sm">{note}</p>}
-      <TableBox title={BROUGHT}>
+      <LookBlock title={BROUGHT} count={facts.length || undefined}>
         {facts.length === 0 ? (
-          <EmptyState size="inline" className="p-4" title="No facts" />
+          <LookNothing title="No facts" />
         ) : (
-          <DataTable
+          <LookList
+            hasHead={hasChanged}
             label={BROUGHT}
-            columns={["What", "Value", ...(hasChanged ? ["Now"] : [])]}
-            widths={widthsOf([
-              "text",
-              "long",
-              ...(hasChanged ? (["long"] as const) : []),
-            ])}
+            columns={{
+              name: "What",
+              facts: ["Value", ...(hasChanged ? ["Now"] : [])],
+            }}
+            template={`minmax(0, 0.8fr) minmax(0, 1.4fr) ${hasChanged ? "minmax(0, 1.4fr)" : ""}`}
           >
             {facts.map(({ key, label, value, now }) => (
-              <DataRow key={key}>
-                <DataCell label="What">
-                  <Line>{label}</Line>
-                </DataCell>
-                <DataCell label="Value">
-                  <Line typed>{value ?? "-"}</Line>
-                </DataCell>
-                {hasChanged && (
-                  <DataCell label="Now">
-                    <Line typed>{now ?? "-"}</Line>
-                  </DataCell>
-                )}
-              </DataRow>
+              <LookListRow
+                key={key}
+                name={
+                  <LookListName label="What">
+                    <span>{label}</span>
+                  </LookListName>
+                }
+                facts={
+                  <>
+                    <LookListFact label="Value">
+                      <Line typed className="text-foreground">
+                        {value ?? "-"}
+                      </Line>
+                    </LookListFact>
+                    {hasChanged && (
+                      <LookListFact label="Now" says>
+                        <Line
+                          typed
+                          className={
+                            now === undefined ? undefined : "text-foreground"
+                          }
+                        >
+                          {now ?? "-"}
+                        </Line>
+                      </LookListFact>
+                    )}
+                  </>
+                }
+              />
             ))}
-          </DataTable>
+          </LookList>
         )}
-      </TableBox>
-    </div>
+      </LookBlock>
+    </>
   )
 }

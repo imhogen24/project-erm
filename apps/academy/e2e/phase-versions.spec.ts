@@ -84,13 +84,13 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   const changed = "Master design specification"
 
   await theirs.goto(phaseOf(project))
-  await expect(
-    theirs.getByRole("columnheader", { name: "Changed since version 1" })
-  ).toBeVisible()
-  await expect(spec.getByRole("cell").last()).toContainText("-")
+  await expect(spec).toBeVisible()
+  await expect(spec).not.toContainText("Changed since version 1")
 
   await setUnit("")
-  await expect(spec.getByRole("cell").last()).toContainText(changed)
+  await expect(spec.getByRole("cell").last()).toHaveText(
+    `Changed since version 1${changed}`
+  )
   await expect(row(theirs, "Checks", "G-1.3")).toContainText(
     "Incomplete: DS-001."
   )
@@ -98,7 +98,7 @@ test("a change that cannot pass ends by putting the version back, with the keybo
 
   // Typed back by hand, it is no change.
   await setUnit("kg/hr")
-  await expect(spec.getByRole("cell").last()).not.toContainText(changed)
+  await expect(spec).not.toContainText("Changed since version 1")
   await setUnit("")
 
   await signIn(page, supervisor.email)
@@ -124,9 +124,9 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   await state(page, "Approved")
   await expect(page.getByRole("main").locator("#phase-state")).toBeFocused()
   await expect(button(page, "Put version 1 back")).toHaveCount(0)
-  await expect(
-    page.getByRole("columnheader", { name: /^Changed since/ })
-  ).toHaveCount(0)
+  await expect(page.getByRole("table", { name: "Screens" })).not.toContainText(
+    "Changed since"
+  )
   await expect(row(page, "Changes", REASON)).toContainText("Version 1 put back")
   await expect(row(page, "Changes", REASON)).toContainText(WHY)
   await expect(
@@ -173,17 +173,15 @@ test("every screen saved again with the same answers shows no change", async ({
 
   await page.goto(phaseOf(project))
 
-  const screens = page.getByRole("table", { name: "Screens" })
+  const screens = page
+    .getByRole("table", { name: "Screens" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
 
-  await expect(screens.getByRole("row")).toHaveCount(9)
-
-  for (const name of await screens.getByRole("row").all()) {
-    if ((await name.getByRole("columnheader").count()) === 0) {
-      await expect(name.getByRole("cell").last()).toHaveText(
-        "Changed since version 1-"
-      )
-    }
-  }
+  await expect(screens).toHaveCount(8)
+  await expect(
+    screens.filter({ hasText: "Changed since version 1" })
+  ).toHaveCount(0)
 })
 
 test("an observer opens an earlier version and its screens, with nothing to press", async ({

@@ -1,15 +1,14 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { cn } from "@imhogen/ui/lib/utils"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookLine,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { IntoView } from "@/components/work/into-view"
 import { WorkTable } from "@/components/work/work-table"
 import { workPath } from "@/lib/project-paths"
@@ -41,18 +40,22 @@ function CyclesTable({
   picked: number
 }) {
   return (
-    <LookGroup title="Cycles" count={cycles.length}>
-      <LookRows
+    <LookBlock title="Cycles" count={cycles.length}>
+      <LookList
         label="Cycles"
-        columns={[
-          "Cycle",
-          "Weeks",
-          "Dates",
-          "Phases due",
-          "Planned",
-          "Finished",
-          "Late",
-        ]}
+        columns={{
+          name: "Cycle",
+          facts: [
+            "Weeks",
+            "Dates",
+            "Phases due",
+            "Planned",
+            "Finished",
+            "Late",
+          ],
+        }}
+        hasHead
+        template="minmax(8rem, 1fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) 4.5rem 4.5rem 3rem"
       >
         {cycles.map((cycle) => {
           const { number } = cycle
@@ -60,63 +63,64 @@ function CyclesTable({
           const isPicked = number === picked
 
           return (
-            <LookEntry
+            <LookListRow
               key={number}
-              className={cn("look-cycle", isPicked && "look-picked")}
-            >
-              <LookCell part="name" label="Cycle">
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link
-                    href={`${workPath(projectId)}${workQuery({ view: "Cycles" }, number)}`}
-                    scroll={false}
-                    aria-current={isPicked ? "true" : undefined}
-                    className="look-entry-name stretched-link whitespace-nowrap"
-                  >
-                    Cycle {number}
-                  </Link>
-                  {number === current && (
-                    <span className="status-chip">Now</span>
-                  )}
-                </span>
-              </LookCell>
-              <LookLine>
-                <LookCell label="Weeks">
-                  <span className="whitespace-nowrap">{cycle.weeks}</span>
-                </LookCell>
-                <LookCell label="Dates">
-                  <span>{datesOf(cycle)}</span>
-                </LookCell>
-                <LookCell
-                  label="Phases due"
-                  showsLabel
-                  className={
-                    counts.phases.length === 0 ? "look-said" : undefined
-                  }
-                >
-                  <span className="text-foreground">
-                    {counts.phases.join(", ") || "-"}
+              opens
+              className={cn(isPicked && "look-picked")}
+              name={
+                <LookListName label="Cycle">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Link
+                      href={`${workPath(projectId)}${workQuery({ view: "Cycles" }, number)}`}
+                      scroll={false}
+                      aria-current={isPicked ? "true" : undefined}
+                      className="look-list-title stretched-link whitespace-nowrap"
+                    >
+                      Cycle {number}
+                    </Link>
+                    {number === current && (
+                      <span className="status-chip">Now</span>
+                    )}
                   </span>
-                </LookCell>
-              </LookLine>
-              <LookCell part="state" label="Planned" showsLabel>
-                <span>{counts.planned}</span>
-              </LookCell>
-              <LookCell part="state" label="Finished" showsLabel>
-                <span>{counts.finished}</span>
-              </LookCell>
-              <LookCell
-                part="state"
-                label="Late"
-                showsLabel
-                className={counts.late > 0 ? "text-destructive" : undefined}
-              >
-                <span>{counts.late}</span>
-              </LookCell>
-            </LookEntry>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Weeks">
+                    <span className="whitespace-nowrap">{cycle.weeks}</span>
+                  </LookListFact>
+                  <LookListFact label="Dates">
+                    <span>{datesOf(cycle)}</span>
+                  </LookListFact>
+                  <LookListFact label="Phases due" says>
+                    {counts.phases.length > 0 && (
+                      <span className="text-foreground">
+                        {counts.phases.join(", ")}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Planned" says className="tabular-nums">
+                    <span>{counts.planned}</span>
+                  </LookListFact>
+                  <LookListFact label="Finished" says className="tabular-nums">
+                    <span>{counts.finished}</span>
+                  </LookListFact>
+                  <LookListFact label="Late" says className="tabular-nums">
+                    <span
+                      className={
+                        counts.late > 0 ? "text-destructive" : undefined
+                      }
+                    >
+                      {counts.late}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           )
         })}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -161,13 +165,9 @@ export function CycleBoxes({
       />
       <IntoView of={picked.number}>
         {due.length === 0 ? (
-          <LookGroup title={title}>
-            <EmptyState
-              size="inline"
-              className="p-4"
-              title="Nothing is due in this cycle"
-            />
-          </LookGroup>
+          <LookBlock title={title}>
+            <LookNothing title="Nothing is due in this cycle" />
+          </LookBlock>
         ) : (
           <WorkTable title={title} rows={due} />
         )}

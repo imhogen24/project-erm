@@ -4,8 +4,6 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { useEffect, useRef } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { TableBox } from "@imhogen/ui/components/sheet-table"
-import { Badge } from "@imhogen/ui/components/ui/badge"
 import {
   Select,
   SelectContent,
@@ -14,6 +12,8 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { listMinutesAction } from "@/lib/minutes-actions"
+import { LookBlock } from "@/components/look/block"
+import { MinutesRing } from "@/components/minutes/minutes-ring"
 import { NewMinutes } from "@/components/minutes/new-minutes"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { useLoaded } from "@/components/minutes/use-loaded"
@@ -36,22 +36,23 @@ function Row({ line, onOpen }: { line: MinutesLine; onOpen: () => void }) {
       type="button"
       data-minutes={line.id}
       onClick={onOpen}
-      className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-left text-sm outline-none hover:bg-[var(--surface-tile-hover)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="look-pick flex-wrap"
     >
+      <MinutesRing state={line.state} />
       <span className="flex min-w-0 flex-1 basis-48 flex-col [overflow-wrap:anywhere]">
-        <span className="font-medium text-foreground">
-          {line.title || "No title"}
-        </span>
-        <span className="text-muted-foreground">
+        <span className="look-pick-name">{line.title || "No title"}</span>
+        <span>
           {[line.form, line.date && shownDay(line.date)]
             .filter(Boolean)
             .join(", ")}
         </span>
       </span>
-      <span className="text-[var(--text-body)] tabular-nums">
-        {openTasksText(line.openTasks)}
+      <span className="look-pick-end">
+        <span className={line.openTasks > 0 ? "text-foreground" : undefined}>
+          {openTasksText(line.openTasks)}
+        </span>
+        <span className="status-chip">{minutesStateNames[line.state]}</span>
       </span>
-      <Badge variant="secondary">{minutesStateNames[line.state]}</Badge>
     </button>
   )
 }
@@ -108,9 +109,12 @@ export function MinutesList({
 
   return (
     <div ref={box} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-end">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <label htmlFor={PLACE_ID} className="text-sm font-medium">
+      <div className="look-drawer-tools">
+        <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+          <label
+            htmlFor={PLACE_ID}
+            className="shrink-0 text-[0.8125rem] text-muted-foreground"
+          >
             Phase
           </label>
           <Select
@@ -138,7 +142,7 @@ export function MinutesList({
           <NewMinutes projectId={projectId} place={shown} onOpen={onOpen} />
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+      <div className="look-drawer-body">
         {lines.length === 0 ? (
           <EmptyState
             drawing="flange"
@@ -148,15 +152,15 @@ export function MinutesList({
             }
           />
         ) : (
-          <TableBox title={shown.name}>
-            <ul className="divide-y divide-foreground/20">
+          <LookBlock title={shown.name} count={lines.length}>
+            <ul>
               {lines.map((line) => (
                 <li key={line.id}>
                   <Row line={line} onOpen={() => onOpen(line.id)} />
                 </li>
               ))}
             </ul>
-          </TableBox>
+          </LookBlock>
         )}
       </div>
     </div>

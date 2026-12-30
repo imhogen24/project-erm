@@ -7,6 +7,7 @@ import { planSample } from "./rdp-460"
 import { endingPlanSample } from "./rdp-461"
 import { ownStandardsSample } from "./rdp-468"
 import { teamOverviewSample } from "./rdp-469"
+import { workScreensSample } from "./rdp-487"
 import { clientPortalSample } from "./rdp-470"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
@@ -18,6 +19,7 @@ import { finishedPeelerLine } from "./rdp-454"
 import { layoutSample } from "./rdp-397"
 import { checkedSlicer } from "./rdp-462"
 import { meetingSample } from "./rdp-464"
+import { aroundTheWork } from "./rdp-488"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
@@ -59,11 +61,13 @@ export const samples: Sample[] = [
   endingPlanSample, // RDP-461
   ownStandardsSample, // RDP-468
   teamOverviewSample, // RDP-469
+  workScreensSample, // RDP-487
   clientPortalSample, // RDP-470
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   checkedSlicer, // RDP-462
   meetingSample, // RDP-464
+  aroundTheWork, // RDP-488
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481

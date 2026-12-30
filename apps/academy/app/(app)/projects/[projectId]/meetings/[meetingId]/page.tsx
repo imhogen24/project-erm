@@ -1,16 +1,21 @@
+import { NotebookIcon } from "@phosphor-icons/react/ssr"
+import Link from "next/link"
+
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { LookDay } from "@/components/look/day"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookPanel } from "@/components/look/panel"
 import {
   CancelMeeting,
   ConfirmMeeting,
@@ -19,7 +24,6 @@ import {
 } from "@/components/meetings/meeting-buttons"
 import { MeetingChip } from "@/components/meetings/meeting-chip"
 import { ChangeMeeting } from "@/components/meetings/meeting-dialog"
-import { Line, LineLink } from "@/components/table-line"
 import { invitationStateNames } from "@/lib/meetings/invitation-state"
 import { MEETING_STATE_ID } from "@/lib/meetings/page"
 import { minutesStateNames } from "@/lib/minutes/words"
@@ -82,110 +86,133 @@ export default async function Page({
           ))
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Details">
-            <FieldGrid>
-              <FieldItem label="Belongs to">
-                <Line>{meeting.belongsTo}</Line>
-              </FieldItem>
-              <FieldItem label="Kind of meeting">
-                <Line>{meeting.form}</Line>
-              </FieldItem>
-              <FieldItem label="When">
-                <Line>{meeting.when}</Line>
-              </FieldItem>
-              <FieldItem label="Where">
-                <Line typed>{meeting.where}</Line>
+        <div className="look-overview">
+          <LookPanel step={3} className="flex items-start gap-4 p-4 md:p-5">
+            <LookDay
+              day={meeting.when}
+              size="large"
+              isOver={meeting.cancelled !== undefined}
+            />
+            <LookDetails className="look-figures min-w-0 flex-1">
+              <LookDetail label="When">{meeting.when}</LookDetail>
+              <LookDetail label="Where">
+                {meeting.where}
                 {meeting.link && (
                   <a
                     href={meeting.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-fit [overflow-wrap:anywhere] underline underline-offset-4"
+                    className="look-text-link w-fit text-sm font-normal whitespace-normal!"
                   >
                     {meeting.link}
                   </a>
                 )}
-              </FieldItem>
-              <FieldItem label="Agenda" wide>
-                <Line typed>{meeting.agenda || "-"}</Line>
-              </FieldItem>
-              <FieldItem label="Planned by">
-                <Line typed>{meeting.plannedBy}</Line>
-              </FieldItem>
-              {meeting.cancelled && (
-                <>
-                  <FieldItem label="Cancelled by">
-                    <Line typed>{meeting.cancelled.by}</Line>
-                  </FieldItem>
-                  <FieldItem label="Cancelled on">
-                    <Line>{meeting.cancelled.on}</Line>
-                  </FieldItem>
-                  <FieldItem label="Reason" wide>
-                    <Line typed>{meeting.cancelled.reason}</Line>
-                  </FieldItem>
-                </>
-              )}
-            </FieldGrid>
-          </TableBox>
-          <TableBox title="People">
-            <DataTable
-              label="People"
-              columns={[
-                "Name",
-                "Role",
-                ...(hasInvitations ? ["Invitation"] : []),
-              ]}
-              widths={widthsOf([
-                "text",
-                "text",
-                ...(hasInvitations ? (["short"] as const) : []),
-              ])}
-            >
-              {people.map((person) => (
-                <DataRow key={person.id}>
-                  <DataCell label="Name">
-                    <Line typed>{person.name}</Line>
-                  </DataCell>
-                  <DataCell label="Role">
-                    <Line>{person.role}</Line>
-                  </DataCell>
-                  {person.invitation && (
-                    <DataCell label="Invitation">
-                      <Line>{invitationStateNames[person.invitation]}</Line>
-                    </DataCell>
-                  )}
-                </DataRow>
-              ))}
-            </DataTable>
-          </TableBox>
-          {minutes !== undefined && (
-            <TableBox title="Minutes">
-              {minutes ? (
-                <DataTable
-                  label="Minutes"
-                  columns={["Minutes", "State"]}
-                  widths={widthsOf(["long", "short"])}
+              </LookDetail>
+            </LookDetails>
+          </LookPanel>
+          <div className="look-columns">
+            <div className="look-page">
+              <LookBlock title="Agenda">
+                <p className="look-words whitespace-pre-line">
+                  {meeting.agenda || "-"}
+                </p>
+              </LookBlock>
+              <LookBlock title="People" count={people.length}>
+                <LookList
+                  label="People"
+                  columns={{
+                    name: "Name",
+                    facts: ["Role"],
+                    state: hasInvitations ? "Invitation" : undefined,
+                  }}
+                  template={`minmax(12rem, 1fr) minmax(8rem, 1fr)${hasInvitations ? " 5rem" : ""}`}
                 >
-                  <DataRow>
-                    <DataCell label="Minutes">
-                      <LineLink
-                        typed
-                        href={`${meetingPath(projectId, meetingId)}?minutes=${minutes.id}`}
-                      >
-                        {minutes.title || "No title"}
-                      </LineLink>
-                    </DataCell>
-                    <DataCell label="State">
-                      <Line>{minutesStateNames[minutes.state]}</Line>
-                    </DataCell>
-                  </DataRow>
-                </DataTable>
-              ) : (
-                <EmptyState size="inline" title="No minutes" />
+                  {people.map((person) => (
+                    <LookListRow
+                      key={person.id}
+                      name={
+                        <LookListName
+                          label="Name"
+                          lead={<LookFace name={person.name} size="large" />}
+                        >
+                          <span className="look-list-title">{person.name}</span>
+                        </LookListName>
+                      }
+                      state={
+                        person.invitation && (
+                          <LookListState label="Invitation">
+                            <span>
+                              {invitationStateNames[person.invitation]}
+                            </span>
+                          </LookListState>
+                        )
+                      }
+                      facts={
+                        <LookListFact label="Role">{person.role}</LookListFact>
+                      }
+                    />
+                  ))}
+                </LookList>
+              </LookBlock>
+              {minutes !== undefined && (
+                <LookBlock title="Minutes">
+                  {minutes ? (
+                    <LookList
+                      label="Minutes"
+                      columns={{ name: "Minutes", state: "State" }}
+                      template="minmax(0, 1fr) max-content"
+                      className="look-list-signs"
+                    >
+                      <LookListRow
+                        opens
+                        name={
+                          <LookListName label="Minutes" lead={<NotebookIcon />}>
+                            <Link
+                              href={`${meetingPath(projectId, meetingId)}?minutes=${minutes.id}`}
+                              className="look-list-title stretched-link"
+                            >
+                              {minutes.title || "No title"}
+                            </Link>
+                          </LookListName>
+                        }
+                        state={
+                          <LookListState label="State">
+                            <span className="status-chip">
+                              {minutesStateNames[minutes.state]}
+                            </span>
+                          </LookListState>
+                        }
+                      />
+                    </LookList>
+                  ) : (
+                    <LookNothing title="No minutes" />
+                  )}
+                </LookBlock>
               )}
-            </TableBox>
-          )}
+            </div>
+            <LookBlock title="Details">
+              <LookDetails>
+                {meeting.cancelled && (
+                  <>
+                    <LookDetail label="Cancelled by">
+                      {meeting.cancelled.by}
+                    </LookDetail>
+                    <LookDetail label="Cancelled on">
+                      {meeting.cancelled.on}
+                    </LookDetail>
+                    <LookDetail label="Reason">
+                      <span className="whitespace-pre-line">
+                        {meeting.cancelled.reason}
+                      </span>
+                    </LookDetail>
+                  </>
+                )}
+                <LookDetail label="Belongs to">{meeting.belongsTo}</LookDetail>
+                <LookDetail label="Kind of meeting">{meeting.form}</LookDetail>
+                <LookDetail label="Planned by">{meeting.plannedBy}</LookDetail>
+              </LookDetails>
+            </LookBlock>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

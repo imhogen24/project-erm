@@ -1,12 +1,12 @@
 import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { Line } from "@/components/table-line"
 import type { MissingAnswer, WorthALook } from "@/lib/completeness"
 
@@ -19,36 +19,46 @@ export function MissingAnswersBox({ missing }: { missing: MissingAnswer[] }) {
   const label = `${title}, ${missing.length}`
 
   return (
-    <LookGroup title={title} label={label} count={missing.length}>
+    <LookBlock title={title} label={label} count={missing.length}>
       {missing.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title="Nothing is missing" />
+        <LookNothing title="Nothing is missing" />
       ) : (
-        <LookRows label={label} columns={["Screen", "Answer", "What is wrong"]}>
+        <LookList
+          label={label}
+          columns={{ name: "Screen", facts: ["Answer", "What is wrong"] }}
+          template="14rem minmax(0, 1fr) minmax(0, 1fr)"
+        >
           {missing.map(({ screen, path, answer, problem }, index) => (
-            <LookEntry key={index} className="look-missing">
-              <LookCell part="name" label="Screen">
-                <Link href={path} className="stretched-link">
-                  {screen}
-                </Link>
-              </LookCell>
-              {/* A row may be called by what a person typed. */}
-              <LookCell
-                part="text"
-                label="Answer"
-                className={answer === "-" ? "look-said" : undefined}
-              >
-                <Line typed className="text-foreground">
-                  {answer}
-                </Line>
-              </LookCell>
-              <LookCell part="text" label="What is wrong">
-                <Line typed>{problem}</Line>
-              </LookCell>
-            </LookEntry>
+            <LookListRow
+              key={index}
+              opens
+              name={
+                <LookListName label="Screen">
+                  <Link href={path} className="look-list-title stretched-link">
+                    {screen}
+                  </Link>
+                </LookListName>
+              }
+              facts={
+                <>
+                  {/* A row may be called by what a person typed. */}
+                  <LookListFact label="Answer">
+                    {answer !== "-" && (
+                      <Line typed className="text-foreground">
+                        {answer}
+                      </Line>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="What is wrong">
+                    <Line typed>{problem}</Line>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }
 
@@ -58,34 +68,37 @@ export function WorthALookBox({ rows }: { rows: WorthALook[] }) {
   const label = `${title}, ${rows.length}`
 
   return (
-    <LookGroup title={title} label={label} count={rows.length}>
+    <LookBlock title={title} label={label} count={rows.length}>
       {rows.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="Nothing else to look at"
-        />
+        <LookNothing title="Nothing else to look at" />
       ) : (
-        <LookRows label={label} columns={["Where", "What"]}>
+        <LookList
+          label={label}
+          columns={{ name: "Where", facts: ["What"] }}
+          template="14rem minmax(0, 1fr)"
+        >
           {rows.map(({ where, path, what }, index) => (
-            <LookEntry key={index} className="look-missing">
-              <LookCell part="name" label="Where">
-                <Link
-                  href={path}
-                  className="stretched-link [overflow-wrap:anywhere]"
-                >
-                  {where}
-                </Link>
-              </LookCell>
-              <LookCell part="text" label="What">
-                <Line typed className="text-foreground">
-                  {what}
-                </Line>
-              </LookCell>
-            </LookEntry>
+            <LookListRow
+              key={index}
+              opens
+              name={
+                <LookListName label="Where">
+                  <Link href={path} className="look-list-title stretched-link">
+                    {where}
+                  </Link>
+                </LookListName>
+              }
+              facts={
+                <LookListFact label="What">
+                  <Line typed className="text-foreground">
+                    {what}
+                  </Line>
+                </LookListFact>
+              }
+            />
           ))}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }

@@ -1,12 +1,14 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookLine,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListText,
+} from "@/components/look/list"
 import { LookMark } from "@/components/look/mark"
 import { ExplainTest } from "@/components/phases/explain-test"
 import { Line, LineLink } from "@/components/table-line"
@@ -35,7 +37,7 @@ function TextCell({
   isSafety?: boolean
 }) {
   return (
-    <LookCell part="text" label={label} showsLabel>
+    <LookListText label={label} says>
       {isSafety ? (
         <span className="text-destructive">{MUST_PASS}</span>
       ) : text ? (
@@ -45,7 +47,7 @@ function TextCell({
       ) : (
         <span className="text-destructive">Missing</span>
       )}
-    </LookCell>
+    </LookListText>
   )
 }
 
@@ -66,70 +68,77 @@ export function FailedTestsBox({
   mayExplain?: boolean
 }) {
   return (
-    <LookGroup
+    <LookBlock
       id={FAILED_TESTS_ID}
       title="Failed tests"
       count={tests.length}
-      note={
-        possibleFrom &&
-        `Thesis-only pass possible from ${shownDay(possibleFrom)}`
+      end={
+        possibleFrom && (
+          <span className="look-block-note">
+            Thesis-only pass possible from {shownDay(possibleFrom)}
+          </span>
+        )
       }
     >
-      <LookRows
+      <LookList
         label="Failed tests"
-        columns={[
-          "Test",
-          "Kind",
-          "Needed",
-          "Found",
-          WHY,
-          NEXT,
-          ...(mayExplain ? ["Explain"] : []),
-        ]}
+        columns={{
+          name: "Test",
+          facts: ["Kind", "Needed", "Found"],
+          action: mayExplain ? "Explain" : undefined,
+          texts: [WHY, NEXT],
+        }}
+        template={`minmax(0, 1.4fr) max-content minmax(0, 1fr) minmax(0, 1fr)${mayExplain ? " max-content" : ""}`}
+        className="look-list-signs"
       >
         {tests.map((test) => {
           const isSafety = test.kind === "Safety"
 
           return (
-            <LookEntry key={test.id} mark={<LookMark is="failed" />}>
-              <LookCell part="name" label="Test">
-                <span className="look-entry-name">{testTitle(test)}</span>
-              </LookCell>
-              <LookLine>
-                <LookCell label="Kind">
-                  <span>{test.kind}</span>
-                </LookCell>
-                <LookCell label="Needed" showsLabel className="tabular-nums">
-                  <span>{test.needed}</span>
-                </LookCell>
-                <LookCell label="Found" showsLabel>
-                  <Line typed>{test.found ?? NOT_RUN}</Line>
-                </LookCell>
-              </LookLine>
-              <TextCell label={WHY} text={test.why} isSafety={isSafety} />
-              <TextCell label={NEXT} text={test.next} isSafety={isSafety} />
-              {mayExplain && (
-                <LookCell
-                  part="act"
-                  label="Explain"
-                  className={isSafety ? "look-said" : undefined}
-                >
-                  {isSafety ? (
-                    <span>-</span>
-                  ) : (
-                    <ExplainTest
-                      projectId={projectId}
-                      workbook={workbook}
-                      test={test}
-                    />
-                  )}
-                </LookCell>
-              )}
-            </LookEntry>
+            <LookListRow
+              key={test.id}
+              name={
+                <LookListName label="Test" lead={<LookMark is="failed" />}>
+                  <span className="look-list-title">{testTitle(test)}</span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Kind">
+                    <span>{test.kind}</span>
+                  </LookListFact>
+                  <LookListFact label="Needed" says className="tabular-nums">
+                    <span>{test.needed}</span>
+                  </LookListFact>
+                  <LookListFact label="Found" says>
+                    <Line typed>{test.found ?? NOT_RUN}</Line>
+                  </LookListFact>
+                </>
+              }
+              texts={
+                <>
+                  <TextCell label={WHY} text={test.why} isSafety={isSafety} />
+                  <TextCell label={NEXT} text={test.next} isSafety={isSafety} />
+                </>
+              }
+              action={
+                mayExplain && (
+                  <LookListAction label="Explain">
+                    {!isSafety && (
+                      <ExplainTest
+                        projectId={projectId}
+                        workbook={workbook}
+                        test={test}
+                      />
+                    )}
+                  </LookListAction>
+                )
+              }
+            />
           )
         })}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -144,38 +153,50 @@ export function LimitationsTable({
   limitations: Limitations
 }) {
   return (
-    <LookRows
+    <LookList
       label="Limitations and future work"
-      columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
+      columns={{
+        name: "Test",
+        facts: ["Phase", "Needed", "Found"],
+        texts: ["Why", NEXT],
+      }}
+      template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
+      className="look-list-signs"
     >
       {limitations.flatMap(({ phase, tests }) =>
         tests.map((test) => (
-          <LookEntry
+          <LookListRow
             key={`${phase.workbook} ${test.id}`}
-            mark={<LookMark is="failed" />}
-          >
-            <LookCell part="state" label="Phase" className="look-links">
-              <LineLink href={phasePath(projectId, phase.workbook)}>
-                {phaseTitle(phase)}
-              </LineLink>
-            </LookCell>
-            <LookCell part="name" label="Test">
-              <span className="look-entry-name">{testTitle(test)}</span>
-            </LookCell>
-            <LookLine>
-              <LookCell label="Needed" showsLabel className="tabular-nums">
-                <span>{test.needed}</span>
-              </LookCell>
-              <LookCell label="Found" showsLabel>
-                <Line typed>{test.found ?? NOT_RUN}</Line>
-              </LookCell>
-            </LookLine>
-            <TextCell label="Why" text={test.why} />
-            <TextCell label={NEXT} text={test.next} />
-          </LookEntry>
+            name={
+              <LookListName label="Test" lead={<LookMark is="failed" />}>
+                <span className="look-list-title">{testTitle(test)}</span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Phase">
+                  <LineLink isLined href={phasePath(projectId, phase.workbook)}>
+                    {phaseTitle(phase)}
+                  </LineLink>
+                </LookListFact>
+                <LookListFact label="Needed" says className="tabular-nums">
+                  <span>{test.needed}</span>
+                </LookListFact>
+                <LookListFact label="Found" says>
+                  <Line typed>{test.found ?? NOT_RUN}</Line>
+                </LookListFact>
+              </>
+            }
+            texts={
+              <>
+                <TextCell label="Why" text={test.why} />
+                <TextCell label={NEXT} text={test.next} />
+              </>
+            }
+          />
         ))
       )}
-    </LookRows>
+    </LookList>
   )
 }
 
@@ -185,8 +206,8 @@ export function LimitationsBox(props: {
   limitations: Limitations
 }) {
   return (
-    <LookGroup title="Limitations and future work">
+    <LookBlock title="Limitations and future work">
       <LimitationsTable {...props} />
-    </LookGroup>
+    </LookBlock>
   )
 }

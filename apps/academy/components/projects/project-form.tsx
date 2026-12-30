@@ -33,6 +33,8 @@ import {
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
+import { LookDetail } from "@/components/look/details"
+import { LookDock } from "@/components/look/dock"
 import {
   FormSection,
   questions,
@@ -65,8 +67,6 @@ import {
 } from "@/lib/project-routes"
 import type { SaveResult } from "@/lib/run-change"
 import { teamKindNames } from "@/lib/supervisor-requests"
-
-const fieldClass = "bg-background text-base md:text-base"
 
 const errorId = (name: string) => `${name}-error`
 
@@ -342,7 +342,7 @@ export function ProjectForm({
   return (
     <form
       noValidate
-      className="relative flex flex-col"
+      className="look-form-box"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -350,10 +350,9 @@ export function ProjectForm({
     >
       <FormSection title={sectionTitles.identity}>
         {"code" in target && (
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">{questions.code}</span>
-            <span className="fixed-cell w-fit tabular-nums">{target.code}</span>
-          </div>
+          <LookDetail label={questions.code}>
+            <span className="tabular-nums">{target.code}</span>
+          </LookDetail>
         )}
         <Question name="title" label={questions.title} control={control}>
           {(field, { id, invalid, describedBy }) => (
@@ -365,7 +364,7 @@ export function ProjectForm({
               aria-invalid={invalid}
               aria-required
               aria-describedby={describedBy}
-              className={`h-12 ${fieldClass}`}
+              className="h-12"
             />
           )}
         </Question>
@@ -382,7 +381,7 @@ export function ProjectForm({
               aria-invalid={invalid}
               aria-required
               aria-describedby={describedBy}
-              className={`min-h-28 ${fieldClass}`}
+              className="min-h-28"
             />
           )}
         </Question>
@@ -445,7 +444,7 @@ export function ProjectForm({
                 aria-invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
-                className={`h-12 ${fieldClass}`}
+                className="h-12"
               />
             )}
           </Question>
@@ -564,16 +563,8 @@ export function ProjectForm({
         )}
       </FormSection>
       {children}
-      <div className="tile flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-        <Button
-          type="submit"
-          size="lg"
-          className="h-12 w-full shrink-0 px-8 text-base sm:w-fit"
-          disabled={busy}
-        >
+      <LookDock message={message}>
+        <Button type="submit" disabled={busy}>
           {isNew
             ? busy
               ? "Creating project…"
@@ -582,7 +573,7 @@ export function ProjectForm({
               ? "Saving…"
               : "Save changes"}
         </Button>
-      </div>
+      </LookDock>
       <AlertDialog
         open={asking !== undefined}
         onOpenChange={(open) => {

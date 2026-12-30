@@ -99,7 +99,7 @@ export const NewMinutes = ({
   <FormDialog
     title="New minutes"
     trigger={
-      <Button type="button" size="lg" className="h-12 px-6 text-base">
+      <Button type="button" className="look-drawer-main">
         <PlusIcon aria-hidden />
         New minutes
       </Button>

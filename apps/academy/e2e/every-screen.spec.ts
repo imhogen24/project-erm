@@ -214,7 +214,7 @@ const measured = (page: Page) =>
     // Words stay in their cell. What scrolls in a box of its own, is cut off with an
     // ellipsis or is only read out does not count.
     const cells = document.querySelectorAll<HTMLElement>(
-      '[data-slot="data-table"] [role="row"] > [role="cell"]'
+      '[data-slot="data-table"] [role="row"] > [role="cell"], [data-slot="look-list"] [role="cell"]'
     )
 
     for (const cell of cells) {

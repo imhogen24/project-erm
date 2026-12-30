@@ -1,16 +1,22 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import type { FinalMinutes } from "@/lib/minutes/shown"
 
-const dayOrNone = (date: string | null) => (date ? shownDay(date) : "-")
+const DateFact = ({ date }: { date: string | null }) => (
+  <LookListFact label="Date">
+    {date && (
+      <span className="whitespace-nowrap tabular-nums">{shownDay(date)}</span>
+    )}
+  </LookListFact>
+)
 
 // Under final minutes: who signed them off, and what was corrected since.
 export function FinalBoxes({
@@ -20,52 +26,63 @@ export function FinalBoxes({
 }) {
   return (
     <>
-      <TableBox title="Signed off" className="@container">
-        <DataTable
+      <LookBlock title="Signed off">
+        <LookList
           label="Signed off"
-          columns={["Role", "Person", "Decision", "Date"]}
-          widths={widthsOf(["standard", "text", "standard", "short"])}
+          columns={{ name: "Person and role", facts: ["Decision", "Date"] }}
+          template="minmax(10rem, 1fr) max-content minmax(max-content, 6rem)"
         >
           {signedOff.map(({ role, person, decision, date }) => (
-            <DataRow key={role}>
-              <DataCell label="Role">
-                <Line>{role}</Line>
-              </DataCell>
-              <DataCell label="Person">
-                <Line>{person}</Line>
-              </DataCell>
-              <DataCell label="Decision">
-                <Line>{decision}</Line>
-              </DataCell>
-              <DataCell label="Date">
-                <Line>{dayOrNone(date)}</Line>
-              </DataCell>
-            </DataRow>
+            <LookListRow
+              key={role}
+              name={
+                <LookListName
+                  label="Person and role"
+                  lead={<LookFace name={person} size="large" />}
+                >
+                  <span className="look-list-title">{person}</span>
+                  <span>{role}</span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Decision">
+                    <span className="text-foreground">{decision}</span>
+                  </LookListFact>
+                  <DateFact date={date} />
+                </>
+              }
+            />
           ))}
-        </DataTable>
-      </TableBox>
+        </LookList>
+      </LookBlock>
       {corrections.length > 0 && (
-        <TableBox title="Corrections" className="@container">
-          <DataTable
+        <LookBlock title="Corrections" count={corrections.length}>
+          <LookList
             label="Corrections"
-            columns={["Correction", "By", "Date"]}
-            widths={widthsOf(["long", "text", "short"])}
+            columns={{ name: "Correction", facts: ["By", "Date"] }}
+            template="minmax(0, 1fr) minmax(6rem, max-content) max-content"
           >
             {corrections.map(({ id, text, person, date }) => (
-              <DataRow key={id}>
-                <DataCell label="Correction">
-                  <Line typed>{text}</Line>
-                </DataCell>
-                <DataCell label="By">
-                  <Line>{person}</Line>
-                </DataCell>
-                <DataCell label="Date">
-                  <Line>{dayOrNone(date)}</Line>
-                </DataCell>
-              </DataRow>
+              <LookListRow
+                key={id}
+                name={
+                  <LookListName label="Correction">
+                    <span className="look-list-title whitespace-pre-line">
+                      {text}
+                    </span>
+                  </LookListName>
+                }
+                facts={
+                  <>
+                    <LookListFact label="By">{person}</LookListFact>
+                    <DateFact date={date} />
+                  </>
+                }
+              />
             ))}
-          </DataTable>
-        </TableBox>
+          </LookList>
+        </LookBlock>
       )}
     </>
   )

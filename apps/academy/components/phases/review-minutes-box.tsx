@@ -1,12 +1,14 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookLine,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { LookMark } from "@/components/look/mark"
 import { Line, LineLink } from "@/components/table-line"
 import type { ReviewMinutesCheck } from "@/lib/minutes/review-minutes"
@@ -28,56 +30,67 @@ export function ReviewMinutesBox({
   const { neededName, found, isReady, problems } = reviewMinutes
 
   return (
-    <LookGroup id={REVIEW_MINUTES_ID} title="Review minutes">
-      <LookRows
+    <LookBlock id={REVIEW_MINUTES_ID} title="Review minutes">
+      <LookList
         label="Review minutes"
-        columns={["Needed", "Found", "Result", "What is missing"]}
+        columns={{
+          name: "Found",
+          state: "Result",
+          facts: ["Needed"],
+          texts: ["What is missing"],
+        }}
+        template="minmax(0, 1fr) minmax(0, 1fr) max-content"
+        className="look-list-signs"
       >
-        <LookEntry mark={<LookMark is={isReady ? "done" : "failed"} />}>
-          <LookLine>
-            <LookCell label="Needed" showsLabel>
+        <LookListRow
+          name={
+            <LookListName
+              label="Found"
+              lead={<LookMark is={isReady ? "done" : "failed"} />}
+            >
+              <span className="look-list-title">
+                {found ? (
+                  <LineLink
+                    typed
+                    isLined
+                    href={`${phasePath(projectId, workbook)}?minutes=${found.id}`}
+                  >
+                    {found.date
+                      ? `${found.title}, ${shownDay(found.date)}`
+                      : found.title}
+                  </LineLink>
+                ) : (
+                  "None yet"
+                )}
+              </span>
+            </LookListName>
+          }
+          state={
+            <LookListState label="Result">
+              <span className={isReady ? undefined : "text-destructive"}>
+                {isReady ? "Ready" : "Missing"}
+              </span>
+            </LookListState>
+          }
+          facts={
+            <LookListFact label="Needed" says>
               <span>{neededName}</span>
-            </LookCell>
-          </LookLine>
-          <LookCell part="name" label="Found">
-            <span className="look-entry-name">
-              {found ? (
-                <LineLink
-                  typed
-                  href={`${phasePath(projectId, workbook)}?minutes=${found.id}`}
-                >
-                  {found.date
-                    ? `${found.title}, ${shownDay(found.date)}`
-                    : found.title}
-                </LineLink>
-              ) : (
-                "None yet"
-              )}
-            </span>
-          </LookCell>
-          <LookCell part="state" label="Result">
-            <span className={isReady ? undefined : "text-destructive"}>
-              {isReady ? "Ready" : "Missing"}
-            </span>
-          </LookCell>
-          <LookCell
-            part="text"
-            label="What is missing"
-            className={problems.length === 0 ? "look-said" : undefined}
-          >
-            {problems.length === 0 ? (
-              <span>-</span>
-            ) : (
+            </LookListFact>
+          }
+          texts={
+            problems.length > 0 && (
               // A problem may name the minutes by the title a person typed.
-              problems.map((problem) => (
-                <Line key={problem} typed className="block text-foreground">
-                  {problem}
-                </Line>
-              ))
-            )}
-          </LookCell>
-        </LookEntry>
-      </LookRows>
-    </LookGroup>
+              <LookListText label="What is missing">
+                {problems.map((problem) => (
+                  <Line key={problem} typed className="block text-foreground">
+                    {problem}
+                  </Line>
+                ))}
+              </LookListText>
+            )
+          }
+        />
+      </LookList>
+    </LookBlock>
   )
 }

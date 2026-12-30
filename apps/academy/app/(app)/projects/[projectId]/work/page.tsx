@@ -6,8 +6,8 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { AppFrame } from "@/components/app-frame"
-import { LookBar } from "@/components/look/skeleton"
-import { LookStreamed } from "@/components/look/streamed"
+import { LookGhost } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import { ListSkeleton } from "@/components/phases/phase-skeleton"
 import { CycleBoxes } from "@/components/work/cycle-boxes"
 import { WorkTable } from "@/components/work/work-table"
@@ -30,7 +30,7 @@ type Query = Record<string, string | string[] | undefined>
 
 type Read = { projectId: string }
 
-// Counts and list are streamed apart, and read once.
+// Counts and list are two parts of the page, and read once.
 const readWork = cache(async (projectId: string) =>
   orNotFound(readProjectWork({ ctx: await myContext(), input: { projectId } }))
 )
@@ -116,9 +116,9 @@ export default async function Page({
         }
         title="Work"
         below={
-          <LookStreamed
-            skeleton={<LookBar className="my-1 w-40" />}
-            content={WorkCount({ projectId })}
+          <LookPart
+            ghost={<LookGhost className="my-1 w-40" />}
+            read={() => WorkCount({ projectId })}
           />
         }
         toolbar={
@@ -129,14 +129,16 @@ export default async function Page({
           />
         }
       >
-        <div className="look-phase-page">
-          <LookStreamed
-            skeleton={<ListSkeleton />}
-            content={WorkShown({
-              projectId,
-              choices,
-              cycle: firstOf(query.cycle),
-            })}
+        <div className="look-page look-phase-page">
+          <LookPart
+            ghost={<ListSkeleton />}
+            read={() =>
+              WorkShown({
+                projectId,
+                choices,
+                cycle: firstOf(query.cycle),
+              })
+            }
           />
         </div>
       </PageSheet>

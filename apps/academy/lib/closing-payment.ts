@@ -60,6 +60,10 @@ export const leftOf = ({
   counted: number
 }) => Math.max(amount - counted, 0)
 
+// How much of it is paid, from 0 to 1.
+export const paidPart = (payment: { amount: number; counted: number }) =>
+  payment.amount === 0 ? 1 : 1 - leftOf(payment) / payment.amount
+
 export type PaymentState = "not_paid" | "part_paid" | "paid"
 
 export function paymentStateOf(payment: {

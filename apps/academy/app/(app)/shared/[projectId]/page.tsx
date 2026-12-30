@@ -3,20 +3,18 @@ import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { AppFrame } from "@/components/app-frame"
 import { PhaseRing } from "@/components/look/phase-ring"
+import { LookBlock } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { StateChip } from "@/components/projects/state-chip"
 import { ThesisDownload } from "@/components/thesis/thesis-download"
 import { clientPhaseStateNames } from "@/lib/client-portal"
@@ -69,77 +67,85 @@ export default async function Page({
           </div>
         }
       >
-        <div className="look-phase-page">
-          <TableBox title="Project">
-            <FieldGrid>
-              <FieldItem label="Project leader">
+        <div className="look-page look-phase-page">
+          <LookBlock title="Project">
+            <LookDetails>
+              <LookDetail label="Project leader">
                 <span className="[overflow-wrap:anywhere]">
                   {project.leader}
                 </span>
-              </FieldItem>
-              <FieldItem label="Supervisor">
+              </LookDetail>
+              <LookDetail label="Supervisor">
                 <span className="[overflow-wrap:anywhere]">
                   {project.supervisor ?? "-"}
                 </span>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-          <LookGroup title="Phases" count={project.phases.length}>
-            <LookRows
+              </LookDetail>
+            </LookDetails>
+          </LookBlock>
+          <LookBlock title="Phases" count={project.phases.length}>
+            <LookList
               label="Phases"
-              columns={["Phase", "State", "Version", "Approved on"]}
+              columns={{
+                name: "Phase",
+                state: "State",
+                facts: ["Version", "Approved on"],
+              }}
+              template="minmax(0, 1fr) 7rem 8rem 9rem"
+              className="look-list-signs"
             >
               {project.phases.map((phase) => (
-                <LookEntry
+                <LookListRow
                   key={phase.sn}
-                  mark={
-                    <PhaseRing
-                      state={
-                        phase.state === "not_approved"
-                          ? "not_open"
-                          : phase.state
-                      }
-                    />
-                  }
+                  opens={phase.canOpen}
                   isQuiet={!phase.canOpen}
-                  className="look-shared-phase"
-                >
-                  <LookCell part="name" label="Phase">
-                    {phase.canOpen ? (
-                      <Link
-                        href={sharedPhasePath(project.id, phase.workbook)}
-                        className="look-entry-name stretched-link"
-                      >
-                        {phase.name}
-                      </Link>
-                    ) : (
-                      <span className="look-entry-name">{phase.name}</span>
-                    )}
-                  </LookCell>
-                  <LookCell part="state" label="State">
-                    <span>{clientPhaseStateNames[phase.state]}</span>
-                  </LookCell>
-                  <LookCell
-                    part="state"
-                    label="Version"
-                    showsLabel
-                    className={phase.version ? undefined : "look-said"}
-                  >
-                    <span>{phase.version ?? "-"}</span>
-                  </LookCell>
-                  <LookCell
-                    part="state"
-                    label="Approved on"
-                    className={phase.approvedOn ? undefined : "look-said"}
-                  >
-                    <span className="whitespace-nowrap">
-                      {phase.approvedOn ? shownDay(phase.approvedOn) : "-"}
-                    </span>
-                  </LookCell>
-                </LookEntry>
+                  name={
+                    <LookListName
+                      label="Phase"
+                      lead={
+                        <PhaseRing
+                          state={
+                            phase.state === "not_approved"
+                              ? "not_open"
+                              : phase.state
+                          }
+                        />
+                      }
+                    >
+                      {phase.canOpen ? (
+                        <Link
+                          href={sharedPhasePath(project.id, phase.workbook)}
+                          className="look-list-title stretched-link"
+                        >
+                          {phase.name}
+                        </Link>
+                      ) : (
+                        <span className="look-list-title">{phase.name}</span>
+                      )}
+                    </LookListName>
+                  }
+                  state={
+                    <LookListState label="State">
+                      <span>{clientPhaseStateNames[phase.state]}</span>
+                    </LookListState>
+                  }
+                  facts={
+                    <>
+                      <LookListFact label="Version" says>
+                        {phase.version && <span>{phase.version}</span>}
+                      </LookListFact>
+                      <LookListFact label="Approved on">
+                        {phase.approvedOn && (
+                          <span className="whitespace-nowrap">
+                            {shownDay(phase.approvedOn)}
+                          </span>
+                        )}
+                      </LookListFact>
+                    </>
+                  }
+                />
               ))}
-            </LookRows>
-          </LookGroup>
+            </LookList>
+          </LookBlock>
         </div>
       </PageSheet>
     </AppFrame>

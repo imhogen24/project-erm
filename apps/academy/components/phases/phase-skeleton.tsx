@@ -1,45 +1,42 @@
-import {
-  LookBar,
-  LookSkeleton,
-  LookSkeletonRows,
-} from "@/components/look/skeleton"
+import { LookGhost, LookGhostList, LookLoading } from "@/components/look/ghost"
 
 // A phase while it is read: the panel with what it needs, then its lists.
 export function PhaseSkeleton() {
   return (
-    <LookSkeleton className="look-phase-page">
+    <LookLoading>
       <div
+        aria-hidden
         className="look-panel look-next look-gate-panel h-56"
         data-step="3"
       />
       <div className="look-columns">
-        <LookSkeletonRows count={7} />
-        <LookSkeletonRows count={4} />
+        <LookGhostList rows={7} />
+        <LookGhostList rows={4} />
       </div>
-    </LookSkeleton>
+    </LookLoading>
   )
 }
 
 // A page that is one list, such as Work and Thesis.
 export function ListSkeleton() {
   return (
-    <LookSkeleton>
-      <LookSkeletonRows count={10} />
-    </LookSkeleton>
+    <LookLoading>
+      <LookGhostList rows={10} />
+    </LookLoading>
   )
 }
 
 // A screen of a phase: its name, then the first fields of its record.
 export function ScreenSkeleton() {
   return (
-    <LookSkeleton className="flex flex-col gap-6">
-      <LookBar className="w-48" />
+    <LookLoading>
+      <LookGhost className="w-48" />
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="flex flex-col gap-2">
-          <LookBar className="w-32" />
-          <LookBar className="h-16 w-full rounded-lg" />
+        <div key={index} aria-hidden className="flex flex-col gap-2">
+          <LookGhost className="w-32" />
+          <LookGhost className="h-9 w-full" />
         </div>
       ))}
-    </LookSkeleton>
+    </LookLoading>
   )
 }

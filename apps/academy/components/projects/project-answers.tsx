@@ -1,6 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import {
+  FormBox,
   FormSection,
   questions,
   sectionTitles,
@@ -21,7 +22,7 @@ export function ProjectAnswers({
   answers: Answers
 }) {
   return (
-    <div>
+    <FormBox>
       <FormSection title={sectionTitles.identity}>
         <Answer label={questions.code}>{code}</Answer>
         <Answer label={questions.title}>{answers.title}</Answer>
@@ -55,6 +56,6 @@ export function ProjectAnswers({
           </Answer>
         )}
       </FormSection>
-    </div>
+    </FormBox>
   )
 }

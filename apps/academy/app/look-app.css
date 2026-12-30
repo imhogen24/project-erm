@@ -230,7 +230,9 @@ body:not(:has(.look)) {
     top: 0;
     z-index: 30;
     display: flex;
-    height: var(--look-phone-bar);
+    min-height: var(--look-phone-bar);
+    /* In a second line only for whoever has the text much larger. */
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding-inline: 0.75rem 0.375rem;
@@ -814,28 +816,30 @@ body:not(:has(.look)) {
     opacity: 1;
   }
 
+  & .look-phone-bar .look-tools {
+    flex-wrap: wrap;
+  }
+
+  /* In so many lines it would cover too much of what scrolls under it. */
+  @media (max-width: 17rem) {
+    & .look-phone-bar {
+      position: static;
+    }
+  }
+
   & .look-phone-bar .look-tools > a[data-size="sm"] {
     height: 2.5rem;
     margin-inline: 0.25rem 0.375rem;
   }
 
-  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. */
+  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. NavMenu keeps
+     16px free at each side. */
   & [data-slot="popover-content"][aria-label="Menu"] {
-    width: min(24rem, calc(100vw - 1rem));
+    width: min(24rem, calc(100vw - 2rem));
     padding: 0.5rem 0;
   }
 
-  /* ---- A list whose entries say more than one line ---- */
-
-  /* What is there for a screen reader alone: a "-", or words said beside it already. */
-  & .look-said {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  /* ---- What stands in the rows of a phase's lists ---- */
 
   & .look-mark[data-is="done"] {
     color: color-mix(in oklab, var(--foreground) 62%, transparent);
@@ -845,313 +849,11 @@ body:not(:has(.look)) {
     color: var(--destructive);
   }
 
-  & .look-group-title > .look-group-note {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-
-  & .look-group-note a {
-    text-decoration: underline;
-    text-decoration-color: var(--look-line-strong);
-    text-underline-offset: 0.25rem;
-  }
-
-  & .look-label {
-    margin-inline-end: 0.375rem;
-    color: var(--look-quiet);
-  }
-
-  /* Where its name stands: after the mark, and after the code where it has one. */
-  & .look-entry {
-    --at: 2;
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 0.625rem;
-    row-gap: 0.125rem;
-    padding: 0.75rem var(--look-row-inset);
-    border-radius: var(--look-row-radius);
-    color: var(--look-quiet);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  & .look-entry[data-marked="false"] {
-    --at: 1;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  & .look-entry + .look-entry:not(.look-screen) {
-    border-top: 1px solid var(--look-hair);
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
-
-  & .look-entry-mark {
-    display: flex;
-    grid-row: 1;
-    grid-column: 1;
-    height: 1.25rem;
-    align-items: center;
-  }
-
-  & .look-entry > .look-cell-of {
-    min-width: 0;
-  }
-
-  & .look-entry > [data-part="name"] {
-    grid-row: 1;
-    grid-column: var(--at);
-  }
-
-  & .look-entry-name {
-    color: var(--foreground);
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-  }
-
-  & .look-entry[data-quiet="true"] .look-entry-name {
-    color: var(--look-quiet);
-  }
-
-  & .look-entry > [data-part="state"] {
-    grid-column: -2 / -1;
-    text-align: end;
-  }
-
-  & .look-entry > [data-part="act"] {
-    grid-row: 1 / span 2;
-    grid-column: -2 / -1;
-    align-self: center;
-  }
-
-  & .look-entry > :is([data-part="text"], .look-entry-act, .look-entry-line) {
-    grid-column: var(--at) / -1;
-  }
-
-  & .look-entry > .look-entry-act {
-    grid-row: auto;
-    padding-top: 0.5rem;
-  }
-
-  & .look-entry-line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 1rem;
-  }
-
-  & .look-entry-line > * {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  & .look-entry-line .look-label + * {
-    color: var(--text-body);
-  }
-
-  & .look-links > :not(:first-child, :last-child) {
-    margin-inline-end: 0.75rem;
-  }
-
-  & :is(.look-links, .look-phase-page [data-slot="field-item"]) a {
-    color: var(--text-body);
-    text-decoration: underline;
-    text-decoration-color: var(--look-line-strong);
-    text-underline-offset: 0.25rem;
-  }
-
-  & :is(.look-links, .look-phase-page [data-slot="field-item"]) a:hover {
-    color: var(--foreground);
-  }
-
-  /* A second link of a row that opens from anywhere on it. */
-  & .look-screen-missing a {
-    position: relative;
-    z-index: 2;
-  }
-
-  & .look-screen-missing a::after {
-    content: "";
-    position: absolute;
-    inset: -0.375rem -0.5rem;
-  }
-
-  /* One that opens from anywhere on it, and shows it. */
-  & .look-entry:has(.stretched-link:hover),
-  & .look-entry:has(a[data-going]),
-  & .look-entry:target {
-    background: color-mix(in oklab, var(--foreground) 5%, transparent);
-  }
-
-  & .look-entry:has(.stretched-link):active {
-    background: var(--look-fill-hover);
-  }
-
-  & .look-entry:has(.stretched-link:focus-visible) {
-    outline: 2px solid var(--foreground);
-    outline-offset: -2px;
-    border-radius: var(--look-row-radius);
-  }
-
-  /* With an ID before the name: on a phone it shares the first line with the state. */
-  & .look-coded .look-entry {
-    --at: 2;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  & .look-coded .look-entry > [data-part="code"] {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  & .look-coded .look-entry > [data-part="name"] {
-    grid-row: 2;
-    grid-column: 2 / -1;
-  }
-
-  & [data-part="code"] {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  /* What stands where among the facts of a chapter: on one line with little room. */
-  & .look-chapter-facts {
-    align-items: center;
-    padding-top: 0.25rem;
-  }
-
-  /* Its state stands beside its name, also when it comes after what else is said. */
-  & .look-entry.look-point > [data-part="state"] {
-    grid-row: 1;
-  }
-
-  /* A result is one cell in two places: its word at the end of the first line, and what is
-     wrong under the facts. It lies over the row, so it lets a click through. */
-  & .look-entry > .look-result {
-    display: grid;
-    grid-row: 1 / span 4;
-    grid-column: 2 / -1;
-    grid-template-columns: subgrid;
-    grid-template-rows: subgrid;
-    pointer-events: none;
-  }
-
-  & .look-result > * {
-    pointer-events: auto;
-  }
-
-  & .look-result > :nth-child(2) {
-    grid-row: 1;
-    grid-column: -2 / -1;
-  }
-
-  & .look-result > .look-result-why {
-    grid-row: 4;
-    grid-column: 1 / -1;
-    text-align: start;
-    overflow-wrap: anywhere;
-  }
-
-  /* A screen in one line: its name, what is missing, its state. */
-  & .look-entry.look-screen {
-    min-height: var(--look-item);
-    align-content: center;
-    padding-block: 0.375rem;
-  }
-
-  & .look-entry.look-screen > .look-screen-missing:not(.look-said) {
-    grid-row: 2;
-    grid-column: 2 / -1;
-  }
-
-  /* A document: its name with Yes or No beside it, and its ID and facts under it. */
-  & .look-entry.look-release {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
-  }
-
-  & .look-entry.look-release > [data-part="name"] {
-    grid-column: 1 / 3;
-  }
-
-  & .look-entry.look-release > [data-part="code"] {
-    grid-row: 2;
-    grid-column: 1;
-  }
-
-  & .look-entry.look-release > .look-entry-line {
-    grid-row: 2;
-    grid-column: 2;
-  }
-
-  & .look-release .segmented-item[data-tone="good"] .segmented-icon {
-    color: inherit;
-  }
-
-  & .look-entry.look-release .segmented-item {
-    min-width: 2.75rem;
-    padding-inline: 0.625rem;
-  }
-
-  /* Somebody who signs: a face, a name over a role, and at the right the decision. */
-  & .look-entry.look-signer {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  & .look-entry.look-signer:has(> .look-signer-act:not(.look-said)) {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-  }
-
-  & .look-signer > .look-entry-mark {
-    grid-row: 1 / span 2;
-    height: auto;
-    align-items: start;
-    padding-top: 0.25rem;
-  }
-
   & .look-nobody {
     width: 1.75rem;
     height: 1.75rem;
     border: 1px dashed var(--look-line-strong);
     border-radius: 999px;
-  }
-
-  & .look-entry.look-signer > .look-signer-role {
-    grid-row: 2;
-    grid-column: 2;
-  }
-
-  & .look-entry.look-signer > .look-signer-for {
-    grid-row: 3;
-  }
-
-  & .look-entry.look-signer > .look-comment {
-    grid-row: 4;
-  }
-
-  & .look-entry.look-signer > [data-part="state"] {
-    grid-row: 1;
-    grid-column: 3;
-    max-width: 7.5rem;
-  }
-
-  & .look-entry.look-signer > .look-signer-date {
-    grid-row: 2;
-  }
-
-  /* Said of the decision, but under what they sign for, so the name keeps its line. */
-  & .look-entry.look-signer:has(.look-signer-changed) > .look-signer-for {
-    padding-bottom: 1.375rem;
-  }
-
-  & .look-signer-changed {
-    position: absolute;
-    bottom: 0.75rem;
-    left: 2.8125rem;
-  }
-
-  & .look-entry.look-signer > .look-signer-act {
-    grid-column: 4;
   }
 
   /* What somebody wrote stands beside a line, as a quotation. */
@@ -1162,6 +864,16 @@ body:not(:has(.look)) {
     color: var(--text-body);
   }
 
+  /* Yes or No beside a deliverable: two short words, as wide as a thumb. */
+  & .look-release .segmented-item[data-tone="good"] .segmented-icon {
+    color: inherit;
+  }
+
+  & .look-release .segmented-item {
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+  }
+
   & .look-changed {
     display: flex;
     flex-direction: column;
@@ -1169,66 +881,10 @@ body:not(:has(.look)) {
     margin-block: 0.25rem;
   }
 
-  /* What is history: one line of facts, then what was written. */
-  & .look-entry.look-history {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.875rem;
-  }
-
-  & .look-history > [data-part="name"] {
-    order: -1;
-  }
-
-  & .look-history > [data-part="state"]:last-child {
-    margin-inline-start: auto;
-  }
-
-  & .look-history > [data-part="text"],
-  & .look-change > [data-part="name"] {
-    flex-basis: 100%;
-  }
-
-  & .look-history > [data-part="state"] {
-    text-align: start;
-  }
-
-  /* ---- Figures ---- */
-
-  & .look-totals-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 2.5rem;
-    padding-inline: var(--look-row-inset);
-  }
-
-  & .look-totals-one {
-    display: flex;
-    flex-direction: column;
-  }
-
-  & .look-totals dt {
-    color: var(--look-quiet);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  & .look-totals dd {
-    color: var(--foreground);
-    font-size: 1.125rem;
-    line-height: 1.625rem;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-  }
-
   /* ---- A phase ---- */
 
   & .look-phase-page {
     container: phase / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 2.25rem;
   }
 
   & .look-column {
@@ -1309,105 +965,6 @@ body:not(:has(.look)) {
 
   & .look-gate-actions :is(button, a)[data-variant] {
     width: 100%;
-  }
-
-  /* The supervisor's answer, over the lower edge of what is in view. */
-  & .look-decide {
-    position: sticky;
-    bottom: calc(0.5rem + env(safe-area-inset-bottom));
-    z-index: 12;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.625rem 1.5rem;
-    padding: 0.625rem 0.625rem 0.625rem 1rem;
-    color: var(--look-quiet);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  & .look-decide-words {
-    min-width: 0;
-    flex: 1 1 12rem;
-  }
-
-  & .look-decide-actions {
-    display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-
-  @media (max-width: 767px) {
-    & .look-decide {
-      margin-inline: -0.5rem;
-    }
-
-    & .look-decide-actions > button {
-      flex: 1 1 auto;
-    }
-  }
-
-  /* ---- Work ---- */
-
-  & .look-entry.look-work > .look-work-phase {
-    grid-row: 2;
-    grid-column: 2 / -1;
-  }
-
-  & .look-work-phase-state::before {
-    content: ", ";
-  }
-
-  & .look-entry.look-work > .look-work-who {
-    grid-row: 3;
-    grid-column: 2;
-  }
-
-  & .look-entry.look-work > .look-work-due:not(.look-said) {
-    grid-row: 3;
-    grid-column: 3;
-    text-align: end;
-  }
-
-  & .look-entry.look-work > .look-work-missing:not(.look-said) {
-    grid-row: 4;
-    grid-column: 2 / -1;
-  }
-
-  & .look-entry.look-cycle {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 1rem;
-  }
-
-  & .look-cycle > :is([data-part="name"], .look-entry-line) {
-    flex-basis: 100%;
-  }
-
-  & .look-phase-page [data-slot="table-box-title"] {
-    border-color: transparent;
-    padding-bottom: 0;
-    font-size: 0.8125rem;
-  }
-
-  & .look-entry.look-picked {
-    background: color-mix(in oklab, var(--foreground) 5%, transparent);
-  }
-
-  /* ---- The shape of a page while it is read ---- */
-
-  & .look-skeleton {
-    animation: look-shape 1.6s ease-in-out infinite alternate;
-  }
-
-  & .look-bar-line {
-    display: block;
-    height: 0.75rem;
-    border-radius: 0.375rem;
-    background: var(--look-fill-hover);
   }
 
   /* ---- The head of a page ---- */
@@ -1788,22 +1345,10 @@ body:not(:has(.look)) {
 
   /* ---- Comments ---- */
 
-  & [data-comments] [data-slot="table-box-title"] {
-    border-color: transparent;
-  }
-
   /* ---- Boxes and tables: a group with its name, then rows ---- */
 
   & [data-slot="table-box"] {
     border: 0;
-  }
-
-  & [data-slot="table-box-title"] {
-    padding: 0 var(--look-row-inset) 0.5rem;
-    border-color: var(--look-hair);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 500;
   }
 
   & [data-slot="table-box"] > :is(.p-4, .px-4) {
@@ -2360,6 +1905,7 @@ body:not(:has(.look)) {
 
     & .look-choices .segmented-item {
       flex: 1 1 30%;
+      min-width: max-content;
       border-radius: 0.625rem;
       padding-inline: 0.25rem;
     }
@@ -2960,165 +2506,11 @@ body:not(:has(.look)) {
   }
 }
 
-/* Rows with room: facts that stood under a name stand in columns beside it. */
-@container rows (min-width: 28rem) {
-  body:not(:has(.look)) {
-    & .look-entry.look-screen {
-      grid-template-columns: auto minmax(0, 1fr) auto 5.5rem;
-    }
-
-    & .look-entry.look-screen > .look-screen-missing:not(.look-said) {
-      grid-row: 1;
-      grid-column: 3;
-    }
-
-    & .look-coded .look-entry {
-      --at: 3;
-      grid-template-columns: auto 3.75rem minmax(0, 1fr) auto;
-    }
-
-    & .look-coded .look-entry > [data-part="name"] {
-      grid-row: 1;
-      grid-column: 3;
-    }
-
-    & .look-coded .look-entry > .look-result {
-      grid-row: 1 / span 3;
-      grid-column: 3 / -1;
-    }
-
-    & .look-result > .look-result-why {
-      grid-row: 3;
-    }
-  }
-}
-
-/* Hardly any room: a phone with its text twice as large. The supervisor's bar then stands at
-   the end of the page, as over it the bar would hide what they read. */
+/* Hardly any room: a phone with its text twice as large. */
 @container phase (max-width: 15rem) {
   body:not(:has(.look)) {
-    & .look-decide {
-      position: static;
-    }
-
     & .look-gate-body[data-dial="true"] {
       display: block;
-    }
-  }
-}
-
-/* What stands beside the words goes under them. */
-@container rows (max-width: 15rem) {
-  body:not(:has(.look)) {
-    & .look-entry.look-signer > .look-signer-act,
-    & .look-entry.look-release > [data-part="act"] {
-      grid-row: auto;
-      grid-column: 1 / -1;
-      justify-self: start;
-    }
-
-    & .look-entry.look-signer > [data-part="state"] {
-      grid-row: auto;
-      grid-column: 2 / -1;
-      text-align: start;
-    }
-  }
-}
-
-@container rows (min-width: 57rem) {
-  body:not(:has(.look)) {
-    & .look-entry.look-work {
-      grid-template-columns:
-        auto minmax(14rem, 1fr) minmax(8rem, 14rem) minmax(7rem, 11rem)
-        5.5rem 5.5rem 8rem;
-      column-gap: 1rem;
-      padding-block: 0.625rem;
-    }
-
-    & .look-entry.look-work > .look-cell-of:not(.look-said) {
-      grid-row: 1;
-    }
-
-    & .look-entry.look-work > .look-work-phase {
-      grid-column: 3;
-    }
-
-    & .look-work-phase-state {
-      display: block;
-    }
-
-    & .look-work-phase-state::before {
-      content: none;
-    }
-
-    & .look-entry.look-work > .look-work-who {
-      grid-column: 4;
-    }
-
-    & .look-entry.look-work > [data-part="state"] {
-      grid-column: 5;
-      text-align: start;
-    }
-
-    & .look-entry.look-work > .look-work-missing:not(.look-said) {
-      grid-column: 6;
-    }
-
-    & .look-entry.look-work > .look-work-due:not(.look-said) {
-      grid-column: 7;
-    }
-
-    & .look-entry.look-cycle {
-      display: grid;
-      grid-template-columns: 9rem minmax(0, 1fr) 6rem 6rem 4rem;
-    }
-
-    & .look-entry.look-cycle > .look-entry-line {
-      grid-row: 1;
-      grid-column: 2;
-    }
-
-    & .look-entry.look-cycle > [data-part="state"] {
-      grid-row: 1;
-      grid-column: auto;
-    }
-
-    & .look-coded .look-entry.look-chapter {
-      grid-template-columns: auto 3.75rem minmax(0, 1fr) 7rem 11rem 5rem;
-    }
-
-    & .look-entry.look-chapter > :is([data-part="text"], .look-entry-line) {
-      grid-column: 3;
-    }
-
-    & .look-chapter > .look-chapter-facts {
-      display: contents;
-    }
-
-    & .look-chapter-facts > [data-part="state"]:not(.look-said) {
-      grid-row: 1 / span 3;
-      text-align: start;
-    }
-
-    & .look-chapter-facts > .look-chapter-status {
-      grid-column: 4;
-    }
-
-    & .look-chapter-facts > .look-reviewed {
-      grid-column: 5;
-    }
-
-    & .look-chapter-facts > .look-chapter-pages:not(.look-said) {
-      grid-column: 6;
-      text-align: end;
-    }
-
-    & .look-entry.look-missing {
-      grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    & .look-entry.look-missing > [data-part="text"] {
-      grid-column: auto;
     }
   }
 }
@@ -3204,21 +2596,6 @@ body:not(:has(.look)) {
       font-size: 1.5rem;
       line-height: 1.75rem;
     }
-  }
-}
-
-@keyframes look-shape {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body:not(:has(.look)) .look-skeleton {
-    animation: none;
   }
 }
 

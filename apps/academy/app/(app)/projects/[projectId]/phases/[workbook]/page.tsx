@@ -8,8 +8,8 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { AppFrame } from "@/components/app-frame"
 import { FeeOwedNote } from "@/components/closing-fee/fee-owed-note"
-import { LookBar } from "@/components/look/skeleton"
-import { LookStreamed } from "@/components/look/streamed"
+import { LookGhost } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import {
   ChangeRequestedBox,
   ChangesBox,
@@ -279,7 +279,7 @@ async function PhasePage({
         </>
       }
     >
-      <div className="look-phase-page">
+      <div className="look-page look-phase-page">
         {isShut ? (
           isActive(entered.project) && <Shut entered={entered} phase={phase} />
         ) : isSkipped ? (
@@ -477,17 +477,17 @@ export default async function Page({
 
   return (
     <AppFrame project={entered} current={phasePath(projectId, phase.workbook)}>
-      <LookStreamed
-        skeleton={
+      <LookPart
+        ghost={
           <Sheet
             projectId={projectId}
             phase={phase}
-            below={<LookBar className="h-6 w-48 rounded-full" />}
+            below={<LookGhost className="w-48" />}
           >
             <PhaseSkeleton />
           </Sheet>
         }
-        content={PhasePage({ entered, workbook: phase.workbook })}
+        read={() => PhasePage({ entered, workbook: phase.workbook })}
       />
     </AppFrame>
   )

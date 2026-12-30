@@ -5,9 +5,9 @@ import { notFound } from "next/navigation"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { AppFrame } from "@/components/app-frame"
+import { LookBlock } from "@/components/look/block"
 import { TeamFilters } from "@/components/teams/team-filters"
 import { TeamsTable } from "@/components/teams/teams-table"
 import { ClearSearch } from "@/components/vouchers/clear-search"
@@ -101,22 +101,17 @@ export default async function Page({
         }
         toolbar={<TeamFilters workspaceId={workspaceId} query={query} />}
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Teams">
+        <div className="look-page">
+          <LookBlock title="Teams" count={overview.rows.length}>
             {overview.rows.length === 0 ? (
               isNarrowed ? (
                 <EmptyState
-                  size="inline"
-                  className="p-4"
                   drawing="bracket"
                   title="No team matches"
                   action={<ClearSearch />}
                 />
               ) : (
                 <EmptyState
-                  size="inline"
-                  className="p-4"
-                  drawing="flange"
                   title={
                     overview.hasAnyProjects
                       ? "No team is under way"
@@ -127,7 +122,7 @@ export default async function Page({
             ) : (
               <TeamsTable rows={overview.rows} />
             )}
-          </TableBox>
+          </LookBlock>
         </div>
       </PageSheet>
     </AppFrame>

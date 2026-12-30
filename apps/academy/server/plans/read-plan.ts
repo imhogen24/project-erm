@@ -7,7 +7,12 @@ import { and, asc, eq } from "drizzle-orm"
 import { plans } from "@/db/plans"
 import { closingCharges, people, type Workspace } from "@/db/schema"
 import { closingFees, ghsText } from "@/lib/closing-fee"
-import { leftOf, paymentStateOf, pesewasText } from "@/lib/closing-payment"
+import {
+  leftOf,
+  paidPart,
+  paymentStateOf,
+  pesewasText,
+} from "@/lib/closing-payment"
 import { planEndNote } from "@/lib/plan-ending"
 import {
   lastDayOf,
@@ -110,6 +115,7 @@ async function readPurchase(
     price: pesewasText(payment.amount),
     paid: pesewasText(counted),
     left: pesewasText(leftOf(sums)),
+    part: paidPart(sums),
     ...(payment.isSplit && (await readShares(database, payment, actor))),
     mayPay,
     ...(mayStart &&
@@ -122,8 +128,7 @@ async function readPurchase(
       }),
     ...(mayStart && {
       mayCancel: {
-        payers:
-          counted > 0 ? await countedPayersOf(database, payment.id) : [],
+        payers: counted > 0 ? await countedPayersOf(database, payment.id) : [],
         ...(counted > 0 && { paid: pesewasText(counted) }),
       },
     }),

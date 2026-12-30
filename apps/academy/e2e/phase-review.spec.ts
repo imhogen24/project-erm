@@ -208,9 +208,7 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
     timeout: 30_000,
   })
   await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
-    "Today"
-  )
+  await expect(row(page, "Phases", project.title)).toContainText("Today")
   await page.getByRole("link", { name: /^Review P1/ }).click()
   await expect(heading(page, "P1 Brief and specifications")).toBeVisible({
     timeout: 30_000,
@@ -403,7 +401,7 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
   // Each row is a card: its cells are under each other.
   await page.goto("/reviews")
 
-  const waiting = row(page, "Waiting for you", project.title)
+  const waiting = row(page, "Phases", project.title)
   const name = (await waiting.getByText(project.title).boundingBox())!
   const gate = (await waiting.getByText("AG-1").boundingBox())!
 

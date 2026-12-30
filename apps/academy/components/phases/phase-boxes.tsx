@@ -2,18 +2,20 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
 import { cn } from "@imhogen/ui/lib/utils"
 import { LookFace } from "@/components/look/face"
 import { LookMark } from "@/components/look/mark"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookLine,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
 import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
@@ -74,7 +76,9 @@ function ScreenName({
   const title = toolId === THESIS_PAGE ? name : toolTitle({ toolId, name })
 
   return isOpened ? (
-    <LineLink href={addressOf(projectId, toolId, version)}>{title}</LineLink>
+    <LineLink isLined href={addressOf(projectId, toolId, version)}>
+      {title}
+    </LineLink>
   ) : (
     <Line>{title}</Line>
   )
@@ -101,9 +105,9 @@ export function ScreenRowName({
   )
 
   return href === undefined ? (
-    <span className="look-entry-name">{words}</span>
+    <span className="look-list-title">{words}</span>
   ) : (
-    <Link href={href} className="look-entry-name stretched-link">
+    <Link href={href} className="look-list-title stretched-link">
       {words}
     </Link>
   )
@@ -153,91 +157,93 @@ export function ScreensBox({
   const changedSince = replaced && `Changed since version ${replaced.version}`
 
   return (
-    <LookGroup
+    <LookBlock
       id={SCREENS_ID}
       title="Screens"
       count={noScreens ? undefined : screens.length}
     >
       {noScreens ? (
-        <EmptyState size="inline" className="p-4" title={noScreens} />
+        <LookNothing title={noScreens} />
       ) : (
-        <LookRows
+        <LookList
           label="Screens"
-          columns={[
-            "Screen",
-            "State",
-            "What is missing",
-            ...(changedSince ? [changedSince] : []),
-          ]}
+          columns={{
+            name: "Screen",
+            state: "State",
+            facts: ["What is missing"],
+            texts: changedSince ? [changedSince] : [],
+          }}
+          template="minmax(0, 1fr) max-content 7rem"
+          className="look-list-signs"
         >
           {screens.map((screen) => {
             const isWhole = screen.state !== "notStarted" && screen.wrong === 0
+            const changed = replaced?.changed.get(screen.toolId)?.join(", ")
 
             return (
-              <LookEntry
+              <LookListRow
                 key={screen.toolId}
-                mark={<LookMark is={isWhole ? "done" : "open"} />}
+                opens={isOpened}
                 isQuiet={!isOpened}
-                className="look-screen"
-              >
-                <LookCell part="name" label="Screen">
-                  <ScreenRowName
-                    screen={screen}
-                    href={
-                      isOpened ? addressOf(projectId, screen.toolId) : undefined
-                    }
-                  />
-                </LookCell>
-                <LookCell part="state" label="State">
-                  {stateLabel(screen.state)}
-                </LookCell>
-                <LookCell
-                  part="act"
-                  label="What is missing"
-                  className={cn(
-                    "look-screen-missing look-links",
-                    // Said once: its state has the same words.
-                    screen.state === "notStarted" && "look-said"
-                  )}
-                >
-                  {isOpened && screen.first ? (
-                    <Link
-                      href={missingAnswerPath(
-                        projectId,
-                        screen.toolId,
-                        screen.first.place
-                      )}
-                    >
-                      <span>{missingOf(screen)}</span> missing
-                    </Link>
-                  ) : (
-                    <span className={isWhole ? undefined : "text-foreground"}>
-                      <span>{missingOf(screen)}</span> missing
-                    </span>
-                  )}
-                </LookCell>
-                {changedSince && (
-                  <LookCell
-                    part="text"
-                    label={changedSince}
-                    showsLabel
-                    className={
-                      replaced.changed.get(screen.toolId)?.length
-                        ? undefined
-                        : "look-said"
-                    }
+                name={
+                  <LookListName
+                    label="Screen"
+                    lead={<LookMark is={isWhole ? "done" : "open"} />}
                   >
-                    <Line>
-                      {replaced.changed.get(screen.toolId)?.join(", ") || "-"}
-                    </Line>
-                  </LookCell>
-                )}
-              </LookEntry>
+                    <ScreenRowName
+                      screen={screen}
+                      href={
+                        isOpened
+                          ? addressOf(projectId, screen.toolId)
+                          : undefined
+                      }
+                    />
+                  </LookListName>
+                }
+                state={
+                  <LookListState label="State">
+                    {stateLabel(screen.state)}
+                  </LookListState>
+                }
+                facts={
+                  <LookListFact label="What is missing">
+                    {/* Said once: its state has the same words. */}
+                    {screen.state !== "notStarted" &&
+                      (isOpened && screen.first ? (
+                        <Link
+                          href={missingAnswerPath(
+                            projectId,
+                            screen.toolId,
+                            screen.first.place
+                          )}
+                          // Over the link of its row, and clear of the name's words.
+                          className="look-text-link z-2 after:-inset-y-1!"
+                        >
+                          <span>{missingOf(screen)}</span> missing
+                        </Link>
+                      ) : (
+                        <span
+                          className={isWhole ? undefined : "text-foreground"}
+                        >
+                          <span>{missingOf(screen)}</span> missing
+                        </span>
+                      ))}
+                  </LookListFact>
+                }
+                texts={
+                  changedSince &&
+                  changed && (
+                    <LookListText label={changedSince} says>
+                      <Line>{changed}</Line>
+                    </LookListText>
+                  )
+                }
+              />
             )
           })}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }
 
@@ -302,103 +308,114 @@ export function ChecksBox({
     const isRed = problem !== undefined && !isWaiting(each)
 
     return (
-      <LookEntry
+      <LookListRow
         key={id}
         id={checkRowId(id)}
-        mark={
-          <LookMark
-            is={
-              isRed && wasChecked
-                ? "failed"
-                : problem || !wasChecked
-                  ? "open"
-                  : "done"
-            }
-          />
-        }
         isQuiet={!wasChecked}
-      >
-        <LookCell part="code" label="ID">
-          {id}
-        </LookCell>
-        <LookCell part="name" label="Check">
-          <span className="look-entry-name">{check}</span>
-        </LookCell>
-        <LookLine>
-          <LookCell label="Found" showsLabel className="tabular-nums">
-            <span>{wasChecked ? found : "-"}</span>
-          </LookCell>
-          <LookCell label="Needed" showsLabel className="tabular-nums">
-            <span>{needed}</span>
-          </LookCell>
-          <LookCell label="Screen" className="look-links">
-            {[screen, ...alsoScreens].map((each) => (
-              <ScreenName
-                key={each.toolId}
-                projectId={projectId}
-                screen={each}
-                isOpened={isOpened}
-                version={version}
+        name={
+          <LookListName
+            label="Check"
+            lead={
+              <LookMark
+                is={
+                  isRed && wasChecked
+                    ? "failed"
+                    : problem || !wasChecked
+                      ? "open"
+                      : "done"
+                }
               />
-            ))}
-          </LookCell>
-        </LookLine>
-        <LookCell part="state" label="Result" className="look-result">
-          {!wasChecked ? (
-            <span>-</span>
-          ) : problem ? (
-            <>
+            }
+          >
+            <span className="look-list-title">{check}</span>
+          </LookListName>
+        }
+        state={
+          <LookListState label="Result">
+            {!wasChecked ? (
+              <span>-</span>
+            ) : problem ? (
               <span className={isRed ? "text-destructive" : undefined}>
                 Failed
               </span>
-              <span
-                className={cn("look-result-why", isRed && "text-foreground")}
-              >
-                {problem}
-              </span>
-            </>
-          ) : (
-            <>
+            ) : (
               <span>Passed</span>
-              {note && <span className="look-result-why">{note}</span>}
-            </>
-          )}
-        </LookCell>
-      </LookEntry>
+            )}
+          </LookListState>
+        }
+        facts={
+          <>
+            <LookListFact label="ID" className="whitespace-nowrap tabular-nums">
+              <span>{id}</span>
+            </LookListFact>
+            <LookListFact label="Found" says className="tabular-nums">
+              <span>{wasChecked ? found : "-"}</span>
+            </LookListFact>
+            <LookListFact label="Needed" says className="tabular-nums">
+              <span>{needed}</span>
+            </LookListFact>
+            <LookListFact label="Screen">
+              {[screen, ...alsoScreens].map((each) => (
+                <ScreenName
+                  key={each.toolId}
+                  projectId={projectId}
+                  screen={each}
+                  isOpened={isOpened}
+                  version={version}
+                />
+              ))}
+            </LookListFact>
+          </>
+        }
+        texts={
+          wasChecked &&
+          (problem ?? note) && (
+            <LookListText label="Why">
+              <span className={isRed ? "text-foreground" : undefined}>
+                {problem ?? note}
+              </span>
+            </LookListText>
+          )
+        }
+      />
     )
   }
 
   return (
-    <LookGroup
+    <LookBlock
       id={CHECKS_ID}
       title="Checks"
       count={checks.length || undefined}
-      note={
+      end={
         failed.length > 0 && (
-          <span className={isAnyRed ? "text-destructive" : undefined}>
+          <span
+            className={cn("look-block-note", isAnyRed && "text-destructive")}
+          >
             {failed.length} failed
           </span>
         )
       }
     >
       {checks.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No checks in this phase"
-        />
+        <LookNothing title="No checks in this phase" />
       ) : (
-        <LookRows
+        <LookList
           label="Checks"
-          columns={["ID", "Check", "Found", "Needed", "Screen", "Result"]}
-          className="look-coded"
+          columns={{
+            name: "Check",
+            state: "Result",
+            facts: ["ID", "Found", "Needed", "Screen"],
+            texts: ["Why"],
+          }}
+          template="minmax(0, 1.4fr) max-content minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 4rem"
+          className="look-list-signs"
         >
           {/* What failed comes first, each in the order of the sheet. */}
           {failed.map(row)}
           {checks.filter((each) => !failed.includes(each)).map(row)}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }
 
@@ -420,59 +437,66 @@ export function ReleaseBox({
   isIssued: boolean
 }) {
   return (
-    <LookGroup
+    <LookBlock
       id={RELEASE_LIST_ID}
       title="Release list"
       count={releases.length || undefined}
     >
       {releases.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No documents in this phase"
-        />
+        <LookNothing title="No documents in this phase" />
       ) : (
-        <LookRows
+        <LookList
           label="Release list"
-          columns={[
-            "ID",
-            "Deliverable",
-            "Owner",
-            "Checked by the team",
-            "Status",
-          ]}
+          columns={{
+            name: "Deliverable",
+            state: "Checked by the team",
+            facts: ["ID", "Owner", "Status"],
+          }}
+          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5rem max-content"
+          className="look-release"
         >
           {releases.map(({ id, deliverable, owner, isChecked }) => (
-            <LookEntry key={id} className="look-release">
-              <LookCell part="code" label="ID">
-                {id}
-              </LookCell>
-              <LookCell part="name" label="Deliverable">
-                <span className="look-entry-name">{deliverable}</span>
-              </LookCell>
-              <LookCell part="act" label="Checked by the team">
-                <ReleaseChoice
-                  projectId={projectId}
-                  workbook={workbook}
-                  item={id}
-                  deliverable={deliverable}
-                  isChecked={isChecked}
-                  mayTick={mayTick}
-                />
-              </LookCell>
-              <LookLine>
-                <LookCell label="Owner">
-                  <span>{owner}</span>
-                </LookCell>
-                <LookCell label="Status">
-                  <span>{isIssued ? "Issued" : "Pending"}</span>
-                </LookCell>
-              </LookLine>
-            </LookEntry>
+            <LookListRow
+              key={id}
+              name={
+                <LookListName label="Deliverable">
+                  <span className="look-list-title">{deliverable}</span>
+                </LookListName>
+              }
+              // Beside the name on a phone too, as somebody goes down the list with it.
+              state={
+                <LookListState label="Checked by the team">
+                  <ReleaseChoice
+                    projectId={projectId}
+                    workbook={workbook}
+                    item={id}
+                    deliverable={deliverable}
+                    isChecked={isChecked}
+                    mayTick={mayTick}
+                  />
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact
+                    label="ID"
+                    className="whitespace-nowrap tabular-nums"
+                  >
+                    <span>{id}</span>
+                  </LookListFact>
+                  <LookListFact label="Owner">
+                    <span>{owner}</span>
+                  </LookListFact>
+                  <LookListFact label="Status">
+                    <span>{isIssued ? "Issued" : "Pending"}</span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
-        </LookRows>
+        </LookList>
       )}
-    </LookGroup>
+    </LookBlock>
   )
 }
 
@@ -514,122 +538,119 @@ export function SignOffBox({
 
   return (
     // Takes the focus once the last row is signed.
-    <LookGroup
+    <LookBlock
       id={SIGN_OFF_ID}
       title="Sign-off"
-      note={
+      end={
         // Said once for every Sign, which are all off for the same reason.
         hasButtons &&
         signing &&
         !signing.isComplete && (
-          <a href={`#${GATE_ID}`}>Sign once the rest is in order</a>
+          <a
+            href={`#${GATE_ID}`}
+            className="look-block-note look-text-link whitespace-normal!"
+          >
+            Sign once the rest is in order
+          </a>
         )
       }
     >
-      <LookRows
+      <LookList
         label="Sign-off"
-        columns={[
-          "Role",
-          "Name",
-          "Signs for",
-          "Decision",
-          "Date",
-          "Comment",
-          ...(hasButtons ? ["Sign"] : []),
-        ]}
+        columns={{
+          name: "Name",
+          state: "Decision",
+          facts: ["Role", "Signs for", "Date"],
+          action: hasButtons ? "Sign" : undefined,
+          texts: ["Comment"],
+        }}
+        template={`minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 8rem${hasButtons ? " max-content" : ""}`}
       >
         {rows.map((row) => (
-          <LookEntry
+          <LookListRow
             key={row.key}
-            mark={
-              row.names[0] ? (
-                <LookFace name={row.names[0]} className="size-7" />
-              ) : (
-                <span className="look-nobody" />
+            name={
+              <LookListName
+                label="Name"
+                lead={
+                  row.names[0] ? (
+                    <LookFace name={row.names[0]} size="large" />
+                  ) : (
+                    <span className="look-nobody" />
+                  )
+                }
+              >
+                {row.names.length === 0 && !row.problem && <span>-</span>}
+                {row.names.map((name) => (
+                  <span key={name} className="look-list-title">
+                    {name}
+                  </span>
+                ))}
+                {row.problem && (
+                  <span className="text-foreground">{row.problem}</span>
+                )}
+              </LookListName>
+            }
+            state={
+              <LookListState label="Decision">
+                <span
+                  className={cn(
+                    row.decision === "Revision Required" && "text-destructive",
+                    row.decision === "Approved" && "text-foreground"
+                  )}
+                >
+                  {row.decision}
+                </span>
+                {row.isChanged && (
+                  <span className="text-destructive">Changed since signed</span>
+                )}
+              </LookListState>
+            }
+            facts={
+              <>
+                <LookListFact label="Role">
+                  <span>{row.role}</span>
+                </LookListFact>
+                <LookListFact label="Signs for">
+                  {row.signsFor !== "-" && <span>{row.signsFor}</span>}
+                </LookListFact>
+                <LookListFact label="Date">
+                  {row.date && (
+                    <span className="whitespace-nowrap">{shown(row.date)}</span>
+                  )}
+                </LookListFact>
+              </>
+            }
+            texts={
+              row.comment && (
+                <LookListText label="Comment" className="look-comment">
+                  <Line typed>{row.comment}</Line>
+                </LookListText>
               )
             }
-            className="look-signer"
-          >
-            <LookCell part="text" label="Role" className="look-signer-role">
-              <span>{row.role}</span>
-            </LookCell>
-            <LookCell part="name" label="Name">
-              {row.names.length === 0 && !row.problem && <span>-</span>}
-              {row.names.map((name) => (
-                <span key={name} className="look-entry-name block">
-                  {name}
-                </span>
-              ))}
-              {row.problem && (
-                <span className="block text-foreground">{row.problem}</span>
-              )}
-            </LookCell>
-            <LookCell
-              part="text"
-              label="Signs for"
-              className={cn(
-                "look-signer-for",
-                row.signsFor === "-" && "look-said"
-              )}
-            >
-              <span>{row.signsFor}</span>
-            </LookCell>
-            <LookCell part="state" label="Decision">
-              <span
-                className={cn(
-                  row.decision === "Revision Required" && "text-destructive",
-                  row.decision === "Approved" && "text-foreground"
-                )}
-              >
-                {row.decision}
-              </span>
-              {row.isChanged && (
-                <span className="look-signer-changed text-destructive">
-                  Changed since signed
-                </span>
-              )}
-            </LookCell>
-            <LookCell
-              part="state"
-              label="Date"
-              className={cn("look-signer-date", !row.date && "look-said")}
-            >
-              <span>{row.date ? shown(row.date) : "-"}</span>
-            </LookCell>
-            <LookCell
-              part="text"
-              label="Comment"
-              className={row.comment ? "look-comment" : "look-said"}
-            >
-              <Line typed>{row.comment ?? "-"}</Line>
-            </LookCell>
-            {hasButtons && (
-              <LookCell
-                part="act"
-                label="Sign"
-                className={cn("look-signer-act", !row.signAs && "look-said")}
-              >
-                {signing && row.signAs ? (
-                  <SignButton
-                    projectId={signing.projectId}
-                    workbook={signing.workbook}
-                    role={row.signAs}
-                    version={signing.version}
-                    rowKey={row.key}
-                    roleName={roleNames[row.signAs]}
-                    again={row.isChanged}
-                    isOff={!signing.isComplete}
-                    focusAfter={focusAfter(row.key)}
-                  />
-                ) : (
-                  <span>-</span>
-                )}
-              </LookCell>
-            )}
-          </LookEntry>
+            action={
+              hasButtons && (
+                <LookListAction label="Sign">
+                  {signing && row.signAs && (
+                    <SignButton
+                      projectId={signing.projectId}
+                      workbook={signing.workbook}
+                      role={row.signAs}
+                      version={signing.version}
+                      rowKey={row.key}
+                      roleName={roleNames[row.signAs]}
+                      again={row.isChanged}
+                      isOff={!signing.isComplete}
+                      focusAfter={focusAfter(row.key)}
+                    />
+                  )}
+                </LookListAction>
+              )
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -649,45 +670,58 @@ export function ReviewsBox({
   }[]
 }) {
   return (
-    <LookGroup title="Earlier reviews" count={reviews.length}>
-      <LookRows
+    <LookBlock title="Earlier reviews" count={reviews.length}>
+      <LookList
         label="Earlier reviews"
-        columns={["Submitted", "Decision", "Decided", "Comment"]}
+        columns={{
+          name: "Decision",
+          facts: ["Submitted", "Decided"],
+          texts: ["Comment"],
+        }}
+        template="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
       >
         {reviews.map((review) => (
-          <LookEntry key={review.id} className="look-history">
-            <LookCell part="state" label="Submitted" showsLabel>
-              <span>
-                {shown(review.submittedAt)}, by {review.submittedBy}
-              </span>
-            </LookCell>
-            <LookCell part="name" label="Decision">
-              <span
-                className={cn(
-                  "look-entry-name",
-                  review.decision === "sent_back" && "text-destructive"
-                )}
-              >
-                {review.decision === "put_back"
-                  ? putBackName(review.putBackVersion ?? 1)
-                  : decisionName(review.decision, review.isThesisOnly)}
-              </span>
-            </LookCell>
-            <LookCell part="state" label="Decided">
-              <span>
-                {shown(review.decidedAt)}, by {review.decidedBy}
-              </span>
-            </LookCell>
-            <LookCell
-              part="text"
-              label="Comment"
-              className={review.comment ? "look-comment" : "look-said"}
-            >
-              <Line typed>{review.comment ?? "-"}</Line>
-            </LookCell>
-          </LookEntry>
+          <LookListRow
+            key={review.id}
+            name={
+              <LookListName label="Decision">
+                <span className="look-list-title">
+                  <span
+                    className={cn(
+                      review.decision === "sent_back" && "text-destructive"
+                    )}
+                  >
+                    {review.decision === "put_back"
+                      ? putBackName(review.putBackVersion ?? 1)
+                      : decisionName(review.decision, review.isThesisOnly)}
+                  </span>
+                </span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Submitted" says>
+                  <span>
+                    {shown(review.submittedAt)}, by {review.submittedBy}
+                  </span>
+                </LookListFact>
+                <LookListFact label="Decided" says>
+                  <span>
+                    {shown(review.decidedAt)}, by {review.decidedBy}
+                  </span>
+                </LookListFact>
+              </>
+            }
+            texts={
+              review.comment && (
+                <LookListText label="Comment" className="look-comment">
+                  <Line typed>{review.comment}</Line>
+                </LookListText>
+              )
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }

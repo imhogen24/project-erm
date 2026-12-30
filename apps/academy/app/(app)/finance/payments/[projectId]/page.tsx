@@ -2,19 +2,12 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { ChargesBox } from "@/components/finance/charges-box"
+import { HistoryBox } from "@/components/finance/history-box"
 import { RefundWhole } from "@/components/finance/refund-dialogs"
-import { Line } from "@/components/table-line"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import {
   financeStateNames,
   PAYMENT_STATE_ID,
@@ -32,6 +25,24 @@ import { openPayment } from "@/server/refunds/read-payments"
 
 const day = (time: Date) => shownDay(dayOf(time))
 
+// What was asked, what arrived and what went back, read together.
+const Sums = ({
+  sums,
+  asked,
+}: {
+  sums: Pick<ShownPayment, "received" | "onItsWay"> & { refunded?: string }
+  asked: { label: string; amount: string }
+}) => (
+  <LookDetails className="look-figures">
+    <LookDetail label={asked.label}>{asked.amount}</LookDetail>
+    <LookDetail label="Received">{sums.received}</LookDetail>
+    <LookDetail label="Refunded">
+      {sums.refunded ?? "-"}
+      {sums.onItsWay && <span>{sums.onItsWay} on its way</span>}
+    </LookDetail>
+  </LookDetails>
+)
+
 // What was bought and how it was paid for a project. `project` is only in the first box.
 function PaymentBox({
   title,
@@ -43,63 +54,54 @@ function PaymentBox({
   project?: OpenedProjectPayment
 }) {
   return (
-    <TableBox title={title}>
-      <FieldGrid>
+    <LookBlock title={title}>
+      <Sums sums={payment} asked={{ label: "Fee", amount: payment.fee }} />
+      <LookDetails>
         {project && (
           <>
-            <FieldItem label="Project">
-              <Line typed>{project.title}</Line>
-              <Line quiet>{project.requestId}</Line>
-            </FieldItem>
-            <FieldItem label="Department or association">
-              <Line typed>{project.group ?? "-"}</Line>
-            </FieldItem>
-            <FieldItem label="Leader">
-              <Line typed>{project.leader?.name ?? "-"}</Line>
-              <Line quiet typed>
-                {project.leader?.email}
-              </Line>
-            </FieldItem>
+            <LookDetail label="Project">
+              {project.title}
+              <span className="text-muted-foreground">{project.requestId}</span>
+            </LookDetail>
+            <LookDetail label="Department or association">
+              {project.group ?? "-"}
+            </LookDetail>
+            <LookDetail label="Leader">
+              {project.leader?.name ?? "-"}
+              {project.leader && (
+                <span className="text-muted-foreground">
+                  {project.leader.email}
+                </span>
+              )}
+            </LookDetail>
           </>
         )}
-        <FieldItem label="Bought">
-          <Line>{payment.bought}</Line>
-        </FieldItem>
-        <FieldItem label="Fee">
-          <Line>{payment.fee}</Line>
-        </FieldItem>
-        <FieldItem label="Received">
-          <Line>{payment.received}</Line>
-        </FieldItem>
-        <FieldItem label="Refunded">
-          <Line>{payment.refunded ?? "-"}</Line>
-          {payment.onItsWay && (
-            <Line quiet>{`${payment.onItsWay} on its way`}</Line>
-          )}
-        </FieldItem>
-        <FieldItem label="Settled">
-          <Line>{payment.settledAt ? day(payment.settledAt) : "-"}</Line>
+        <LookDetail label="Bought">{payment.bought}</LookDetail>
+        <LookDetail label="Paid with">{payment.paidWith}</LookDetail>
+        <LookDetail label="Settled">
+          {payment.settledAt ? day(payment.settledAt) : "-"}
           {payment.takenBackAt && (
-            <Line quiet>{`Taken back ${day(payment.takenBackAt)}`}</Line>
+            <span className="text-muted-foreground">
+              Taken back {day(payment.takenBackAt)}
+            </span>
           )}
-        </FieldItem>
-        <FieldItem label="Paid with">
-          <Line>{payment.paidWith}</Line>
-        </FieldItem>
+        </LookDetail>
         {payment.linkedDesign !== undefined && (
-          <FieldItem label="Linked design">
+          <LookDetail label="Linked design">
             {payment.linkedDesign ? (
               <>
-                <Line typed>{payment.linkedDesign.title}</Line>
-                <Line quiet>{payment.linkedDesign.requestId}</Line>
+                {payment.linkedDesign.title}
+                <span className="text-muted-foreground">
+                  {payment.linkedDesign.requestId}
+                </span>
               </>
             ) : (
-              <Line>Not used yet</Line>
+              "Not used yet"
             )}
-          </FieldItem>
+          </LookDetail>
         )}
-      </FieldGrid>
-    </TableBox>
+      </LookDetails>
+    </LookBlock>
   )
 }
 
@@ -113,51 +115,32 @@ function PlanPaymentBox({
   workspace?: OpenedWorkspacePayment
 }) {
   return (
-    <TableBox title={title}>
-      <FieldGrid>
+    <LookBlock title={title}>
+      <Sums sums={payment} asked={{ label: "Price", amount: payment.price }} />
+      <LookDetails>
         {workspace && (
           <>
-            <FieldItem label="Workspace">
-              <Line typed>{workspace.title}</Line>
-            </FieldItem>
-            <FieldItem label="Owner">
-              <Line typed>{workspace.owner?.name ?? "-"}</Line>
-              <Line quiet typed>
-                {workspace.owner?.email}
-              </Line>
-            </FieldItem>
+            <LookDetail label="Workspace">{workspace.title}</LookDetail>
+            <LookDetail label="Owner">
+              {workspace.owner?.name ?? "-"}
+              {workspace.owner && (
+                <span className="text-muted-foreground">
+                  {workspace.owner.email}
+                </span>
+              )}
+            </LookDetail>
           </>
         )}
-        <FieldItem label="Bought">
-          <Line>{payment.bought}</Line>
-        </FieldItem>
-        <FieldItem label="Price">
-          <Line>{payment.price}</Line>
-        </FieldItem>
-        <FieldItem label="Received">
-          <Line>{payment.received}</Line>
-        </FieldItem>
-        <FieldItem label="Refunded">
-          <Line>{payment.refunded}</Line>
-          {payment.onItsWay && (
-            <Line quiet>{`${payment.onItsWay} on its way`}</Line>
-          )}
-        </FieldItem>
-        <FieldItem label="Plan given">
-          <Line>{payment.planGiven}</Line>
-        </FieldItem>
-        <FieldItem label="Plan before">
-          <Line>{payment.planBefore}</Line>
-        </FieldItem>
-        <FieldItem label="Projects finished meanwhile">
-          <Line>
-            {payment.projectsFinished === null
-              ? "-"
-              : `${payment.projectsFinished}`}
-          </Line>
-        </FieldItem>
-      </FieldGrid>
-    </TableBox>
+        <LookDetail label="Bought">{payment.bought}</LookDetail>
+        <LookDetail label="Plan given">{payment.planGiven}</LookDetail>
+        <LookDetail label="Plan before">{payment.planBefore}</LookDetail>
+        <LookDetail label="Projects finished meanwhile">
+          {payment.projectsFinished === null
+            ? "-"
+            : `${payment.projectsFinished}`}
+        </LookDetail>
+      </LookDetails>
+    </LookBlock>
   )
 }
 
@@ -197,7 +180,7 @@ export default async function Page({
         }
         actions={opened.whole && <RefundWhole whole={opened.whole} />}
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page">
           {opened.isOwn && (
             <p className="note-panel text-sm font-medium">
               {isWorkspace
@@ -234,27 +217,14 @@ export default async function Page({
               ))}
             </>
           )}
-          <TableBox title="History">
-            <DataTable
-              label="History"
-              columns={["Date", "Who", "What"]}
-              widths={widthsOf(["short", "standard", "long"])}
-            >
-              {opened.history.map((line) => (
-                <DataRow key={line.id}>
-                  <DataCell label="Date">
-                    <span className="whitespace-nowrap">{day(line.at)}</span>
-                  </DataCell>
-                  <DataCell label="Who">
-                    <Line typed>{line.who}</Line>
-                  </DataCell>
-                  <DataCell label="What">
-                    <Line typed>{line.what}</Line>
-                  </DataCell>
-                </DataRow>
-              ))}
-            </DataTable>
-          </TableBox>
+          <HistoryBox
+            lines={opened.history.map(({ id, at, who, what }) => ({
+              id,
+              day: day(at),
+              who,
+              what,
+            }))}
+          />
         </div>
       </PageSheet>
     </AppFrame>

@@ -37,19 +37,29 @@ export function Line({
 // The same as a link, for a cell that names another page. It is for the app's own names,
 // such as a screen's: a long word stays whole in a table, as in a line. `typed` is for a
 // name a person wrote, and breaks anywhere, as in a line.
+// `isLined` underlines it from the start, in a list where words stand beside it.
 export function LineLink({
   href,
   typed = false,
+  isLined = false,
   children,
 }: {
   href: string
   typed?: boolean
+  isLined?: boolean
   children: ReactNode
 }) {
   return (
     <Link
       href={href}
-      className={cn("w-fit underline-offset-4 hover:underline", breaks(typed))}
+      className={cn(
+        "w-fit",
+        // Several stand under each other, so none takes a press beside its words.
+        isLined
+          ? "look-text-link whitespace-normal! after:hidden!"
+          : "underline-offset-4 hover:underline",
+        breaks(typed)
+      )}
     >
       {children}
     </Link>

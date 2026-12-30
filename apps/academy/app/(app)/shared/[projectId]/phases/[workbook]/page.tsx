@@ -44,7 +44,7 @@ export default async function Page({
           </p>
         }
       >
-        <div className="look-phase-page">
+        <div className="look-page look-phase-page">
           <KeptScreensBox
             screens={screens}
             hrefOf={(toolId) => sharedToolPath(project.id, toolId)}

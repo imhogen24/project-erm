@@ -2,8 +2,8 @@ import type { ComponentProps } from "react"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
-import { LookBar } from "@/components/look/skeleton"
-import { LookStreamed } from "@/components/look/streamed"
+import { LookGhost } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { ListSkeleton } from "@/components/phases/phase-skeleton"
 import {
@@ -57,7 +57,7 @@ async function WholeThesis({ projectId }: { projectId: string }) {
         <PhaseStateLine state={standing.state} version={standing.version} />
       }
     >
-      <div className="look-phase-page">
+      <div className="look-page look-phase-page">
         <ChaptersBox projectId={projectId} chapters={chapters} />
         <ThesisTotalsBox totals={totals} />
         <FeedbackBox
@@ -91,16 +91,16 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={thesisPath(projectId)}>
-      <LookStreamed
-        skeleton={
+      <LookPart
+        ghost={
           <Sheet
             projectId={projectId}
-            below={<LookBar className="my-1 w-40" />}
+            below={<LookGhost className="my-1 w-40" />}
           >
             <ListSkeleton />
           </Sheet>
         }
-        content={WholeThesis({ projectId })}
+        read={() => WholeThesis({ projectId })}
       />
     </AppFrame>
   )

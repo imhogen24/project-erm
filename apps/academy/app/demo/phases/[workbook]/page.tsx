@@ -50,7 +50,7 @@ export default async function DemoPhasePage({
           </div>
         }
       >
-        <div className="look-phase-page">
+        <div className="look-page look-phase-page">
           <PhaseGate
             headline={phaseStateNames[state]}
             says={waitOfPhase(state, "the supervisor")?.says}

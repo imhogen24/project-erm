@@ -46,7 +46,7 @@ export default async function Page({
           </p>
         }
       >
-        <div className="look-phase-page">
+        <div className="look-page look-phase-page">
           <div className="look-columns">
             <div className="look-column">
               <KeptScreensBox

@@ -1,17 +1,15 @@
 import type { ReactNode } from "react"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import {
-  LookCell,
-  LookEntry,
-  LookGroup,
-  LookRows,
-} from "@/components/look/rows"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListText,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
 import { putBackName, versionName } from "@/lib/phase-state"
@@ -68,27 +66,29 @@ export function ChangeRequestedBox({
   return (
     // Takes the focus once the request is sent.
     <div id={CHANGE_REQUEST_ID} tabIndex={-1} className="outline-none">
-      <TableBox title="Change requested">
-        <FieldGrid>
-          <FieldItem label="What needs to change, and why" wide>
+      <LookBlock
+        title="Change requested"
+        foot={
+          children && <div className="flex flex-wrap gap-2">{children}</div>
+        }
+      >
+        <LookDetails>
+          <LookDetail label="What needs to change, and why" isWide>
             <Line typed>{change.reason}</Line>
-          </FieldItem>
-          <FieldItem label="Screens to change">
+          </LookDetail>
+          <LookDetail label="Screens to change">
             <Line>{screenNames(change)}</Line>
-          </FieldItem>
-          <FieldItem label="IDs it affects">
+          </LookDetail>
+          <LookDetail label="IDs it affects">
             <Line typed>{change.affectedIds ?? "-"}</Line>
-          </FieldItem>
-          <FieldItem label="Asked">
+          </LookDetail>
+          <LookDetail label="Asked">
             <Line>
               {shown(change.askedAt)}, by {change.askedBy}
             </Line>
-          </FieldItem>
-        </FieldGrid>
-        {children && (
-          <div className="flex flex-wrap gap-2 px-4 pb-4">{children}</div>
-        )}
-      </TableBox>
+          </LookDetail>
+        </LookDetails>
+      </LookBlock>
     </div>
   )
 }
@@ -134,60 +134,70 @@ function Result({ result }: Pick<Change, "result">) {
 // Every request to change the phase, the newest first.
 export function ChangesBox({ changes }: { changes: Change[] }) {
   return (
-    <LookGroup title="Changes" count={changes.length}>
-      <LookRows
+    <LookBlock title="Changes" count={changes.length}>
+      <LookList
         label="Changes"
-        columns={["Asked", "What should change", "Decision", "Result"]}
+        columns={{
+          name: "What should change",
+          facts: ["Asked"],
+          texts: ["Decision", "Result"],
+        }}
+        template="minmax(0, 1fr) fit-content(20rem)"
       >
         {changes.map((change) => (
-          <LookEntry key={change.id} className="look-history look-change">
-            <LookCell part="state" label="Asked">
-              <span>
-                {shown(change.askedAt)}, by {change.askedBy}
-              </span>
-            </LookCell>
-            <LookCell part="name" label="What should change">
-              <Line typed className="look-entry-name block">
-                {change.reason}
-              </Line>
-              <span className="block">{screenNames(change)}</span>
-              {change.affectedIds && (
-                <Line typed className="block">
-                  {change.affectedIds}
+          <LookListRow
+            key={change.id}
+            name={
+              <LookListName label="What should change">
+                <Line typed className="look-list-title">
+                  {change.reason}
                 </Line>
-              )}
-            </LookCell>
-            <LookCell part="text" label="Decision" showsLabel>
-              {change.decided ? (
-                <>
-                  <span>
-                    <span
-                      className={
-                        change.decided.as === "rejected"
-                          ? "text-destructive"
-                          : "text-foreground"
-                      }
-                    >
-                      {decisionNames[change.decided.as]}
-                    </span>{" "}
-                    {shown(change.decided.at)}, by {change.decided.by}
-                  </span>
-                  {change.decided.reason && (
-                    <Line typed className="block text-foreground">
-                      {change.decided.reason}
-                    </Line>
+                <span>{screenNames(change)}</span>
+                {change.affectedIds && <Line typed>{change.affectedIds}</Line>}
+              </LookListName>
+            }
+            facts={
+              <LookListFact label="Asked" says>
+                <span>
+                  {shown(change.askedAt)}, by {change.askedBy}
+                </span>
+              </LookListFact>
+            }
+            texts={
+              <>
+                <LookListText label="Decision" says>
+                  {change.decided ? (
+                    <>
+                      <span>
+                        <span
+                          className={
+                            change.decided.as === "rejected"
+                              ? "text-destructive"
+                              : "text-foreground"
+                          }
+                        >
+                          {decisionNames[change.decided.as]}
+                        </span>{" "}
+                        {shown(change.decided.at)}, by {change.decided.by}
+                      </span>
+                      {change.decided.reason && (
+                        <Line typed className="block text-foreground">
+                          {change.decided.reason}
+                        </Line>
+                      )}
+                    </>
+                  ) : (
+                    <span>Waiting</span>
                   )}
-                </>
-              ) : (
-                <span>Waiting</span>
-              )}
-            </LookCell>
-            <LookCell part="text" label="Result" showsLabel>
-              <Result result={change.result} />
-            </LookCell>
-          </LookEntry>
+                </LookListText>
+                <LookListText label="Result" says>
+                  <Result result={change.result} />
+                </LookListText>
+              </>
+            }
+          />
         ))}
-      </LookRows>
-    </LookGroup>
+      </LookList>
+    </LookBlock>
   )
 }

@@ -1,5 +1,4 @@
 import {
-  expect,
   test as base,
   type Browser,
   type BrowserContext,
@@ -16,9 +15,9 @@ export * from "@playwright/test"
 // every page load in a test waits for the mark before the test goes on.
 const HYDRATED = "html[data-hydrated]"
 
-// A page in two parts (components/look/streamed.tsx) has its second one a moment later. Until
-// React has put it in its place, its words are on the page twice, once in a hidden block.
-const ARRIVING = '.look-skeleton, div[hidden][id^="S:"]'
+// What a page reads after its frame comes in a hidden copy, which React then puts in its
+// place. Until that is done a text can be there twice.
+const WAITING = '[hidden][id^="S:"], template[id^="B:"]'
 
 const ready = new WeakSet<Page>()
 
@@ -34,10 +33,32 @@ const isLook = (scheme: unknown): scheme is Look =>
 // no colour scheme for that reason.
 const stores = (context: BrowserContext | Page, look: Look) =>
   context.addInitScript((chosen) => {
-    if (localStorage.getItem("theme") === null) {
+    // Nobody asked for what `storesLight` put there.
+    const isUnasked = localStorage.getItem("test-look") === "unasked"
+
+    if (localStorage.getItem("theme") === null || isUnasked) {
       localStorage.setItem("theme", chosen)
+      localStorage.removeItem("test-look")
     }
   }, look)
+
+// For a context that was opened without a look. Playwright opens the test's own context in
+// this way too, and says only afterwards which look the test asks for, which then wins.
+const storesLight = (context: BrowserContext | Page) =>
+  context.addInitScript(() => {
+    if (localStorage.getItem("theme") === null) {
+      localStorage.setItem("theme", "light")
+      localStorage.setItem("test-look", "unasked")
+    }
+  })
+
+const storesAsked = (
+  context: BrowserContext | Page,
+  options?: { colorScheme?: unknown }
+) =>
+  isLook(options?.colorScheme)
+    ? stores(context, options.colorScheme)
+    : storesLight(context)
 
 // The same on a page that is open: next-themes follows the choice made in another tab.
 const choose = (page: Page, look: Look) =>
@@ -58,7 +79,10 @@ async function untilHydrated(page: Page, response: Response | null) {
 
   if (html) {
     await page.locator(HYDRATED).waitFor({ state: "attached" })
-    await expect(page.locator(ARRIVING)).toHaveCount(0, { timeout: 30_000 })
+    await page.waitForFunction(
+      (waiting) => !document.querySelector(waiting),
+      WAITING
+    )
   }
 
   return response
@@ -111,16 +135,22 @@ export const test = base.extend<object, { browser: Browser }>({
 
       plainContexts.set(browser, newContext)
 
-      browser.newContext = async (...args) => {
-        const context = await newContext(...args)
+      browser.newContext = async (options) => {
+        const context = await newContext(options)
 
+        await storesAsked(context, options)
         context.on("page", waitsForHydration)
 
         return context
       }
 
-      browser.newPage = async (...args) =>
-        waitsForHydration(await newPage(...args))
+      browser.newPage = async (options) => {
+        const page = await newPage(options)
+
+        await storesAsked(page, options)
+
+        return waitsForHydration(page)
+      }
 
       await provide(browser)
     },

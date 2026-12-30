@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 
 import { cn } from "@imhogen/ui/lib/utils"
 import { LookDial } from "@/components/look/dial"
+import { LookDock } from "@/components/look/dock"
 import { LookMark } from "@/components/look/mark"
 import { LookPanel } from "@/components/look/panel"
 import { PhaseRing } from "@/components/look/phase-ring"
@@ -210,8 +211,8 @@ export function ShutPhase({
   )
 }
 
-// The supervisor's answer, over the lower edge of the page and always in view: what the
-// checks came to, or why a button is off, and the buttons.
+// The supervisor's answer, in the dock at the foot of the page: what the checks came to, or
+// why a button is off, and the buttons.
 export function DecisionBar({
   checks,
   off,
@@ -227,19 +228,15 @@ export function DecisionBar({
   const [reason] = off
 
   return (
-    <LookPanel
-      step={3}
-      role="region"
-      aria-label="Your decision"
-      className="look-decide"
-    >
-      <div className="look-decide-words">
-        {reason ? (
+    <LookDock
+      label="Your decision"
+      says={
+        reason ? (
           <span id={OFF_REASONS_ID} className="flex min-w-0 items-center gap-2">
             <LookMark is="open" />
             <Link
               href={reason.href}
-              className="min-w-0 text-foreground underline decoration-(--look-line-strong) underline-offset-4"
+              className="look-text-link min-w-0 whitespace-normal!"
             >
               {reason.what}
             </Link>
@@ -257,9 +254,10 @@ export function DecisionBar({
               {checks.length - failed} of {checks.length} checks passed
             </a>
           )
-        )}
-      </div>
-      <div className="look-decide-actions">{children}</div>
-    </LookPanel>
+        )
+      }
+    >
+      {children}
+    </LookDock>
   )
 }

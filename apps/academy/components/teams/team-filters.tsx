@@ -77,7 +77,7 @@ export function TeamFilters({
         <Input
           type="search"
           aria-label="Search teams"
-          placeholder="Search by project, leader or supervisor"
+          placeholder="Project or person"
           value={typed}
           onChange={(event) => {
             const search = event.target.value

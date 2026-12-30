@@ -1,11 +1,12 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { CheckIcon } from "@phosphor-icons/react/ssr"
 import type { ReactNode } from "react"
 
+import type { StateOf } from "@/lib/states"
+import { LookState, RingSign } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookFace } from "@/components/look/face"
-import { LookChip, LookPanel } from "@/components/look/panel"
+import { LookPanel } from "@/components/look/panel"
 import { InviteSupervisor } from "@/components/projects/invite-dialogs"
 import {
   SendAgain,
@@ -17,7 +18,7 @@ import {
   SuggestSupervisor,
   WithdrawReplacement,
 } from "@/components/projects/replacement-dialogs"
-import { Email, InviteStatus, SinceDay } from "@/components/projects/team-cells"
+import { Email, SinceDay } from "@/components/projects/team-cells"
 import { supervisorLabels } from "@/lib/invitation-fields"
 import { dayOf } from "@/lib/project-calendar"
 import {
@@ -31,17 +32,15 @@ import type { Team, TeamSupervisor } from "@/lib/work-screens"
 const INVITE_SUPERVISOR_ID = "invite-supervisor"
 
 const waitsFor = {
-  university_course: "Waiting for the department contact",
-  student_association: "Waiting for the association contact",
-  independent: "Waiting for IMHOGEN",
-} as const
+  university_course: "waiting_department",
+  student_association: "waiting_association",
+  independent: "waiting_imhogen",
+} as const satisfies Record<string, StateOf<"supervisor">>
 
 type TeamKind = keyof typeof waitsFor
 
 const Quiet = ({ children }: { children: ReactNode }) => (
-  <span className="text-sm whitespace-pre-line text-muted-foreground">
-    {children}
-  </span>
+  <span className="look-beside whitespace-pre-line">{children}</span>
 )
 
 function Confirmation({
@@ -53,29 +52,20 @@ function Confirmation({
 }) {
   switch (confirmation.status) {
     case "confirmed":
-      return (
-        <LookChip>
-          <CheckIcon aria-hidden className="size-3.5 text-(--look-mark)" />
-          Confirmed
-        </LookChip>
-      )
+      return <LookState kind="supervisor" is="confirmed" />
     case "refused":
       return (
         <>
-          <span className="look-bad">Not confirmed</span>
+          <LookState kind="supervisor" is="not_confirmed" />
           <Quiet>{confirmation.reason}</Quiet>
         </>
       )
     case "waiting":
       return confirmation.waitsFor === "contact" ? (
-        <span data-open className="status-chip whitespace-normal">
-          {waitsFor[teamKind]}
-        </span>
+        <LookState kind="supervisor" is={waitsFor[teamKind]} />
       ) : (
         <>
-          <span data-open className="status-chip">
-            Waiting for IMHOGEN
-          </span>
+          <LookState kind="supervisor" is="waiting_imhogen" />
           <Quiet>{imhogenReasonNames[confirmation.waitsFor]}</Quiet>
         </>
       )
@@ -139,7 +129,9 @@ function ReplacementDetails({
     return (
       <LookDetails>
         <LookDetail label="New supervisor needed">
-          <span className="look-bad">{lastChosenText(choosing)}</span>
+          <LookState kind="supervisor" is="lost">
+            {lastChosenText(choosing)}
+          </LookState>
         </LookDetail>
         <LookDetail label="Waiting for">
           <span>{waitsForName(choosing.waitsFor, teamKind)}</span>
@@ -152,7 +144,7 @@ function ReplacementDetails({
   return refused ? (
     <LookDetails>
       <LookDetail label="Replacement asked" isWide>
-        <span className="look-bad">Not replaced</span>
+        <LookState kind="supervisor" is="not_replaced" />
         <Quiet>{refused.reason}</Quiet>
         <Quiet>{shownDay(dayOf(refused.at))}</Quiet>
       </LookDetail>
@@ -214,14 +206,10 @@ export function SupervisorCard({
         {supervisor ? (
           <>
             <div className="look-card-top">
-              <LookFace
-                name={supervisor.name}
-                size="large"
-                className="size-11 text-sm"
-              />
+              <LookFace name={supervisor.name} size="large" />
               <div className="look-card-words">
                 <span className="look-card-name">{supervisor.name}</span>
-                <span className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
+                <span className="look-beside [overflow-wrap:anywhere]">
                   <span className="sr-only">{labels.title}: </span>
                   {supervisor.title ?? "-"}
                 </span>
@@ -238,8 +226,8 @@ export function SupervisorCard({
               </LookDetail>
               <LookDetail label="Invite Status">
                 <span className="flex flex-wrap items-center gap-x-2">
-                  <InviteStatus status={supervisor.invite.status} />
-                  <span className="text-sm text-muted-foreground">
+                  <LookState kind="invitation" is={supervisor.invite.status} />
+                  <span className="look-beside">
                     <SinceDay since={supervisor.invite.since} />
                   </span>
                 </span>
@@ -258,13 +246,11 @@ export function SupervisorCard({
           </>
         ) : (
           <div className="look-card-top items-center">
-            <span aria-hidden className="look-seat size-11" />
+            <RingSign ring="nobody" className="look-ring-seat" />
             <div className="look-card-words">
               <span className="look-card-name">No supervisor yet</span>
               {!choosing && (
-                <span className="text-sm text-muted-foreground">
-                  No phase opens without one.
-                </span>
+                <span className="look-beside">No phase opens without one.</span>
               )}
             </div>
             {/* Nothing else stands between the reader and the one step to take. */}

@@ -2,6 +2,8 @@ import { FilePdfIcon } from "@phosphor-icons/react/ssr"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookMessage } from "@/components/look/message"
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import {
@@ -31,7 +33,6 @@ import {
   EMAIL_STATE_ID,
   EmailBody,
   EmailPreview,
-  EmailStateChip,
   Recipient,
 } from "./email-parts"
 import { TryAgain } from "./try-again"
@@ -48,7 +49,7 @@ export function DraftView({
     <PageSheet
       above={<BackLink href={emailsPath(projectId)}>Emails</BackLink>}
       title={subjectText(values.subject)}
-      below={<EmailStateChip state="draft" />}
+      below={<LookState kind="email" is="draft" />}
     >
       <div className="look-overview">
         <DraftBoxes>
@@ -97,26 +98,23 @@ export function FrozenView({
     <PageSheet
       above={<BackLink href={emailsPath(projectId)}>Emails</BackLink>}
       title={email.subject}
-      below={
-        <span id={EMAIL_STATE_ID} tabIndex={-1} className="w-fit outline-none">
-          <EmailStateChip state={state} />
-        </span>
-      }
+      below={<LookState id={EMAIL_STATE_ID} kind="email" is={state} />}
       actions={
         email.mayCopy && <CopyToDraft projectId={projectId} emailId={id} />
       }
     >
       <div className="look-overview">
         {state === "not_sent" && (
-          <div
-            data-tone="error"
-            className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm"
+          <LookMessage
+            tone="error"
+            action={
+              email.mayTryAgain && (
+                <TryAgain projectId={projectId} emailId={id} />
+              )
+            }
           >
-            <p className="font-medium">{emailMessages.notSent}</p>
-            {email.mayTryAgain && (
-              <TryAgain projectId={projectId} emailId={id} />
-            )}
-          </div>
+            {emailMessages.notSent}
+          </LookMessage>
         )}
         <div className="look-columns">
           <div className="look-page">

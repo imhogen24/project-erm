@@ -3,6 +3,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookBlock } from "@/components/look/block"
 import {
@@ -35,19 +36,15 @@ import {
 function Status({ status }: { status: TeamStatus }) {
   switch (status.kind) {
     case "in_place":
-      return <Line>In place</Line>
+      return <LookState kind="supervisor" is="in_place" />
     case "asked":
-      return (
-        <span data-open className="status-chip whitespace-normal">
-          Replacement asked
-        </span>
-      )
+      return <LookState kind="supervisor" is="replacement_asked" />
     case "waiting":
       return (
         <>
-          <Line className="text-(--text-body)">
+          <LookState kind="supervisor" is="chosen">
             Waiting for {status.name} to accept
-          </Line>
+          </LookState>
           <Line className="whitespace-nowrap">
             {shownDay(dayOf(status.since))}
           </Line>
@@ -56,7 +53,11 @@ function Status({ status }: { status: TeamStatus }) {
     case "declined":
     case "refused":
     case "unanswered":
-      return <Line className="look-bad">{lastChosenText(status)}</Line>
+      return (
+        <LookState kind="supervisor" is="lost">
+          {lastChosenText(status)}
+        </LookState>
+      )
   }
 }
 

@@ -3,7 +3,6 @@
 import { useId, useMemo, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
@@ -13,10 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@imhogen/ui/components/ui/dialog"
-import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
-import { Input } from "@imhogen/ui/components/ui/input"
+import { FieldError } from "@imhogen/ui/components/ui/field"
 import { holdsEveryWord } from "@imhogen/ui/lib/search-options"
-import { cn } from "@imhogen/ui/lib/utils"
+import { LookSearchField } from "@/components/look/search-field"
 import { TickTiles } from "@/components/projects/tick-tiles"
 import {
   attachmentMessages,
@@ -44,7 +42,6 @@ export function AttachPdfsDialog({
   const [search, setSearch] = useState("")
   const [picked, setPicked] = useState<string[]>([])
   const [error, setError] = useState<string>()
-  const searchId = useId()
   const formId = useId()
 
   const optionByKey = useMemo(() => {
@@ -152,7 +149,7 @@ export function AttachPdfsDialog({
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="flex max-h-[calc(100svh-2rem)] flex-col sm:max-w-2xl"
+        className="flex flex-col sm:max-w-2xl"
       >
         <DialogHeader>
           <DialogTitle>Attach PDFs</DialogTitle>
@@ -166,26 +163,19 @@ export function AttachPdfsDialog({
           }}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
-          <Field>
-            <FieldLabel htmlFor={searchId} className="sr-only">
-              Search PDFs
-            </FieldLabel>
-            <Input
-              id={searchId}
-              type="search"
-              placeholder="Search PDFs"
-              value={search}
-              autoFocus
-              className={cn(controlClass, "text-foreground")}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </Field>
+          <LookSearchField
+            label="Search PDFs"
+            placeholder="Search PDFs"
+            value={search}
+            autoFocus
+            onChange={(event) => setSearch(event.target.value)}
+          />
           <div className="flex flex-col gap-1">
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="look-beside">
               {picked.length} of {MOST_EMAIL_PDFS} attached
             </p>
             {error && (
-              <FieldError role="alert" className="text-sm">
+              <FieldError role="alert">
                 {error}
               </FieldError>
             )}

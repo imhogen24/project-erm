@@ -319,13 +319,6 @@ export const isInTime = (
   firstTriedAt !== null &&
   now.getTime() - firstTriedAt.getTime() < TRY_AGAIN_FOR
 
-export const stateNames: Record<ProjectEmailState, string> = {
-  draft: "Draft",
-  sending: "Sending",
-  not_sent: "Not sent",
-  sent: "Sent",
-}
-
 // ── How it is shown ─────────────────────────────────────────────────────────────
 
 export const NO_SUBJECT = "No subject"

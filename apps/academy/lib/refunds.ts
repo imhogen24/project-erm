@@ -101,13 +101,6 @@ export function refundToRetry<Refund extends RefundMoney>(
     : undefined
 }
 
-export const refundStateNames: Record<RefundState, string> = {
-  on_its_way: "On its way",
-  refunded: "Refunded",
-  failed: "Failed",
-  by_hand: "Paid back by hand",
-}
-
 export const handPaymentNames: Record<HandPayment, string> = {
   mobile_money: "Mobile Money",
   bank_transfer: "Bank transfer",

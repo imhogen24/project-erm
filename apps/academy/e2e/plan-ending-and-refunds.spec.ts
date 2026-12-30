@@ -28,7 +28,7 @@ const box = (page: Page, name: string) =>
 
 const dialog = (page: Page) => page.getByRole("dialog")
 
-const chip = (page: Page) => page.locator("main .status-chip").first()
+const chip = (page: Page) => page.locator("main .look-state").first()
 
 async function as(page: Page, email: string, path: string, opens?: string) {
   await page.context().clearCookies()

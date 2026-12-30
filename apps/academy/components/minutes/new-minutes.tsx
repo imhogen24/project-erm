@@ -77,7 +77,7 @@ function FormChoice({
         {minutesForms.map((code) => (
           <label key={code} className="tile-choice items-center p-3">
             <RadioGroupItem value={code} aria-label={formNames[code]} />
-            <span className="text-sm font-medium">{formNames[code]}</span>
+            <span className="look-label">{formNames[code]}</span>
           </label>
         ))}
       </RadioGroup>

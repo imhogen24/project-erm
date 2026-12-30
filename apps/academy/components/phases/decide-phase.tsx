@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { remembering } from "@/components/reviews/just-decided"
 import {
   DialogForm,
   FormDialog,
@@ -31,12 +32,15 @@ type Props = {
   workbook: string
   // The submission on the page: another one is never decided.
   submissionId: string
+  // The phase, such as "P1 Brief and specifications".
+  title: string
 }
 
 function SendBackForm({
   projectId,
   workbook,
   submissionId,
+  title,
   save,
 }: Props & { save: SaveForm }) {
   const { control, formState, handleSubmit, setError } =
@@ -47,7 +51,10 @@ function SendBackForm({
 
   const submit = handleSubmit((values) =>
     save(
-      () => sendBackPhaseAction({ projectId, workbook }, submissionId, values),
+      () =>
+        remembering({ projectId, workbook, title, decision: "sent_back" }, () =>
+          sendBackPhaseAction({ projectId, workbook }, submissionId, values)
+        ),
       ({ reason }) => reason?.[0] && setError("reason", { message: reason[0] })
     )
   )
@@ -78,6 +85,7 @@ function ApproveForm({
   projectId,
   workbook,
   submissionId,
+  title,
   isFinal,
   save,
 }: Props & { isFinal: boolean; save: SaveForm }) {
@@ -90,7 +98,11 @@ function ApproveForm({
       busyButton="Approving…"
       onSubmit={handleSubmit(() =>
         save(
-          () => approvePhaseAction({ projectId, workbook }, submissionId),
+          () =>
+            remembering(
+              { projectId, workbook, title, decision: "approved" },
+              () => approvePhaseAction({ projectId, workbook }, submissionId)
+            ),
           () => undefined
         )
       )}
@@ -107,6 +119,7 @@ function ThesisOnlyForm({
   projectId,
   workbook,
   submissionId,
+  title,
   asksUsedUp,
   save,
 }: Props & { asksUsedUp: boolean; save: SaveForm }) {
@@ -120,7 +133,12 @@ function ThesisOnlyForm({
 
   const submit = handleSubmit((values) =>
     save(
-      () => openThesisOnlyAction({ projectId, workbook }, submissionId, values),
+      () =>
+        remembering(
+          { projectId, workbook, title, decision: "thesis_only" },
+          () =>
+            openThesisOnlyAction({ projectId, workbook }, submissionId, values)
+        ),
       (errors) => {
         for (const field of ["usedUp", "reason"] as const) {
           const message = errors[field]?.[0]
@@ -174,14 +192,12 @@ function ThesisOnlyForm({
 // The confirmed supervisor's answers to a phase in review: Send back, and the ways to
 // approve it that its result allows. All lead on to the phases that wait.
 export function DecidePhase({
-  title,
   mayApprove,
   isFinal = false,
   thesisOnly,
   isBlockedByMinutes = false,
   ...props
 }: Props & {
-  title: string
   mayApprove: boolean
   isFinal?: boolean
   // Left out without a bad result.
@@ -190,6 +206,7 @@ export function DecidePhase({
   // while Send back still works.
   isBlockedByMinutes?: boolean
 }) {
+  const { title } = props
   // What the server refused may be out of date on the page too.
   const { saving, onClose } = useReadAgain()
 

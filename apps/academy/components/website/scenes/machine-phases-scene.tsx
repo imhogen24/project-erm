@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 
-import { LookRing } from "@/components/look/ring"
+import { StateRing } from "@/components/look/state"
 import { LookHeading } from "@/components/look/section"
 import { Gate } from "@/components/website/gate"
 import { MachinePicture } from "@/components/website/machine/machine-picture"
@@ -63,9 +63,9 @@ export function MachinePhasesScene() {
                     className="phase-link look-focus"
                   >
                     <span aria-hidden className="phase-ring">
-                      <LookRing part={0} />
-                      <LookRing part={0.5} />
-                      <LookRing part={1} />
+                      <StateRing kind="phase" is="not_open" />
+                      <StateRing kind="phase" is="open" />
+                      <StateRing kind="phase" is="approved" />
                     </span>
                     <span className="phase-number">P{number}</span>{" "}
                     <span className="phase-name">{name}</span>

@@ -213,7 +213,7 @@ test("a student starts a project: the form names what is missing, and closed rou
   await sidebar(page).getByRole("link", { name: "Your projects" }).click()
   await expect(page).toHaveURL(workspace.path)
   await expect(page.getByText("1 project", { exact: true })).toBeVisible()
-  await expect(page.getByText("Your roles: PL")).toBeVisible()
+  await expect(page.getByRole("cell", { name: "Your roles PL" })).toBeVisible()
   await expect(
     page.getByText("Academy Free allows 1 active project.")
   ).toBeVisible()
@@ -324,9 +324,7 @@ test("the leader invites a student, who accepts and finds the project", async ({
     await theirs.goto("/")
     await expect(theirs).toHaveURL(own.path)
     await expect(
-      theirs
-        .locator("main")
-        .getByRole("link", { name: new RegExp(project.title) })
+      theirs.locator("main").getByRole("row").filter({ hasText: project.title })
     ).toContainText(project.workspace.name)
     await expect(
       sidebar(theirs).getByRole("link", { name: /^Invitations/ })

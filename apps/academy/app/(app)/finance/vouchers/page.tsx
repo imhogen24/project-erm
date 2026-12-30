@@ -3,6 +3,8 @@ import Link from "next/link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { wordOf } from "@/lib/states"
+import { StateRing } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookBlock } from "@/components/look/block"
 import { LookGhostList, LookLoading } from "@/components/look/ghost"
@@ -16,7 +18,6 @@ import {
 import { LookPart } from "@/components/look/part"
 import { ClearSearch } from "@/components/vouchers/clear-search"
 import { CreateVoucher } from "@/components/vouchers/voucher-forms"
-import { VoucherStateChip } from "@/components/vouchers/voucher-state"
 import { myContext, orNotFound } from "@/lib/projects"
 import {
   pesewasText,
@@ -55,13 +56,17 @@ async function readVouchers(search: string) {
             state: "State",
           }}
           template="minmax(12rem, 1fr) max-content max-content max-content max-content max-content 6rem"
+          className="look-list-signs"
         >
           {vouchers.map((voucher) => (
             <LookListRow
               key={voucher.id}
               opens
               name={
-                <LookListName label="Department">
+                <LookListName
+                  label="Department"
+                  lead={<StateRing kind="voucher" is={voucher.state} />}
+                >
                   <Link
                     href={voucherPath(voucher.id)}
                     className="look-list-title stretched-link"
@@ -72,13 +77,13 @@ async function readVouchers(search: string) {
               }
               state={
                 <LookListState label="State">
-                  <VoucherStateChip state={voucher.state} />
+                  <span>{wordOf("voucher", voucher.state)}</span>
                 </LookListState>
               }
               facts={
                 <>
                   <LookListFact label="Code">
-                    <span className={`text-foreground ${NUMBER}`}>
+                    <span className={`look-ink-full ${NUMBER}`}>
                       {shownCode(voucher.code)}
                     </span>
                   </LookListFact>

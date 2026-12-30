@@ -4,12 +4,6 @@ import type { EmailStatus } from "@imhogen/engine/db/schema"
 
 export type InvitationState = "sent" | "sending" | "not_sent"
 
-export const invitationStateNames = {
-  sent: "Sent",
-  sending: "Sending",
-  not_sent: "Not sent",
-} as const satisfies Record<InvitationState, string>
-
 const states = {
   sent: "sent",
   delivered: "sent",

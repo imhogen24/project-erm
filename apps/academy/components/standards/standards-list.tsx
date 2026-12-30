@@ -1,12 +1,12 @@
 "use client"
 
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { useEffect, useRef, type RefObject } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { Input } from "@imhogen/ui/components/ui/input"
+import { LookSearchField } from "@/components/look/search-field"
+import { LookChip } from "@/components/look/panel"
 import { LookBlock } from "@/components/look/block"
 import { OwnBox } from "@/components/standards/own-box"
 import type { OwnStandards } from "@/lib/own-standards"
@@ -57,7 +57,7 @@ function Row({ entry, onOpen }: { entry: Standard; onOpen: () => void }) {
       <span className="look-pick-name min-w-0 flex-1 [overflow-wrap:anywhere]">
         {entry.name}
       </span>
-      {isPlaceholder(entry) && <span className="status-chip">Placeholder</span>}
+      {isPlaceholder(entry) && <LookChip>Placeholder</LookChip>}
       <span className="look-pick-kind">{kindNames[entry.kind]}</span>
     </button>
   )
@@ -123,15 +123,10 @@ export function StandardsList({
   return (
     <>
       <div className="look-drawer-tools">
-        <div role="search" className="relative min-w-0 flex-1 basis-60">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+        <div role="search" className="min-w-0 flex-1 basis-60">
+          <LookSearchField
             ref={box}
-            type="search"
-            aria-label="Search standards and methods"
+            label="Search standards and methods"
             placeholder="Such as ISO 12100 or guards"
             autoComplete="off"
             value={search}
@@ -139,7 +134,6 @@ export function StandardsList({
               onSearch(event.target.value)
               toTop()
             }}
-            className="pl-9"
           />
         </div>
         <SegmentedChoice
@@ -158,7 +152,7 @@ export function StandardsList({
         />
         <p
           role="status"
-          className="ml-auto text-[0.8125rem] text-muted-foreground tabular-nums"
+          className="look-text-small look-ink-quiet ml-auto tabular-nums"
         >
           {count === 1 ? "1 entry" : `${count} entries`}
         </p>

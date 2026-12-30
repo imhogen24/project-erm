@@ -97,10 +97,7 @@ function PersonSelect({
 
 function FixedText({ id, children }: { id: string; children: string }) {
   return (
-    <output
-      id={id}
-      className="fixed-cell flex min-h-12 items-center text-base [overflow-wrap:anywhere]"
-    >
+    <output id={id} className="fixed-cell look-fixed">
       {children || "-"}
     </output>
   )
@@ -155,7 +152,7 @@ function LinkedRecord({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {at.value !== "" && (
-        <span className="flex min-w-0 flex-col text-sm [overflow-wrap:anywhere]">
+        <span className="look-text-small flex min-w-0 flex-col [overflow-wrap:anywhere]">
           {target ? (
             <Link
               href={target.path}
@@ -168,7 +165,7 @@ function LinkedRecord({
             <span>{name}</span>
           )}
           {!target && isRow(at.value) && (
-            <span className="text-muted-foreground">Row removed</span>
+            <span className="look-ink-quiet">Row removed</span>
           )}
         </span>
       )}

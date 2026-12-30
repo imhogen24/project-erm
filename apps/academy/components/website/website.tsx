@@ -2,7 +2,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import type { ReactNode } from "react"
 
 import { LookCaption, LookCell, LookFrame } from "@/components/look/frame"
-import { LookButton } from "@/components/look/look-button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { LookLink } from "@/components/look/look-link"
 import { LookHeading, LookSection } from "@/components/look/section"
 import { MachineParts } from "@/components/website/machine/machine"
@@ -33,15 +33,15 @@ function Opening(pictures: Pictures) {
         <LookHeading as="h1" className="max-w-[42rem]">
           Your final-year engineering project, from first brief to thesis
         </LookHeading>
-        <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
-          <LookButton asChild tone="first">
+        <div data-size="large" className="look-line mt-8 md:mt-10">
+          <Button asChild>
             <LookLink href={START_HREF}>Start Project</LookLink>
-          </LookButton>
-          <LookButton asChild>
+          </Button>
+          <Button asChild variant="secondary">
             <LookLink href={exploreLink.href} aria-label={exploreLink.says}>
               {exploreLink.name}
             </LookLink>
-          </LookButton>
+          </Button>
         </div>
       </div>
       <div className="mt-6 lg:mt-24">
@@ -136,9 +136,13 @@ export async function Website() {
               <span className="look-name">Your teams.</span> Review all of them
               in one list, with one free account.
             </p>
-            <LookButton asChild className="self-start sm:self-auto">
+            <Button
+              asChild
+              variant="secondary"
+              className="self-start sm:self-auto"
+            >
               <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
-            </LookButton>
+            </Button>
           </LookCell>
         </LookFrame>
       </LookSection>
@@ -158,13 +162,13 @@ export async function Website() {
           Start with a brief.
           <br /> Finish with a thesis.
         </h2>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <LookButton asChild tone="first">
+        <div data-size="large" className="look-line mt-10 justify-center">
+          <Button asChild>
             <LookLink href={START_HREF}>Start Project</LookLink>
-          </LookButton>
-          <LookButton asChild>
+          </Button>
+          <Button asChild variant="secondary">
             <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
-          </LookButton>
+          </Button>
         </div>
       </section>
     </WebsitePage>

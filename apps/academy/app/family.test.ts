@@ -8,7 +8,6 @@ import {
   isLeftOut,
   isUnder,
   MEASURES,
-  NOT_YET,
 } from "@/e2e/support/family-lists"
 import { scale } from "@/e2e/support/scale"
 
@@ -58,12 +57,12 @@ const UTILITIES = [
 ].map(({ is, as }) => ({
   is,
   // As a whole class: `min-h-0`, `rounded-full` and `h-full` are none of these.
-  as: new RegExp(String.raw`(?<=^|[\s:])!?${as}(?=$|\s)`, "g"),
+  as: new RegExp(String.raw`(?<=^|[\s:])!?${as}!?(?=$|\s)`, "g"),
 }))
 
 // The words and signs of a state, which only the ring may bring (lib/states.ts).
 const OLD_STATES =
-  /\b(?:status-chip|result-chip|state-badge)\b|\b(?:StateBadge|StateChip|PhaseChip|LookMark|MinutesRing|phaseStateNames|projectStateNames|markStatusNames|stateLabel)\b/g
+  /\b(?:status-chip|result-chip|state-badge)\b|\b(?:StateBadge|StateChip|PhaseChip|LookMark|LookRing|MinutesRing|phaseStateNames|projectStateNames|markStatusNames|minutesStateNames|stateLabel)\b/g
 
 function wrongInCode(text: string) {
   const plain = noComments(text)
@@ -88,6 +87,12 @@ function wrongInCode(text: string) {
 
   for (const [found] of plain.matchAll(OLD_STATES)) {
     wrong.push(`"${found}" draws a state without its ring`)
+  }
+
+  for (const [found] of plain.matchAll(/\bnote-panel\b/g)) {
+    if (!plain.includes("export function LookMessage")) {
+      wrong.push(`"${found}" is a message, which is LookMessage`)
+    }
   }
 
   if (
@@ -277,9 +282,14 @@ describe("the code of the screens", () => {
     expect(
       wrongInCode('<i className="size-5 text-primary/80" />')
     ).toHaveLength(2)
+    // Said louder it is no other size.
+    expect(
+      wrongInCode('<i className="h-9! rounded-md! !text-xs sm:size-5!" />')
+    ).toHaveLength(4)
     expect(wrongInCode("<i style={{ height: 30 }} />")).toHaveLength(1)
     expect(wrongInCode('<b className="status-chip">Open</b>')).toHaveLength(1)
     expect(wrongInCode('<b>{wordOf("phase", state)}</b>')).toHaveLength(1)
+    expect(wrongInCode('<p className="note-panel">Paid</p>')).toHaveLength(1)
   })
 
   it("lets the width of a column and the layout alone", () => {
@@ -362,7 +372,7 @@ describe("the lists of what is left out", () => {
     const all = [...code, ...sheets]
 
     expect(
-      [...Object.keys(DIFFERS), ...NOT_YET].filter(
+      Object.keys(DIFFERS).filter(
         (place) => !all.some((file) => isUnder(file, place))
       )
     ).toEqual([])

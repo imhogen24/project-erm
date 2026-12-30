@@ -234,7 +234,7 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
     .getByRole("row")
     .filter({ hasText: "REL-03" })
 
-  await rel03.getByRole("radio", { name: "Yes" }).click()
+  await rel03.getByRole("radio", { name: "Checked", exact: true }).click()
 
   for (const label of [
     "Sign as Design Lead",

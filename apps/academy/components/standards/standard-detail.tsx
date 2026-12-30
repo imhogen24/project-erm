@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react"
 import { useEffect, useRef } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookChip } from "@/components/look/panel"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookDrawerBar } from "@/components/look/drawer"
@@ -44,13 +45,11 @@ export function StandardDetail({
         role="region"
         aria-label={entry.name}
         tabIndex={0}
-        className="look-drawer-body outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="look-drawer-body outline-none"
       >
         <h2 className="look-drawer-title px-2">
           {entry.code && (
-            <span className="block text-sm font-normal text-muted-foreground">
-              {entry.code}{" "}
-            </span>
+            <span className="look-beside block">{entry.code} </span>
           )}
           {entry.name}
         </h2>
@@ -66,7 +65,7 @@ export function StandardDetail({
         <LookBlock title="What it says">
           {paragraphs.length === 0 ? (
             <p className="look-words flex flex-wrap items-center gap-3">
-              <span className="status-chip">Placeholder</span>
+              <LookChip>Placeholder</LookChip>
               The text for this entry is not written yet.
             </p>
           ) : (

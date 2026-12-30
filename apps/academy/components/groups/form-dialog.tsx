@@ -29,6 +29,7 @@ import {
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
 import { cn } from "@imhogen/ui/lib/utils"
+import { LookMessage } from "@/components/look/message"
 import type { Refusal } from "@/lib/refusal"
 import type { SaveResult } from "@/lib/run-change"
 
@@ -171,24 +172,19 @@ export function FormDialog({
             lastFocused.current = target
           }
         }}
-        className={cn(
-          "max-h-[calc(100svh-2rem)] overflow-y-auto",
-          isWide && "sm:max-w-2xl"
-        )}
+        className={cn("overflow-y-auto", isWide && "sm:max-w-2xl")}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {isSaved ? (
-          <p role="status" className="note-panel text-sm">
-            {saved}
-          </p>
+          <LookMessage>{saved}</LookMessage>
         ) : (
           children(save, () => setOpen(false), setHasChanges)
         )}
         {message && (
-          <FieldError role="alert" className="order-1 text-sm">
+          <FieldError role="alert" className="order-1">
             {message}
           </FieldError>
         )}
@@ -309,9 +305,7 @@ export function DialogField({
 
   return (
     <Field data-invalid={error !== undefined}>
-      <FieldLabel htmlFor={id} className="text-sm">
-        {label}
-      </FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children({
         id,
         "aria-required": required || undefined,
@@ -319,9 +313,7 @@ export function DialogField({
         "aria-describedby": describedBy || undefined,
       })}
       {hint && <FieldDescription id={hintId}>{hint}</FieldDescription>}
-      {error && (
-        <FieldError id={errorId} className="text-sm" errors={[error]} />
-      )}
+      {error && <FieldError id={errorId} errors={[error]} />}
     </Field>
   )
 }

@@ -24,7 +24,7 @@ const next = (page: Page) => page.getByRole("region", { name: "What is next" })
 
 const openProject = (page: Page, project: { title: string }) =>
   page
-    .getByRole("list", { name: "Your projects" })
+    .getByRole("table", { name: "Your projects" })
     .getByRole("link", { name: new RegExp(project.title) })
     .click()
 
@@ -98,7 +98,7 @@ for (const viewport of sizes) {
 
       await signIn(page, leader.email)
       await expect(
-        page.getByRole("list", { name: "Your projects" }).getByRole("link")
+        page.getByRole("table", { name: "Your projects" })
       ).toContainText("1 waiting for you")
       await openProject(page, project)
       await next(page)

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
+import { LookToolHead } from "@/components/look/tool-head"
 import { DemoFrame } from "@/components/demo/demo-frame"
 import { DemoRecordScreen } from "@/components/demo/demo-record-screen"
 import {
@@ -35,15 +36,16 @@ export default async function DemoToolPage({
   return (
     <DemoFrame current={toolPath(DEMO_PROJECT_ID, toolId)}>
       <ToolSheet
-        topBar={{
-          title: toolTitle({ toolId, name: view.tool.name }),
-          state: view.state,
-          projectHref: projectPath(DEMO_PROJECT_ID),
-          projectName: DEMO_TITLE,
-          tier: routes[DEMO_TRACK].name,
-          iteration: view.control.iteration,
-          control: controlFacts(view.control),
-        }}
+        head={
+          <LookToolHead
+            title={toolTitle({ toolId, name: view.tool.name })}
+            state={view.state}
+            back={{ href: projectPath(DEMO_PROJECT_ID), name: "Overview" }}
+            project={{ name: DEMO_TITLE, route: routes[DEMO_TRACK].name }}
+            iteration={view.control.iteration}
+            control={controlFacts(view.control)}
+          />
+        }
       >
         <DemoRecordScreen
           tool={view.tool}

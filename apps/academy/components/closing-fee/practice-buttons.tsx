@@ -102,11 +102,7 @@ function Answers<Result extends string>({
           </Button>
         ))}
       </div>
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

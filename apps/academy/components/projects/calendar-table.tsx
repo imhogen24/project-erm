@@ -43,7 +43,7 @@ function Warnings({ children }: { children: string[] }) {
       className={children.length > 0 ? "flex flex-col" : "sr-only"}
     >
       {children.map((message) => (
-        <span key={message} className="look-bad text-sm">
+        <span key={message} className="look-ink-wrong look-text-small">
           {message}
         </span>
       ))}
@@ -185,7 +185,7 @@ export function CalendarTable({
                     {target ? (
                       target(row, row.target)
                     ) : (
-                      <span className="whitespace-nowrap text-foreground">
+                      <span className="look-ink-full whitespace-nowrap">
                         {shown(row.target)}
                       </span>
                     )}

@@ -13,6 +13,7 @@ import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
+import { LookToolHead } from "@/components/look/tool-head"
 import { LookPart } from "@/components/look/part"
 import { ScreenSkeleton } from "@/components/phases/phase-skeleton"
 import { AcademyRecordApp } from "@/components/tools/record-app"
@@ -286,12 +287,14 @@ export default async function Page({
 
   const { tool, phase, control, recordId } = shown
 
-  const topBar = {
+  const head = {
     title: toolTitle({ toolId, name: tool.name }),
-    projectHref: projectPath(projectId),
-    projectName: project.name,
-    tier: routes[project.serviceTrack].name,
-    requestId: project.requestId,
+    back: { href: projectPath(projectId), name: "Overview" },
+    project: {
+      name: project.name,
+      route: routes[project.serviceTrack].name,
+      code: project.requestId,
+    },
     iteration: control?.iteration,
     control: controlFacts(control),
     // Nothing to download until someone started it.
@@ -311,7 +314,7 @@ export default async function Page({
 
     return (
       <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-        <ToolSheet topBar={{ ...topBar, state: "locked" }}>
+        <ToolSheet head={<LookToolHead {...head} state="locked" />}>
           <VersionNote
             number={number}
             approvedAt={approvedAt}
@@ -414,7 +417,9 @@ export default async function Page({
 
   const page = (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet topBar={{ ...topBar, state, action: buttons }}>
+      <ToolSheet
+        head={<LookToolHead {...head} state={state} action={buttons} />}
+      >
         <LookPart
           ghost={<ScreenSkeleton />}
           read={() =>

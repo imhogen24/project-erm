@@ -11,6 +11,8 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { notOfTheFamily } from "./support/family"
+import { scale } from "./support/scale"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { giveVoucher, newFinance } from "./support/vouchers"
@@ -20,7 +22,7 @@ const button = (page: Page, name: string | RegExp) =>
 
 const dialog = (page: Page) => page.getByRole("dialog")
 
-const chip = (page: Page) => page.locator("main .status-chip").first()
+const chip = (page: Page) => page.locator("main .look-state").first()
 
 async function as(page: Page, email: string, path: string, opens?: string) {
   await page.context().clearCookies()
@@ -193,6 +195,9 @@ test("finance refunds what was too much: it fails, is tried again, fails and is 
 
   const fail = async () => {
     await charges.getByRole("link", { name: "Practice refund" }).click()
+    await expect(button(page, "Refund fails")).toBeVisible()
+    // It is there only now, so e2e/family.spec.ts cannot open it.
+    expect(await notOfTheFamily(page, scale)).toEqual([])
     await button(page, "Refund fails").click()
     await expect(page).toHaveURL(`/finance/payments/${project.id}`)
     await expect(charges).toContainText("Failed")

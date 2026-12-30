@@ -7,7 +7,7 @@ export function VoucherCode({ code }: { code: string }) {
 
   return (
     <span className="flex flex-wrap items-center gap-x-3">
-      <span className="font-medium text-foreground tabular-nums">{shown}</span>
+      <span className="look-ink-full font-medium tabular-nums">{shown}</span>
       <CopyButton text={shown} label={`the code ${shown}`} />
     </span>
   )

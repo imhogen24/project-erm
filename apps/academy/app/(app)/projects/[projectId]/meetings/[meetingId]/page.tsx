@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookDay } from "@/components/look/day"
 import { LookBlock, LookNothing } from "@/components/look/block"
@@ -22,11 +23,8 @@ import {
   DeleteMeeting,
   SendInvitationsAgain,
 } from "@/components/meetings/meeting-buttons"
-import { MeetingChip } from "@/components/meetings/meeting-chip"
 import { ChangeMeeting } from "@/components/meetings/meeting-dialog"
-import { invitationStateNames } from "@/lib/meetings/invitation-state"
 import { MEETING_STATE_ID } from "@/lib/meetings/page"
-import { minutesStateNames } from "@/lib/minutes/words"
 import { meetingPath, meetingsPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { readMeeting } from "@/server/meetings/read-meetings"
@@ -53,7 +51,9 @@ export default async function Page({
       <PageSheet
         above={<BackLink href={meetingsPath(projectId)}>Meetings</BackLink>}
         title={meeting.title}
-        below={<MeetingChip id={MEETING_STATE_ID} status={meeting.status} />}
+        below={
+          <LookState id={MEETING_STATE_ID} kind="meeting" is={meeting.status} />
+        }
         actions={
           (may.confirm || may.delete || may.cancel || change) &&
           (may.sendAgain ? (
@@ -102,7 +102,7 @@ export default async function Page({
                     href={meeting.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="look-text-link w-fit text-sm font-normal whitespace-normal!"
+                    className="look-text-link look-text-small w-fit font-normal whitespace-normal!"
                   >
                     {meeting.link}
                   </a>
@@ -125,7 +125,7 @@ export default async function Page({
                     facts: ["Role"],
                     state: hasInvitations ? "Invitation" : undefined,
                   }}
-                  template={`minmax(12rem, 1fr) minmax(8rem, 1fr)${hasInvitations ? " 5rem" : ""}`}
+                  template={`minmax(12rem, 1fr) minmax(8rem, 1fr)${hasInvitations ? " 6rem" : ""}`}
                 >
                   {people.map((person) => (
                     <LookListRow
@@ -141,9 +141,10 @@ export default async function Page({
                       state={
                         person.invitation && (
                           <LookListState label="Invitation">
-                            <span>
-                              {invitationStateNames[person.invitation]}
-                            </span>
+                            <LookState
+                              kind="meeting_invitation"
+                              is={person.invitation}
+                            />
                           </LookListState>
                         )
                       }
@@ -177,9 +178,10 @@ export default async function Page({
                         }
                         state={
                           <LookListState label="State">
-                            <span className="status-chip">
-                              {minutesStateNames[minutes.state]}
-                            </span>
+                            <LookState
+                              kind="meeting_minutes"
+                              is={minutes.state}
+                            />
                           </LookListState>
                         }
                       />

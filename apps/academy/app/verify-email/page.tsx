@@ -44,7 +44,7 @@ async function ChoosePassword({
     <LookEntrance title="Choose a password" stage="drums">
       <p>
         For{" "}
-        <span className="font-medium break-all text-foreground">
+        <span className="look-ink-full font-medium break-all">
           {link.person.email}
         </span>
       </p>
@@ -89,9 +89,7 @@ export default async function Page({
           <>
             {" "}
             to{" "}
-            <span className="font-medium break-all text-foreground">
-              {email}
-            </span>
+            <span className="look-ink-full font-medium break-all">{email}</span>
           </>
         ) : null}{" "}
         to confirm your email and sign in.

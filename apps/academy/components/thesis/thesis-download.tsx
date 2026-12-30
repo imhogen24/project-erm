@@ -71,11 +71,7 @@ export function ThesisDownload({
         <DownloadSimpleIcon aria-hidden />
         <span aria-live="polite">{isBusy ? "Making the PDF…" : label}</span>
       </Button>
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

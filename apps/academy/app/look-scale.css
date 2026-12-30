@@ -59,6 +59,7 @@
   --look-press-normal: var(--look-control-large);
   --look-press-side-small: var(--look-side-large);
   --look-press-side: var(--look-side-large);
+  --look-press-text: var(--look-text-small);
   --look-row-pad: 0.75rem;
   --look-row-one: calc(var(--look-line-one) + 2 * var(--look-row-pad));
   --look-row-two: calc(2 * var(--look-line-one) + 2 * var(--look-row-pad));

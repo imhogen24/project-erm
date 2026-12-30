@@ -61,7 +61,7 @@ export function ConceptsScene({ scores }: { scores: Pictures["scores"] }) {
                   <span className="flex items-center gap-1 font-normal">
                     <CheckIcon
                       weight="bold"
-                      className="size-3 text-(--look-mark)"
+                      className="look-icon text-(--look-mark)"
                     />
                     {outcome}
                   </span>

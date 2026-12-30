@@ -58,6 +58,18 @@ const EFUA_DARKO = "concept.lead@university.example"
 
 const KWESI = "research.lead@university.example"
 
+const SELASI = "meeting.lead@university.example"
+
+const DZIFA = "check.lead@university.example"
+
+const EFUA_LAMPTEY = "emails.lead@university.example"
+
+const CLIENT = "client.viewer@example.com"
+
+const AFIA = "fee.lead@university.example"
+
+const OWNER = "overview.owner@university.example"
+
 const screens: Preview[] = [
   {
     screen: "Public website (RDP-477)",
@@ -272,7 +284,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in orange, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email as a chip, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -404,7 +416,7 @@ const screens: Preview[] = [
     loginAs: "meeting.lead@university.example",
     path: "/projects/<the id of IGA-2026-464, from its tile>/meetings",
     expect:
-      "At 390px each meeting is a row: the leaf of its day, its title over its kind, the state as a small chip at the right, and under them When, Where and People. At 320px the day and its times stand on one line, and the page does not scroll sideways. So it is on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
+      "At 390px each meeting is a row: the leaf of its day, its title over its kind, the state as a ring with its word at the right, and under them When, Where and People. At 320px the day and its times stand on one line, and the page does not scroll sideways. So it is on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
   },
   {
     screen: "A department on a small phone (RDP-479)",
@@ -439,7 +451,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/work",
     expect:
-      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, each with a tick and "Nothing missing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, each with its ring and "Nothing missing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Work, the cycles (RDP-413)",
@@ -719,7 +731,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
     expect:
-      'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the specifications, which can be typed in, with the same IDs as before. Change the Target Value of DS-014 from 1200 to 1000. The phase says Open for a change, nobody has signed and REL-01 to REL-04 are on No. Set all four to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
+      'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the specifications, which can be typed in, with the same IDs as before. Change the Target Value of DS-014 from 1200 to 1000. The phase says Open for a change, nobody has signed and REL-01 to REL-04 are on Not checked. Set all four to Checked, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as a contact (RDP-380)",
@@ -909,7 +921,7 @@ const screens: Preview[] = [
     loginAs: EFUA_DARKO,
     path: "/projects/<the id of IGA-2026-010>/phases/02B",
     expect:
-      'P2 Concepts, Open, with nothing missing on its six screens, Yes on its four release rows and nobody signed. Only G-2.7 fails, with "Still open: RSK-C4." Once that risk is Closed on Believe & Pugh, Efua signs as PL, DE and AN and Submit for review works; Approve as the supervisor locks the phase and opens P3. G-2.1 found "4 of 4 operands, 5 of 5 operators, 7 stages", G-2.2 "14 functions, 6 evoked", G-2.3 "100.0%, 8 of 8 rows", G-2.4 "3 concepts, 2 viable", G-2.5 "C1, Believe 0.831, Pugh 4.79" and G-2.6 "8 of 8", all Passed. With ORG-05 on No, G-2.6 says "Not frozen: ORG-05." With SID-03 removed, G-2.2 says "Not ready: FID-05, FID-14." As supervisor.cl3@university.example the six screens have nothing to type in, and take a comment. As ops@imhogen.example the address says "Page not found".',
+      'P2 Concepts, Open, with nothing missing on its six screens, Checked on its four release rows and nobody signed. Only G-2.7 fails, with "Still open: RSK-C4." Once that risk is Closed on Believe & Pugh, Efua signs as PL, DE and AN and Submit for review works; Approve as the supervisor locks the phase and opens P3. G-2.1 found "4 of 4 operands, 5 of 5 operators, 7 stages", G-2.2 "14 functions, 6 evoked", G-2.3 "100.0%, 8 of 8 rows", G-2.4 "3 concepts, 2 viable", G-2.5 "C1, Believe 0.831, Pugh 4.79" and G-2.6 "8 of 8", all Passed. With ORG-05 on No, G-2.6 says "Not frozen: ORG-05." With SID-03 removed, G-2.2 says "Not ready: FID-05, FID-14." As supervisor.cl3@university.example the six screens have nothing to type in, and take a comment. As ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "A bad result to decide, in the queue (RDP-385)",
@@ -944,7 +956,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04E",
     expect:
-      'Request a change to P5.1, P5.3 and P5.4 and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. As the supervisor, set CAPEX ceiling to 265000 on Limits. As Kwesi, set REQ-02, REQ-04 and REQ-05 to Met on P5.1, set OPS-02 and OPS-03 to Verified on P5.3, and set Feasibility Verdict to Feasible on P5.4: the box Result goes. Set the four release rows to Yes, sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
+      'Request a change to P5.1, P5.3 and P5.4 and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. As the supervisor, set CAPEX ceiling to 265000 on Limits. As Kwesi, set REQ-02, REQ-04 and REQ-05 to Met on P5.1, set OPS-02 and OPS-03 to Verified on P5.3, and set Feasibility Verdict to Feasible on P5.4: the box Result goes. Set the four release rows to Checked, sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
   },
   {
     screen: "Failed tests, explained by the team (RDP-386)",
@@ -979,7 +991,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set Measured Result of TST-06 to 0, ECO-P6-01 to tested again and Closed, all five release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
+      'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set Measured Result of TST-06 to 0, ECO-P6-01 to tested again and Closed, all five release rows to Checked, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
   },
   {
     screen: "Export PDF of an approved screen (RDP-387)",
@@ -1155,6 +1167,76 @@ const screens: Preview[] = [
     path: "/",
     expect:
       "The same button and the same 31 entries. So it is for department.contact@university.example and ops@imhogen.example. It is not on /sign-in or /welcome.",
+  },
+  {
+    screen: "A workspace's own page",
+    loginAs: OWNER,
+    path: "/w/<the id of Agro Machines Studio 2026>",
+    expect:
+      "Your projects, those of this workspace first, each with its dial, its route and ID, the roles, and its state as a ring with its word.",
+  },
+  {
+    screen: "Start a project",
+    loginAs: OWNER,
+    path: "/w/<the id of Agro Machines Studio 2026>/projects/new",
+    expect:
+      "New project with the project form, empty, and Create project at the foot. The way back leads to Your projects.",
+  },
+  {
+    screen: "Completeness check, as a page",
+    loginAs: DZIFA,
+    path: "/projects/<the id of Cassava Slicer with Guarded Blade>/phases/02A/completeness",
+    expect:
+      "Completeness check with Missing answers and Worth a look. Each row opens the place it names. The way back leads to the phase.",
+  },
+  {
+    screen: "Version 1 of a phase, as a page",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/phases/02A/versions/1",
+    expect:
+      "P1 Brief and specifications, version 1, with the day it was approved, its screens with the ring of what is locked, its checks and its signatures, and no button.",
+  },
+  {
+    screen: "One meeting, as a page",
+    loginAs: SELASI,
+    path: "/projects/<the id of IGA-2026-464>/meetings/<the id of Lab visit, feed trials>",
+    expect:
+      "The title of the meeting with Planned as a ring and its word, then Delete, Change and Confirm meeting, the facts, the agenda and the four people.",
+  },
+  {
+    screen: "Emails, as a page",
+    loginAs: EFUA_LAMPTEY,
+    path: "/projects/<the id of Palm Kernel Sheller with Hopper>/emails",
+    expect:
+      "Emails with New email, then the drafts and what was sent, each with its ring and its word.",
+  },
+  {
+    screen: "One email, as a page",
+    loginAs: EFUA_LAMPTEY,
+    path: "/projects/<the id of Palm Kernel Sheller with Hopper>/emails/<the id of Request to visit Asante Palm Oil Mill>",
+    expect:
+      "The email with its state as a ring and its word, who gets it, and its text.",
+  },
+  {
+    screen: "A screen of a project that is shared",
+    loginAs: CLIENT,
+    path: "/shared/<the id of Cassava Grater for Akuafo Foods>/tools/02A-P1.1",
+    expect:
+      "P1.1 Design Brief as text, with its state, its version and the project in the head, Export PDF, and nothing to type in.",
+  },
+  {
+    screen: "One voucher",
+    loginAs: FINANCE,
+    path: "/finance/vouchers/<the id of K7QW-4MZT-9RXA>",
+    expect:
+      "Mechanical, KNUST with Active as a ring and its word, the code with Copy, how many teams are left, and Stop voucher.",
+  },
+  {
+    screen: "The practice page of a payment",
+    loginAs: AFIA,
+    path: "/practice-payment/sample-<the id of IGA-2026-447>-1",
+    expect:
+      "Practice payment with the amount, the project and the reference, and one button for each answer Paystack could give. Do not press one: the payment was counted long ago.",
   },
 ]
 

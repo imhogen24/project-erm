@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import { LookDay } from "@/components/look/day"
 import {
@@ -9,7 +10,6 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
-import { MeetingChip } from "@/components/meetings/meeting-chip"
 import { meetingPath } from "@/lib/project-paths"
 import type { MeetingLine } from "@/lib/meetings/shown"
 
@@ -19,7 +19,7 @@ function WhenLine({ when }: { when: string }) {
   const zoneAt = when.lastIndexOf(" (")
 
   return (
-    <span className="text-foreground">
+    <span className="look-ink-full">
       <span className="whitespace-nowrap">{when.slice(0, zoneAt)}</span>
       {when.slice(zoneAt)}
     </span>
@@ -84,7 +84,7 @@ export function MeetingsBox({
               }
               state={
                 <LookListState label="Status">
-                  <MeetingChip status={meeting.status} />
+                  <LookState kind="meeting" is={meeting.status} />
                 </LookListState>
               }
               facts={

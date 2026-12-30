@@ -164,7 +164,7 @@ function WhereField({ control }: { control: MeetingControl }) {
       control={control}
       render={({ field }) => (
         <Field>
-          <span aria-hidden className="text-sm font-medium">
+          <span aria-hidden className="look-label">
             Where
           </span>
           <SegmentedChoice
@@ -251,8 +251,8 @@ function PeopleField({
 function FixedField({ label, value }: { label: string; value: string }) {
   return (
     <Field>
-      <span className="text-sm font-medium">{label}</span>
-      <p className="text-base">{value}</p>
+      <span className="look-label">{label}</span>
+      <p className="look-fixed">{value}</p>
     </Field>
   )
 }
@@ -414,9 +414,7 @@ function MeetingFields({
             label={
               <>
                 Agenda{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="look-ink-quiet font-normal">(optional)</span>
               </>
             }
             field={field}

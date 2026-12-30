@@ -1,3 +1,4 @@
+import { LookMessage } from "@/components/look/message"
 import { ChangedValues } from "@/components/phases/changed-values"
 import { LineLink } from "@/components/table-line"
 import { phaseCode } from "@/lib/phase-changes"
@@ -24,21 +25,26 @@ export function ChangedDataNote({
   }
 }) {
   return (
-    <div role="status" className="note-panel flex flex-col gap-3 text-sm">
-      {changes.map(({ screen, field, label, values }) => (
-        <div key={`${screen.toolId} ${field}`} className="flex flex-col gap-1">
-          <p className="font-medium">
-            {label} changed in {phaseCode(changedIn)}
-          </p>
-          {values ? (
-            <ChangedValues values={values} />
-          ) : (
-            <LineLink href={keptToolPath(projectId, screen.toolId, before)}>
-              Open version {before}
-            </LineLink>
-          )}
-        </div>
-      ))}
-    </div>
+    <LookMessage>
+      <div className="flex flex-col gap-3">
+        {changes.map(({ screen, field, label, values }) => (
+          <div
+            key={`${screen.toolId} ${field}`}
+            className="flex flex-col gap-1"
+          >
+            <p className="font-medium">
+              {label} changed in {phaseCode(changedIn)}
+            </p>
+            {values ? (
+              <ChangedValues values={values} />
+            ) : (
+              <LineLink href={keptToolPath(projectId, screen.toolId, before)}>
+                Open version {before}
+              </LineLink>
+            )}
+          </div>
+        ))}
+      </div>
+    </LookMessage>
   )
 }

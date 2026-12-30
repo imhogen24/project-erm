@@ -111,8 +111,8 @@ function DraftForm({
       keep={{ label: "Cancel", onKeep: onCancel }}
       onSubmit={() => void submit()}
     >
-      <p className="text-sm text-muted-foreground">{sentLine}</p>
-      <p role="status" className="text-sm empty:hidden">
+      <p className="look-beside">{sentLine}</p>
+      <p role="status" className="look-text-small empty:hidden">
         {isNothingToAdd && sourcedSuggestionMessages.nothingToAdd}
       </p>
     </DialogForm>
@@ -135,7 +135,7 @@ export function DraftWithAi({
     <FormDialog
       title="Draft with AI"
       trigger={
-        <Button type="button" variant="secondary" className="h-10 px-4">
+        <Button type="button" variant="secondary">
           Draft with AI
         </Button>
       }

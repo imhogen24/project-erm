@@ -307,7 +307,7 @@ test("the words of a comment in a row start where the row's other words do", asy
   expect(line.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
 })
 
-test("Close project stands on the middle of the facts beside it", async ({
+test("Close project stands on the middle of the page's name, as the buttons of every page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -321,15 +321,13 @@ test("Close project stands on the middle of the facts beside it", async ({
     .getByRole("button", { name: "Close project" })
     .boundingBox())!
 
-  const facts = (await page
-    .locator(".page-sheet-title .look-facts")
-    .boundingBox())!
+  const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!
 
   expect(
-    Math.abs(button.y + button.height / 2 - (facts.y + facts.height / 2))
+    Math.abs(button.y + button.height / 2 - (name.y + name.height / 2))
   ).toBeLessThanOrEqual(1)
 
-  // Its lowest edge hangs over the page below, and still takes the press.
+  // Its lowest edge takes the press too.
   await page.mouse.click(
     button.x + button.width / 2,
     button.y + button.height - 2
@@ -469,7 +467,7 @@ test("with the text twice as large an approved phase fits the smallest phone, an
   expect(state - number.end).toBeGreaterThanOrEqual(8)
 })
 
-test("Yes or No in a release list looks as the choice of the family, with no sign beside Yes", async ({
+test("Checked or Not checked in a release list looks as the choice of the family, with no sign beside it", async ({
   page,
 }) => {
   const lookOf = () =>
@@ -477,16 +475,18 @@ test("Yes or No in a release list looks as the choice of the family, with no sig
       .locator(
         '.look-release .segmented-item[data-state="on"], .look-design-line[data-size="normal"] .segmented-item[data-state="on"]'
       )
-      .filter({ hasText: "Yes" })
+      .filter({ hasText: /^(?:Checked|Yes)$/ })
       .first()
       .evaluate((item) => {
-        const { width, height } = item.getBoundingClientRect()
-        const { color, backgroundColor, boxShadow } = getComputedStyle(item)
+        const { height } = item.getBoundingClientRect()
+
+        const { color, backgroundColor, boxShadow, paddingInline } =
+          getComputedStyle(item)
 
         return {
           signs: item.querySelectorAll("svg").length,
-          width: Math.round(width),
           height,
+          paddingInline,
           color,
           backgroundColor,
           boxShadow,
@@ -577,7 +577,7 @@ test("the word of a phase's state ends on one edge in every list of phases", asy
   }
 })
 
-test("on a phone Yes and No of a release list cover no word of their row", async ({
+test("on a phone Checked and Not checked of a release list cover no word of their row", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })

@@ -2,6 +2,8 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookMessage } from "@/components/look/message"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { ChargesBox } from "@/components/finance/charges-box"
 import { HistoryBox } from "@/components/finance/history-box"
@@ -9,7 +11,6 @@ import { RefundWhole } from "@/components/finance/refund-dialogs"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import {
-  financeStateNames,
   PAYMENT_STATE_ID,
   PAYMENTS_PATH,
   planPaymentTitle,
@@ -61,7 +62,7 @@ function PaymentBox({
           <>
             <LookDetail label="Project">
               {project.title}
-              <span className="text-muted-foreground">{project.requestId}</span>
+              <span className="look-ink-quiet">{project.requestId}</span>
             </LookDetail>
             <LookDetail label="Department or association">
               {project.group ?? "-"}
@@ -69,9 +70,7 @@ function PaymentBox({
             <LookDetail label="Leader">
               {project.leader?.name ?? "-"}
               {project.leader && (
-                <span className="text-muted-foreground">
-                  {project.leader.email}
-                </span>
+                <span className="look-ink-quiet">{project.leader.email}</span>
               )}
             </LookDetail>
           </>
@@ -81,7 +80,7 @@ function PaymentBox({
         <LookDetail label="Settled">
           {payment.settledAt ? day(payment.settledAt) : "-"}
           {payment.takenBackAt && (
-            <span className="text-muted-foreground">
+            <span className="look-ink-quiet">
               Taken back {day(payment.takenBackAt)}
             </span>
           )}
@@ -91,7 +90,7 @@ function PaymentBox({
             {payment.linkedDesign ? (
               <>
                 {payment.linkedDesign.title}
-                <span className="text-muted-foreground">
+                <span className="look-ink-quiet">
                   {payment.linkedDesign.requestId}
                 </span>
               </>
@@ -124,9 +123,7 @@ function PlanPaymentBox({
             <LookDetail label="Owner">
               {workspace.owner?.name ?? "-"}
               {workspace.owner && (
-                <span className="text-muted-foreground">
-                  {workspace.owner.email}
-                </span>
+                <span className="look-ink-quiet">{workspace.owner.email}</span>
               )}
             </LookDetail>
           </>
@@ -170,23 +167,17 @@ export default async function Page({
         above={<BackLink href={PAYMENTS_PATH}>Payments</BackLink>}
         title={opened.title}
         below={
-          <span
-            id={PAYMENT_STATE_ID}
-            tabIndex={-1}
-            className="status-chip w-fit outline-none"
-          >
-            {financeStateNames[opened.state]}
-          </span>
+          <LookState id={PAYMENT_STATE_ID} kind="payment" is={opened.state} />
         }
         actions={opened.whole && <RefundWhole whole={opened.whole} />}
       >
         <div className="look-page">
           {opened.isOwn && (
-            <p className="note-panel text-sm font-medium">
+            <LookMessage role="note">
               {isWorkspace
                 ? refundMessages.ownWorkspace
                 : refundMessages.ownProject}
-            </p>
+            </LookMessage>
           )}
           {isWorkspace ? (
             <>

@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { wordOf } from "@/lib/states"
+import { StateRing } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { PaymentFilters } from "@/components/finance/payment-filters"
 import { LookBlock } from "@/components/look/block"
@@ -15,7 +17,6 @@ import {
 import { LookPart } from "@/components/look/part"
 import { ClearSearch } from "@/components/vouchers/clear-search"
 import {
-  financeStateNames,
   paymentPath,
   PAYMENTS_PATH,
   paymentsQuery,
@@ -51,6 +52,7 @@ async function readPayments(query: PaymentsQuery) {
             state: "State",
           }}
           template="minmax(10rem, 1.6fr) minmax(7rem, 1fr) minmax(4.5rem, 0.6fr) max-content max-content max-content 6rem"
+          className="look-list-signs"
         >
           {payments.map((payment) => {
             const id = payment.projectId ?? payment.workspaceId!
@@ -60,7 +62,10 @@ async function readPayments(query: PaymentsQuery) {
                 key={id}
                 opens
                 name={
-                  <LookListName label="Project">
+                  <LookListName
+                    label="Project"
+                    lead={<StateRing kind="payment" is={payment.state} />}
+                  >
                     <Link
                       href={paymentPath(id)}
                       className="look-list-title stretched-link"
@@ -72,9 +77,7 @@ async function readPayments(query: PaymentsQuery) {
                 }
                 state={
                   <LookListState label="State">
-                    <span className="status-chip w-fit whitespace-nowrap">
-                      {financeStateNames[payment.state]}
-                    </span>
+                    <span>{wordOf("payment", payment.state)}</span>
                   </LookListState>
                 }
                 facts={
@@ -87,13 +90,13 @@ async function readPayments(query: PaymentsQuery) {
                       <span className={AMOUNT}>{payment.fee}</span>
                     </LookListFact>
                     <LookListFact label="Received" says>
-                      <span className={`text-foreground ${AMOUNT}`}>
+                      <span className={`look-ink-full ${AMOUNT}`}>
                         {payment.received}
                       </span>
                     </LookListFact>
                     <LookListFact label="To refund" says>
                       {payment.toRefund && (
-                        <span className={`text-foreground ${AMOUNT}`}>
+                        <span className={`look-ink-full ${AMOUNT}`}>
                           {payment.toRefund}
                         </span>
                       )}

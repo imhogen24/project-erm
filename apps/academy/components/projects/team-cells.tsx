@@ -9,7 +9,6 @@ import {
   SendAgain,
   WithdrawInvitation,
 } from "@/components/projects/people-dialogs"
-import { statusNames, type InvitationStatus } from "@/lib/invitation-fields"
 import { dayOf } from "@/lib/project-calendar"
 import { isTeamRole } from "@/lib/role-names"
 import type { TeamRow } from "@/lib/team-row"
@@ -45,23 +44,6 @@ export function PersonName({
       <span className="look-list-title">{name}</span>
       {email && <Email>{email}</Email>}
     </LookListName>
-  )
-}
-
-// Whether somebody answered. One who has not yet stands out, and one who said no is in red.
-export function InviteStatus({ status }: { status: InvitationStatus }) {
-  if (status === "pending") {
-    return (
-      <span data-open className="status-chip">
-        {statusNames.pending}
-      </span>
-    )
-  }
-
-  return (
-    <span className={status === "declined" ? "look-bad" : undefined}>
-      {statusNames[status]}
-    </span>
   )
 }
 

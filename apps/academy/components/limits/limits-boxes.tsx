@@ -1,5 +1,6 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookChip } from "@/components/look/panel"
 import { ChangeLimit } from "@/components/limits/change-limit"
 import { ChangeReviewMinutes } from "@/components/limits/change-review-minutes"
 import { LookBlock, LookNothing } from "@/components/look/block"
@@ -72,7 +73,7 @@ export function LimitsBox({
                     {limit.value === null ? (
                       <span>{NOT_SET}</span>
                     ) : (
-                      <span className="text-foreground tabular-nums">
+                      <span className="look-ink-full tabular-nums">
                         {limitRules[limit.rule]}{" "}
                         {numberText(limit.value, limit.decimals)}
                         {limit.unit && ` ${limit.unit}`}
@@ -91,7 +92,7 @@ export function LimitsBox({
                       : limit.usedIn.map(({ phase, checks }) => (
                           <span key={phase}>
                             {phase}{" "}
-                            <span className="text-muted-foreground">
+                            <span className="look-ink-quiet">
                               {checks.join(", ")}
                             </span>
                           </span>
@@ -149,9 +150,9 @@ export function ApprovalBox({
           }
           state={
             <LookListState label="Value">
-              <span className="status-chip">
+              <LookChip>
                 {approval.required ? "Required" : "Not required"}
-              </span>
+              </LookChip>
             </LookListState>
           }
           facts={

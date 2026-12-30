@@ -102,8 +102,8 @@ function CheckForm({
       keep={{ label: "Cancel", onKeep: onCancel }}
       onSubmit={submit}
     >
-      <p className="text-sm text-muted-foreground">{sentText}</p>
-      <p role="status" className="text-sm empty:hidden">
+      <p className="look-beside">{sentText}</p>
+      <p role="status" className="look-text-small empty:hidden">
         {isNothing && screenCheckMessages.nothingToPointOut}
       </p>
     </DialogForm>
@@ -126,12 +126,7 @@ export function CheckWithAi({
     <FormDialog
       title="Check with AI"
       trigger={
-        <Button
-          id={CHECK_AI_ID}
-          type="button"
-          variant="secondary"
-          className="h-10 px-4"
-        >
+        <Button id={CHECK_AI_ID} type="button" variant="secondary">
           Check with AI
         </Button>
       }

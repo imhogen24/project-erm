@@ -151,9 +151,7 @@ function LogForm({
             label={
               <>
                 Target close{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="look-ink-quiet font-normal">(optional)</span>
               </>
             }
             error={fieldState.error}

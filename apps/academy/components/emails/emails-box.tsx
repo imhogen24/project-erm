@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -16,8 +17,6 @@ import {
 } from "@/lib/project-emails/rules"
 import { emailPath } from "@/lib/project-paths"
 import type { EmailLine } from "@/lib/project-emails/shown"
-
-import { EmailStateChip } from "./email-parts"
 
 export function EmailsBox({
   title,
@@ -66,7 +65,7 @@ export function EmailsBox({
               state={
                 hasStatus && (
                   <LookListState label="Status">
-                    <EmailStateChip state={email.state} />
+                    <LookState kind="email" is={email.state} />
                   </LookListState>
                 )
               }

@@ -120,12 +120,12 @@ test("a release row set to No, or an edited screen, asks for the signature again
 
   const release = row(page, "Release list", "REL-01")
 
-  await release.getByRole("radio", { name: "No" }).click()
+  await release.getByRole("radio", { name: "Not checked", exact: true }).click()
   await expect(row(page, "Sign-off", "PL Project Lead")).toContainText(
     "Changed since signed"
   )
   await expect(button(page, "Sign again as Project Lead")).toBeDisabled()
-  await release.getByRole("radio", { name: "Yes" }).click()
+  await release.getByRole("radio", { name: "Checked", exact: true }).click()
   await expect(button(page, "Sign again as Project Lead")).toBeEnabled()
 
   await button(page, "Sign again as Project Lead").click()
@@ -181,7 +181,7 @@ test("whoever submits or ticks second can read why it did not count", async ({
 
   const release = row(third, "Release list", "REL-01")
 
-  await release.getByRole("radio", { name: "No" }).click()
+  await release.getByRole("radio", { name: "Not checked", exact: true }).click()
   await state(third, "In review")
   await expect(release.getByRole("radio")).toHaveCount(0)
 
@@ -189,7 +189,7 @@ test("whoever submits or ticks second can read why it did not count", async ({
   await third.waitForTimeout(2000)
   await expect(second.getByText(LATE)).toBeVisible()
   await expect(release.getByText(LATE)).toBeVisible()
-  await expect(release.getByText("Yes", { exact: true })).toBeVisible()
+  await expect(release.getByText("Checked", { exact: true })).toBeVisible()
   await context.close()
 })
 

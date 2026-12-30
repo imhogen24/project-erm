@@ -8,8 +8,6 @@
   /* The form before the app opens, and a letter: as wide as a line is easy to read. */
   --look-entrance: 24rem;
   --look-letter: 42rem;
-  /* What the figure somebody came for is set in. */
-  --look-amount: 1.75rem;
   /* A panel over the page, and one with a form, whose fields then stand two to a line. */
   --look-drawer: 46rem;
   --look-drawer-form: 54rem;
@@ -49,11 +47,7 @@
   gap: 1.75rem;
   padding-block: 2.5rem 2rem;
   font-size: var(--look-text-normal);
-  line-height: 1.375rem;
-}
-
-.look-entrance-main > .look-heading {
-  color: var(--foreground);
+  line-height: var(--look-line-one);
 }
 
 .look-entrance-foot {
@@ -65,7 +59,7 @@
 .look-entrance-main p a {
   position: relative;
   color: var(--foreground);
-  font-weight: 500;
+  font-weight: var(--look-weight-medium);
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
@@ -205,7 +199,7 @@
 }
 
 .look-list-days {
-  --look-lead: 2.625rem;
+  --look-lead: calc(2 * var(--look-line-one));
 }
 
 /* Facts that are read together, such as three sums, in larger figures. */
@@ -222,7 +216,7 @@
   color: var(--foreground);
   font-size: var(--look-text-strong);
   line-height: var(--look-leading-strong);
-  font-weight: 500;
+  font-weight: var(--look-weight-medium);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -232,7 +226,7 @@
   color: var(--look-quiet);
   font-size: var(--look-text-small);
   line-height: var(--look-line-one);
-  font-weight: 400;
+  font-weight: var(--look-weight-normal);
   letter-spacing: 0;
 }
 
@@ -271,9 +265,9 @@
 
 .look-money-figure > dd {
   color: var(--foreground);
-  font-size: var(--look-amount);
-  font-weight: 600;
-  line-height: 2.25rem;
+  font-size: var(--look-text-title);
+  font-weight: var(--look-weight-strong);
+  line-height: var(--look-leading-title);
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -286,7 +280,7 @@
 
 .look-money-figures .look-detail-says {
   color: var(--foreground);
-  font-weight: 500;
+  font-weight: var(--look-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -311,7 +305,7 @@
 .look-sum {
   color: var(--foreground);
   font-size: var(--look-text-normal);
-  font-weight: 500;
+  font-weight: var(--look-weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -329,10 +323,6 @@
     grid-row: 1 / span 2;
     grid-column: 2;
     width: 6.75rem;
-  }
-
-  .look-money .look-money-dial.look-money-dial[data-size] span {
-    font-size: 0.75rem;
   }
 
   .look-money-words {
@@ -396,25 +386,25 @@
 .look-day {
   display: inline-flex;
   width: 2.5rem;
-  height: 2.625rem;
+  height: calc(2 * var(--look-line-one));
   flex-shrink: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--look-panel-line);
-  border-radius: var(--look-row-radius);
+  border-radius: var(--look-corner-small);
   background: var(--look-panel-3);
   box-shadow: inset 0 1px 0 var(--look-glint);
   color: var(--look-quiet);
-  font-size: 0.6875rem;
-  line-height: 0.875rem;
+  font-size: var(--look-text-small);
+  line-height: 1.0625rem;
 }
 
 .look-day > strong {
   color: var(--foreground);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.125rem;
+  font-size: var(--look-text-normal);
+  font-weight: var(--look-weight-strong);
+  line-height: 1.0625rem;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -425,15 +415,14 @@
 
 .look-day[data-size="large"] {
   width: 4rem;
-  height: 4.25rem;
-  border-radius: 0.75rem;
-  font-size: var(--look-text-small);
-  line-height: 1.125rem;
+  height: calc(2 * var(--look-control-normal));
+  border-radius: var(--look-corner-normal);
+  line-height: var(--look-line-one);
 }
 
 .look-day[data-size="large"] > strong {
-  font-size: 1.625rem;
-  line-height: 1.875rem;
+  font-size: var(--look-text-title);
+  line-height: 1.75rem;
 }
 
 /* ---- A panel over the page ---- */
@@ -503,11 +492,11 @@
 .look-pick {
   display: flex;
   width: 100%;
-  min-height: var(--look-control-large);
+  min-height: var(--look-row-one);
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  border-radius: var(--look-row-radius);
-  padding: 0.5rem var(--look-row-inset);
+  gap: 0 var(--look-space-3);
+  border-radius: var(--look-corner-small);
+  padding: var(--look-row-pad) var(--look-row-inset);
   color: var(--look-quiet);
   font-size: var(--look-text-small);
   line-height: var(--look-line-one);
@@ -517,7 +506,7 @@
 }
 
 .look-pick:hover {
-  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+  background: var(--look-hover);
 }
 
 .look-pick:active {
@@ -550,7 +539,7 @@
 .look-pick-code {
   flex: 0 0 6.5rem;
   color: var(--foreground);
-  font-weight: 500;
+  font-weight: var(--look-weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -563,6 +552,11 @@
   flex-shrink: 0;
 }
 
+/* It makes its line no higher. */
+.look-pick .look-chip {
+  margin-block: calc((var(--look-line-one) - var(--look-control-small)) / 2);
+}
+
 /* On a phone the name has the first line, and the code starts the one under it. */
 @media (max-width: 767.99px) {
   .look-pick-coded > .look-pick-name {
@@ -573,7 +567,7 @@
   .look-pick-coded > .look-pick-code {
     flex: 0 1 auto;
     color: inherit;
-    font-weight: 400;
+    font-weight: var(--look-weight-normal);
   }
 
   .look-pick-coded > .look-pick-code:empty {
@@ -584,7 +578,7 @@
     order: 1;
   }
 
-  .look-pick-coded > .status-chip {
+  .look-pick-coded > .look-chip {
     order: 2;
     margin-inline-start: auto;
   }
@@ -602,27 +596,18 @@
 
 .look-drawer-title {
   color: var(--foreground);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.625rem;
+  font-size: var(--look-text-strong);
+  font-weight: var(--look-weight-strong);
+  line-height: var(--look-leading-strong);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-/* Only what is approved is lit. */
-.look-ring-quiet {
-  display: inline-flex;
-}
-
-.look-ring-quiet[data-done="false"] {
-  --look-mark: var(--look-quiet);
 }
 
 /* A day that can no longer be changed is text, as every other answer beside it. */
 .look-drawer[data-slot="sheet-content"]
   [data-final="true"]
   button.date-trigger.date-trigger[data-variant][data-size]:disabled {
-  height: 2.5rem;
+  height: var(--look-press-normal);
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -635,7 +620,7 @@
     width: min(var(--drawer, var(--look-drawer)), calc(100% - 4rem));
     height: auto;
     border: 1px solid var(--look-panel-line);
-    border-radius: var(--look-panel-radius);
+    border-radius: var(--look-corner-large);
     background:
       linear-gradient(160deg, var(--look-panel-top), var(--look-panel-2) 55%) 0
         0 / 100% 40rem no-repeat,
@@ -672,8 +657,8 @@
 .look-letter-body {
   max-width: var(--look-letter);
   color: var(--foreground);
-  font-size: 0.9375rem;
-  line-height: 1.625rem;
+  font-size: var(--look-text-normal);
+  line-height: 1.5rem;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -770,9 +755,9 @@
 .look-show-head > h1 {
   max-width: 24ch;
   color: var(--foreground);
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 2.125rem;
+  font-size: var(--look-text-title);
+  font-weight: var(--look-weight-strong);
+  line-height: var(--look-leading-title);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -789,7 +774,7 @@
   height: auto;
   aspect-ratio: 4 / 3;
   border-color: var(--look-panel-line);
-  border-radius: var(--look-panel-radius);
+  border-radius: var(--look-corner-large);
 }
 
 .look-gallery > p {
@@ -801,11 +786,6 @@
   .look-show {
     gap: 2.5rem;
     padding-block: 3rem 4rem;
-  }
-
-  .look-show-head > h1 {
-    font-size: 2.25rem;
-    line-height: 2.625rem;
   }
 
   .look-show-pictures {
@@ -843,7 +823,8 @@
 
 .look-counter-panel > h1 {
   color: var(--foreground);
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--look-text-strong);
+  font-weight: var(--look-weight-strong);
+  line-height: var(--look-leading-strong);
   letter-spacing: -0.015em;
 }

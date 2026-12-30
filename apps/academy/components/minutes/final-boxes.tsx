@@ -47,7 +47,7 @@ export function FinalBoxes({
               facts={
                 <>
                   <LookListFact label="Decision">
-                    <span className="text-foreground">{decision}</span>
+                    <span className="look-ink-full">{decision}</span>
                   </LookListFact>
                   <DateFact date={date} />
                 </>

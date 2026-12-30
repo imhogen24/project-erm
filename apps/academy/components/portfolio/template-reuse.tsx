@@ -91,11 +91,7 @@ function OwnChoice({
       >
         {isSaving ? "Saving…" : "Take back"}
       </Button>
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }
@@ -114,7 +110,7 @@ export function TemplateReuseBox({
       <p className="look-words">
         IMHOGEN may use this work as a template for other students
       </p>
-      <p role="status" className="look-words py-0! text-muted-foreground">
+      <p role="status" className="look-words look-ink-quiet py-0!">
         {agreed} of {students} {students === 1 ? "student" : "students"} agreed
       </p>
       {mine !== undefined && (

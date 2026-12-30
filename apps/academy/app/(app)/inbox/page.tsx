@@ -85,7 +85,7 @@ export default async function Page({
       <PageSheet
         title="Inbox"
         below={
-          <p className="text-sm text-muted-foreground">
+          <p className="look-beside">
             <LookPart
               ghost={<LookGhost className="inline-block w-4" />}
               read={readCount}

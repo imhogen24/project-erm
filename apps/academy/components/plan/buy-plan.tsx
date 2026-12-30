@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookMessage } from "@/components/look/message"
 import { PickOne } from "@/components/closing-fee/choose-payment"
 import { PAY_ID } from "@/components/closing-fee/pay-buttons"
 import {
@@ -72,7 +73,7 @@ function PlanForm({
       busyButton="Saving…"
       onSubmit={submit}
     >
-      {losing && <p className="note-panel text-sm font-medium">{losing}</p>}
+      {losing && <LookMessage role="note">{losing}</LookMessage>}
       <PickOne
         control={control}
         name="weeks"

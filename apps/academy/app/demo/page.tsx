@@ -48,7 +48,6 @@ export default function DemoOverviewPage() {
     <DemoFrame current={DEMO_PATH}>
       <PageSheet
         // Nothing to go back to, and the title still stands where it does on a phase.
-        above={<span aria-hidden className="look-no-way-back" />}
         title={DEMO_TITLE}
         below={
           <div className="look-facts">

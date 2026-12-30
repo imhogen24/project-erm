@@ -80,14 +80,6 @@ export function paymentStateOf(payment: {
 // Refunded: a settled fee was taken back, and no new payment was started since.
 export type ClosingFeeState = PaymentState | "nothing" | "refunded"
 
-export const closingFeeStateNames: Record<ClosingFeeState, string> = {
-  not_paid: "Not paid",
-  part_paid: "Part paid",
-  paid: "Paid",
-  nothing: "Nothing to pay",
-  refunded: "Refunded",
-}
-
 export const closingFeeMessages = {
   amountChanged: "The amount left has changed. Check it and pay again.",
   paidAlready: "The closing fee is paid already.",

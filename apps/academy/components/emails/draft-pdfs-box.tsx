@@ -99,7 +99,9 @@ export function DraftPdfsBox({
                 <>
                   <LookListFact label="From">{file.from}</LookListFact>
                   <LookListFact label="State">
-                    <span className={file.isMissing ? "look-bad" : undefined}>
+                    <span
+                      className={file.isMissing ? "look-ink-wrong" : undefined}
+                    >
                       {file.state}
                     </span>
                   </LookListFact>
@@ -132,11 +134,7 @@ export function DraftPdfsBox({
             attached={files.map(({ kind, targetId }) => ({ kind, targetId }))}
             onSave={onChange}
           />
-          {error && (
-            <FieldError role="alert" className="text-sm">
-              {error}
-            </FieldError>
-          )}
+          {error && <FieldError role="alert">{error}</FieldError>}
         </div>
       )}
     </LookBlock>

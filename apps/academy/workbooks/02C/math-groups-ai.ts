@@ -18,9 +18,9 @@ import { calculationsOf, mathValues, passes } from "@/lib/calculations"
 import { limitOf, NOT_SET, rounded, withUnit } from "@/lib/project-limits"
 import { CONSTR_REQS, MATH_GROUPS } from "@/lib/tool-id"
 
+import { calculationsTable } from "./calculations-table"
 import { inputCells, ownCells, SAFETY_FACTOR } from "./equations"
 import { whyNot } from "./gate"
-import { mathGroups } from "./math-groups"
 
 // AI-04 rules for P5a.3-4 Math & Constr Groups (02C-P5a.3-4).
 // Pure functions: calls calculationsOf, passes and whyNot (G-3.4) so warnings always
@@ -33,10 +33,6 @@ export const OUTSIDE_ITS_LIMIT = "outside_its_limit"
 export const LOAD_LEFT_OUT = "load_left_out"
 
 export const NUMBERS_DO_NOT_AGREE = "numbers_do_not_agree"
-
-const calculationsTables = mathGroups.fields.flatMap((field) =>
-  field.type === "table" && field.key === "calculations" ? [field] : []
-)
 
 const inputKeys = inputCells.map(({ key }) => key)
 
@@ -115,9 +111,7 @@ function mathGroupsAlsoSent({ values, around }: ScreenAnswers): AlsoSent {
 
   return {
     results: [
-      ...calculationsTables.map((table) =>
-        workedCellsOf(table, values, mathValues(values, around))
-      ),
+      workedCellsOf(calculationsTable, values, mathValues(values, around)),
       designLoadsAlsoSent(around.records[CONSTR_REQS]),
     ],
     limits: [

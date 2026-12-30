@@ -104,8 +104,12 @@ export async function expectTablesFitPhone(page: Page) {
         const head = table?.querySelector('[role="columnheader"]')
         const frame = editor.closest('[data-slot="table-frame"]')
 
-        if (!table || !head) {
+        if (!table?.querySelector('[role="cell"]')) {
           return []
+        }
+
+        if (!head) {
+          return [`${name} has no column names`]
         }
 
         const columns = head.parentElement!.children.length

@@ -25,10 +25,9 @@ const arrived =
 //
 // A component may wait without harm, so this one does, above all the elements. For a page
 // that is sent whole the wait is the few milliseconds the browser needs to read to its end.
-// A page that sends a slow part later (Academy's components/look/streamed.tsx) shows its
-// first part and its late one as they come, and its links open, but its buttons answer only
-// once the late part is there. That is for the first page somebody loads: one opened from a
-// link in the app has React already.
+// So a page the browser loads must be sent whole: with a part that comes later, its buttons
+// would answer only once that part is there. Only a page opened from inside the app, which
+// has React already, may get a slow part later (Academy's components/look/part.tsx).
 export function WholePage({ children }: { children: ReactNode }) {
   if (arrived && document.readyState === "loading") {
     use(arrived)

@@ -1245,19 +1245,35 @@ body:not(:has(.look)) {
   }
 
   & [data-slot="tool-sheet"] [data-slot="sheet-status"] {
+    position: relative;
+    width: 100%;
     height: 0;
   }
 
+  /* Somebody else saved it: the box over the record says so too, and more. */
+  &
+    [data-slot="tool-sheet"]
+    :has(> [data-slot="record-stale"])
+    [data-slot="sheet-status"] {
+    display: none;
+  }
+
+  /* Why something was not saved can be longer than a phone is wide. */
   & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: max-content;
+    max-width: min(100%, 40rem);
     border: 1px solid var(--look-panel-line);
-    border-radius: 999px;
+    border-radius: 0.875rem;
     background: var(--look-panel-3);
     box-shadow: 0 0.5rem 1.25rem -0.5rem var(--look-shade);
     padding: 0.1875rem 0.75rem;
     color: var(--foreground);
     font-size: 0.8125rem;
     line-height: 1.25rem;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   /* Somebody else saved it: over the record and in view, as nothing typed now is kept. */
@@ -1345,6 +1361,8 @@ body:not(:has(.look)) {
 
   /* The signs of the comments stand under each other, however long the IDs beside them are. */
   & [data-slot="table-editor"] [role="cell"] > :has(> [data-comment-row]) {
+    /* The sign is as high as a finger needs, and the ID stands in its middle. */
+    align-items: center;
     font-variant-numeric: tabular-nums;
   }
 
@@ -2184,9 +2202,15 @@ body:not(:has(.look)) {
 
     & [data-slot="tool-sheet"] [data-slot="sheet-actions"] {
       top: auto;
-      bottom: 2.75rem;
+      bottom: 1rem;
       order: 0;
-      margin: -2rem 0 0;
+      margin: -0.25rem 0 -1.75rem;
+    }
+
+    /* It grows upwards from the foot of the window. */
+    & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
+      top: auto;
+      bottom: 0;
     }
 
     /* Clear of the head, also while its buttons stand under the name. */
@@ -2440,6 +2464,27 @@ body:not(:has(.look)) {
     & .look-part-missing {
       grid-column: 2;
       padding: 0;
+    }
+  }
+}
+
+/* With hardly any room, such as on a phone with the text twice as large, what stood in one
+   line wraps. */
+@container (max-width: 20rem) {
+  body:not(:has(.look)) {
+    & [data-slot="empty"].flex-row {
+      flex-wrap: wrap;
+    }
+
+    & [data-slot="empty"].flex-row > [data-slot="empty-header"] {
+      flex: 1 1 7rem;
+    }
+
+    & [data-slot="tool-sheet"] .status-chip {
+      height: auto;
+      min-height: 1.5rem;
+      max-width: 100%;
+      white-space: normal;
     }
   }
 }

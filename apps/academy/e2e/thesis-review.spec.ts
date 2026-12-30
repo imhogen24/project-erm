@@ -324,6 +324,11 @@ test("the last phase shows both checks, and on a phone nothing scrolls sideways"
 
     expect(chip.x + chip.width).toBeLessThanOrEqual(box.x + box.width)
   }
+
+  // Also with the text twice as large, where the chip and Open canvas have less room.
+  await expect(button(page, "Open canvas")).toBeVisible()
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" })
+  expect(await sidewaysScroll(page)).toBe(0)
 })
 
 test("on a phone each chapter's ID stays on one line in Log feedback", async ({

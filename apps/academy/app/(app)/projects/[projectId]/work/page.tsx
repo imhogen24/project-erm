@@ -106,6 +106,10 @@ export default async function Page({
   // Someone who can have no work of their own has no choice of Mine.
   const choices = asksWhose ? asked : { ...asked, whose: "Everyone" as const }
 
+  // Another choice is another list, so while it is read its shape stands there, never the
+  // rows of the choice before. A cycle that is picked keeps the list, and the focus in it.
+  const list = Object.values(choices).join(" ")
+
   return (
     <AppFrame project={opened} current={workPath(projectId)}>
       <PageSheet
@@ -117,6 +121,7 @@ export default async function Page({
         title="Work"
         below={
           <LookPart
+            key={list}
             ghost={<LookGhost className="my-1 w-40" />}
             read={() => WorkCount({ projectId })}
           />
@@ -131,6 +136,7 @@ export default async function Page({
       >
         <div className="look-page look-phase-page">
           <LookPart
+            key={list}
             ghost={<ListSkeleton />}
             read={() =>
               WorkShown({

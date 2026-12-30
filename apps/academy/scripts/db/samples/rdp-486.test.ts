@@ -1,15 +1,22 @@
+import { createFakeTransport } from "@imhogen/engine/email"
+import { currentRecordId } from "@imhogen/engine/records/screen"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 
-import { people, projects } from "@/db/schema"
+import { people, projects, toolRecords } from "@/db/schema"
 import {
   createTestDatabase,
   resetTestData,
   restoreSystemPerson,
   testDatabaseUrl,
 } from "@/db/testing"
+import { tableOf } from "@/lib/gate"
 import { missingToSubmit } from "@/lib/phase-missing"
+import { MASTER_SPEC } from "@/lib/tool-id"
+import { sampleSpec } from "@/samples/spec"
 import { readPhase } from "@/server/phases/read-phase"
+import { saveScreen } from "@/server/phases/save-screen"
+import { tickRelease } from "@/server/phases/sign-phase"
 
 import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
@@ -31,7 +38,7 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-async function missing() {
+async function opened() {
   const [project] = await database
     .select()
     .from(projects)
@@ -42,12 +49,23 @@ async function missing() {
     .from(people)
     .where(eq(people.email, gateLead.email))
 
-  const of = { projectId: project!.id, workbook: "02A" } as const
+  return {
+    of: { projectId: project!.id, workbook: "02A" } as const,
+    ctx: {
+      database,
+      actor: person!.id,
+      // Never a real email.
+      transport: createFakeTransport(),
+    },
+  }
+}
 
-  return missingToSubmit(
-    of,
-    await readPhase({ ctx: { database, actor: person!.id }, input: of })
-  ).map(({ what, detail }) => [what, detail])
+async function missing() {
+  const { of, ctx } = await opened()
+
+  return missingToSubmit(of, await readPhase({ ctx, input: of })).map(
+    ({ what, detail }) => [what, detail]
+  )
 }
 
 const REASONS = [
@@ -71,4 +89,47 @@ it("misses one thing of every kind, and still does when it is seeded again", asy
   await seed(testDatabaseUrl(), all)
 
   expect(await missing()).toEqual(REASONS)
+})
+
+it("keeps what somebody put right by hand when it is seeded again", async () => {
+  const { of, ctx } = await opened()
+  const recordId = await currentRecordId(database, of.projectId, MASTER_SPEC)
+
+  const read = async () => {
+    const [record] = await database
+      .select()
+      .from(toolRecords)
+      .where(eq(toolRecords.id, recordId!))
+
+    return record!
+  }
+
+  const { payload, updatedAt } = await read()
+
+  await saveScreen({
+    ctx,
+    input: {
+      projectId: of.projectId,
+      toolId: MASTER_SPEC,
+      values: {
+        ...Object.fromEntries(
+          Object.keys(sampleSpec).map((key) => [key, payload[key]!])
+        ),
+        specifications: tableOf(payload, "specifications").map((row) =>
+          row.id === "DS-004" ? { ...row, unit: "mm" } : row
+        ),
+      },
+      expectedUpdatedAt: updatedAt,
+    },
+  })
+  await tickRelease({ ctx, input: { ...of, item: "REL-03", isChecked: true } })
+
+  const left = await missing()
+
+  // The signature is outdated, and everything else is there.
+  expect(left).toEqual(REASONS.slice(3))
+
+  await seed(testDatabaseUrl(), all)
+
+  expect(await missing()).toEqual(left)
 })

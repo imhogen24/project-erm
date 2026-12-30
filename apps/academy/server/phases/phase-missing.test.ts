@@ -2,8 +2,11 @@ import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personProjectRoles, supervisorRequests } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import { missingToSubmit } from "@/lib/phase-missing"
 import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+
+import { NOW } from "@/server/projects/testing"
 
 import { BRIEF, createReviewWorld, withCell, type Team } from "./testing"
 
@@ -28,10 +31,10 @@ afterAll(async () => {
 
 // What the page says beside Submit for review, and whether the button is off: the one is
 // never there without the other.
-async function reasons() {
-  const view = await world.view(team, team.kwaku)
+async function reasons(workbook: Workbook = "02A") {
+  const view = await world.view(team, team.kwaku, workbook)
 
-  const missing = missingToSubmit({ projectId: team.id, workbook: "02A" }, view)
+  const missing = missingToSubmit({ projectId: team.id, workbook }, view)
 
   expect(view.isReadyToSubmit).toBe(missing.length === 0)
 
@@ -99,6 +102,24 @@ describe("Submit for review and the reasons beside it", () => {
 
     expect(await reasons()).toEqual([expect.stringMatching(/supervisor/i)])
   })
+})
+
+it("is off while an earlier phase is open for a change, with that sentence", async () => {
+  const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
+
+  await world.submit(team, team.kwaku)
+  await world.approve(team, team.lecturer, { now: at(1) })
+  await world.fillConcepts(team)
+  await world.signAll(team, "02B")
+
+  expect(await reasons("02B")).toEqual([])
+
+  await world.ask(team, team.kwaku, { now: at(2) })
+  await world.reopen(team, team.lecturer, at(3))
+
+  expect(await reasons("02B")).toContain(
+    "P1 is open for a change. It must be approved again first."
+  )
 })
 
 it("is off for a signature that is missing", async () => {

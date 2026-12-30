@@ -17,21 +17,14 @@ import Link from "next/link"
 import { phaseStateNames } from "@/lib/phase-state"
 import { workKindNames, type WorkRow, type WorkState } from "@/lib/project-work"
 
-const DONE_STATES = ["submitted", "approved", "locked"]
-
-// How far a row is, before its name: the ring of its phase, or a tick once it is done.
-function WorkMark({ row: { state } }: { row: WorkRow }) {
-  if (state.of === "phase") {
-    return <PhaseRing state={state.state} />
-  }
-
-  const isDone =
-    state.of === "screen"
-      ? DONE_STATES.includes(state.state)
-      : state.status === "Resolved"
-
-  return <LookMark is={isDone ? "done" : "open"} />
-}
+// How far a row is, before its name: the ring of its phase, or a tick once it is done. A
+// screen is done as on the page of its phase: once nothing is missing in it.
+const WorkMark = ({ row: { state, progress } }: { row: WorkRow }) =>
+  state.of === "phase" ? (
+    <PhaseRing state={state.state} />
+  ) : (
+    <LookMark is={progress === "finished" ? "done" : "open"} />
+  )
 
 const stateText = (state: WorkState) =>
   state.of === "phase"
@@ -58,14 +51,11 @@ export function WorkTable({
           state: "State",
           facts: ["Phase", "Who", "What is missing", "Due"],
         }}
-        template="minmax(12rem, 2fr) minmax(7rem, 1.2fr) minmax(7rem, 1.3fr) 5.5rem 7rem 5.5rem"
+        template="minmax(12rem, 2fr) minmax(7rem, 1.2fr) minmax(7rem, 1.3fr) 7rem 7rem 5.5rem"
         className="look-list-signs"
       >
         {rows.map((row) => {
           const { name, path, kind, task, phase, who, missing } = row
-
-          const isMissing =
-            missing && missing.state !== "notStarted" && missing.wrong > 0
 
           return (
             <LookListRow
@@ -110,9 +100,14 @@ export function WorkTable({
                     <span>{who}</span>
                   </LookListFact>
                   <LookListFact label="What is missing">
-                    {isMissing && (
-                      <span className="text-foreground">
-                        {missingOf(missing)}
+                    {/* Said once: a screen nobody started has the same words as its state. */}
+                    {missing && missing.state !== "notStarted" && (
+                      <span
+                        className={
+                          missing.wrong > 0 ? "text-foreground" : undefined
+                        }
+                      >
+                        {missingOf(missing)} missing
                       </span>
                     )}
                   </LookListFact>

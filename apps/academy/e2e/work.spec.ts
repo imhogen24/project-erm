@@ -43,7 +43,11 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
   await choice(page, "Show", "Finished").press("Enter")
   await expect(page).toHaveURL(/\/work\?show=finished$/)
   await expect(choice(page, "Show", "Finished")).toBeFocused()
-  await expect(work(page, "Nothing")).toHaveCount(8)
+  await expect(work(page, "Nothing missing")).toHaveCount(8)
+  // Each has the tick it has on the page of its phase.
+  await expect(
+    work(page, "Nothing missing").locator('.look-list-lead [data-is="done"]')
+  ).toHaveCount(8)
 
   // Pressing the chosen one again keeps it.
   await page.keyboard.press("Enter")

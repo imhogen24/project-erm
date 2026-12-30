@@ -73,16 +73,17 @@ export function LookList({
               )}
             </span>
           ))}
-          {action && (
-            <span role="columnheader" className="look-list-action">
-              {action}
-            </span>
-          )}
+          {/* In the order of the cells of a row, for a reader that goes by column. */}
           {texts.map((text) => (
             <span key={text} role="columnheader" className="sr-only">
               {text}
             </span>
           ))}
+          {action && (
+            <span role="columnheader" className="look-list-action">
+              {action}
+            </span>
+          )}
         </div>
         {children}
       </div>

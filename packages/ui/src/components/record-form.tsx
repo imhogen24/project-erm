@@ -39,6 +39,7 @@ import {
   answersSendBack,
   sendsBackOnSubmit,
 } from "@imhogen/engine/fields/send-back"
+import { answerAt } from "@imhogen/ui/lib/answer-at"
 import { showFirstWrong } from "@imhogen/ui/lib/first-wrong"
 import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
@@ -213,30 +214,6 @@ const cellText = z.string().catch("")
 // The text a row holds in `column`, such as a D11.3 operator's name, or "".
 function rowText(values: FormValues, cell: RowSignature, column: string) {
   return cellText.parse(tableRows.parse(values[cell.field])[cell.row]?.[column])
-}
-
-// What stands where an error is, as text, so that two of them compare. A grid's cell has no
-// key of its own in its row, so there it is the whole row.
-function answerAt(
-  tool: ToolDefinition,
-  values: FormValues,
-  { field, row, column }: FieldError
-) {
-  const held = values[field]
-
-  if (row === undefined) {
-    return JSON.stringify(held ?? "")
-  }
-
-  const table = tool.fields.find((each) => each.key === field)
-  const cells = tableRows.parse(held)[row]
-
-  const isCell =
-    table?.type === "table" && table.columns.some(({ key }) => key === column)
-
-  return JSON.stringify(
-    (isCell && column !== undefined ? cells?.[column] : cells) ?? ""
-  )
 }
 
 // The buttons of the record screen and what they say back. The server decides

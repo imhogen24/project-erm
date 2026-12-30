@@ -71,8 +71,8 @@ const project: SeedProject = {
 const OF = { workbook: "02A" } as const
 
 // The lead signs the finished work, and then an answer goes missing and a document is
-// taken off. Only while nobody has signed, so what somebody
-// changed by hand stays.
+// taken off. Only while nobody has signed, also no work that changed since, so what
+// somebody changed by hand stays.
 async function signThenChange(database: Database, idOf: IdOf): Promise<void> {
   const found = await sampleProject(database, GATE_PROJECT)
 
@@ -93,7 +93,16 @@ async function signThenChange(database: Database, idOf: IdOf): Promise<void> {
 
   const lead = view.signOffs.find(({ key }) => key === "PL")
 
-  if (view.state !== "open" || !view.isComplete || lead?.signAs !== "PL") {
+  const isSigned = view.signOffs.some(
+    ({ decision, isChanged }) => decision === "Approved" || isChanged
+  )
+
+  if (
+    view.state !== "open" ||
+    !view.isComplete ||
+    isSigned ||
+    lead?.signAs !== "PL"
+  ) {
     return
   }
 

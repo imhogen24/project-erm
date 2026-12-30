@@ -466,3 +466,46 @@ test("with the text twice as large nothing scrolls sideways", async ({
   await signIn(page, supervisor.email)
   await look(["phases/02A"])
 })
+
+test("on a tablet that is touched, an ID, its comments and its fields stand on one line", async ({
+  browser,
+}) => {
+  const { project, leader } = await makeCompletePhase()
+
+  const context = await browser.newContext({
+    viewport: { width: 768, height: 1024 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  const page = await context.newPage()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/tools/${MASTER_SPEC}`)
+
+  const row = page
+    .getByRole("table", { name: "Master design specification" })
+    .getByRole("row")
+    .filter({ hasText: "DS-001" })
+
+  const middleOf = async (part: Locator) => {
+    const box = await part.boundingBox()
+
+    return box!.y + box!.height / 2
+  }
+
+  const sign = row.locator("[data-comment-row]")
+
+  await expect(sign).toBeVisible(SLOW)
+
+  const line = await middleOf(sign)
+
+  for (const part of [
+    row.getByText("DS-001", { exact: true }).last(),
+    row.getByLabel("Unit, row 1", { exact: true }),
+  ]) {
+    expect(Math.abs((await middleOf(part)) - line)).toBeLessThanOrEqual(1)
+  }
+
+  await context.close()
+})

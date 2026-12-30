@@ -345,8 +345,14 @@ test("a sheet that is older than the page read again is not saved over a teammat
 
   await cell(page, 1, "method").fill("Weigh the tubers")
   await expect(
-    page.getByText("Someone else saved this record.").first()
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Someone else saved this record." })
   ).toBeVisible()
+  // The box over the record says it, so no second message lies over the table.
+  await expect(
+    page.getByText("Not saved. Someone else saved this record.")
+  ).toBeHidden()
   expect(await unitStored(project.id)).toBe("mm")
 })
 

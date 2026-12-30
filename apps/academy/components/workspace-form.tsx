@@ -55,7 +55,7 @@ export function WorkspaceForm() {
     <form
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="relative w-full px-(--look-row-inset) sm:w-96"
+      className="relative w-full px-(--look-row-inset) sm:max-w-96"
     >
       <FieldGroup className="gap-6">
         {failed && (

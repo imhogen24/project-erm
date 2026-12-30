@@ -668,7 +668,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-007>/phases/02A",
     expect:
-      "P1 is in review, so New minutes has Technical & Stage-Gate Review ticked. In a new Lecturer Critique & Defense, Supervisor Sign-Off is a list that starts on Pending. For cad.specialist@university.example the same column is text. When Abena changes the question or the response of an approved row, its sign-off goes back to Pending at once, and no other does. The phase stays In review whatever is picked. Reset the database afterwards.",
+      "P1 is in review, so New minutes has Technical & Stage-Gate Review ticked. In a new Lecturer Critique & Defense, Supervisor Sign-Off is a list that starts on Pending. For cad.specialist@university.example the same column is the ring and word alone. When Abena changes the question or the response of an approved row, its sign-off goes back to Pending at once, and no other does. The phase stays In review whatever is picked. Reset the database afterwards.",
   },
   {
     screen: "Final minutes, and their approval (RDP-405)",

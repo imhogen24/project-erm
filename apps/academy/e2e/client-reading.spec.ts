@@ -139,7 +139,11 @@ async function makeFinishedProjectFor(clientId: string) {
 
     await approvePhase({
       ctx: asPerson(database, supervisor),
-      input: { projectId: project.id, workbook: "02G", submissionId: pending!.id },
+      input: {
+        projectId: project.id,
+        workbook: "02G",
+        submissionId: pending!.id,
+      },
     })
 
     await database.insert(projectClients).values({
@@ -253,11 +257,17 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   await expect(
     page.getByRole("heading", { name: "P1 Brief and specifications", level: 1 })
   ).toBeVisible()
-  await expect(page.locator("main")).toContainText("Approved, version 1")
+  // Its state has the ring and the word the team sees, and the rest stands beside it.
+  const line = page.locator("main .look-facts")
+
+  await expect(line.locator(".look-state")).toHaveText("Approved")
+  await expect(line.locator(".look-ring")).toHaveAttribute(
+    "data-ring",
+    "approved"
+  )
+  await expect(line).toContainText("Version 1, ")
   await expect(page.locator("main")).toContainText(supervisor.name)
-  await expect(
-    page.getByRole("link", { name: project.title })
-  ).toBeVisible()
+  await expect(page.getByRole("link", { name: project.title })).toBeVisible()
 
   // No team boxes (checks, sign-off, reviews, changes, minutes).
   for (const forbidden of [
@@ -308,7 +318,9 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   // Shows approved v1 ">=150 kg/hr" and NOT draft ">=180 kg/hr" or comment canary.
   await expect(page.locator("main")).toContainText(">=150 kg/hr")
   await expect(page.locator("main")).not.toContainText(">=180 kg/hr")
-  await expect(page.locator("main")).not.toContainText("Internal comment canary")
+  await expect(page.locator("main")).not.toContainText(
+    "Internal comment canary"
+  )
 
   // No comments or row comment buttons.
   await expect(

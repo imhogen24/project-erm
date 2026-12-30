@@ -712,9 +712,13 @@ test("a page with nothing to say under its name keeps no empty line there", asyn
 
       return (
         Math.min(
-          ...[...main.querySelectorAll(".look-panel, .look-block")]
-            .map((each) => each.getBoundingClientRect().top)
-            .filter((top) => top >= name)
+          ...[...main.querySelectorAll(".look-panel, .look-block")].flatMap(
+            (each) => {
+              const { top } = each.getBoundingClientRect()
+
+              return top >= name ? [top] : []
+            }
+          )
         ) - name
       )
     })
@@ -728,6 +732,58 @@ test("a page with nothing to say under its name keeps no empty line there", asyn
 
     await page.goto(page.url().replace("/calendar", "/team"))
     expect(Math.abs(calendar - (await roomUnderName()))).toBeLessThanOrEqual(1)
+  }
+})
+
+test("with the text twice as large the Equipment Datasheets fit a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAs(
+    page,
+    "equipment.lead@university.example",
+    "/projects/<the id of IGA-2026-426>/tools/03D-P4.2"
+  )
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important }",
+  })
+  // Its label is only read out, and is longer than a phone is wide.
+  await expect(
+    page.getByRole("status", { name: "Custom machines with no datasheet" })
+  ).toBeVisible()
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  }
+})
+
+test("with the text twice as large Create workspace stays inside its panel", async ({
+  page,
+}) => {
+  await openAs(page, "selorm.agbeko@university.example", "/projects")
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important }",
+  })
+
+  const form = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Create workspace" }),
+  })
+
+  await expect(form).toBeVisible()
+
+  for (const width of [1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    // How far the form runs past the box it stands in.
+    const past = await form.evaluate(
+      (each) =>
+        each.getBoundingClientRect().right -
+        each.parentElement!.getBoundingClientRect().right
+    )
+
+    expect(past, `at ${width}px`).toBeLessThanOrEqual(0)
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
   }
 })
 

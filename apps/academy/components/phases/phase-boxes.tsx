@@ -42,7 +42,7 @@ import {
   toolPath,
 } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
-import { wordOf, type StateOf } from "@/lib/states"
+import { signatureOf, wordOf } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
@@ -468,19 +468,13 @@ export type SignOff = {
   signAs?: Role
 }
 
-const signatures = {
-  Pending: "pending",
-  Approved: "approved",
-  "Revision Required": "revision",
-} as const satisfies Record<SignOff["decision"], StateOf<"signature">>
-
 // One the work outgrew has the ring of what must be done, and says both.
 function SignatureState({
   row: { decision, isChanged },
 }: {
   row: Pick<SignOff, "decision" | "isChanged">
 }) {
-  const is = signatures[decision]
+  const is = signatureOf(decision)
 
   return isChanged ? (
     <LookState kind="signature" is="changed">

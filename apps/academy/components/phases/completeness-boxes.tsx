@@ -7,6 +7,7 @@ import {
   LookListName,
   LookListRow,
 } from "@/components/look/list"
+import { LookState } from "@/components/look/state"
 import { Line } from "@/components/table-line"
 import type { MissingAnswer, WorthALook } from "@/lib/completeness"
 
@@ -50,7 +51,11 @@ export function MissingAnswersBox({ missing }: { missing: MissingAnswer[] }) {
                     )}
                   </LookListFact>
                   <LookListFact label="What is wrong">
-                    <Line typed>{problem}</Line>
+                    {problem === undefined ? (
+                      <LookState kind="screen" is="notStarted" />
+                    ) : (
+                      <Line typed>{problem}</Line>
+                    )}
                   </LookListFact>
                 </>
               }

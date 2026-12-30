@@ -5,7 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
 import { LookState, RingSign, StateRing } from "@/components/look/state"
-import { rings, shownStateOf, states, wordOf } from "@/lib/states"
+import { signOffs } from "@/lib/minutes/sign-off"
+import {
+  rings,
+  shownStateOf,
+  signatureRing,
+  states,
+  wordOf,
+} from "@/lib/states"
 
 const css = readFileSync("app/look-family.css", "utf8")
 
@@ -134,6 +141,15 @@ describe("which state has which ring", () => {
     expect(ringOf(kind)).toMatchObject(
       Object.fromEntries(words.map((word) => [word, ring]))
     )
+  })
+
+  it("has the ring of a signature for each sign-off of the minutes", () => {
+    expect(signOffs.map((said) => [said, signatureRing(said)])).toEqual([
+      ["Approved", "approved"],
+      ["Revision Req", "sent_back"],
+      ["Pending", "waiting"],
+    ])
+    expect(signatureRing("Revision Required")).toBe("sent_back")
   })
 
   it("tells not started, draft and not open yet apart", () => {

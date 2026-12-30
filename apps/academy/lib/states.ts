@@ -17,7 +17,7 @@ import type { ChapterStatus, SupervisorReview } from "@/lib/thesis-review"
 import type { ShownResult } from "@/lib/portfolio"
 import type { VoucherState } from "@/lib/vouchers"
 import type { RefundState } from "@/db/closing-lists"
-import type { itemStatuses } from "@/db/minutes-lists"
+import type { itemStatuses, SignOff } from "@/db/minutes-lists"
 
 import { THESIS_ONLY } from "@/lib/phase-results"
 import { markStatusNames, type MarkStatus } from "@/lib/phase-marks"
@@ -327,6 +327,20 @@ export const shownStateOf = <Kind extends StateKind>(
 // Of a task in a list that changes it.
 export const taskRing = (status: StateOf<"task">): Ring =>
   states.task[status].ring
+
+const signatures = {
+  Pending: "pending",
+  Approved: "approved",
+  "Revision Required": "revision",
+  "Revision Req": "revision",
+} as const satisfies Record<SignOff | "Revision Required", StateOf<"signature">>
+
+// What somebody said of the work they sign, in the words a phase and the minutes keep it in.
+export const signatureOf = (said: keyof typeof signatures) => signatures[said]
+
+// Of a sign-off in a list that changes it.
+export const signatureRing = (said: keyof typeof signatures): Ring =>
+  states.signature[signatureOf(said)].ring
 
 export const wordOf = <Kind extends StateKind>(kind: Kind, is: StateOf<Kind>) =>
   shownStateOf(kind, is).word

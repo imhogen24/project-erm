@@ -2,9 +2,7 @@ import type { Metadata } from "next"
 
 import { PlansPage } from "@/components/website/plans-page"
 import { authPage } from "@/lib/auth-page"
-import { plansDescriptionOf, plansTitle } from "@/lib/website"
-
-const plansDescription = plansDescriptionOf()
+import { plansDescription, plansTitle } from "@/lib/website"
 
 export const metadata: Metadata = {
   title: plansTitle,

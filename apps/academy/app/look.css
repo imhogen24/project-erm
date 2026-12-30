@@ -600,13 +600,9 @@
 }
 
 /* The comparison of the plans fills its frame, with room for the name of a row on one
-   line. On a phone its switch stands over it. */
+   line. What stays in view of it is in plans.css. */
 .look-plans [role="table"] {
-  --template: minmax(10rem, 17rem) repeat(var(--columns), minmax(0, 1fr)) !important;
-}
-
-.look-plans [role="radiogroup"] {
-  margin: var(--look-pad) var(--look-pad) 0.5rem;
+  --template: minmax(10rem, 20rem) repeat(var(--columns), minmax(0, 1fr)) !important;
 }
 
 @media (max-width: 767px) {

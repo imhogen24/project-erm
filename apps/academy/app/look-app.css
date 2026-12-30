@@ -827,9 +827,15 @@ body:not(:has(.look)) {
     }
   }
 
-  & .look-phone-bar .look-tools > a[data-size="sm"] {
-    height: 2.5rem;
-    margin-inline: 0.25rem 0.375rem;
+  /* As high as a finger needs, and 32px of it filled, like the button of the public bar. */
+  & .look-phone-bar .look-tools > a[data-slot][data-variant][data-size="sm"] {
+    height: 2.75rem;
+    border: 0.375rem solid transparent;
+    background-clip: padding-box;
+  }
+
+  & .look-phone-bar .look-tools > a[data-slot][data-size="sm"]:focus-visible {
+    outline-offset: -0.1875rem;
   }
 
   /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. NavMenu keeps

@@ -16,12 +16,12 @@ import {
 } from "@/components/closing-fee/shares-box"
 import { UsePaidDesign } from "@/components/closing-fee/use-paid-design"
 import { UseVoucher } from "@/components/closing-fee/use-voucher"
+import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookMoneyPanel } from "@/components/look/money-panel"
-import { LookRead } from "@/components/look/read"
-import { LookMoneyWaiting } from "@/components/look/money-waiting"
+import { LookGhost } from "@/components/look/ghost"
+import { LookMoneyGhost } from "@/components/look/money-ghost"
 import { LookPart } from "@/components/look/part"
-import { LookBar } from "@/components/look/waiting"
 import { checkChargeAction, payFeeAction } from "@/lib/closing-fee-actions"
 import { closingFeeMessages, closingFeeStateNames } from "@/lib/closing-payment"
 import { dayOf } from "@/lib/project-calendar"
@@ -88,10 +88,10 @@ function Fee({ projectId, fee }: { projectId: string; fee: ClosingFeeView }) {
 
   if (fee.freeOf) {
     return (
-      <LookPart title="Fee">
-        <p className="look-part-words">{fee.freeOf}</p>
+      <LookBlock title="Fee">
+        <p className="look-words">{fee.freeOf}</p>
         {buttons}
-      </LookPart>
+      </LookBlock>
     )
   }
 
@@ -109,7 +109,7 @@ function Fee({ projectId, fee }: { projectId: string; fee: ClosingFeeView }) {
           {shownDay(dayOf(fee.settledAt))}
         </LookDetail>
       )}
-      <LookDetail label="Unlocks">
+      <LookDetail label="Unlocks" isWide>
         Final approval, clean thesis, portfolio sharing
       </LookDetail>
     </LookDetails>
@@ -118,10 +118,10 @@ function Fee({ projectId, fee }: { projectId: string; fee: ClosingFeeView }) {
   // Paid by a voucher or another project: this team has no sums.
   if (fee.isCovered) {
     return (
-      <LookPart title="Fee">
+      <LookBlock title="Fee">
         {facts}
         {buttons}
-      </LookPart>
+      </LookBlock>
     )
   }
 
@@ -145,7 +145,7 @@ function Fee({ projectId, fee }: { projectId: string; fee: ClosingFeeView }) {
   )
 }
 
-async function ClosingFee({
+async function readFee({
   projectId,
   reference,
 }: {
@@ -227,22 +227,18 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={closingFeePath(projectId)}>
-      <LookRead
-        waiting={
+      <LookPart
+        ghost={
           <PageSheet
             above={<ToOverview projectId={projectId} />}
             title="Closing fee"
-            below={<LookBar className="h-6 w-16" />}
+            below={<LookGhost className="my-1.5 w-16" />}
           >
-            <LookMoneyWaiting />
+            <LookMoneyGhost />
           </PageSheet>
         }
-      >
-        <ClosingFee
-          projectId={projectId}
-          reference={[charge ?? []].flat()[0]}
-        />
-      </LookRead>
+        read={() => readFee({ projectId, reference: [charge ?? []].flat()[0] })}
+      />
     </AppFrame>
   )
 }

@@ -4,9 +4,9 @@ import { ArrowLeftIcon } from "@phosphor-icons/react"
 import { useEffect, useRef } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookDrawerBar } from "@/components/look/drawer"
-import { LookPart } from "@/components/look/part"
 import { paragraphsOf, type Standard } from "@/lib/standards"
 
 const kindNames = { standard: "Standard", method: "Method" }
@@ -54,16 +54,18 @@ export function StandardDetail({
           )}
           {entry.name}
         </h2>
-        <LookDetails>
+        <LookDetails className="px-2">
           <LookDetail label="Kind">{kindNames[entry.kind]}</LookDetail>
           {entry.workspace && (
             <LookDetail label="From">{entry.workspace}</LookDetail>
           )}
-          <LookDetail label="Used for">{entry.usedFor}</LookDetail>
+          <LookDetail label="Used for" isWide>
+            {entry.usedFor}
+          </LookDetail>
         </LookDetails>
-        <LookPart title="What it says">
+        <LookBlock title="What it says">
           {paragraphs.length === 0 ? (
-            <p className="look-part-words flex flex-wrap items-center gap-3">
+            <p className="look-words flex flex-wrap items-center gap-3">
               <span className="status-chip">Placeholder</span>
               The text for this entry is not written yet.
             </p>
@@ -74,7 +76,7 @@ export function StandardDetail({
               ))}
             </div>
           )}
-        </LookPart>
+        </LookBlock>
       </div>
     </>
   )

@@ -622,7 +622,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 4 after it, in the group Work. "4 waiting": two phases, one change request and one thesis. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 4 after it, in the group Work. "4 waiting": two phases, one change request and one thesis. Phases has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no part Checked after a change until a team answers. A row opens the phase from anywhere on it. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -706,7 +706,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'Change requests, under Waiting for you, has Cassava Grater with Dust Cover, IGA-2026-008, P1 with AG-1, the reason, 1 working day on the day the database was seeded, Nana Yaa Serwaa and Review, which opens the phase. There, Reject with no reason says "Say why, so the team knows." With one it leads back here, where the request is under Decided as Change rejected, and Nana Yaa finds the reason in the bell. Approve asks "Reopen P1 Brief and specifications?" and leads back here too. Reset the database afterwards.',
+      'Change requests, under Phases, has Cassava Grater with Dust Cover, IGA-2026-008, P1 with AG-1, the reason, 1 working day on the day the database was seeded, Nana Yaa Serwaa and Review, which opens the phase. There, Reject with no reason says "Say why, so the team knows." With one it leads back here, where the request is under Decided as Change rejected, and Nana Yaa finds the reason in the bell. Approve asks "Reopen P1 Brief and specifications?" and leads back here too. Reset the database afterwards.',
   },
   {
     screen: "Working on a change (RDP-375)",
@@ -720,7 +720,7 @@ const screens: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and the others with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" with an orange light on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and the others with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
@@ -805,7 +805,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'After the same: IGA-2026-009 is first, with Dr. K. Mensah-Bonsu still as the supervisor, "No answer from Dr. K. Mensah-Bonsu" in red and Choose someone else in orange. If supervisor.cl3@university.example then accepts at /invitations, it says In place.',
+      'After the same: IGA-2026-009 is first, with Dr. K. Mensah-Bonsu still as the supervisor, "No answer from Dr. K. Mensah-Bonsu" in red and Choose someone else. If supervisor.cl3@university.example then accepts at /invitations, it says In place.',
   },
   {
     screen: "No answer from the chosen supervisor, for the team (RDP-382)",
@@ -910,7 +910,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'Under Waiting for you, IGA-2026-012, Solar Cabinet Dryer for Cassava Chips, has "Not enough evidence" as a muted line under P5 Feasibility and RG-5, 1 working day on the day the database was seeded, Kwesi Appiah and Review. Under Decided, IGA-2026-013 reads "Thesis only". Check light, dark and 375px, where each row is a card.',
+      'Under Phases, IGA-2026-012, Solar Cabinet Dryer for Cassava Chips, has "Not enough evidence" as a muted line under P5 Feasibility and RG-5, 1 working day on the day the database was seeded, Kwesi Appiah and Review. Under Decided, IGA-2026-013 reads "Thesis only". Check light, dark and 375px, where a row has its project first and Review last.',
   },
   {
     screen: "Open only the thesis (RDP-385)",

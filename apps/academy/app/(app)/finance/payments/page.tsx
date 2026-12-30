@@ -3,16 +3,16 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { PaymentFilters } from "@/components/finance/payment-filters"
+import { LookBlock } from "@/components/look/block"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
 import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { LookPart } from "@/components/look/part"
-import { LookRead } from "@/components/look/read"
-import { LookRowsWaiting } from "@/components/look/waiting"
 import { ClearSearch } from "@/components/vouchers/clear-search"
 import {
   financeStateNames,
@@ -25,14 +25,14 @@ import { myContext, orNotFound } from "@/lib/projects"
 import { listPayments } from "@/server/refunds/read-payments"
 import { requireFinance } from "@/server/vouchers/read-vouchers"
 
-async function Payments({ query }: { query: PaymentsQuery }) {
+async function readPayments(query: PaymentsQuery) {
   const payments = await listPayments({ ctx: await myContext(), input: query })
 
   const isNarrowed =
     query.search !== "" || query.state !== "all" || query.forWhat !== "all"
 
   return (
-    <LookPart title="Payments" count={payments.length || undefined}>
+    <LookBlock title="Payments" count={payments.length || undefined}>
       {payments.length === 0 ? (
         <EmptyState
           size="inline"
@@ -44,58 +44,68 @@ async function Payments({ query }: { query: PaymentsQuery }) {
       ) : (
         <LookList
           label="Payments"
-          room="large"
-          hasHeads
-          columns={[
-            "Project",
-            "Bought",
-            "Paid with",
-            "Fee",
-            "Received",
-            "To refund",
-            "State",
-          ]}
-          widths="minmax(12rem, 1.6fr) minmax(8rem, 1fr) minmax(5rem, 0.6fr) max-content max-content max-content 6rem"
+          hasHead
+          columns={{
+            name: "Project",
+            facts: ["Bought", "Paid with", "Fee", "Received", "To refund"],
+            state: "State",
+          }}
+          template="minmax(10rem, 1.6fr) minmax(7rem, 1fr) minmax(4.5rem, 0.6fr) max-content max-content max-content 6rem"
         >
           {payments.map((payment) => {
             const id = payment.projectId ?? payment.workspaceId!
 
             return (
-              <LookEntry key={id} opens>
-                <LookEntryName under={payment.requestId}>
-                  <Link href={paymentPath(id)} className="stretched-link">
-                    {payment.title}
-                  </Link>
-                </LookEntryName>
-                <LookEntryFact>{payment.bought}</LookEntryFact>
-                <LookEntryFact label="Paid with">
-                  {payment.paidWith}
-                </LookEntryFact>
-                <LookEntryFact label="Fee" className={AMOUNT}>
-                  {payment.fee}
-                </LookEntryFact>
-                <LookEntryFact label="Received" isStrong className={AMOUNT}>
-                  {payment.received}
-                </LookEntryFact>
-                <LookEntryFact
-                  label="To refund"
-                  isStrong
-                  isNone={!payment.toRefund}
-                  className={AMOUNT}
-                >
-                  {payment.toRefund}
-                </LookEntryFact>
-                <LookEntryState>
-                  <span className="status-chip w-fit whitespace-nowrap">
-                    {financeStateNames[payment.state]}
-                  </span>
-                </LookEntryState>
-              </LookEntry>
+              <LookListRow
+                key={id}
+                opens
+                name={
+                  <LookListName label="Project">
+                    <Link
+                      href={paymentPath(id)}
+                      className="look-list-title stretched-link"
+                    >
+                      {payment.title}
+                    </Link>
+                    <span>{payment.requestId}</span>
+                  </LookListName>
+                }
+                state={
+                  <LookListState label="State">
+                    <span className="status-chip w-fit whitespace-nowrap">
+                      {financeStateNames[payment.state]}
+                    </span>
+                  </LookListState>
+                }
+                facts={
+                  <>
+                    <LookListFact label="Bought">{payment.bought}</LookListFact>
+                    <LookListFact label="Paid with" says>
+                      {payment.paidWith}
+                    </LookListFact>
+                    <LookListFact label="Fee" says>
+                      <span className={AMOUNT}>{payment.fee}</span>
+                    </LookListFact>
+                    <LookListFact label="Received" says>
+                      <span className={`text-foreground ${AMOUNT}`}>
+                        {payment.received}
+                      </span>
+                    </LookListFact>
+                    <LookListFact label="To refund" says>
+                      {payment.toRefund && (
+                        <span className={`text-foreground ${AMOUNT}`}>
+                          {payment.toRefund}
+                        </span>
+                      )}
+                    </LookListFact>
+                  </>
+                }
+              />
             )
           })}
         </LookList>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }
 
@@ -120,11 +130,16 @@ export default async function Page({
   return (
     <AppFrame current={PAYMENTS_PATH}>
       <PageSheet title="Payments" toolbar={<PaymentFilters query={query} />}>
-        <LookRead
-          waiting={<LookRowsWaiting title="Payments" rows={8} hasUnder />}
-        >
-          <Payments query={query} />
-        </LookRead>
+        <div className="look-page">
+          <LookPart
+            ghost={
+              <LookLoading>
+                <LookGhostList rows={8} />
+              </LookLoading>
+            }
+            read={() => readPayments(query)}
+          />
+        </div>
       </PageSheet>
     </AppFrame>
   )

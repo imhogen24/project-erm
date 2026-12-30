@@ -4,22 +4,21 @@ import { LinkIcon } from "@phosphor-icons/react/ssr"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { CopyButton } from "@imhogen/ui/components/copy-button"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { PictureView } from "@imhogen/ui/components/picture-view"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { AppFrame } from "@/components/app-frame"
-import { LookUnder } from "@/components/look/details"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import { LookFace } from "@/components/look/face"
 import {
-  LookEntry,
-  LookEntryAction,
-  LookEntryFact,
-  LookEntryName,
   LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
 } from "@/components/look/list"
 import { LookPanel } from "@/components/look/panel"
-import { LookPart } from "@/components/look/part"
+import { LookGroup } from "@/components/look/rows"
 import { EditAbout } from "@/components/portfolio/edit-about"
 import { EditPictures } from "@/components/portfolio/edit-pictures"
 import {
@@ -45,8 +44,6 @@ import {
   type PortfolioView,
 } from "@/server/portfolio/read-portfolio"
 
-const SHOWS_ID = "what-the-page-shows"
-
 const rolesOf = ({ roles }: PortfolioView["people"][number]) =>
   roles.map((role) => roleNames[role]).join(", ")
 
@@ -59,45 +56,54 @@ function NamesBox({
   mayChangeName: boolean
 }) {
   return (
-    <LookPart title="Names on the page">
+    <LookBlock title="Names on the page">
       <LookList
         label="Names on the page"
-        columns={[
-          "Name and role",
-          "On the page",
-          ...(mayChangeName ? ["Change"] : []),
-        ]}
-        widths={`minmax(12rem, 1fr) max-content${mayChangeName ? " minmax(max-content, 8rem)" : ""}`}
+        columns={{
+          name: "Name and role",
+          facts: ["On the page"],
+          action: mayChangeName ? "Change" : undefined,
+        }}
+        template={`minmax(12rem, 1fr) max-content${mayChangeName ? " minmax(max-content, 8rem)" : ""}`}
       >
         {people.map((person) => (
-          <LookEntry key={person.id}>
-            <LookEntryName
-              sign={<LookFace name={person.name} />}
-              under={rolesOf(person)}
-            >
-              {person.name}
-            </LookEntryName>
-            <LookEntryFact
-              isStrong={person.hasAgreed}
-              className="whitespace-nowrap"
-            >
-              {person.hasAgreed ? "Name shown" : "Name not shown"}
-            </LookEntryFact>
-            {mayChangeName && (
-              <LookEntryAction>
-                {person.isMe && (
-                  <OwnName
-                    projectId={projectId}
-                    isShown={person.hasAgreed}
-                    shownAs={`${person.name}, ${rolesOf(person)}`}
-                  />
-                )}
-              </LookEntryAction>
-            )}
-          </LookEntry>
+          <LookListRow
+            key={person.id}
+            name={
+              <LookListName
+                label="Name and role"
+                lead={<LookFace name={person.name} size="large" />}
+              >
+                <span className="look-list-title">{person.name}</span>
+                <span>{rolesOf(person)}</span>
+              </LookListName>
+            }
+            facts={
+              <LookListFact label="On the page">
+                <span
+                  className={person.hasAgreed ? "text-foreground" : undefined}
+                >
+                  {person.hasAgreed ? "Name shown" : "Name not shown"}
+                </span>
+              </LookListFact>
+            }
+            action={
+              mayChangeName && (
+                <LookListAction label="Change">
+                  {person.isMe && (
+                    <OwnName
+                      projectId={projectId}
+                      isShown={person.hasAgreed}
+                      shownAs={`${person.name}, ${rolesOf(person)}`}
+                    />
+                  )}
+                </LookListAction>
+              )
+            }
+          />
         ))}
       </LookList>
-    </LookPart>
+    </LookBlock>
   )
 }
 
@@ -179,15 +185,12 @@ export default async function Page({
             </LookPanel>
           )}
           <div className="look-columns">
-            <section aria-labelledby={SHOWS_ID} className="look-group">
-              <h2 id={SHOWS_ID} className="look-group-title">
-                What the page shows
-              </h2>
-              <div className="look-parts gap-6!">
-                <LookPart
+            <LookGroup title="What the page shows">
+              <div className="look-page gap-6! pt-1">
+                <LookBlock
                   title="About the project"
                   level={3}
-                  action={
+                  end={
                     isLeader && (
                       <EditAbout
                         projectId={projectId}
@@ -198,22 +201,18 @@ export default async function Page({
                   }
                 >
                   {about ? (
-                    <p className="look-part-words max-w-[70ch] whitespace-pre-line">
+                    <p className="look-words max-w-[70ch] whitespace-pre-line">
                       {about}
                     </p>
                   ) : (
-                    <EmptyState
-                      size="inline"
-                      className="px-2 py-3"
-                      title="No text yet"
-                    />
+                    <LookNothing title="No text yet" />
                   )}
-                </LookPart>
-                <LookPart
+                </LookBlock>
+                <LookBlock
                   title="Pictures"
                   level={3}
                   count={pictures.length || undefined}
-                  action={
+                  end={
                     isLeader &&
                     offered.length > 0 && (
                       <EditPictures
@@ -233,7 +232,7 @@ export default async function Page({
                   }
                 >
                   {pictures.length > 0 ? (
-                    <ol className="look-gallery grid gap-5 px-2 pt-1 @2xl:grid-cols-2">
+                    <ol className="look-gallery look-words grid gap-5 text-muted-foreground @2xl:grid-cols-2">
                       {pictures.map(({ id, caption, source }) => (
                         <li key={id} className="flex min-w-0 flex-col gap-2">
                           <PictureView
@@ -242,15 +241,13 @@ export default async function Page({
                           />
                           <span className="[overflow-wrap:anywhere]">
                             <span className="text-foreground">{caption}</span>
-                            <LookUnder>{source}</LookUnder>
+                            <span className="block">{source}</span>
                           </span>
                         </li>
                       ))}
                     </ol>
                   ) : (
-                    <EmptyState
-                      size="inline"
-                      className="px-2 py-3"
+                    <LookNothing
                       title={
                         isLeader && offered.length === 0
                           ? "The approved work has no drawings"
@@ -258,10 +255,10 @@ export default async function Page({
                       }
                     />
                   )}
-                </LookPart>
+                </LookBlock>
               </div>
-            </section>
-            <div className="look-parts">
+            </LookGroup>
+            <div className="look-page">
               <NamesBox
                 projectId={projectId}
                 people={people}

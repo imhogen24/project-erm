@@ -1,14 +1,14 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock } from "@/components/look/block"
 import {
-  LookEntry,
-  LookEntryAction,
-  LookEntryFact,
-  LookEntryName,
   LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
 } from "@/components/look/list"
-import { LookPart } from "@/components/look/part"
 import {
   AddEntry,
   EditEntry,
@@ -26,9 +26,12 @@ const TITLE = "Standards and methods"
 
 const kindNames = { standard: "Standard", method: "Method" }
 
-const columns = ["Code", "Name and used for", "Kind", "Updated"]
+const columns = {
+  name: "Name and used for",
+  facts: ["Code", "Kind", "Updated"],
+}
 
-const widths = "minmax(5rem, 7rem) minmax(14rem, 1fr) max-content max-content"
+const template = "minmax(14rem, 1fr) minmax(5rem, 7rem) max-content max-content"
 
 // A workspace's own entries. Everybody in it reads them. Its owner adds and edits them
 // while the plan includes the library, and can always remove one.
@@ -44,10 +47,10 @@ export function LibraryTable({
   mayRemove: boolean
 }) {
   return (
-    <LookPart
+    <LookBlock
       title={TITLE}
       count={entries.length || undefined}
-      action={mayWrite && <AddEntry workspaceId={workspaceId} />}
+      end={mayWrite && <AddEntry workspaceId={workspaceId} />}
     >
       {entries.length === 0 ? (
         <EmptyState
@@ -62,27 +65,44 @@ export function LibraryTable({
       ) : (
         <LookList
           label={TITLE}
-          columns={mayRemove ? [...columns, "Change"] : columns}
-          widths={mayRemove ? `${widths} max-content` : widths}
+          columns={mayRemove ? { ...columns, action: "Change" } : columns}
+          template={mayRemove ? `${template} max-content` : template}
         >
           {entries.map((entry, index) => (
-            <LookEntry key={entry.id} className="look-coded">
-              <LookEntryFact isLong isNone={entry.code === null}>
-                {entry.code}
-              </LookEntryFact>
-              <LookEntryName under={entry.usedFor}>
-                <OpenEntry entryId={entry.id} name={entry.name} />
-              </LookEntryName>
-              <LookEntryFact>{kindNames[entry.kind]}</LookEntryFact>
-              <LookEntryFact>
-                <span className="whitespace-nowrap tabular-nums">
-                  {shownDay(entry.changedAt.toISOString().slice(0, 10))}
-                </span>{" "}
-                <span className="look-under-wide">{entry.changedBy}</span>
-              </LookEntryFact>
-              {mayRemove && (
-                <LookEntryAction className="look-beside">
-                  <span className="flex gap-1">
+            <LookListRow
+              key={entry.id}
+              opens
+              name={
+                <LookListName label={columns.name}>
+                  <OpenEntry entryId={entry.id} name={entry.name} />
+                  <span className="[overflow-wrap:anywhere]">
+                    {entry.usedFor}
+                  </span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Code">
+                    {entry.code !== null && (
+                      <span className="[overflow-wrap:anywhere] tabular-nums">
+                        {entry.code}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Kind">
+                    {kindNames[entry.kind]}
+                  </LookListFact>
+                  <LookListFact label="Updated">
+                    <span className="whitespace-nowrap tabular-nums">
+                      {shownDay(entry.changedAt.toISOString().slice(0, 10))}
+                    </span>
+                    <span>{entry.changedBy}</span>
+                  </LookListFact>
+                </>
+              }
+              action={
+                mayRemove && (
+                  <LookListAction label="Change">
                     {mayWrite && (
                       <EditEntry workspaceId={workspaceId} entry={entry} />
                     )}
@@ -99,13 +119,13 @@ export function LibraryTable({
                         mayWrite ? ADD_ENTRY_ID : SEE_PLANS_ID
                       )}
                     />
-                  </span>
-                </LookEntryAction>
-              )}
-            </LookEntry>
+                  </LookListAction>
+                )
+              }
+            />
           ))}
         </LookList>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }

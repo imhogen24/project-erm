@@ -7,7 +7,7 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
 import { OwnBox } from "@/components/standards/own-box"
 import type { OwnStandards } from "@/lib/own-standards"
 import {
@@ -186,14 +186,14 @@ export function StandardsList({
 
           return (
             rows.length > 0 && (
-              <LookPart
+              <LookBlock
                 key={kind}
                 title={title}
                 count={rows.length}
                 className="shrink-0"
               >
                 <Rows entries={rows} onOpen={onOpen} />
-              </LookPart>
+              </LookBlock>
             )
           )
         })}

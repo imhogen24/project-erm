@@ -6,14 +6,8 @@ import { AppFrame } from "@/components/app-frame"
 import { ChargesBox } from "@/components/finance/charges-box"
 import { HistoryBox } from "@/components/finance/history-box"
 import { RefundWhole } from "@/components/finance/refund-dialogs"
-import {
-  LookDetail,
-  LookDetails,
-  LookFigure,
-  LookFigures,
-  LookUnder,
-} from "@/components/look/details"
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import {
   financeStateNames,
   PAYMENT_STATE_ID,
@@ -39,16 +33,14 @@ const Sums = ({
   sums: Pick<ShownPayment, "received" | "onItsWay"> & { refunded?: string }
   asked: { label: string; amount: string }
 }) => (
-  <LookFigures>
-    <LookFigure label={asked.label}>{asked.amount}</LookFigure>
-    <LookFigure label="Received">{sums.received}</LookFigure>
-    <LookFigure
-      label="Refunded"
-      under={sums.onItsWay && `${sums.onItsWay} on its way`}
-    >
+  <LookDetails className="look-figures">
+    <LookDetail label={asked.label}>{asked.amount}</LookDetail>
+    <LookDetail label="Received">{sums.received}</LookDetail>
+    <LookDetail label="Refunded">
       {sums.refunded ?? "-"}
-    </LookFigure>
-  </LookFigures>
+      {sums.onItsWay && <span>{sums.onItsWay} on its way</span>}
+    </LookDetail>
+  </LookDetails>
 )
 
 // What was bought and how it was paid for a project. `project` is only in the first box.
@@ -62,21 +54,25 @@ function PaymentBox({
   project?: OpenedProjectPayment
 }) {
   return (
-    <LookPart title={title}>
+    <LookBlock title={title}>
       <Sums sums={payment} asked={{ label: "Fee", amount: payment.fee }} />
       <LookDetails>
         {project && (
           <>
             <LookDetail label="Project">
               {project.title}
-              <LookUnder>{project.requestId}</LookUnder>
+              <span className="text-muted-foreground">{project.requestId}</span>
             </LookDetail>
             <LookDetail label="Department or association">
               {project.group ?? "-"}
             </LookDetail>
             <LookDetail label="Leader">
               {project.leader?.name ?? "-"}
-              <LookUnder>{project.leader?.email}</LookUnder>
+              {project.leader && (
+                <span className="text-muted-foreground">
+                  {project.leader.email}
+                </span>
+              )}
             </LookDetail>
           </>
         )}
@@ -85,7 +81,9 @@ function PaymentBox({
         <LookDetail label="Settled">
           {payment.settledAt ? day(payment.settledAt) : "-"}
           {payment.takenBackAt && (
-            <LookUnder>{`Taken back ${day(payment.takenBackAt)}`}</LookUnder>
+            <span className="text-muted-foreground">
+              Taken back {day(payment.takenBackAt)}
+            </span>
           )}
         </LookDetail>
         {payment.linkedDesign !== undefined && (
@@ -93,7 +91,9 @@ function PaymentBox({
             {payment.linkedDesign ? (
               <>
                 {payment.linkedDesign.title}
-                <LookUnder>{payment.linkedDesign.requestId}</LookUnder>
+                <span className="text-muted-foreground">
+                  {payment.linkedDesign.requestId}
+                </span>
               </>
             ) : (
               "Not used yet"
@@ -101,7 +101,7 @@ function PaymentBox({
           </LookDetail>
         )}
       </LookDetails>
-    </LookPart>
+    </LookBlock>
   )
 }
 
@@ -115,7 +115,7 @@ function PlanPaymentBox({
   workspace?: OpenedWorkspacePayment
 }) {
   return (
-    <LookPart title={title}>
+    <LookBlock title={title}>
       <Sums sums={payment} asked={{ label: "Price", amount: payment.price }} />
       <LookDetails>
         {workspace && (
@@ -123,7 +123,11 @@ function PlanPaymentBox({
             <LookDetail label="Workspace">{workspace.title}</LookDetail>
             <LookDetail label="Owner">
               {workspace.owner?.name ?? "-"}
-              <LookUnder>{workspace.owner?.email}</LookUnder>
+              {workspace.owner && (
+                <span className="text-muted-foreground">
+                  {workspace.owner.email}
+                </span>
+              )}
             </LookDetail>
           </>
         )}
@@ -136,7 +140,7 @@ function PlanPaymentBox({
             : `${payment.projectsFinished}`}
         </LookDetail>
       </LookDetails>
-    </LookPart>
+    </LookBlock>
   )
 }
 
@@ -176,7 +180,7 @@ export default async function Page({
         }
         actions={opened.whole && <RefundWhole whole={opened.whole} />}
       >
-        <div className="look-overview gap-8!">
+        <div className="look-page">
           {opened.isOwn && (
             <p className="note-panel text-sm font-medium">
               {isWorkspace

@@ -1,3 +1,5 @@
+import { LookPanel } from "@/components/look/panel"
+import { LookRing } from "@/components/look/ring"
 import {
   phaseTitle,
   routeName,
@@ -12,14 +14,17 @@ export function RouteSummary({ answers }: { answers: RouteAnswers }) {
   const { phases, leavesOut } = routes[trackOf(answers)]
 
   return (
-    <div className="note-panel flex flex-col gap-3 text-sm">
-      <p className="text-base font-semibold">{routeName(answers)}</p>
-      <ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+    <LookPanel className="flex flex-col gap-3 p-4 text-sm">
+      <p className="font-medium text-foreground">{routeName(answers)}</p>
+      <ol className="look-road">
         {phases.map((phase) => (
-          <li key={phase.number}>{phaseTitle(phase)}</li>
+          <li key={phase.number}>
+            <LookRing part={0} />
+            {phaseTitle(phase)}
+          </li>
         ))}
       </ol>
       <p className="text-muted-foreground">{leavesOut}</p>
-    </div>
+    </LookPanel>
   )
 }

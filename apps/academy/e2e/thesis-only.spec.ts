@@ -35,7 +35,7 @@ test("the supervisor opens only the thesis, with the keyboard alone, and the tea
 
   await signIn(page, supervisor.email)
   await page.goto("/reviews")
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
+  await expect(row(page, "Phases", project.title)).toContainText(
     "Not enough evidence"
   )
   await page.goto(`${project.path}/phases/04E`)

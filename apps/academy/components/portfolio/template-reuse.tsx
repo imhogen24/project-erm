@@ -6,7 +6,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { AskFirst } from "@/components/ask-first"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
 import { focusFirstOf } from "@/lib/focus"
 import {
   agreeToReuseAction,
@@ -110,11 +110,11 @@ export function TemplateReuseBox({
   reuse: TemplateReuse
 }) {
   return (
-    <LookPart title="Reuse as a template">
-      <p className="look-part-words">
+    <LookBlock title="Reuse as a template">
+      <p className="look-words">
         IMHOGEN may use this work as a template for other students
       </p>
-      <p role="status" className="px-2">
+      <p role="status" className="look-words py-0! text-muted-foreground">
         {agreed} of {students} {students === 1 ? "student" : "students"} agreed
       </p>
       {mine !== undefined && (
@@ -122,6 +122,6 @@ export function TemplateReuseBox({
           <OwnChoice projectId={projectId} hasAgreed={mine} />
         </div>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }

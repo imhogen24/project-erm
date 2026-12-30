@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 
-import { LookDetail, LookDetails, LookUnder } from "@/components/look/details"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookPanel } from "@/components/look/panel"
-import { LookPart } from "@/components/look/part"
 import {
   recipientText,
   stateNames,
@@ -32,14 +32,20 @@ export function Recipient({
 }) {
   return (
     <>
-      {recipientText({ recipientName, organisation })}
-      {recipientEmail && <LookUnder>{recipientEmail}</LookUnder>}
+      <span>{recipientText({ recipientName, organisation })}</span>
+      {recipientEmail && (
+        <span className="text-muted-foreground">{recipientEmail}</span>
+      )}
     </>
   )
 }
 
-export const copiesText = (copies: readonly string[]) =>
-  copies.length > 0 ? copies.join("\n") : "None"
+// Each on a line of its own.
+const Lines = ({ lines }: { lines: readonly string[] }) =>
+  lines.map((line, place) => <span key={place}>{line}</span>)
+
+export const Copies = ({ copies }: { copies: readonly string[] }) =>
+  copies.length > 0 ? <Lines lines={copies} /> : "None"
 
 // The message at reading size, then the lines the app closes every email with.
 export function EmailBody({
@@ -68,30 +74,30 @@ export function EmailPreview({
   files?: readonly { name: string }[]
 }) {
   return (
-    <LookPart title="Preview">
+    <LookBlock title="Preview">
       <LookPanel step={3}>
-        <div className="border-b border-(--look-hair) px-3 py-2">
+        <div className="border-b border-(--look-hair) px-5 py-4">
           <LookDetails>
             <LookDetail label="To">
               <Recipient {...email} />
             </LookDetail>
             <LookDetail label="Copies to">
-              {copiesText(email.copies)}
+              <Copies copies={email.copies} />
             </LookDetail>
             <LookDetail label="Reply to">{email.replyTo}</LookDetail>
-            <LookDetail label="Subject">
+            <LookDetail label="Subject" isWide>
               <span className="font-medium">{email.subject || "-"}</span>
             </LookDetail>
             {files.length > 0 && (
               <LookDetail label="PDFs">
-                {files.map(({ name }) => name).join("\n")}
+                <Lines lines={files.map(({ name }) => name)} />
               </LookDetail>
             )}
           </LookDetails>
         </div>
         <EmailBody {...email} />
       </LookPanel>
-    </LookPart>
+    </LookBlock>
   )
 }
 

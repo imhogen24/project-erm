@@ -2,9 +2,8 @@
 
 import type { ReactNode } from "react"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { LookPart } from "@/components/look/part"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import { ownStandardMessages, type OwnStandards } from "@/lib/own-standards"
 
 const TITLE_ID = "own-standards"
@@ -29,15 +28,12 @@ export function OwnBox({
 }) {
   const content =
     state === "loading" ? (
-      <p role="status" className="flex-wrap px-2 py-3">
+      <p role="status" className="look-words">
         Loading…
       </p>
     ) : state === "failed" ? (
       <div role="alert">
-        <EmptyState
-          size="inline"
-          className="flex-wrap px-2 py-3"
-          drawing="bracket"
+        <LookNothing
           title={ownStandardMessages.notLoaded}
           action={
             <Button
@@ -59,14 +55,14 @@ export function OwnBox({
 
   return (
     content && (
-      <LookPart
+      <LookBlock
         title={name}
         count={count || undefined}
         titleId={TITLE_ID}
         className="shrink-0 [overflow-wrap:anywhere]"
       >
         {content}
-      </LookPart>
+      </LookBlock>
     )
   )
 }

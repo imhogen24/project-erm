@@ -249,7 +249,7 @@ test("Send on an unfinished email shows what is missing, at any size", async ({
     // Clear of the bar at the foot, which lies over the page.
     const [line, foot] = await Promise.all([
       words.boundingBox(),
-      page.locator(".look-page-foot").boundingBox(),
+      page.locator(".look-dock").boundingBox(),
     ])
 
     expect(line!.y + line!.height, `at ${viewport.width}px`).toBeLessThan(

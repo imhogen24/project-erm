@@ -256,11 +256,16 @@ function ObserverForm({
 }
 
 function InviteButton({
+  variant = "secondary",
   children,
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
-    <Button variant="secondary" className="tile-action" {...props}>
+    <Button
+      variant={variant}
+      className={variant === "secondary" ? "tile-action" : undefined}
+      {...props}
+    >
       <PlusIcon aria-hidden weight="bold" />
       {children}
     </Button>
@@ -289,17 +294,24 @@ export function InviteSupervisor({
   buttonId,
   button,
   labels,
+  isFirst = false,
 }: {
   projectId: string
   buttonId: string
   // "Invite someone else" once somebody was asked.
   button: string
   labels: { email: string; title: string }
+  // The main button of the page, while nobody supervises.
+  isFirst?: boolean
 }) {
   return (
     <FormDialog
       title="Invite supervisor"
-      trigger={<InviteButton id={buttonId}>{button}</InviteButton>}
+      trigger={
+        <InviteButton id={buttonId} variant={isFirst ? "default" : "secondary"}>
+          {button}
+        </InviteButton>
+      }
     >
       {(save) => (
         <SupervisorForm projectId={projectId} labels={labels} save={save} />

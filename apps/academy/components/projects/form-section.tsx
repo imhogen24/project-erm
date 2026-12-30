@@ -1,7 +1,19 @@
 import type { ReactNode } from "react"
 
-// One section of the project form: its name at the left on a wide screen, its
-// questions at the right.
+import { cn } from "@imhogen/ui/lib/utils"
+
+// Around the sections of a form, or of its answers: with room each has its name at the left.
+export function FormBox({
+  className,
+  children,
+}: {
+  className?: string
+  children: ReactNode
+}) {
+  return <div className={cn("look-form-box", className)}>{children}</div>
+}
+
+// One section of the project form: its name, and its questions.
 export function FormSection({
   title,
   children,
@@ -10,12 +22,12 @@ export function FormSection({
   children: ReactNode
 }) {
   return (
-    <fieldset className="grid gap-5 pb-10 xl:grid-cols-[minmax(12rem,1fr)_3fr] xl:gap-10">
+    <fieldset className="look-form-part">
       <legend className="sr-only">{title}</legend>
-      <p aria-hidden className="text-base font-semibold">
+      <p aria-hidden className="look-form-name">
         {title}
       </p>
-      <div className="flex min-w-0 flex-col gap-5">{children}</div>
+      <div className="look-form-questions">{children}</div>
     </fieldset>
   )
 }

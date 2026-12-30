@@ -1,7 +1,8 @@
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { Badge } from "@imhogen/ui/components/ui/badge"
 import { AppFrame } from "@/components/app-frame"
+import { LookFace } from "@/components/look/face"
+import { LookChip, LookPanel } from "@/components/look/panel"
 import { AnswerButtons } from "@/components/projects/answer-buttons"
 import { asKind } from "@/lib/invitation-fields"
 import { INVITATIONS_PATH } from "@/lib/project-paths"
@@ -25,25 +26,36 @@ export default async function Page() {
         {invitations.length === 0 ? (
           <EmptyState title="No invitations" />
         ) : (
-          <ul className="relative grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+          <ul className="look-invitations">
             {invitations.map(({ id, project, invitedBy, kind }) => (
-              <li key={id} className="tile flex flex-col justify-between gap-6">
-                <div className="flex min-w-0 flex-col gap-2">
-                  <h2 className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-                    {project.title}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <Badge variant="secondary" className="whitespace-normal">
-                      {project.route}
-                    </Badge>
-                    <span className="tabular-nums">{project.code}</span>
+              <li key={id}>
+                <LookPanel className="look-card flex h-full flex-col justify-between gap-5">
+                  <div className="flex min-w-0 flex-col items-start gap-2">
+                    <h2 className="look-card-name">{project.title}</h2>
+                    <div className="look-facts">
+                      <LookChip className="h-6 whitespace-normal">
+                        {project.route}
+                      </LookChip>
+                      <span className="tabular-nums">{project.code}</span>
+                    </div>
+                    <div className="mt-2 flex min-w-0 items-center gap-(--look-lead-gap)">
+                      <LookFace name={invitedBy} size="large" />
+                      <div className="flex min-w-0 flex-col text-sm">
+                        <span className="[overflow-wrap:anywhere]">
+                          Invited by {invitedBy}
+                        </span>
+                        <span className="text-foreground">
+                          As {asKind[kind]}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm [overflow-wrap:anywhere]">
-                    Invited by {invitedBy}
-                  </p>
-                  <p className="text-sm">As {asKind[kind]}</p>
-                </div>
-                <AnswerButtons invitationId={id} project={project.title} />
+                  <AnswerButtons
+                    invitationId={id}
+                    project={project.title}
+                    isOnly={invitations.length === 1}
+                  />
+                </LookPanel>
               </li>
             ))}
           </ul>

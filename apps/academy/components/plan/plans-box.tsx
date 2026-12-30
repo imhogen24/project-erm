@@ -1,4 +1,4 @@
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
 import { BuyPlan } from "@/components/plan/buy-plan"
 import { ComparisonTable } from "@/components/website/comparison-table"
 import { planKeys, plans } from "@/lib/plan-passes"
@@ -57,7 +57,7 @@ export function PlansBox({
   }
 
   return (
-    <LookPart title="Compare plans">
+    <LookBlock title="Compare plans">
       <div className="look-compare">
         <ComparisonTable
           label="Plans"
@@ -73,6 +73,6 @@ export function PlansBox({
           )}
         />
       </div>
-    </LookPart>
+    </LookBlock>
   )
 }

@@ -1,16 +1,15 @@
 /* The parts of Academy's screens around the work itself: getting in, meetings, minutes,
-   emails, standards, money and the portfolio (components/look/). It only styles classes of
+   emails, standards, money and the portfolio (components/look/). Their lists, facts and parts are those
+   of look-lists.css. It only styles classes of
    its own, with the sizes and colours of look.css and look-app.css, so it changes no part
    another screen uses. */
 
 :root {
   /* The form before the app opens, and a letter: as wide as a line is easy to read. */
-  --look-form: 24rem;
+  --look-entrance: 24rem;
   --look-letter: 42rem;
   /* What the figure somebody came for is set in. */
   --look-amount: 1.75rem;
-  /* The name of a fact beside what it says. */
-  --look-detail-name: 8.5rem;
   /* A panel over the page, and one with a form, whose fields then stand two to a line. */
   --look-drawer: 46rem;
   --look-drawer-form: 54rem;
@@ -45,7 +44,7 @@
   z-index: 1;
   display: flex;
   width: 100%;
-  max-width: var(--look-form);
+  max-width: var(--look-entrance);
   flex-direction: column;
   gap: 1.75rem;
   padding-block: 2.5rem 2rem;
@@ -127,12 +126,13 @@
 @media (min-width: 768px) {
   .look-entrance-main {
     padding-block: 5rem 4rem;
-    max-width: calc(var(--look-form) + 2 * var(--look-inset));
+    max-width: calc(var(--look-entrance) + 2 * var(--look-inset));
   }
 
   .look-entrance-scene {
     position: absolute;
-    inset: 0 0 0 calc(var(--look-form) + var(--look-edge) + var(--look-inset));
+    inset: 0 0 0
+      calc(var(--look-entrance) + var(--look-edge) + var(--look-inset));
     margin: 0;
     mask-image: none;
   }
@@ -173,417 +173,61 @@
   }
 }
 
-/* ---- A part of a page ---- */
+/* ---- What stands in a part, a list or facts (look-lists.css) ---- */
 
-.look-part-box {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.look-part-head {
-  display: flex;
-  min-height: 2rem;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.125rem 0.625rem;
-  padding: 0 var(--look-row-inset) 0.25rem;
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.look-part-title {
-  color: var(--foreground);
-  font-size: 0.875rem;
-  font-weight: 500;
-  outline: none;
-  overflow-wrap: anywhere;
-}
-
-.look-part-title:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
-}
-
-.look-part-action {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-inline-start: auto;
-}
-
-/* A part the page's own title names already. Its name is read out, and seen while it holds
-   the focus as a line around what it names. */
-.look-part-bare {
-  position: relative;
-}
-
-.look-part-bare > .look-part-head {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-height: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  padding: 0;
-}
-
-.look-part-bare:has(> .look-part-head > :focus-visible) {
-  border-radius: var(--look-row-radius);
-  outline: 2px solid var(--foreground);
-}
-
-/* Words or a picture in a part start where its name does. */
-.look-part-words {
+/* Words in a part start where its name does. */
+.look-words {
   padding: 0.375rem var(--look-row-inset);
   color: var(--text-body);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   overflow-wrap: anywhere;
 }
 
-/* What some parts of a page have in common, over the first of them. */
-.look-group {
-  display: flex;
+/* A few words at the right of a part's name, such as how many shares are paid. */
+.look-block-note {
   min-width: 0;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.look-group-title {
-  display: flex;
-  min-height: 2rem;
-  align-items: center;
-  padding: 0 var(--look-row-inset) 0.25rem;
   color: var(--look-quiet);
   font-size: 0.8125rem;
   line-height: 1.25rem;
+  text-align: end;
 }
 
-/* A page's parts, with the same space between all of them. */
-.look-parts {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2rem;
+/* What stands before the names is a small icon, or the leaf of a day. */
+.look-list-signs {
+  --look-lead: 1.25rem;
 }
 
-/* ---- A list ---- */
-
-.look-list {
-  container: look-list / inline-size;
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.look-list-table {
-  display: flex;
-  flex-direction: column;
-}
-
-.look-list-heads {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.look-entry {
-  position: relative;
-  display: flex;
-  min-height: 2.75rem;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0 0.75rem;
-  padding: 0.75rem var(--look-row-inset);
-  border-radius: var(--look-row-radius);
-}
-
-.look-entry + .look-entry {
-  margin-top: 1px;
-}
-
-/* The line between two rows is as long as what stands in them. */
-.look-entry + .look-entry::after {
-  content: "";
-  position: absolute;
-  inset: -1px var(--look-row-inset) auto;
-  height: 1px;
-  background: var(--look-hair);
-}
-
-/* The facts start on a line of their own. */
-.look-list .look-entry::before {
-  content: "";
-  order: 2;
-  flex: 0 0 100%;
-  height: 0.125rem;
-}
-
-.look-entry-name {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 0;
-  order: 1;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.look-entry-title {
-  color: var(--foreground);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.look-entry-title :is(a, button) {
-  outline: none;
-}
-
-.look-entry-state {
-  max-width: 55%;
-  flex: none;
-  order: 1;
-}
-
-.look-entry-state:empty,
-.look-entry-action:empty {
-  display: none;
-}
-
-.look-entry-caret {
-  position: relative;
-  order: 1;
-  flex: none;
-  margin: 0.3125rem 0;
-}
-
-.look-entry-fact {
-  min-width: 0;
-  order: 3;
-  overflow-wrap: anywhere;
-}
-
-.look-entry-fact[data-long="false"] {
-  overflow-wrap: break-word;
-}
-
-.look-entry-fact[data-strong="true"] {
-  color: var(--foreground);
-}
-
-.look-entry-action {
-  order: 4;
-  flex: 1 0 100%;
-  padding-top: 0.625rem;
-}
-
-/* Small things to do that fit beside the name also on a phone. */
-.look-entry-action.look-beside {
-  position: relative;
-  z-index: 2;
-  order: 1;
-  flex: none;
-  margin-block: -0.75rem;
-  padding: 0;
-}
-
-/* A row that opens a panel, whose code stands before its name. */
-.look-coded {
-  position: relative;
-}
-
-.look-coded:hover {
-  background: color-mix(in oklab, var(--foreground) 5%, transparent);
-}
-
-.look-coded:has(.stretched-link:focus-visible) {
-  outline: 2px solid var(--foreground);
-  outline-offset: -2px;
-}
-
-.look-coded > .look-entry-fact:first-child {
-  font-variant-numeric: tabular-nums;
-}
-
-/* How wide the sign before a name is, with the space after it. */
-.look-entry {
-  --sign: 2.375rem;
-}
-
-.look-entry:has(.look-day) {
-  --sign: 3.25rem;
-}
-
-/* The signs before a name are of one height with it. */
-.look-entry-name > .look-face {
-  width: 1.625rem;
-  height: 1.625rem;
-  margin-block: -0.1875rem;
-  font-size: 0.625rem;
-}
-
-.look-entry-name > svg {
+.look-list-signs .look-list-lead > svg {
   width: 1rem;
   height: 1rem;
-  flex-shrink: 0;
-  margin-block: 0.125rem;
 }
 
-@container look-list (max-width: 39.99rem) {
-  .look-list[data-room="small"] .look-entry-fact[data-none="true"] {
-    display: none;
-  }
-
-  /* Everything in a row stands under its name, and not under the face or the day. */
-  .look-list[data-room="small"]
-    .look-entry:has(> .look-entry-name > :is(.look-face, .look-day)) {
-    padding-inline-start: calc(var(--look-row-inset) + var(--sign));
-
-    & > .look-entry-name > :is(.look-face, .look-day) {
-      margin-inline-start: calc(var(--sign) * -1);
-    }
-  }
+.look-list-days {
+  --look-lead: 2.625rem;
 }
 
-/* With text twice as large nothing stays on one line. */
-@container look-list (max-width: 15rem) {
-  .look-entry-fact,
-  .look-entry-fact * {
-    white-space: normal;
-  }
-}
-
-/* On the smallest phones the name has the whole line, and the state comes with the facts. */
-@container look-list (max-width: 18rem) {
-  .look-entry-state {
-    max-width: 100%;
-    order: 3;
-  }
-}
-
-/* A line under a sum at the end of a row does not push the sum in. */
-@container look-list (min-width: 18.01rem) and (max-width: 57.99rem) {
-  .look-list[data-room="large"] .look-entry-state {
-    text-align: end;
-  }
-}
-
-@container look-list (max-width: 57.99rem) {
-  .look-list[data-room="large"] .look-entry-fact[data-none="true"] {
-    display: none;
-  }
-
-  .look-list[data-room="large"]
-    .look-entry:has(> .look-entry-name > :is(.look-face, .look-day)) {
-    padding-inline-start: calc(var(--look-row-inset) + var(--sign));
-
-    & > .look-entry-name > :is(.look-face, .look-day) {
-      margin-inline-start: calc(var(--sign) * -1);
-    }
-  }
-}
-
-/* ---- One thing and its facts ---- */
-
-.look-details {
-  container: look-details / inline-size;
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.look-detail {
-  display: grid;
-  grid-template-columns: var(--look-detail-name) minmax(0, 1fr);
-  gap: 0.125rem 1rem;
-  padding: 0.4375rem var(--look-row-inset);
-}
-
-.look-detail > dd,
-.look-figure > dd {
-  color: var(--foreground);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-/* Where a page gives them its whole width they stand in two columns, and none is torn. */
-@container look-details (min-width: 46rem) {
-  .look-details > dl {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2.5rem;
-  }
-}
-
-/* On a phone what it says has the most room. */
-@container look-details (max-width: 24rem) {
-  .look-detail {
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-  }
-}
-
-@container look-details (max-width: 17rem) {
-  .look-detail {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.look-under {
-  display: block;
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.25rem;
-  letter-spacing: 0;
-}
-
-.look-figures {
-  container: look-figures / inline-size;
-}
-
-.look-figures > dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Facts that are read together, such as three sums, in larger figures. */
+.look-details.look-figures {
   gap: 1rem 1.5rem;
-  padding: 0.5rem var(--look-row-inset);
 }
 
-.look-figure {
-  min-width: 0;
-}
-
-.look-figure > dt {
-  color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.look-figure > dd {
+.look-figures .look-detail-says {
+  color: var(--foreground);
   font-size: 1rem;
-  font-weight: 500;
   line-height: 1.5rem;
+  font-weight: 500;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Long ones, such as a time and a place with its link. */
-@container look-figures (max-width: 24rem) {
-  .look-figures-long > dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@container look-figures (min-width: 36rem) {
-  .look-figures > dl {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 3rem;
-  }
+.look-figures .look-detail-says > :not(:first-child),
+.look-figures .look-detail-says > span:only-child {
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 /* ---- Money ---- */
@@ -629,13 +273,15 @@
   overflow-wrap: anywhere;
 }
 
-.look-money-figures > dl {
-  padding: 0;
+.look-details.look-money-figures {
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 0.75rem 2rem;
 }
 
-.look-money-figures .look-figure > dd {
-  font-size: 0.875rem;
-  line-height: 1.375rem;
+.look-money-figures .look-detail-says {
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .look-money-actions {
@@ -652,7 +298,7 @@
 
 .look-money-facts {
   border-top: 1px solid var(--look-hair);
-  padding: 0.75rem;
+  padding: 1rem 1.25rem;
 }
 
 /* What was paid, at the end of a row. */
@@ -724,7 +370,7 @@
   }
 
   .look-money-facts {
-    padding: 0.75rem 1.5rem;
+    padding: 1.25rem 2rem;
   }
 
   .look-money .look-money-dial.look-money-dial[data-size] {
@@ -782,29 +428,6 @@
 .look-day[data-size="large"] > strong {
   font-size: 1.625rem;
   line-height: 1.875rem;
-}
-
-/* ---- What is still being read ---- */
-
-.look-bar {
-  display: flex;
-  height: 1.25rem;
-  align-items: center;
-}
-
-.look-bar::before {
-  content: "";
-  width: 100%;
-  height: 0.625rem;
-  border-radius: 999px;
-  background: var(--look-fill);
-}
-
-.look-button-shape {
-  width: 11rem;
-  height: var(--control-height);
-  border-radius: 999px;
-  background: var(--look-fill);
 }
 
 /* ---- A panel over the page ---- */
@@ -1000,27 +623,6 @@
   padding-inline: 0;
 }
 
-/* A task: what must be done beside its status, and everything else in one line. */
-.look-task {
-  align-items: center;
-  gap: 0.125rem 0.875rem;
-}
-
-.look-task > .look-entry-fact[data-none="true"] {
-  display: none;
-}
-
-.look-task > .look-entry-action {
-  order: 1;
-  width: 9.5rem;
-  flex: none;
-  padding: 0;
-}
-
-.look-task > .look-entry-action:has(> .status-chip) {
-  width: auto;
-}
-
 @media (min-width: 768px) {
   .look-drawer[data-slot="sheet-content"][data-side] {
     inset: var(--look-gap) var(--look-gap) var(--look-gap) auto;
@@ -1049,10 +651,6 @@
 
   .look-drawer-body {
     padding-inline: 0.75rem;
-  }
-
-  .look-totals > dl {
-    grid-template-columns: repeat(5, minmax(0, auto));
   }
 }
 
@@ -1144,23 +742,6 @@
   content: "";
   position: absolute;
   inset: -0.875rem -0.375rem;
-}
-
-/* The bar at the foot of a page that is written in. It stays in view, with how saving goes
-   and the step that ends the work. */
-.look-page-foot {
-  position: sticky;
-  z-index: 10;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-inline: calc(var(--look-gutter) * -1);
-  border-top: 1px solid var(--look-hair);
-  background: var(--look-panel-2);
-  padding: 0.625rem var(--look-gutter);
 }
 
 /* ---- The public page of a finished project ---- */
@@ -1259,152 +840,4 @@
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-}
-
-.look-counter-panel .look-detail {
-  padding-inline: 0;
-}
-
-/* ---- With room ---- */
-
-/* Every fact has its column. The same rules for both sizes of a list, because a container
-   query takes no variable. */
-@container look-list (min-width: 40rem) {
-  .look-list[data-room="small"] {
-    & .look-list-table {
-      display: grid;
-      grid-template-columns: var(--columns);
-      column-gap: 1rem;
-    }
-
-    & .look-entry,
-    & .look-list-table[data-heads="true"] > .look-list-heads {
-      position: relative;
-      display: grid;
-      width: auto;
-      min-height: 2.75rem;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: center;
-      padding-block: 0.5rem;
-    }
-
-    & .look-list-table[data-heads="true"] > .look-list-heads {
-      height: auto;
-      min-height: 0;
-      overflow: visible;
-      clip-path: none;
-      padding: 0 var(--look-row-inset) 0.375rem;
-      border-bottom: 1px solid var(--look-hair);
-    }
-
-    & .look-entry::before {
-      content: none;
-    }
-
-    & .look-entry > * {
-      order: 0;
-    }
-
-    & .look-under-wide {
-      display: block;
-    }
-
-    & .look-entry[data-opens="true"] {
-      padding-inline-end: 1.75rem;
-    }
-
-    & .look-entry-caret {
-      position: absolute;
-      top: 50%;
-      right: var(--look-row-inset);
-      margin: -0.4375rem 0 0;
-    }
-
-    & .look-entry-name {
-      align-items: center;
-    }
-
-    & .look-entry-state,
-    & .look-entry-action {
-      display: block;
-      max-width: none;
-      padding: 0;
-    }
-
-    & .look-entry-label {
-      display: none;
-    }
-  }
-}
-
-@container look-list (min-width: 52rem) {
-  .look-list[data-room="small"] > .look-list-table {
-    column-gap: 1.5rem;
-  }
-}
-
-@container look-list (min-width: 58rem) {
-  .look-list[data-room="large"] {
-    & .look-list-table {
-      display: grid;
-      grid-template-columns: var(--columns);
-      column-gap: 1.5rem;
-    }
-
-    & .look-entry,
-    & .look-list-table[data-heads="true"] > .look-list-heads {
-      position: relative;
-      display: grid;
-      width: auto;
-      min-height: 2.75rem;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      align-items: center;
-      padding-block: 0.5rem;
-    }
-
-    & .look-list-table[data-heads="true"] > .look-list-heads {
-      height: auto;
-      min-height: 0;
-      overflow: visible;
-      clip-path: none;
-      padding: 0 var(--look-row-inset) 0.375rem;
-      border-bottom: 1px solid var(--look-hair);
-    }
-
-    & .look-entry::before {
-      content: none;
-    }
-
-    & .look-entry > * {
-      order: 0;
-    }
-
-    & .look-entry[data-opens="true"] {
-      padding-inline-end: 1.75rem;
-    }
-
-    & .look-entry-caret {
-      position: absolute;
-      top: 50%;
-      right: var(--look-row-inset);
-      margin: -0.4375rem 0 0;
-    }
-
-    & .look-entry-name {
-      align-items: center;
-    }
-
-    & .look-entry-state,
-    & .look-entry-action {
-      display: block;
-      max-width: none;
-      padding: 0;
-    }
-
-    & .look-entry-label {
-      display: none;
-    }
-  }
 }

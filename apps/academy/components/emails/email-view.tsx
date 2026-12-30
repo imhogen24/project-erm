@@ -2,15 +2,15 @@ import { FilePdfIcon } from "@phosphor-icons/react/ssr"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import {
-  LookEntry,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { LookPanel } from "@/components/look/panel"
-import { LookPart } from "@/components/look/part"
 import {
   composedOf,
   emailFieldNames,
@@ -26,7 +26,7 @@ import { CopyToDraft } from "./copy-to-draft"
 import { DraftPdfsBox } from "./draft-pdfs-box"
 import { DeleteDraft } from "./email-draft"
 import {
-  copiesText,
+  Copies,
   DraftBoxes,
   EMAIL_STATE_ID,
   EmailBody,
@@ -52,16 +52,22 @@ export function DraftView({
     >
       <div className="look-overview">
         <DraftBoxes>
-          <div className="look-parts">
-            <LookPart title="Email">
+          <div className="look-page">
+            <LookBlock title="Email">
               <LookDetails>
                 {emailFieldNames.map((name) => (
-                  <LookDetail key={name} label={emailLabels[name]}>
-                    {values[name].trim() || "-"}
+                  <LookDetail
+                    key={name}
+                    label={emailLabels[name]}
+                    isWide={name === "message"}
+                  >
+                    <span className="whitespace-pre-line">
+                      {values[name].trim() || "-"}
+                    </span>
                   </LookDetail>
                 ))}
               </LookDetails>
-            </LookPart>
+            </LookBlock>
             <DraftPdfsBox files={files} />
           </div>
           <EmailPreview email={composedOf(values, facts)} files={files} />
@@ -113,56 +119,66 @@ export function FrozenView({
           </div>
         )}
         <div className="look-columns">
-          <div className="look-parts">
-            <LookPart title="Message">
+          <div className="look-page">
+            <LookBlock title="Message">
               <LookPanel step={3}>
                 <EmailBody {...email} />
               </LookPanel>
-            </LookPart>
+            </LookBlock>
             {files.length > 0 && (
-              <LookPart title="PDFs" count={files.length}>
+              <LookBlock title="PDFs" count={files.length}>
                 <LookList
                   label="PDFs"
-                  columns={["Name", "PDF"]}
-                  widths="minmax(0, 1fr) max-content"
+                  columns={{ name: "Name", state: "PDF" }}
+                  template="minmax(0, 1fr) max-content"
+                  className="look-list-signs"
                 >
                   {files.map((file) => (
-                    <LookEntry key={file.place}>
-                      <LookEntryName sign={<FilePdfIcon aria-hidden />}>
-                        {file.fileName}
-                      </LookEntryName>
-                      <LookEntryState>
-                        <span className="flex gap-4">
-                          <a
-                            href={emailFilePath(id, file.place)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="look-text-link"
-                          >
-                            View
-                          </a>
-                          <a
-                            href={emailFilePath(id, file.place, true)}
-                            download={file.fileName}
-                            className="look-text-link"
-                          >
-                            Download
-                          </a>
-                        </span>
-                      </LookEntryState>
-                    </LookEntry>
+                    <LookListRow
+                      key={file.place}
+                      name={
+                        <LookListName label="Name" lead={<FilePdfIcon />}>
+                          <span className="look-list-title">
+                            {file.fileName}
+                          </span>
+                        </LookListName>
+                      }
+                      state={
+                        <LookListState label="PDF">
+                          <span className="flex gap-4">
+                            <a
+                              href={emailFilePath(id, file.place)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="look-text-link"
+                            >
+                              View
+                            </a>
+                            <a
+                              href={emailFilePath(id, file.place, true)}
+                              download={file.fileName}
+                              className="look-text-link"
+                            >
+                              Download
+                            </a>
+                          </span>
+                        </LookListState>
+                      }
+                    />
                   ))}
                 </LookList>
-              </LookPart>
+              </LookBlock>
             )}
           </div>
-          <LookPart title="Details" className="look-facts-first">
+          <LookBlock title="Details" className="look-facts-first">
             <LookDetails>
               <LookDetail label="To">
                 <Recipient {...email} />
               </LookDetail>
               {copies && (
-                <LookDetail label="Copies to">{copiesText(copies)}</LookDetail>
+                <LookDetail label="Copies to">
+                  <Copies copies={copies} />
+                </LookDetail>
               )}
               {replyTo && <LookDetail label="Reply to">{replyTo}</LookDetail>}
               <LookDetail label="Sent by">{sentBy}</LookDetail>
@@ -170,7 +186,7 @@ export function FrozenView({
                 {sentAt ? `${momentText(sentAt)} UTC` : "-"}
               </LookDetail>
             </LookDetails>
-          </LookPart>
+          </LookBlock>
         </div>
       </div>
     </PageSheet>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import { LookDial, type DialPart } from "@/components/look/dial"
-import { LookFigure, LookFigures } from "@/components/look/details"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookPanel } from "@/components/look/panel"
 
 const RADIUS = 46
@@ -87,13 +87,13 @@ export function LookMoneyPanel({
             <dd>{amount}</dd>
           </dl>
           {figures.length > 0 && (
-            <LookFigures className="look-money-figures">
+            <LookDetails className="look-money-figures">
               {figures.map((figure) => (
-                <LookFigure key={figure.label} label={figure.label}>
+                <LookDetail key={figure.label} label={figure.label}>
                   {figure.value}
-                </LookFigure>
+                </LookDetail>
               ))}
-            </LookFigures>
+            </LookDetails>
           )}
           {children && <div className="look-money-actions">{children}</div>}
         </div>

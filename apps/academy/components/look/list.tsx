@@ -1,51 +1,81 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr"
-import type { CSSProperties, ReactNode } from "react"
+import { Children, type CSSProperties, type ReactNode } from "react"
 
 import { cn } from "@imhogen/ui/lib/utils"
 
-// SAFETY: React hands a custom property to the DOM untouched; CSSProperties only leaves it
-// out of its list of known names.
-const columnsOf = (widths: string) => ({ "--columns": widths }) as CSSProperties
+type Columns = {
+  name: string
+  state?: string
+  facts?: readonly string[]
+  action?: string
+}
 
-// Many things with the same facts, as rows without lines around their cells. With room every
-// fact has its column. Without, a row is what it is and its state, and the facts under them
-// in one line that wraps. `widths` are the columns of a CSS grid, one for each name.
+// A list of things people work through: what each is stands left, its facts beside it, then
+// its state and its buttons. With room every row shares the list's columns, in the order
+// name, facts, state, action. Without it a row has its name and state first, its facts in
+// one line under them, and its buttons last.
+//
+// It stays a table for a screen reader. `columns` are read out, and shown over the list
+// with `hasHead`, where the facts alone do not say what they are. `template` is the width of
+// each column in that order.
 export function LookList({
   label,
-  columns,
-  widths,
-  room = "small",
-  hasHeads = false,
+  columns: { name, state, facts = [], action },
+  template,
+  hasHead = false,
+  heads = {},
+  isBare = false,
   className,
   children,
 }: {
   label: string
-  columns: readonly string[]
-  widths: string
-  // How much room the columns need before they stand beside each other.
-  // With "never" they stay a line under what the row is.
-  room?: "small" | "large" | "never"
-  // Whether the names of the columns show. Only for facts that nobody knows by themselves,
-  // such as two amounts beside each other. A screen reader always hears them.
-  hasHeads?: boolean
+  columns: Columns
+  template: string
+  hasHead?: boolean
+  // What stands over a column in place of its name, such as the scale of a drawing.
+  heads?: Readonly<Record<string, ReactNode>>
+  // No line over its first row, where it follows the page's title or a switch.
+  isBare?: boolean
   className?: string
   children: ReactNode
 }) {
+  // SAFETY: React hands custom properties to the DOM untouched; CSSProperties only leaves
+  // them out of its list of known names.
+  const style = { "--look-list-columns": template } as CSSProperties
+
   return (
-    <div data-room={room} className={cn("look-list", className)}>
+    <div data-slot="look-list" className="look-list-box">
       <div
         role="table"
         aria-label={label}
-        data-heads={hasHeads}
-        style={columnsOf(widths)}
-        className="look-list-table"
+        data-head={hasHead}
+        data-bare={isBare}
+        style={style}
+        className={cn("look-list", className)}
       >
-        <div role="row" className="look-list-heads">
-          {columns.map((column) => (
-            <span key={column} role="columnheader">
-              {column}
+        <div role="row" className="look-list-head">
+          <span role="columnheader">{name}</span>
+          {state && (
+            <span role="columnheader" className="look-list-state">
+              {state}
+            </span>
+          )}
+          {facts.map((fact) => (
+            <span key={fact} role="columnheader">
+              {heads[fact] ? (
+                <>
+                  <span className="sr-only">{fact}</span>
+                  {heads[fact]}
+                </>
+              ) : (
+                fact
+              )}
             </span>
           ))}
+          {action && (
+            <span role="columnheader" className="look-list-action">
+              {action}
+            </span>
+          )}
         </div>
         {children}
       </div>
@@ -53,101 +83,141 @@ export function LookList({
   )
 }
 
-// One row. It opens from anywhere on it when a `.stretched-link` is in it, and `opens` shows
-// that with a small caret.
-export function LookEntry({
+// One row. With a `.stretched-link` in it, it opens from anywhere on it.
+export function LookListRow({
+  name,
+  state,
+  facts,
+  action,
   opens = false,
   className,
-  children,
 }: {
+  name: ReactNode
+  state?: ReactNode
+  facts?: ReactNode
+  action?: ReactNode
   opens?: boolean
   className?: string
-  children: ReactNode
 }) {
   return (
     <div
       role="row"
-      data-opens={opens}
-      className={cn("look-entry", opens && "link-tile", className)}
+      className={cn("look-list-row", opens && "link-tile", className)}
     >
-      {children}
-      {opens && (
-        <CaretRightIcon aria-hidden className="look-entry-caret size-3.5" />
+      <div role="presentation" className="look-list-top">
+        {name}
+        {state}
+      </div>
+      {facts && (
+        <div role="presentation" className="look-list-facts">
+          {facts}
+        </div>
       )}
+      {action}
     </div>
   )
 }
 
-// What the row is, first in it: a sign such as a face, the name, and a quiet line under it.
-export function LookEntryName({
-  sign,
-  under,
+const isNothing = (children: ReactNode) =>
+  Children.toArray(children).length === 0
+
+// What the row is about, after a face or an icon.
+export function LookListName({
+  label,
+  lead,
   children,
 }: {
-  sign?: ReactNode
-  under?: ReactNode
+  label: string
+  lead?: ReactNode
   children: ReactNode
 }) {
   return (
-    <div role="cell" className="look-entry-name">
-      {sign}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="look-entry-title">{children}</span>
-        {under && <span className="[overflow-wrap:anywhere]">{under}</span>}
-      </span>
+    <div role="cell" className="look-list-name">
+      <span className="sr-only">{label}</span>
+      {lead && (
+        <span aria-hidden className="look-list-lead">
+          {lead}
+        </span>
+      )}
+      <div className="look-list-words">{children}</div>
     </div>
   )
 }
 
-// One fact. `label` says what it is where its column has no name in view: on a narrow row.
-export function LookEntryFact({
+// The state in a chip or a few words. Without one its place stays empty.
+export function LookListState({
   label,
-  isStrong = false,
   isLong = false,
-  isNone = false,
+  children,
+}: {
+  label: string
+  // A sentence, which does not fit beside the name on a phone.
+  isLong?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <div
+      role="cell"
+      data-empty={isNothing(children)}
+      data-long={isLong}
+      className="look-list-state"
+    >
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  )
+}
+
+// One fact. `says` shows its label before it, where the fact alone does not tell what it is.
+// With the label over the column it is only shown where the row is stacked.
+export function LookListFact({
+  label,
+  says = false,
   className,
   children,
 }: {
-  label?: string
-  // In full ink, for the fact people came for.
-  isStrong?: boolean
-  // Text a person wrote, which may wrap anywhere.
-  isLong?: boolean
-  // "-" in a column, and nothing at all in a narrow row.
-  isNone?: boolean
+  label: string
+  says?: boolean
   className?: string
   children?: ReactNode
 }) {
   return (
     <div
       role="cell"
-      data-strong={isStrong}
-      data-long={isLong}
-      data-none={isNone}
-      className={cn("look-entry-fact", className)}
+      data-empty={isNothing(children)}
+      className={cn("look-list-fact", className)}
     >
-      {label && <span className="look-entry-label">{label} </span>}
-      {isNone ? "-" : children}
+      <span className={says ? "look-list-label" : "sr-only"}>{label}</span>
+      <div className="look-list-says">{children}</div>
     </div>
   )
 }
 
-// How it stands, beside the name in a narrow row and last in a wide one.
-export const LookEntryState = ({ children }: { children?: ReactNode }) => (
-  <div role="cell" className="look-entry-state">
-    {children}
-  </div>
-)
+// Two facts that belong together, one under the other in one column.
+export function LookListPair({ children }: { children: ReactNode }) {
+  return (
+    <div role="presentation" className="look-list-pair">
+      {children}
+    </div>
+  )
+}
 
-// What this person can do with the row. A narrow row has it under everything else.
-export const LookEntryAction = ({
-  className,
+// The row's buttons. They lie over the link of the row.
+export function LookListAction({
+  label,
   children,
 }: {
-  className?: string
+  label: string
   children?: ReactNode
-}) => (
-  <div role="cell" className={cn("look-entry-action", className)}>
-    {children}
-  </div>
-)
+}) {
+  return (
+    <div
+      role="cell"
+      data-empty={isNothing(children)}
+      className="look-list-action"
+    >
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  )
+}

@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { LookRowsWaiting } from "@/components/look/waiting"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
 import { NOT_LOADED } from "@/lib/minutes/words"
 
 // The panel until the server answers, or with why it did not.
@@ -15,7 +15,9 @@ export function NotLoaded({
 }) {
   return message === undefined ? (
     <div className="look-drawer-body">
-      <LookRowsWaiting hasUnder />
+      <LookLoading>
+        <LookGhostList rows={4} isTitleHidden />
+      </LookLoading>
     </div>
   ) : (
     <div role="alert" className="look-drawer-body">

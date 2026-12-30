@@ -15,7 +15,8 @@ import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AskFirst } from "@/components/ask-first"
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
+import { LookDock } from "@/components/look/dock"
 import { LookRing } from "@/components/look/ring"
 import {
   deleteEmailAction,
@@ -339,7 +340,7 @@ function DraftSheet({
         active={sheet.unsaved && outdated === undefined}
         flush={sheet.flush}
       />
-      <div ref={sheetBox} className="look-overview grow">
+      <div ref={sheetBox} className="look-overview grow [&>.look-dock]:mt-auto">
         {outdated && (
           <div role="alert" className="look-stale">
             <p>{outdated}</p>
@@ -353,8 +354,8 @@ function DraftSheet({
           </div>
         )}
         <DraftBoxes>
-          <div className="look-parts">
-            <LookPart title="Email">
+          <div className="look-page">
+            <LookBlock title="Email">
               <div className="flex flex-col gap-4 px-2 pt-1">
                 {emailFieldNames.map((name) => (
                   <EmailField
@@ -370,7 +371,7 @@ function DraftSheet({
                   />
                 ))}
               </div>
-            </LookPart>
+            </LookBlock>
             <DraftPdfsBox
               files={files}
               attachable={attachable}
@@ -381,12 +382,12 @@ function DraftSheet({
           <EmailPreview email={shown} files={files} />
         </DraftBoxes>
         {may.send && problems.length > 0 && (
-          <LookPart title="Before it can be sent">
+          <LookBlock title="Before it can be sent">
             <ul
               ref={missingList}
               tabIndex={-1}
               aria-label="Before it can be sent"
-              className="px-2 outline-none"
+              className="look-words outline-none"
             >
               {problems.map(({ line }) => (
                 <li key={line} className="flex items-start gap-2.5 py-1">
@@ -397,37 +398,32 @@ function DraftSheet({
                 </li>
               ))}
             </ul>
-          </LookPart>
+          </LookBlock>
         )}
-        <div className="look-page-foot mt-auto">
-          <p role="status" className="min-w-0 text-[0.8125rem]">
-            {sheet.footLine}
-          </p>
-          <div className="ml-auto flex items-center gap-2">
-            {may.delete && <DeleteDraft projectId={projectId} emailId={id} />}
-            {may.send && (
-              <AskFirst
-                trigger={<Button type="button">Send</Button>}
-                title={`Send this email to ${recipientText(shown)}?`}
-                consequence={[
-                  `It goes to ${shown.recipientEmail}${shown.copies.length > 0 ? `, with copies to ${shown.copies.join(", ")}` : ""}.`,
-                  ...(files.length > 0
-                    ? [`With ${pdfCountText(files.length)} attached.`]
-                    : []),
-                  shown.replyLine,
-                ].join(" ")}
-                keep="Not yet"
-                button="Send"
-                busyButton="Sending…"
-                variant="default"
-                before={mayAsk}
-                run={send}
-                focusAfter={EMAIL_STATE_ID}
-                readAgain
-              />
-            )}
-          </div>
-        </div>
+        <LookDock message={sheet.footLine}>
+          {may.delete && <DeleteDraft projectId={projectId} emailId={id} />}
+          {may.send && (
+            <AskFirst
+              trigger={<Button type="button">Send</Button>}
+              title={`Send this email to ${recipientText(shown)}?`}
+              consequence={[
+                `It goes to ${shown.recipientEmail}${shown.copies.length > 0 ? `, with copies to ${shown.copies.join(", ")}` : ""}.`,
+                ...(files.length > 0
+                  ? [`With ${pdfCountText(files.length)} attached.`]
+                  : []),
+                shown.replyLine,
+              ].join(" ")}
+              keep="Not yet"
+              button="Send"
+              busyButton="Sending…"
+              variant="default"
+              before={mayAsk}
+              run={send}
+              focusAfter={EMAIL_STATE_ID}
+              readAgain
+            />
+          )}
+        </LookDock>
       </div>
     </PageSheet>
   )

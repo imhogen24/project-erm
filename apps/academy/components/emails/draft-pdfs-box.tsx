@@ -2,18 +2,17 @@
 
 import { FilePdfIcon } from "@phosphor-icons/react"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  LookEntry,
-  LookEntryAction,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
-import { LookPart } from "@/components/look/part"
 import { focusFirstOf } from "@/lib/focus"
 import { pickKey, type EmailPick } from "@/lib/project-emails/attachments"
 import type {
@@ -57,61 +56,72 @@ export function DraftPdfsBox({
   }
 
   return (
-    <LookPart title="PDFs" count={files.length || undefined}>
+    <LookBlock title="PDFs" count={files.length || undefined}>
       {files.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="px-2 py-3"
-          title="No PDFs attached"
-        />
+        <LookNothing title="No PDFs attached" />
       ) : (
         <LookList
           label="PDFs"
-          columns={["Name", "From", "State", "PDF", ...(canEdit ? [""] : [])]}
-          widths={`minmax(9rem, 1fr) minmax(5rem, 0.6fr) max-content max-content${canEdit ? " max-content" : ""}`}
+          columns={{
+            name: "Name",
+            facts: ["From", "State"],
+            state: "PDF",
+            action: canEdit ? "Remove" : undefined,
+          }}
+          template={`minmax(9rem, 1fr) minmax(5rem, 0.6fr) max-content max-content${canEdit ? " max-content" : ""}`}
+          className="look-list-signs"
         >
           {files.map((file, index) => (
-            <LookEntry key={pickKey(file)}>
-              <LookEntryName sign={<FilePdfIcon aria-hidden />}>
-                {file.name}
-              </LookEntryName>
-              <LookEntryFact>{file.from}</LookEntryFact>
-              <LookEntryFact>
-                {file.isMissing ? (
-                  <span className="text-destructive">{file.state}</span>
-                ) : (
-                  file.state
-                )}
-              </LookEntryFact>
-              <LookEntryState>
-                {file.href && !file.isMissing ? (
-                  <a
-                    href={file.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="look-text-link"
-                  >
-                    Open
-                  </a>
-                ) : (
-                  "-"
-                )}
-              </LookEntryState>
-              {canEdit && (
-                <LookEntryAction className="look-beside">
-                  <Button
-                    id={removeId(index)}
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit"
-                    onClick={() => removeAt(index)}
-                  >
-                    Remove
-                  </Button>
-                </LookEntryAction>
-              )}
-            </LookEntry>
+            <LookListRow
+              key={pickKey(file)}
+              name={
+                <LookListName label="Name" lead={<FilePdfIcon />}>
+                  <span className="look-list-title">{file.name}</span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="PDF">
+                  {file.href && !file.isMissing ? (
+                    <a
+                      href={file.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="look-text-link"
+                    >
+                      Open
+                    </a>
+                  ) : (
+                    "-"
+                  )}
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="From">{file.from}</LookListFact>
+                  <LookListFact label="State">
+                    <span className={file.isMissing ? "look-bad" : undefined}>
+                      {file.state}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+              action={
+                canEdit && (
+                  <LookListAction label="Remove">
+                    <Button
+                      id={removeId(index)}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="w-fit"
+                      onClick={() => removeAt(index)}
+                    >
+                      Remove
+                    </Button>
+                  </LookListAction>
+                )
+              }
+            />
           ))}
         </LookList>
       )}
@@ -129,6 +139,6 @@ export function DraftPdfsBox({
           )}
         </div>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }

@@ -1,14 +1,14 @@
 import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
-import { LookPart } from "@/components/look/part"
+
 import {
   momentText,
   recipientText,
@@ -33,50 +33,68 @@ export function EmailsBox({
   hasStatus?: boolean
 }) {
   return (
-    <LookPart title={title} count={emails.length || undefined}>
+    <LookBlock title={title} count={emails.length || undefined}>
       {emails.length === 0 ? (
-        <EmptyState size="inline" className="px-2 py-3" title={empty} />
+        <LookNothing title={empty} />
       ) : (
         <LookList
           label={title}
-          columns={[
-            "Subject and recipient",
-            "PDFs",
-            "By",
-            "When",
-            ...(hasStatus ? ["Status"] : []),
-          ]}
-          widths="minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem 7rem"
+          columns={{
+            name: "Subject and recipient",
+            facts: ["PDFs", "By", "When"],
+            state: hasStatus ? "Status" : undefined,
+          }}
+          template={`minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem${hasStatus ? " 7rem" : ""}`}
         >
           {emails.map((email) => (
-            <LookEntry key={email.id} opens>
-              <LookEntryName under={recipientText(email)}>
-                <Link
-                  href={emailPath(projectId, email.id)}
-                  className="stretched-link"
-                >
-                  {subjectText(email.subject)}
-                </Link>
-              </LookEntryName>
-              <LookEntryFact
-                isNone={email.pdfCount === 0}
-                className="whitespace-nowrap tabular-nums"
-              >
-                {email.pdfCount === 1 ? "1 PDF" : `${email.pdfCount} PDFs`}
-              </LookEntryFact>
-              <LookEntryFact isLong>{email.by}</LookEntryFact>
-              <LookEntryFact className="whitespace-nowrap tabular-nums">
-                {momentText(email.at)}
-              </LookEntryFact>
-              {hasStatus && (
-                <LookEntryState>
-                  <EmailStateChip state={email.state} />
-                </LookEntryState>
-              )}
-            </LookEntry>
+            <LookListRow
+              key={email.id}
+              opens
+              name={
+                <LookListName label="Subject and recipient">
+                  <Link
+                    href={emailPath(projectId, email.id)}
+                    className="look-list-title stretched-link"
+                  >
+                    {subjectText(email.subject)}
+                  </Link>
+                  <span className="[overflow-wrap:anywhere]">
+                    {recipientText(email)}
+                  </span>
+                </LookListName>
+              }
+              state={
+                hasStatus && (
+                  <LookListState label="Status">
+                    <EmailStateChip state={email.state} />
+                  </LookListState>
+                )
+              }
+              facts={
+                <>
+                  <LookListFact label="PDFs">
+                    {email.pdfCount > 0 && (
+                      <span className="whitespace-nowrap tabular-nums">
+                        {email.pdfCount === 1
+                          ? "1 PDF"
+                          : `${email.pdfCount} PDFs`}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="By">
+                    <span className="[overflow-wrap:anywhere]">{email.by}</span>
+                  </LookListFact>
+                  <LookListFact label="When">
+                    <span className="whitespace-nowrap tabular-nums">
+                      {momentText(email.at)}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
         </LookList>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }

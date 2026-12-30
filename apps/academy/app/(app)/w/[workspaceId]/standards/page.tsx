@@ -2,8 +2,8 @@ import Link from "next/link"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
-import { LookRead } from "@/components/look/read"
-import { LookRowsWaiting } from "@/components/look/waiting"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import { LibraryTable } from "@/components/standards/library-table"
 import { SEE_PLANS_ID, standardsPath } from "@/lib/own-standards"
 import { planPath } from "@/lib/plan-page"
@@ -13,7 +13,7 @@ import { enterWorkspace, type EnteredWorkspace } from "@/lib/workspaces"
 import { listStandards } from "@/server/standards/read-standards"
 import { limitProblem } from "@/server/workspaces/check-limit"
 
-async function Library({
+async function readLibrary({
   workspaceId,
   entered: { role, workspace },
 }: {
@@ -29,7 +29,7 @@ async function Library({
   const isOwner = role === "owner"
 
   return (
-    <div className="look-parts">
+    <>
       {problem && (
         <div className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
           <p className="font-medium">{problem}</p>
@@ -50,7 +50,7 @@ async function Library({
           mayRemove={isOwner}
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -75,11 +75,16 @@ export default async function Page({
         }
         title="Standards library"
       >
-        <LookRead
-          waiting={<LookRowsWaiting title="Standards and methods" hasUnder />}
-        >
-          <Library workspaceId={workspaceId} entered={entered} />
-        </LookRead>
+        <div className="look-page">
+          <LookPart
+            ghost={
+              <LookLoading>
+                <LookGhostList rows={4} />
+              </LookLoading>
+            }
+            read={() => readLibrary({ workspaceId, entered })}
+          />
+        </div>
       </PageSheet>
     </AppFrame>
   )

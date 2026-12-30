@@ -77,7 +77,7 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         <Input
           type="search"
           aria-label="Search payments"
-          placeholder="Search by project, workspace, payer or reference"
+          placeholder="Name, payer or reference"
           value={typed}
           onChange={(event) => {
             const search = event.target.value

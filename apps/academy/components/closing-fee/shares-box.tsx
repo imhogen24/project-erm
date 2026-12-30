@@ -1,12 +1,12 @@
+import { LookBlock } from "@/components/look/block"
 import { LookFace } from "@/components/look/face"
 import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
-import { LookPart } from "@/components/look/part"
 import type { DialPart } from "@/components/look/dial"
 import { shareStateNames, type ShownShares } from "@/lib/closing-shares"
 
@@ -36,32 +36,45 @@ export function SharesBox({
   shares: ShownShares
 }) {
   return (
-    <LookPart title="Shares" note={heading}>
+    <LookBlock
+      title="Shares"
+      end={<span className="look-block-note">{heading}</span>}
+    >
       <LookList
         label="Shares"
-        columns={["Student", "Share", "State"]}
-        widths="minmax(12rem, 1fr) max-content 6rem"
+        columns={{ name: "Student", facts: ["Share"], state: "State" }}
+        template="minmax(12rem, 1fr) max-content 6rem"
       >
         {rows.map(({ id, student, share, state }) => (
-          <LookEntry key={id}>
-            <LookEntryName sign={<LookFace name={student} />}>
-              {student}
-            </LookEntryName>
-            <LookEntryFact className="whitespace-nowrap tabular-nums">
-              {share}
-            </LookEntryFact>
-            <LookEntryState>
-              <span
-                className="status-chip w-fit"
-                data-open={state === "waiting"}
+          <LookListRow
+            key={id}
+            name={
+              <LookListName
+                label="Student"
+                lead={<LookFace name={student} size="large" />}
               >
-                {shareStateNames[state]}
-              </span>
-            </LookEntryState>
-          </LookEntry>
+                <span className="look-list-title">{student}</span>
+              </LookListName>
+            }
+            state={
+              <LookListState label="State">
+                <span
+                  className="status-chip w-fit"
+                  data-open={state === "waiting"}
+                >
+                  {shareStateNames[state]}
+                </span>
+              </LookListState>
+            }
+            facts={
+              <LookListFact label="Share">
+                <span className="whitespace-nowrap tabular-nums">{share}</span>
+              </LookListFact>
+            }
+          />
         ))}
       </LookList>
-      {nobodys && <p className="look-part-words">{nobodys}</p>}
-    </LookPart>
+      {nobodys && <p className="look-words">{nobodys}</p>}
+    </LookBlock>
   )
 }

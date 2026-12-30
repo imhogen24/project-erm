@@ -2,23 +2,17 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { HistoryBox } from "@/components/finance/history-box"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import {
-  LookDetail,
-  LookDetails,
-  LookFigure,
-  LookFigures,
-} from "@/components/look/details"
-import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
 } from "@/components/look/list"
-import { LookPart } from "@/components/look/part"
 import { VoucherCode } from "@/components/vouchers/voucher-code"
 import { VoucherButtons } from "@/components/vouchers/voucher-forms"
 import { VoucherStateChip } from "@/components/vouchers/voucher-state"
@@ -68,53 +62,62 @@ export default async function Page({
         }
       >
         <div className="look-overview">
-          <LookFigures>
-            <LookFigure label="Used">{usedText(voucher)}</LookFigure>
-            <LookFigure label="Teams paid for">{voucher.teams}</LookFigure>
-            <LookFigure label="Amount">
+          <LookDetails className="look-figures px-2">
+            <LookDetail label="Used">{usedText(voucher)}</LookDetail>
+            <LookDetail label="Teams paid for">{voucher.teams}</LookDetail>
+            <LookDetail label="Amount">
               {pesewasText(voucher.amountPesewas)}
-            </LookFigure>
-            <LookFigure label="Each team">
+            </LookDetail>
+            <LookDetail label="Each team">
               {pesewasText(voucher.amountPesewas / voucher.teams)}
-            </LookFigure>
-          </LookFigures>
+            </LookDetail>
+          </LookDetails>
           <div className="look-columns">
-            <div className="look-parts">
-              <LookPart
+            <div className="look-page">
+              <LookBlock
                 title="Teams"
                 count={voucher.projects.length || undefined}
               >
                 {voucher.projects.length === 0 ? (
-                  <EmptyState
-                    size="inline"
-                    className="px-2 py-3"
-                    title="No team has used it yet"
-                  />
+                  <LookNothing title="No team has used it yet" />
                 ) : (
                   <LookList
                     label="Teams"
-                    columns={["Project", "Leader", "Used on"]}
-                    widths="minmax(12rem, 1fr) minmax(7rem, 0.6fr) max-content"
+                    columns={{ name: "Project", facts: ["Leader", "Used on"] }}
+                    template="minmax(12rem, 1fr) minmax(7rem, 0.6fr) max-content"
                   >
                     {voucher.projects.map((team) => (
-                      <LookEntry key={team.id} opens>
-                        <LookEntryName under={team.requestId}>
-                          <Link
-                            href={paymentPath(team.projectId)}
-                            className="stretched-link"
-                          >
-                            {team.title}
-                          </Link>
-                        </LookEntryName>
-                        <LookEntryFact isLong>{team.leader}</LookEntryFact>
-                        <LookEntryFact className="whitespace-nowrap tabular-nums">
-                          {shownDay(dayOf(team.usedAt))}
-                        </LookEntryFact>
-                      </LookEntry>
+                      <LookListRow
+                        key={team.id}
+                        opens
+                        name={
+                          <LookListName label="Project">
+                            <Link
+                              href={paymentPath(team.projectId)}
+                              className="look-list-title stretched-link"
+                            >
+                              {team.title}
+                            </Link>
+                            <span>{team.requestId}</span>
+                          </LookListName>
+                        }
+                        facts={
+                          <>
+                            <LookListFact label="Leader">
+                              {team.leader}
+                            </LookListFact>
+                            <LookListFact label="Used on">
+                              <span className="whitespace-nowrap tabular-nums">
+                                {shownDay(dayOf(team.usedAt))}
+                              </span>
+                            </LookListFact>
+                          </>
+                        }
+                      />
                     ))}
                   </LookList>
                 )}
-              </LookPart>
+              </LookBlock>
               <HistoryBox
                 lines={voucher.history.map((line) => ({
                   id: line.id,
@@ -124,7 +127,7 @@ export default async function Page({
                 }))}
               />
             </div>
-            <LookPart title="Voucher">
+            <LookBlock title="Voucher">
               <LookDetails>
                 <LookDetail label="Last day to use it">
                   {shownDay(voucher.lastDay)}
@@ -139,7 +142,7 @@ export default async function Page({
                   {`${shownDay(dayOf(voucher.createdAt))}, ${voucher.createdByName}`}
                 </LookDetail>
               </LookDetails>
-            </LookPart>
+            </LookBlock>
           </div>
         </div>
       </PageSheet>

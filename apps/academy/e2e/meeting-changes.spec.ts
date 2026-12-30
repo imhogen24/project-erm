@@ -124,7 +124,7 @@ test("the leader sends invitations again, moves the meeting and cancels it", asy
   await expect(dialog(page)).toBeHidden()
   await expect(button(page, "Change")).toBeFocused()
   await expect(
-    main(page).getByRole("definition").filter({ hasText: "11:00 - 12:00" })
+    main(page).locator(".look-detail-says", { hasText: "11:00 - 12:00" })
   ).toBeVisible()
   await expect(people.getByText("Sent", { exact: true })).toHaveCount(3)
 

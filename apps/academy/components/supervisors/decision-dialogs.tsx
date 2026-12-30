@@ -147,7 +147,7 @@ export function DecisionButtons({
   const { deciding, readAgain } = useDecided(focusAfter)
 
   return (
-    <div className="flex gap-2 @xl:flex-col">
+    <>
       <FormDialog
         title={`Confirm ${supervisor}?`}
         onClose={readAgain}
@@ -185,7 +185,7 @@ export function DecisionButtons({
           />
         )}
       </FormDialog>
-    </div>
+    </>
   )
 }
 

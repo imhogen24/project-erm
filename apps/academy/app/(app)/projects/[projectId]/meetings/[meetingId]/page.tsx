@@ -2,26 +2,20 @@ import { NotebookIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { LookDay } from "@/components/look/day"
-import {
-  LookDetail,
-  LookDetails,
-  LookFigure,
-  LookFigures,
-} from "@/components/look/details"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookFace } from "@/components/look/face"
 import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { LookPanel } from "@/components/look/panel"
-import { LookPart } from "@/components/look/part"
 import {
   CancelMeeting,
   ConfirmMeeting,
@@ -99,94 +93,104 @@ export default async function Page({
               size="large"
               isOver={meeting.cancelled !== undefined}
             />
-            <LookFigures className="look-figures-long min-w-0 flex-1">
-              <LookFigure label="When">{meeting.when}</LookFigure>
-              <LookFigure label="Where">
+            <LookDetails className="look-figures min-w-0 flex-1">
+              <LookDetail label="When">{meeting.when}</LookDetail>
+              <LookDetail label="Where">
                 {meeting.where}
                 {meeting.link && (
                   <a
                     href={meeting.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="look-text-link block w-fit text-sm font-normal whitespace-normal!"
+                    className="look-text-link w-fit text-sm font-normal whitespace-normal!"
                   >
                     {meeting.link}
                   </a>
                 )}
-              </LookFigure>
-            </LookFigures>
+              </LookDetail>
+            </LookDetails>
           </LookPanel>
           <div className="look-columns">
-            <div className="look-parts">
-              <LookPart title="Agenda">
-                <p className="look-part-words whitespace-pre-line">
+            <div className="look-page">
+              <LookBlock title="Agenda">
+                <p className="look-words whitespace-pre-line">
                   {meeting.agenda || "-"}
                 </p>
-              </LookPart>
-              <LookPart title="People" count={people.length}>
+              </LookBlock>
+              <LookBlock title="People" count={people.length}>
                 <LookList
                   label="People"
-                  columns={[
-                    "Name",
-                    "Role",
-                    ...(hasInvitations ? ["Invitation"] : []),
-                  ]}
-                  widths={
-                    hasInvitations
-                      ? "minmax(12rem, 1fr) minmax(8rem, 1fr) 5rem"
-                      : "minmax(12rem, 1fr) minmax(8rem, 1fr)"
-                  }
+                  columns={{
+                    name: "Name",
+                    facts: ["Role"],
+                    state: hasInvitations ? "Invitation" : undefined,
+                  }}
+                  template={`minmax(12rem, 1fr) minmax(8rem, 1fr)${hasInvitations ? " 5rem" : ""}`}
                 >
                   {people.map((person) => (
-                    <LookEntry key={person.id}>
-                      <LookEntryName sign={<LookFace name={person.name} />}>
-                        {person.name}
-                      </LookEntryName>
-                      <LookEntryFact>{person.role}</LookEntryFact>
-                      {person.invitation && (
-                        <LookEntryState>
-                          {invitationStateNames[person.invitation]}
-                        </LookEntryState>
-                      )}
-                    </LookEntry>
+                    <LookListRow
+                      key={person.id}
+                      name={
+                        <LookListName
+                          label="Name"
+                          lead={<LookFace name={person.name} size="large" />}
+                        >
+                          <span className="look-list-title">{person.name}</span>
+                        </LookListName>
+                      }
+                      state={
+                        person.invitation && (
+                          <LookListState label="Invitation">
+                            <span>
+                              {invitationStateNames[person.invitation]}
+                            </span>
+                          </LookListState>
+                        )
+                      }
+                      facts={
+                        <LookListFact label="Role">{person.role}</LookListFact>
+                      }
+                    />
                   ))}
                 </LookList>
-              </LookPart>
+              </LookBlock>
               {minutes !== undefined && (
-                <LookPart title="Minutes">
+                <LookBlock title="Minutes">
                   {minutes ? (
                     <LookList
                       label="Minutes"
-                      columns={["Minutes", "State"]}
-                      widths="minmax(0, 1fr) max-content"
+                      columns={{ name: "Minutes", state: "State" }}
+                      template="minmax(0, 1fr) max-content"
+                      className="look-list-signs"
                     >
-                      <LookEntry opens>
-                        <LookEntryName sign={<NotebookIcon aria-hidden />}>
-                          <Link
-                            href={`${meetingPath(projectId, meetingId)}?minutes=${minutes.id}`}
-                            className="stretched-link"
-                          >
-                            {minutes.title || "No title"}
-                          </Link>
-                        </LookEntryName>
-                        <LookEntryState>
-                          <span className="status-chip">
-                            {minutesStateNames[minutes.state]}
-                          </span>
-                        </LookEntryState>
-                      </LookEntry>
+                      <LookListRow
+                        opens
+                        name={
+                          <LookListName label="Minutes" lead={<NotebookIcon />}>
+                            <Link
+                              href={`${meetingPath(projectId, meetingId)}?minutes=${minutes.id}`}
+                              className="look-list-title stretched-link"
+                            >
+                              {minutes.title || "No title"}
+                            </Link>
+                          </LookListName>
+                        }
+                        state={
+                          <LookListState label="State">
+                            <span className="status-chip">
+                              {minutesStateNames[minutes.state]}
+                            </span>
+                          </LookListState>
+                        }
+                      />
                     </LookList>
                   ) : (
-                    <EmptyState
-                      size="inline"
-                      className="px-2 py-3"
-                      title="No minutes"
-                    />
+                    <LookNothing title="No minutes" />
                   )}
-                </LookPart>
+                </LookBlock>
               )}
             </div>
-            <LookPart title="Details">
+            <LookBlock title="Details">
               <LookDetails>
                 {meeting.cancelled && (
                   <>
@@ -197,7 +201,9 @@ export default async function Page({
                       {meeting.cancelled.on}
                     </LookDetail>
                     <LookDetail label="Reason">
-                      {meeting.cancelled.reason}
+                      <span className="whitespace-pre-line">
+                        {meeting.cancelled.reason}
+                      </span>
                     </LookDetail>
                   </>
                 )}
@@ -205,7 +211,7 @@ export default async function Page({
                 <LookDetail label="Kind of meeting">{meeting.form}</LookDetail>
                 <LookDetail label="Planned by">{meeting.plannedBy}</LookDetail>
               </LookDetails>
-            </LookPart>
+            </LookBlock>
           </div>
         </div>
       </PageSheet>

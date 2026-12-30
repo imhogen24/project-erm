@@ -4,8 +4,8 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { EmailsBox } from "@/components/emails/emails-box"
 import { NewEmail } from "@/components/emails/new-email"
-import { LookRead } from "@/components/look/read"
-import { LookRowsWaiting } from "@/components/look/waiting"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
+import { LookPart } from "@/components/look/part"
 import { emailsPath, projectPath } from "@/lib/project-paths"
 import { enterProject, myContext } from "@/lib/projects"
 import {
@@ -15,14 +15,14 @@ import {
 } from "@/server/project-emails/access"
 import { listEmails } from "@/server/project-emails/read-emails"
 
-async function Emails({ projectId }: { projectId: string }) {
+async function readEmails(projectId: string) {
   const { drafts, sent } = await listEmails({
     ctx: await myContext(),
     input: { projectId },
   })
 
   return (
-    <div className="look-parts">
+    <>
       {drafts && (
         <EmailsBox
           title="Drafts"
@@ -38,7 +38,7 @@ async function Emails({ projectId }: { projectId: string }) {
         projectId={projectId}
         emails={sent}
       />
-    </div>
+    </>
   )
 }
 
@@ -76,13 +76,17 @@ export default async function Page({
         title="Emails"
         actions={write && <NewEmail projectId={projectId} />}
       >
-        <LookRead
-          waiting={
-            <LookRowsWaiting title={hasDrafts ? "Drafts" : "Sent"} hasUnder />
-          }
-        >
-          <Emails projectId={projectId} />
-        </LookRead>
+        <div className="look-page">
+          <LookPart
+            ghost={
+              <LookLoading>
+                <LookGhostList rows={4} />
+                {hasDrafts && <LookGhostList rows={2} />}
+              </LookLoading>
+            }
+            read={() => readEmails(projectId)}
+          />
+        </div>
       </PageSheet>
     </AppFrame>
   )

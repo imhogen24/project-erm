@@ -4,7 +4,7 @@ import { useRef, useState, type RefObject } from "react"
 
 import { Sheet, SheetTitle } from "@imhogen/ui/components/ui/sheet"
 import { LookDrawer, LookDrawerBar } from "@/components/look/drawer"
-import { LookRowsWaiting } from "@/components/look/waiting"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
 import { StandardDetail } from "@/components/standards/standard-detail"
 import { StandardsList } from "@/components/standards/standards-list"
 import type { OwnStandards } from "@/lib/own-standards"
@@ -94,7 +94,9 @@ export function StandardsPanel({
             <LookDrawerBar title={TITLE} />
             {isWaiting ? (
               <div className="look-drawer-body">
-                <LookRowsWaiting />
+                <LookLoading>
+                  <LookGhostList rows={4} isTitleHidden />
+                </LookLoading>
               </div>
             ) : (
               <StandardsList

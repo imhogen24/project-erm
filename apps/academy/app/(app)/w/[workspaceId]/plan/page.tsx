@@ -6,14 +6,10 @@ import { PayFee } from "@/components/closing-fee/pay-buttons"
 import { PayParts } from "@/components/closing-fee/pay-parts"
 import { PaymentsBox } from "@/components/closing-fee/payments-box"
 import { SharesBox } from "@/components/closing-fee/shares-box"
-import { LookFigure, LookFigures } from "@/components/look/details"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookGhost, LookGhostList, LookLoading } from "@/components/look/ghost"
 import { LookPart } from "@/components/look/part"
-import { LookRead } from "@/components/look/read"
-import {
-  LookBar,
-  LookRowsWaiting,
-  LookWaiting,
-} from "@/components/look/waiting"
 import { BuyPlan } from "@/components/plan/buy-plan"
 import { PlansBox } from "@/components/plan/plans-box"
 import { PurchaseBox } from "@/components/plan/purchase-box"
@@ -26,7 +22,7 @@ import { workspacePath } from "@/lib/workspace-path"
 import { enterWorkspace } from "@/lib/workspaces"
 import { readPlan } from "@/server/plans/read-plan"
 
-async function Plan({
+async function readPlanParts({
   workspaceId,
   buy,
   reference,
@@ -87,14 +83,14 @@ async function Plan({
           )}
         </div>
       )}
-      <LookPart title="Plan" titleId={PLAN_BOX_ID} className="look-part-bare">
-        <LookFigures>
-          <LookFigure label="Plan">{plans[plan.inForce].name}</LookFigure>
-          {plan.until && <LookFigure label="Until">{plan.until}</LookFigure>}
-          <LookFigure label="Active projects">{plan.activeProjects}</LookFigure>
-          <LookFigure label="Closing fee">{plan.closingFee}</LookFigure>
-        </LookFigures>
-      </LookPart>
+      <LookBlock title="Plan" titleId={PLAN_BOX_ID} isTitleHidden>
+        <LookDetails className="look-figures">
+          <LookDetail label="Plan">{plans[plan.inForce].name}</LookDetail>
+          {plan.until && <LookDetail label="Until">{plan.until}</LookDetail>}
+          <LookDetail label="Active projects">{plan.activeProjects}</LookDetail>
+          <LookDetail label="Closing fee">{plan.closingFee}</LookDetail>
+        </LookDetails>
+      </LookBlock>
       {purchase && (
         <PurchaseBox workspaceId={workspaceId} purchase={purchase}>
           <PayFee
@@ -127,22 +123,18 @@ async function Plan({
 }
 
 // The page's parts while the plan is read. What stands first is always the plan in force.
-const PlanWaiting = () => (
-  <div className="look-parts">
-    <LookWaiting>
-      <div aria-hidden className="look-figures">
-        <dl>
-          {["w-24", "w-16", "w-32"].map((width) => (
-            <div key={width}>
-              <LookBar className={width} />
-              <LookBar className={`h-6 ${width}`} />
-            </div>
-          ))}
-        </dl>
-      </div>
-    </LookWaiting>
-    <LookRowsWaiting title="Compare plans" rows={6} />
-  </div>
+const PlanGhost = () => (
+  <LookLoading>
+    <div aria-hidden className="look-details look-figures px-2">
+      {["w-24", "w-16", "w-32"].map((width) => (
+        <div key={width} className="flex flex-col gap-2 py-1">
+          <LookGhost className={width} />
+          <LookGhost className={width} />
+        </div>
+      ))}
+    </div>
+    <LookGhostList rows={6} />
+  </LookLoading>
 )
 
 // The plan a workspace is on, and where its members buy a larger one for 16 or 32 weeks.
@@ -172,13 +164,16 @@ export default async function Page({
         }
         title="Plan"
       >
-        <LookRead waiting={<PlanWaiting />}>
-          <Plan
-            workspaceId={workspaceId}
-            buy={buy}
-            reference={[charge ?? []].flat()[0]}
-          />
-        </LookRead>
+        <LookPart
+          ghost={<PlanGhost />}
+          read={() =>
+            readPlanParts({
+              workspaceId,
+              buy,
+              reference: [charge ?? []].flat()[0],
+            })
+          }
+        />
       </PageSheet>
     </AppFrame>
   )

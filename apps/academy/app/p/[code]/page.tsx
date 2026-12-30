@@ -3,17 +3,17 @@ import type { Metadata } from "next"
 import Image from "next/image"
 
 import { PictureView } from "@imhogen/ui/components/picture-view"
+import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookFace } from "@/components/look/face"
 import {
-  LookEntry,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { LookPage } from "@/components/look/page"
 import { LookChip } from "@/components/look/panel"
-import { LookPart } from "@/components/look/part"
 import { LookRing } from "@/components/look/ring"
 import { authPage } from "@/lib/auth-page"
 import { shownResultNames, teamOf } from "@/lib/portfolio"
@@ -88,7 +88,7 @@ export default async function Page({ params }: Props) {
         </header>
         <div className="look-overview">
           {shown.pictures.length > 0 && (
-            <LookPart title="Pictures">
+            <LookBlock title="Pictures">
               <ul className="look-show-pictures">
                 {shown.pictures.map(({ id, caption }) => (
                   <li key={id} className="look-gallery">
@@ -100,86 +100,116 @@ export default async function Page({ params }: Props) {
                   </li>
                 ))}
               </ul>
-            </LookPart>
+            </LookBlock>
           )}
           <div className="look-columns">
-            <div className="look-parts">
+            <div className="look-page">
               {shown.about !== "" && (
-                <LookPart title="About the project">
-                  <p className="look-letter-body px-2 pt-1">{shown.about}</p>
-                </LookPart>
+                <LookBlock title="About the project">
+                  <p className="look-letter-body px-2">{shown.about}</p>
+                </LookBlock>
               )}
-              <LookPart title="Phases">
+              <LookBlock title="Phases">
                 <LookList
                   label="Phases"
-                  columns={["Phase", "Result"]}
-                  widths="minmax(0, 1fr) max-content"
+                  columns={{ name: "Phase", state: "Result" }}
+                  template="minmax(0, 1fr) max-content"
+                  className="look-list-signs"
                 >
                   {shown.phases.map(({ name, result, day }) => (
-                    <LookEntry key={name}>
-                      <LookEntryName
-                        sign={
-                          <LookRing
-                            part={result && result !== "skipped" ? 1 : 0}
-                            isSkipped={result === "skipped"}
-                          />
-                        }
-                      >
-                        {name}
-                      </LookEntryName>
-                      <LookEntryState>
-                        <span className="flex flex-wrap justify-end gap-x-4 text-end">
-                          {result ? shownResultNames[result] : "-"}
-                          {day && (
-                            <span className="whitespace-nowrap tabular-nums">
-                              {shownDay(day)}
-                            </span>
-                          )}
-                        </span>
-                      </LookEntryState>
-                    </LookEntry>
+                    <LookListRow
+                      key={name}
+                      name={
+                        <LookListName
+                          label="Phase"
+                          lead={
+                            <LookRing
+                              part={result && result !== "skipped" ? 1 : 0}
+                              isSkipped={result === "skipped"}
+                            />
+                          }
+                        >
+                          <span className="look-list-title">{name}</span>
+                        </LookListName>
+                      }
+                      state={
+                        <LookListState label="Result">
+                          <span className="flex flex-wrap justify-end gap-x-4 text-end">
+                            {result ? shownResultNames[result] : "-"}
+                            {day && (
+                              <span className="whitespace-nowrap tabular-nums">
+                                {shownDay(day)}
+                              </span>
+                            )}
+                          </span>
+                        </LookListState>
+                      }
+                    />
                   ))}
                 </LookList>
-              </LookPart>
+              </LookBlock>
             </div>
-            <div className="look-parts">
-              <LookPart title="Project">
+            <div className="look-page">
+              <LookBlock title="Project">
                 <LookDetails>
                   <LookDetail label="Kind of project">{shown.kind}</LookDetail>
                   <LookDetail label="Where">{shown.where}</LookDetail>
                 </LookDetails>
-              </LookPart>
-              <LookPart title="Team" note={teamOf(shown.students)}>
+              </LookBlock>
+              <LookBlock
+                title="Team"
+                end={
+                  <span className="look-block-note">
+                    {teamOf(shown.students)}
+                  </span>
+                }
+              >
                 {shown.team.length > 0 && (
                   <LookList
                     label="Team"
-                    columns={["Name and role"]}
-                    widths="minmax(0, 1fr)"
+                    columns={{ name: "Name and role" }}
+                    template="minmax(0, 1fr)"
                   >
                     {shown.team.map(({ name, roles }, index) => (
-                      <LookEntry key={index}>
-                        <LookEntryName
-                          sign={<LookFace name={name} />}
-                          under={roles.join(", ")}
-                        >
-                          {name}
-                        </LookEntryName>
-                      </LookEntry>
+                      <LookListRow
+                        key={index}
+                        name={
+                          <LookListName
+                            label="Name and role"
+                            lead={<LookFace name={name} size="large" />}
+                          >
+                            <span className="look-list-title">{name}</span>
+                            <span>{roles.join(", ")}</span>
+                          </LookListName>
+                        }
+                      />
                     ))}
                   </LookList>
                 )}
-              </LookPart>
+              </LookBlock>
               {shown.supervisor !== undefined && (
-                <LookPart title="Supervisor">
-                  <div className="look-entry">
-                    <span className="look-entry-name">
-                      <LookFace name={shown.supervisor} />
-                      <span className="look-entry-title">
-                        {shown.supervisor}
-                      </span>
-                    </span>
-                  </div>
-                </LookPart>
+                <LookBlock title="Supervisor">
+                  <LookList
+                    label="Supervisor"
+                    columns={{ name: "Name" }}
+                    template="minmax(0, 1fr)"
+                  >
+                    <LookListRow
+                      name={
+                        <LookListName
+                          label="Name"
+                          lead={
+                            <LookFace name={shown.supervisor} size="large" />
+                          }
+                        >
+                          <span className="look-list-title">
+                            {shown.supervisor}
+                          </span>
+                        </LookListName>
+                      }
+                    />
+                  </LookList>
+                </LookBlock>
               )}
             </div>
           </div>

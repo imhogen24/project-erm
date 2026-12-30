@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { listMinutesAction } from "@/lib/minutes-actions"
-import { LookPart } from "@/components/look/part"
+import { LookBlock } from "@/components/look/block"
 import { MinutesRing } from "@/components/minutes/minutes-ring"
 import { NewMinutes } from "@/components/minutes/new-minutes"
 import { NotLoaded } from "@/components/minutes/not-loaded"
@@ -152,7 +152,7 @@ export function MinutesList({
             }
           />
         ) : (
-          <LookPart title={shown.name} count={lines.length}>
+          <LookBlock title={shown.name} count={lines.length}>
             <ul>
               {lines.map((line) => (
                 <li key={line.id}>
@@ -160,7 +160,7 @@ export function MinutesList({
                 </li>
               ))}
             </ul>
-          </LookPart>
+          </LookBlock>
         )}
       </div>
     </div>

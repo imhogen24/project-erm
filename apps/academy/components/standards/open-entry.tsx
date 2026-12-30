@@ -17,7 +17,7 @@ export function OpenEntry({
       type="button"
       aria-haspopup="dialog"
       onClick={(event) => openStandard(entryId, event.currentTarget)}
-      className="stretched-link w-fit text-left [overflow-wrap:anywhere]"
+      className="look-list-title stretched-link w-fit text-left"
     >
       {name}
     </button>

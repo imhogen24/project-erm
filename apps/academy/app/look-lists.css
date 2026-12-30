@@ -1,0 +1,1094 @@
+/* The screens people work in: lists of things to do, pages of facts and forms. The parts are
+   in components/look/ (list, block, details, ghost, semester, part, wait), and how to use them is
+   in docs/UI_CONTEXT/_.md, "Academy's app", "The screens people work in". The colours and
+   the shared sizes are those of look.css and look-app.css. Every rule here is for a class of
+   its own, so no screen gets one that does not ask for it. */
+
+:root {
+  /* Between two columns of a list, and two parts of a page. */
+  --look-list-gap: 1.25rem;
+  --look-block-gap: 2.25rem;
+  /* A face or an icon before a name, with the space after it. */
+  --look-lead: 2rem;
+  --look-lead-gap: 0.75rem;
+  /* Lines of text and fields are no longer than can be read. */
+  --look-form: 46rem;
+}
+
+/* ---- A page and its parts ---- */
+
+.look-page {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--look-block-gap);
+}
+
+/* Two notices belong together. */
+.look-page > .note-panel + .note-panel {
+  margin-top: calc(0.75rem - var(--look-block-gap));
+}
+
+.look-block {
+  min-width: 0;
+  outline: none;
+}
+
+.look-block-head {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 var(--look-row-inset) 0.375rem;
+}
+
+.look-block-title {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  outline: none;
+}
+
+/* One that takes the focus shows it, also where the page's own title says its name. */
+.look-block-title:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.look-block:has(> .sr-only > .look-block-title:focus-visible) {
+  border-radius: var(--look-row-radius);
+  outline: 2px solid var(--foreground);
+}
+
+.look-block-title > span {
+  margin-inline-start: 0.5rem;
+  color: var(--look-quiet);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.look-block[data-quiet="true"] :is(.look-block-title, .look-list-title) {
+  color: var(--look-quiet);
+}
+
+.look-block-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem var(--look-row-inset) 0;
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-block > .look-nothing + .look-block-foot {
+  padding-top: 0.25rem;
+}
+
+.look-nothing {
+  display: flex;
+  min-height: var(--look-item);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid var(--look-hair);
+  padding: 0.5rem var(--look-row-inset);
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-nothing-title {
+  color: var(--text-body);
+}
+
+.look-nothing-title:not(:last-child)::after {
+  content: ".";
+}
+
+/* ---- A list ---- */
+
+.look-list-box {
+  container: list / inline-size;
+}
+
+.look-list {
+  display: flex;
+  flex-direction: column;
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-list-head {
+  display: none;
+}
+
+.look-list-row {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid var(--look-hair);
+  padding: 0.875rem var(--look-row-inset);
+}
+
+/* The list follows a page's title or a switch, and needs no line over its first row. */
+.look-list[data-bare="true"] > .look-list-head + .look-list-row {
+  border-top-color: transparent;
+}
+
+.look-list-top {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+
+.look-list-name {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 11rem;
+  gap: var(--look-lead-gap);
+}
+
+.look-list-lead {
+  display: flex;
+  width: var(--look-lead);
+  height: var(--look-lead);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.look-list-words {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-self: center;
+}
+
+/* What the row is about, in full ink. */
+.look-list-title {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+
+.look-list-state {
+  display: flex;
+  min-width: 0;
+  max-width: 45%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+  text-align: end;
+}
+
+.look-list-state > .look-list-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+}
+
+/* One that is a sentence has a line of its own, under the words of the name. */
+.look-list-state[data-long="true"] {
+  max-width: none;
+  flex: 1 0 100%;
+  align-items: flex-start;
+  text-align: start;
+}
+
+.look-list-row:has(.look-list-lead) .look-list-state[data-long="true"] {
+  padding-inline-start: calc(var(--look-lead) + var(--look-lead-gap));
+}
+
+.look-list-facts {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+/* Under the words and not under the face. */
+.look-list-row:has(.look-list-lead) > :is(.look-list-facts, .look-list-action) {
+  padding-inline-start: calc(var(--look-lead) + var(--look-lead-gap));
+}
+
+.look-list-fact {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.375rem;
+}
+
+.look-list-label {
+  flex-shrink: 0;
+  color: var(--look-quiet);
+}
+
+.look-list-label + .look-list-says {
+  color: var(--text-body);
+}
+
+/* What belongs to one fact stands in one line where the row is stacked, and in lines of its
+   own in a column. */
+.look-list-says {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+
+.look-list-pair {
+  display: contents;
+}
+
+.look-list-action {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.look-list :is(.look-list-state, .look-list-fact, .look-list-action) {
+  &[data-empty="true"] {
+    display: none;
+  }
+}
+
+/* One icon needs no line of its own: it stands at the end of the name's. */
+.look-list-row:has(> .look-list-action > [data-size^="icon"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  & > :is(.look-list-top, .look-list-facts) {
+    grid-column: 1;
+  }
+
+  & > .look-list-action {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    padding: 0;
+  }
+}
+
+/* Over the link of its row. */
+.link-tile > .look-list-action {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.link-tile
+  > .look-list-action
+  :is(a, button, input, select, [role="combobox"], [role="alert"]) {
+  pointer-events: auto;
+}
+
+.link-tile > .look-list-action:has(> .stretched-link) {
+  position: static;
+}
+
+/* A button moves a pixel while it is pressed, and what is drawn from it over the row would
+   shrink to the button in the middle of the press: nothing would open. */
+.look-list .stretched-link:active {
+  translate: none;
+}
+
+/* A date that has passed, and what was turned down. */
+.look-bad {
+  color: var(--destructive-text);
+}
+
+/* Between the two: the buttons stand at the right of the row, in its middle. */
+@container list (min-width: 34rem) {
+  .look-list-row:has(> .look-list-action:not([data-empty="true"])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--look-list-gap);
+
+    & > :is(.look-list-top, .look-list-facts) {
+      grid-column: 1;
+    }
+
+    & > .look-list-action {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      justify-content: flex-end;
+      padding: 0;
+    }
+
+    &:not(:has(> .look-list-facts)) > .look-list-action {
+      grid-row: 1;
+    }
+  }
+}
+
+/* With room every row shares the columns of the list. */
+@container list (min-width: 52rem) {
+  .look-list {
+    display: grid;
+    grid-template-columns: var(--look-list-columns);
+    column-gap: var(--look-list-gap);
+  }
+
+  .look-list-row,
+  .look-list-row:has(> .look-list-action:not([data-empty="true"])),
+  .look-list[data-head="true"] > .look-list-head {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0 var(--look-list-gap);
+  }
+
+  .look-list-row {
+    align-items: center;
+    padding-block: 0.625rem;
+  }
+
+  .look-list[data-head="true"] > .look-list-head {
+    align-items: end;
+    padding: 0 var(--look-row-inset) 0.375rem;
+  }
+
+  /* Read out, and not shown. Out of the flow, so it takes no row of the grid. */
+  .look-list:not([data-head="true"]) > .look-list-head {
+    position: absolute;
+    display: flex;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .look-list :is(.look-list-top, .look-list-facts) {
+    display: contents;
+  }
+
+  /* The name is there four times to weigh more than the rules for less room. */
+  .look-list-row.look-list-row.look-list-row.look-list-row
+    > :is(.look-list-action, .look-list-facts) {
+    grid-column: auto;
+    grid-row: auto;
+    padding: 0;
+  }
+
+  .look-list-says {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .look-list .look-list-state.look-list-state {
+    align-items: flex-start;
+    padding: 0;
+    text-align: start;
+  }
+
+  .look-list-state > .look-list-stack {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+
+  .look-list :is(.look-list-state, .look-list-fact, .look-list-action) {
+    max-width: none;
+
+    &[data-empty="true"] {
+      display: flex;
+    }
+  }
+
+  .look-list .look-list-state {
+    order: 1;
+  }
+
+  .look-list .look-list-action {
+    order: 2;
+    justify-content: flex-end;
+  }
+
+  /* Without what it is about, a label says nothing. */
+  .look-list [data-empty="true"] > .look-list-label,
+  .look-list .look-list-pair > [data-empty="true"] {
+    display: none;
+  }
+
+  .look-list-pair {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  /* The label is over the column. */
+  .look-list[data-head="true"] .look-list-row .look-list-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .look-list-fact[data-number="true"] {
+    justify-content: flex-end;
+    text-align: end;
+  }
+}
+
+/* ---- What the rows hold ---- */
+
+/* A sign before the name, with its kind in words under the name. */
+.look-kind {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--look-fill);
+  color: var(--look-quiet);
+}
+
+.look-kind svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* A comment that waits for an answer is lit, and quoted in a panel of its own. */
+.look-kind[data-lit="true"] {
+  background: var(--chip-open);
+  color: var(--look-mark);
+}
+
+.look-quote {
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 0.375rem 0.125rem;
+  border: 1px solid var(--look-panel-line);
+  border-radius: 0.25rem 0.75rem 0.75rem;
+  background: var(--look-panel-3);
+  box-shadow: inset 0 1px 0 var(--look-glint);
+  padding: 0.5rem 0.75rem;
+  color: var(--foreground);
+}
+
+.look-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-body);
+}
+
+.look-wait[data-long="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.look-wait-days {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.look-wait-days > span {
+  width: 0.375rem;
+  height: 0.75rem;
+  border-radius: 0.125rem;
+  background: var(--look-line-strong);
+}
+
+.look-wait-days > .is-passed {
+  background: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+
+.look-wait[data-long="true"] .is-passed {
+  background: var(--look-mark);
+}
+
+/* The same in words, in a list where it is one fact among many: a small light once it is
+   long. */
+.look-long-wait[data-long="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.look-long-wait[data-long="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 999px;
+  background: var(--look-mark);
+  vertical-align: 0.0625rem;
+}
+
+/* A place nobody has yet: the outline of a face. */
+.look-seat {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 1px dashed var(--look-field-line);
+  border-radius: 999px;
+}
+
+/* ---- Facts ---- */
+
+.look-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem 1.5rem;
+  color: var(--text-body);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.look-block > .look-details {
+  border-top: 1px solid var(--look-hair);
+  padding: 0.875rem var(--look-row-inset) 0;
+}
+
+.look-detail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.look-detail[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.look-detail-label {
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-detail-says {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .look-details {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* ---- One person or one invitation on a panel ---- */
+
+.look-card {
+  container: card / inline-size;
+  padding: 1rem;
+}
+
+.look-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.look-card-words {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 12rem;
+  flex-direction: column;
+}
+
+.look-card-name {
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.look-card-part {
+  margin-top: 1rem;
+  border-top: 1px solid var(--look-hair);
+  padding-top: 1rem;
+}
+
+.look-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .look-card {
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+.look-invitations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+}
+
+.look-invitations > li {
+  max-width: 34rem;
+}
+
+/* The one thing that is missing takes the page's only light. */
+.look-missing {
+  background:
+    radial-gradient(28rem 14rem at 3rem 0, var(--look-glow), transparent 75%),
+    var(--look-panel-3);
+}
+
+.look-missing .look-seat {
+  border-color: var(--look-mark);
+}
+
+/* ---- The semester ---- */
+
+.look-lane {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.look-lane-track {
+  position: relative;
+  display: block;
+  height: 0.875rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+}
+
+.look-lane-track > span {
+  position: absolute;
+  inset-block: 0;
+}
+
+.look-lane-week {
+  width: 1px;
+  background: var(--look-hair);
+}
+
+.look-lane-week[data-named="true"] {
+  background: var(--look-panel-line);
+}
+
+.look-lane-week:first-child {
+  background: transparent;
+}
+
+.look-lane-today {
+  width: 1px;
+  background: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
+.look-lane-defence {
+  z-index: 1;
+  width: 2px;
+  margin-inline-start: -2px;
+  background: var(--look-mark);
+}
+
+.look-lane-bar {
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  border-inline-end: 2px solid var(--foreground);
+  border-radius: 0.1875rem;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--foreground) 14%, transparent),
+    color-mix(in oklab, var(--foreground) 34%, transparent)
+  );
+  transition:
+    left 200ms ease,
+    width 200ms ease;
+}
+
+.look-lane-track > .look-lane-bar {
+  inset-block: 0.125rem;
+}
+
+.look-lane-bar[data-wrong="true"] {
+  border-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 32%, transparent);
+}
+
+.look-lane-scale {
+  display: none;
+}
+
+/* What the two lines stand for. */
+.look-lane-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-lane-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.look-lane-key > span::before {
+  content: "";
+  width: 2px;
+  height: 0.75rem;
+  background: var(--look-mark);
+}
+
+.look-lane-key > [data-line="today"]::before {
+  width: 1px;
+  background: color-mix(in oklab, var(--foreground) 60%, transparent);
+}
+
+.look-calendar .look-list-facts {
+  gap: 0.5rem 1.25rem;
+}
+
+.look-calendar .look-lane-fact {
+  width: 100%;
+}
+
+.look-calendar .look-lane-fact > .look-list-says {
+  flex: 1;
+}
+
+/* While it is worked on, a date is picked on a phone in a field as wide as the row. */
+.look-calendar .look-target:has(button) {
+  width: 100%;
+  flex-direction: column;
+}
+
+.look-calendar .look-target:has(button) > .look-list-says {
+  width: 100%;
+}
+
+@container list (min-width: 34rem) {
+  .look-calendar .look-target:has(button) {
+    width: 14rem;
+  }
+}
+
+@container list (min-width: 52rem) {
+  .look-calendar .look-target:has(button) {
+    width: auto;
+    justify-content: center;
+    padding-block: 0.375rem;
+  }
+
+  .look-lane-scale {
+    position: relative;
+    display: block;
+    height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .look-lane-scale > span {
+    position: absolute;
+  }
+
+  /* The lines run on from row to row, so the semester is one picture. */
+  .look-calendar > .look-list-row {
+    min-height: 3rem;
+    align-items: stretch;
+    padding-block: 0;
+
+    & :is(.look-list-name, .look-list-fact:not(.look-lane-fact)) {
+      align-items: center;
+    }
+
+    & .look-target:has(button) {
+      align-items: stretch;
+    }
+
+    & .look-lane-fact {
+      align-self: stretch;
+    }
+  }
+
+  .look-calendar .look-list-says:has(> .look-lane) {
+    height: 100%;
+  }
+
+  .look-lane {
+    position: relative;
+    height: 100%;
+    gap: 0;
+  }
+
+  .look-lane-track {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .look-lane-track > .look-lane-bar {
+    inset-block: 0.8125rem;
+    border-radius: 0.375rem;
+  }
+
+  .look-lane-words {
+    position: relative;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    padding-inline: 0.625rem;
+    white-space: nowrap;
+  }
+
+  .look-lane-words[data-placed="true"] {
+    margin-inline-start: var(--to);
+  }
+
+  .look-lane-words[data-placed="true"].is-before {
+    justify-content: flex-end;
+    margin-inline: 0 calc(100% - var(--from));
+  }
+}
+
+/* ---- A form of a page ---- */
+
+.look-form-part {
+  display: grid;
+  gap: 1rem 2.5rem;
+  border-top: 1px solid var(--look-hair);
+  padding: 1.5rem var(--look-row-inset) 2rem;
+}
+
+.look-form-part:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.look-form-name {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.look-form-questions {
+  display: flex;
+  min-width: 0;
+  max-width: var(--look-form);
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.look-form-box {
+  container: form / inline-size;
+}
+
+@container form (min-width: 52rem) {
+  .look-form-part {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+}
+
+/* The buttons of a page that is longer than the window stay within reach of a thumb. Not
+   while the keyboard of a phone leaves little room: then they stand after the last field. */
+.look-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid var(--look-hair);
+  padding: 0.75rem var(--look-row-inset);
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.look-dock-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+@media (min-height: 38rem) {
+  .look-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: calc(-1 * var(--look-gutter));
+    padding-inline: calc(var(--look-gutter) + var(--look-row-inset));
+    background: var(--background);
+  }
+
+  /* What gets the focus is never under it. */
+  :root:has(.look-dock) {
+    scroll-padding-bottom: 8rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .look-dock-buttons {
+    width: 100%;
+  }
+
+  .look-dock-buttons > * {
+    flex: 1 1 auto;
+  }
+
+  .look-dock-buttons > [data-variant="default"] {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+/* The phases of a route, each with the empty ring it has before it opens. */
+.look-road {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.375rem 1.5rem;
+}
+
+.look-road > li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--text-body);
+}
+
+/* ---- The shape of what is still being read ---- */
+
+/* A toolbar whose switch is not there while nothing waits. */
+.page-sheet-toolbar:empty {
+  display: none;
+}
+
+/* Most pages are there before a shape could be seen: it comes only after a moment, so it
+   never flickers. */
+.look-loading {
+  animation: look-loading 1ms linear 150ms both;
+}
+
+@keyframes look-loading {
+  from {
+    visibility: hidden;
+  }
+}
+
+.look-ghost {
+  display: block;
+  height: 0.75rem;
+  max-width: 100%;
+  flex-shrink: 0;
+  border-radius: 0.375rem;
+  background: var(--look-fill);
+  animation: look-ghost 1.6s ease-in-out infinite alternate;
+}
+
+.look-ghost.size-8 {
+  height: 2rem;
+}
+
+.look-ghost.h-9 {
+  height: 2.25rem;
+}
+
+.look-ghost-row {
+  display: flex;
+  min-height: 3.75rem;
+  align-items: center;
+  gap: var(--look-lead-gap);
+  border-top: 1px solid var(--look-hair);
+  padding: 0.625rem var(--look-row-inset);
+}
+
+@keyframes look-ghost {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look-ghost {
+    animation: none;
+  }
+
+  .look-lane-bar {
+    transition: none;
+  }
+}
+
+/* ---- For whoever has the text twice as large, on a phone ---- */
+
+/* Nothing keeps its words in one line there, and what stood at the right goes under them. */
+.look-page
+  :is(
+    .look-dock-buttons,
+    .look-card-top,
+    .look-card-buttons,
+    .look-block-foot,
+    .look-nothing
+  )
+  > :is(a, button) {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* The drawing of an empty page is made in rem as well. */
+[data-slot="empty-icon"],
+[data-slot="empty-icon"] > svg {
+  max-width: 100%;
+}
+
+@container list (max-width: 15rem) {
+  .look-list-top {
+    flex-direction: column;
+  }
+
+  .look-list-name {
+    flex: none;
+    width: 100%;
+  }
+
+  .look-list .look-list-state {
+    flex: none;
+    max-width: 100%;
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .look-list .look-list-row > .look-list-facts {
+    grid-column: 1 / -1;
+    padding-inline-start: 0;
+  }
+
+  .look-list-says {
+    overflow-wrap: anywhere;
+  }
+
+  .look-list-action > :is(a, button),
+  .look-list
+    :is(.status-chip, .look-wait, .look-long-wait, .whitespace-nowrap) {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

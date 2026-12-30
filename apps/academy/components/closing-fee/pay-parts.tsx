@@ -32,7 +32,7 @@ export function PayParts({ children }: { children: ReactNode }) {
   }, [message])
 
   return (
-    <div className="look-parts">
+    <div className="look-page">
       {message && (
         <p
           ref={line}

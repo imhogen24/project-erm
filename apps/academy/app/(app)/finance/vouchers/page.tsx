@@ -4,16 +4,16 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { LookBlock } from "@/components/look/block"
+import { LookGhostList, LookLoading } from "@/components/look/ghost"
 import {
-  LookEntry,
-  LookEntryFact,
-  LookEntryName,
-  LookEntryState,
   LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { LookPart } from "@/components/look/part"
-import { LookRead } from "@/components/look/read"
-import { LookRowsWaiting } from "@/components/look/waiting"
 import { ClearSearch } from "@/components/vouchers/clear-search"
 import { CreateVoucher } from "@/components/vouchers/voucher-forms"
 import { VoucherStateChip } from "@/components/vouchers/voucher-state"
@@ -29,14 +29,14 @@ import { listDepartments, listVouchers } from "@/server/vouchers/read-vouchers"
 
 const NUMBER = "whitespace-nowrap tabular-nums"
 
-async function Vouchers({ search }: { search: string }) {
+async function readVouchers(search: string) {
   const vouchers = await listVouchers({
     ctx: await myContext(),
     input: { search },
   })
 
   return (
-    <LookPart title="Department vouchers" count={vouchers.length || undefined}>
+    <LookBlock title="Department vouchers" count={vouchers.length || undefined}>
       {vouchers.length === 0 ? (
         <EmptyState
           size="inline"
@@ -48,49 +48,61 @@ async function Vouchers({ search }: { search: string }) {
       ) : (
         <LookList
           label="Department vouchers"
-          room="large"
-          hasHeads
-          columns={[
-            "Department",
-            "Code",
-            "Teams",
-            "Used",
-            "Paid",
-            "Last day",
-            "State",
-          ]}
-          widths="minmax(12rem, 1fr) max-content max-content max-content max-content max-content 6rem"
+          hasHead
+          columns={{
+            name: "Department",
+            facts: ["Code", "Teams", "Used", "Paid", "Last day"],
+            state: "State",
+          }}
+          template="minmax(12rem, 1fr) max-content max-content max-content max-content max-content 6rem"
         >
           {vouchers.map((voucher) => (
-            <LookEntry key={voucher.id} opens>
-              <LookEntryName>
-                <Link href={voucherPath(voucher.id)} className="stretched-link">
-                  {voucher.department}
-                </Link>
-              </LookEntryName>
-              <LookEntryFact isStrong className={NUMBER}>
-                {shownCode(voucher.code)}
-              </LookEntryFact>
-              <LookEntryFact label="Teams" className={NUMBER}>
-                {voucher.teams}
-              </LookEntryFact>
-              <LookEntryFact label="Used" className={NUMBER}>
-                {usedText(voucher)}
-              </LookEntryFact>
-              <LookEntryFact label="Paid" className={NUMBER}>
-                {pesewasText(voucher.amountPesewas)}
-              </LookEntryFact>
-              <LookEntryFact label="Last day" className={NUMBER}>
-                {shownDay(voucher.lastDay)}
-              </LookEntryFact>
-              <LookEntryState>
-                <VoucherStateChip state={voucher.state} />
-              </LookEntryState>
-            </LookEntry>
+            <LookListRow
+              key={voucher.id}
+              opens
+              name={
+                <LookListName label="Department">
+                  <Link
+                    href={voucherPath(voucher.id)}
+                    className="look-list-title stretched-link"
+                  >
+                    {voucher.department}
+                  </Link>
+                </LookListName>
+              }
+              state={
+                <LookListState label="State">
+                  <VoucherStateChip state={voucher.state} />
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="Code">
+                    <span className={`text-foreground ${NUMBER}`}>
+                      {shownCode(voucher.code)}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="Teams" says>
+                    <span className={NUMBER}>{voucher.teams}</span>
+                  </LookListFact>
+                  <LookListFact label="Used" says>
+                    <span className={NUMBER}>{usedText(voucher)}</span>
+                  </LookListFact>
+                  <LookListFact label="Paid" says>
+                    <span className={NUMBER}>
+                      {pesewasText(voucher.amountPesewas)}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="Last day" says>
+                    <span className={NUMBER}>{shownDay(voucher.lastDay)}</span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
         </LookList>
       )}
-    </LookPart>
+    </LookBlock>
   )
 }
 
@@ -116,16 +128,21 @@ export default async function Page({
         toolbar={
           <ListSearch
             label="Search vouchers"
-            placeholder="Search by department, university or code"
+            placeholder="Name, university or code"
             query={search}
           />
         }
       >
-        <LookRead
-          waiting={<LookRowsWaiting title="Department vouchers" rows={6} />}
-        >
-          <Vouchers search={search} />
-        </LookRead>
+        <div className="look-page">
+          <LookPart
+            ghost={
+              <LookLoading>
+                <LookGhostList rows={6} />
+              </LookLoading>
+            }
+            read={() => readVouchers(search)}
+          />
+        </div>
       </PageSheet>
     </AppFrame>
   )

@@ -374,8 +374,11 @@ test("the leader fills and shares the page, a student is named and hides again, 
   await expect(outside.getByText(member.name)).toHaveCount(0)
   await expect(outside.getByText("Private.")).toHaveCount(0)
   await expect(
-    outside.getByRole("table", { name: "Phases" }).getByRole("row")
-  ).toHaveCount(8)
+    outside
+      .getByRole("table", { name: "Phases" })
+      .getByRole("row")
+      .filter({ has: outside.getByRole("cell") })
+  ).toHaveCount(7)
 
   const view = button(outside, "View The second")
 

@@ -8,13 +8,13 @@ import { LookHeading, LookSection } from "@/components/look/section"
 import { MachineParts } from "@/components/website/machine/machine"
 import { HandIn } from "@/components/website/hand-in"
 import { PlansSection } from "@/components/website/plans-section"
-import { RouteLanes } from "@/components/website/route-lanes"
+import { RouteList } from "@/components/website/route-list"
 import { ApprovalScene } from "@/components/website/scenes/approval-scene"
 import { ChecksScene } from "@/components/website/scenes/checks-scene"
 import { ConceptsScene } from "@/components/website/scenes/concepts-scene"
+import { MachinePhasesScene } from "@/components/website/scenes/machine-phases-scene"
 import { MentionScene } from "@/components/website/scenes/mention-scene"
 import { OpeningScene } from "@/components/website/scenes/opening-scene"
-import { PhaseStrip } from "@/components/website/scenes/phase-strip"
 import { RequirementScene } from "@/components/website/scenes/requirement-scene"
 import { WebsitePage } from "@/components/website/website-page"
 import { exploreLink, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
@@ -94,15 +94,13 @@ export async function Website() {
     <WebsitePage>
       <MachineParts />
       <Opening {...pictures} />
+      <MachinePhasesScene />
       <LookSection
         id="routes"
-        heading="One phase at a time."
-        second="The next one opens when your supervisor approves."
+        heading="Which route is yours?"
+        second="It depends on what you start from."
       >
-        <PhaseStrip />
-        <div className="mt-20 lg:mt-28">
-          <RouteLanes />
-        </div>
+        <RouteList />
       </LookSection>
       <LookSection
         id="sample"

@@ -24,6 +24,7 @@ import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
 import { questionedScores } from "./rdp-485"
+import { missingSample } from "./rdp-486"
 import { draftedChaptersSample } from "./rdp-497"
 import { emailsSample } from "./rdp-466"
 import { importedPeeler } from "./rdp-463"
@@ -71,6 +72,7 @@ export const samples: Sample[] = [
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481
   questionedScores, // RDP-485
+  missingSample, // RDP-486
   draftedChaptersSample, // RDP-497
   emailsSample, // RDP-466
   importedPeeler, // RDP-463

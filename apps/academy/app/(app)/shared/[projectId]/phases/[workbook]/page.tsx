@@ -44,11 +44,11 @@ export default async function Page({
           </p>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page look-phase-page">
           <KeptScreensBox
             screens={screens}
             hrefOf={(toolId) => sharedToolPath(project.id, toolId)}
-            numbered
+            isApproved
           />
         </div>
       </PageSheet>

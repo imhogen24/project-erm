@@ -240,6 +240,14 @@ body:not(:has(.look)) {
     box-shadow: 0 1px 0 var(--look-hair);
   }
 
+  /* With the text twice as large they give way, so the page never scrolls sideways. */
+  & .look-phone-bar > a,
+  & .look-phone-bar .look-tools,
+  & .look-phone-bar .look-tools > :is(a, button) {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
   & .look-place {
     display: flex;
     height: var(--look-place);
@@ -365,7 +373,8 @@ body:not(:has(.look)) {
 
   & .look-group-title {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
     padding: 0 var(--look-row-inset) 0.375rem;
     font-size: 0.8125rem;
     line-height: 1.25rem;
@@ -475,6 +484,10 @@ body:not(:has(.look)) {
 
     & .look-next-link:has(> .look-pill) > :first-child {
       flex-basis: 100%;
+    }
+
+    & .look-gate-panel .look-next-link:has(> .look-pill) > :first-child {
+      flex-basis: auto;
     }
 
     & .look-next-link > .look-pill {
@@ -826,6 +839,134 @@ body:not(:has(.look)) {
     padding: 0.5rem 0;
   }
 
+  /* ---- What stands in the rows of a phase's lists ---- */
+
+  & .look-mark[data-is="done"] {
+    color: color-mix(in oklab, var(--foreground) 62%, transparent);
+  }
+
+  & .look-mark[data-is="failed"] {
+    color: var(--destructive);
+  }
+
+  & .look-nobody {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px dashed var(--look-line-strong);
+    border-radius: 999px;
+  }
+
+  /* What somebody wrote stands beside a line, as a quotation. */
+  & .look-comment {
+    margin-top: 0.25rem;
+    border-inline-start: 2px solid var(--look-line-strong);
+    padding-inline-start: 0.625rem;
+    color: var(--text-body);
+  }
+
+  /* Yes or No beside a deliverable: two short words, as wide as a thumb. */
+  & .look-release .segmented-item[data-tone="good"] .segmented-icon {
+    color: inherit;
+  }
+
+  & .look-release .segmented-item {
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+  }
+
+  & .look-changed {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    margin-block: 0.25rem;
+  }
+
+  /* ---- A phase ---- */
+
+  & .look-phase-page {
+    container: phase / inline-size;
+  }
+
+  & .look-column {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  & .look-gate-body {
+    display: grid;
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+
+  & .look-gate-body[data-dial="true"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  & .look-gate-rest {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+
+  /* Nothing to say but whom it waits for: the words stand beside the dial. */
+  & .look-gate-rest:not(:has(> :not(:empty))) {
+    display: none;
+  }
+
+  /* Its words are two on a line, so on a phone it is a little larger than on Overview. */
+  & .look-gate-panel .look-dial[data-size="large"] {
+    width: 7.5rem;
+  }
+
+  & .look-gate-panel .look-next-link {
+    align-items: start;
+    padding-block: 0.75rem;
+  }
+
+  & .look-gate-panel .look-next-link > :is(svg:last-child, .look-pill) {
+    align-self: center;
+  }
+
+  & .look-gate-headline {
+    display: flex;
+    gap: 0.625rem;
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  & .look-gate-says,
+  & .look-gate-more {
+    color: var(--look-quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-weight: 400;
+  }
+
+  & .look-gate-more {
+    margin-top: 1rem;
+  }
+
+  /* On a phone the buttons are as wide as the panel, the main one first. */
+  & .look-gate-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  & .look-gate-actions:empty {
+    display: none;
+  }
+
+  & .look-gate-actions :is(button, a)[data-variant] {
+    width: 100%;
+  }
+
   /* ---- The head of a page ---- */
 
   & .page-sheet {
@@ -1026,10 +1167,221 @@ body:not(:has(.look)) {
     padding-block: 0;
   }
 
+  & [data-slot="table-editor"] [data-final="true"] input:disabled {
+    height: 1.5rem;
+  }
+
+  /* What is wrong with a cell stands close under it, as it is often two lines. */
+  & [data-slot="table-editor"] [role="cell"] p[id$="-error"] {
+    padding-block: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  & [data-slot="table-editor"] [role="cell"] p[id$="-error"][class*="px-4"] {
+    padding-inline: 0.5625rem;
+  }
+
+  /* A cell that is brought into view stands clear of the first column, which stays, and of
+     the faded side. */
+  & [data-slot="table-editor"] {
+    scroll-padding-inline: 12rem 3rem;
+  }
+
   & [data-slot="tool-sheet"] > .page-sheet > .relative {
     gap: 2.5rem;
     padding: 1.5rem var(--look-gutter) 3rem;
   }
+
+  /* On a phone the buttons share a line where they fit, so the record comes sooner. */
+  @media (max-width: 767px) {
+    & [data-slot="record-top-bar"] > .relative > .flex-1 {
+      gap: 0.75rem;
+    }
+
+    & [data-slot="record-actions"] {
+      gap: 0.375rem;
+    }
+
+    & [data-slot="record-actions"] > :is(a, button)[data-variant][data-size] {
+      flex: 1 1 auto;
+      gap: 0.375rem;
+      padding-inline: 0.5rem;
+      font-size: 0.8125rem;
+    }
+
+    & [data-slot="record-actions"] > :is(a, button) > svg:not(.animate-spin) {
+      display: none;
+    }
+
+    & [data-slot="tool-sheet"] summary {
+      height: 2.75rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* How saving goes, in view while somebody types. Below 1280px it is over the record, where
+     the keyboard of a phone never covers it, and from there at the foot of the window. It
+     takes no room, so nothing moves when it comes. */
+  & [data-slot="tool-sheet"] [data-slot="sheet-actions"] {
+    position: sticky;
+    top: calc(var(--look-phone-bar) + 0.5rem);
+    z-index: 9;
+    order: -1;
+    height: 0;
+    align-items: flex-end;
+    justify-content: flex-end;
+    margin-bottom: -2rem;
+    border: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  &
+    [data-slot="tool-sheet"]
+    [data-slot="sheet-actions"]
+    > :not([data-slot="sheet-status"]) {
+    display: none;
+  }
+
+  & [data-slot="tool-sheet"] [data-slot="sheet-status"] {
+    position: relative;
+    width: 100%;
+    height: 0;
+  }
+
+  /* Somebody else saved it: the box over the record says so too, and more. */
+  &
+    [data-slot="tool-sheet"]
+    :has(> [data-slot="record-stale"])
+    [data-slot="sheet-status"] {
+    display: none;
+  }
+
+  /* Why something was not saved can be longer than a phone is wide. */
+  & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: max-content;
+    max-width: min(100%, 40rem);
+    border: 1px solid var(--look-panel-line);
+    border-radius: 0.875rem;
+    background: var(--look-panel-3);
+    box-shadow: 0 0.5rem 1.25rem -0.5rem var(--look-shade);
+    padding: 0.1875rem 0.75rem;
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Somebody else saved it: over the record and in view, as nothing typed now is kept. */
+  & [data-slot="tool-sheet"] [data-slot="record-stale"] {
+    position: sticky;
+    top: calc(var(--look-phone-bar) + 0.5rem);
+    z-index: 10;
+    order: -1;
+    align-items: center;
+    border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent);
+    border-radius: 0.75rem;
+    background: var(--look-panel-3);
+    box-shadow: 0 1rem 2rem -0.75rem var(--look-shade);
+    padding: 0.625rem 0.625rem 0.625rem 1rem;
+  }
+
+  /* ---- The answers of a record ---- */
+
+  & [data-slot="form-fields"] {
+    gap: 1.25rem 1.5rem;
+    padding: 1rem var(--look-row-inset);
+  }
+
+  & [data-slot="form-fields"] > fieldset {
+    gap: 0.375rem;
+  }
+
+  /* A long text is as high as it is written, from two lines on. */
+  & [data-slot="form-fields"] [data-slot="textarea"] {
+    min-height: 4.25rem;
+  }
+
+  /* What can only be read has its label step back, so the answer is what is seen. */
+  & fieldset[data-final="true"] > [data-slot="field-label"] {
+    color: var(--look-quiet);
+    font-weight: 400;
+  }
+
+  /* A cell that is typed in is a soft fill without an edge, so a table is no grid of boxes.
+     Pointed at it is stronger, and the one being typed in has the ring of every field. */
+  &
+    :is([data-slot="table-editor"], .table-scroll)
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .select-trigger,
+      .date-trigger.date-trigger[data-variant][data-size]
+    ):not(
+      [aria-invalid="true"],
+      [data-invalid="true"],
+      :disabled,
+      :focus-visible,
+      [data-state="open"],
+      .system-input,
+      [data-tone]
+    ) {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+  }
+
+  &
+    :is([data-slot="table-editor"], .table-scroll)
+    :is(
+      [data-slot="input"],
+      [data-slot="textarea"],
+      .select-trigger,
+      .date-trigger.date-trigger[data-variant][data-size]
+    ):hover:not(
+      [aria-invalid="true"],
+      [data-invalid="true"],
+      :disabled,
+      :focus-visible,
+      [data-state="open"],
+      .system-input,
+      [data-tone]
+    ) {
+    background: var(--look-fill);
+  }
+
+  & [data-slot="table-editor"] .select-trigger > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    opacity: 0.6;
+  }
+
+  /* The signs of the comments stand under each other, however long the IDs beside them are. */
+  & [data-slot="table-editor"] [role="cell"] > :has(> [data-comment-row]) {
+    /* The sign is as high as a finger needs, and the ID stands in its middle. */
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & [data-slot="table-editor"] [data-comment-row] {
+    margin-inline-start: auto;
+  }
+
+  /* Several picks and the button that changes them share a line where they fit. */
+  & [data-slot="table-editor"] [data-slot="multi-pick"] {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+
+  & [data-slot="table-editor"] [data-slot="multi-pick"] > .select-trigger {
+    width: auto;
+    flex: 1 0 6.5rem;
+  }
+
+  /* ---- Comments ---- */
 
   /* ---- Boxes and tables: a group with its name, then rows ---- */
 
@@ -1037,20 +1389,22 @@ body:not(:has(.look)) {
     border: 0;
   }
 
-  & [data-slot="table-box-title"] {
-    padding: 0 var(--look-row-inset) 0.5rem;
-    border-color: var(--look-hair);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 500;
-  }
-
   & [data-slot="table-box"] > :is(.p-4, .px-4) {
     padding-inline: var(--look-row-inset);
   }
 
   & [data-slot="field-grid"] > .grid {
-    padding: 1rem var(--look-row-inset);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: 0.875rem 1.5rem;
+    padding: 0.875rem var(--look-row-inset);
+  }
+
+  & [data-slot="field-item"] {
+    gap: 0.125rem;
+  }
+
+  & [data-slot="field-item"][class*="col-span-2"] {
+    grid-column: 1 / -1;
   }
 
   & [data-slot="field-item"] > :first-child {
@@ -1349,7 +1703,60 @@ body:not(:has(.look)) {
     background: color-mix(in oklab, var(--foreground) 20%, transparent);
   }
 
-  /* A button that is off, where words beside it say why: no fill, and its words step back. */
+  /* Which item of a grid a phone shows, as in every choice of a few: one box, and the chosen
+     one is raised in it. It is no main button, so it is not white. */
+  & [role="group"]:has(> button[aria-pressed][data-size="sm"]) {
+    width: fit-content;
+    max-width: 100%;
+    gap: 0;
+    border-radius: 1.5625rem;
+    padding: 0.1875rem;
+    background: var(--look-fill);
+  }
+
+  &
+    [role="group"]
+    > button[aria-pressed][data-variant][data-size="sm"]:not(
+      [data-slot^="toggle"],
+      [data-variant="link"]
+    ) {
+    min-width: 3rem;
+    background: transparent;
+    box-shadow: none;
+    color: var(--foreground);
+  }
+
+  &
+    [role="group"]
+    > button[aria-pressed="true"][data-variant][data-size="sm"]:not(
+      [data-slot^="toggle"],
+      [data-variant="link"]
+    ) {
+    background: var(--look-raised);
+    box-shadow: inset 0 0 0 1px var(--look-panel-line);
+  }
+
+  /* A button that is off: no fill, a hairline, and its words step back and can still be
+     read. */
+  &
+    :is(button, a, span)[data-variant][data-size]:not(
+      [data-slot^="toggle"],
+      [data-slot="calendar"] *,
+      .date-trigger
+    ):is(
+      [data-variant="default"],
+      [data-variant="secondary"],
+      [data-variant="outline"],
+      [data-variant="destructive"]
+    ):disabled {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--look-hair);
+    color: var(--look-off);
+    cursor: not-allowed;
+    opacity: 1;
+  }
+
+  /* The same, drawn for something that is no button, where words beside it say why. */
   & .look-off {
     display: flex;
     width: fit-content;
@@ -1511,6 +1918,7 @@ body:not(:has(.look)) {
   }
 
   & .segmented {
+    flex-wrap: wrap;
     border-radius: 999px;
     padding: 0.1875rem;
     background: var(--look-fill);
@@ -1629,6 +2037,12 @@ body:not(:has(.look)) {
   & .note-panel[data-tone="error"] {
     border-color: color-mix(in oklab, var(--destructive) 35%, transparent);
     background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  }
+
+  /* One that only says which work this is needs nobody. */
+  & .note-panel[data-tone="quiet"] {
+    border-color: var(--look-panel-line);
+    background: var(--look-fill);
   }
 
   & [data-slot="empty"] {
@@ -1784,6 +2198,24 @@ body:not(:has(.look)) {
 
     & .paper-mat::after {
       content: none;
+    }
+
+    & [data-slot="tool-sheet"] [data-slot="sheet-actions"] {
+      top: auto;
+      bottom: 1rem;
+      order: 0;
+      margin: -0.25rem 0 -1.75rem;
+    }
+
+    /* It grows upwards from the foot of the window. */
+    & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
+      top: auto;
+      bottom: 0;
+    }
+
+    /* Clear of the head, also while its buttons stand under the name. */
+    & [data-slot="tool-sheet"] [data-slot="record-stale"] {
+      top: 13.5rem;
     }
   }
 }
@@ -2032,6 +2464,221 @@ body:not(:has(.look)) {
     & .look-part-missing {
       grid-column: 2;
       padding: 0;
+    }
+  }
+}
+
+/* With hardly any room, such as on a phone with the text twice as large, what stood in one
+   line wraps. */
+@container (max-width: 20rem) {
+  body:not(:has(.look)) {
+    & [data-slot="empty"].flex-row {
+      flex-wrap: wrap;
+    }
+
+    & [data-slot="empty"].flex-row > [data-slot="empty-header"] {
+      flex: 1 1 7rem;
+    }
+
+    & [data-slot="tool-sheet"] .status-chip {
+      height: auto;
+      min-height: 1.5rem;
+      max-width: 100%;
+      white-space: normal;
+    }
+  }
+}
+
+/* On a phone a wide table scrolls in a box of its own, with its head and its first column in
+   view (`keepsTables`). The page never moves sideways. */
+@media (max-width: 767px) {
+  body:not(:has(.look)) [data-slot="table-frame"] {
+    margin-inline: calc(-1 * var(--look-gutter));
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 9.5rem 1rem;
+
+    &:has([role="table"] > :nth-child(9)) {
+      max-height: calc(100svh - var(--look-phone-bar) - 5rem);
+      overflow-y: auto;
+    }
+
+    & [data-slot="table-editor"] {
+      overflow: visible;
+      mask-image: none;
+      animation: none;
+    }
+
+    & [role="table"] > [role="row"]:has(> :nth-child(5)) {
+      grid-template-columns: var(--table-columns-narrow);
+    }
+
+    & [role="table"] > .column-header-row {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--background);
+    }
+
+    &
+      [data-slot="table-editor"]:not([data-cards])
+      > [role="table"]
+      > [role="row"]
+      > :first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--background);
+      opacity: 1;
+      padding-inline: var(--look-gutter) 0.5rem;
+    }
+
+    /* The sign of the comments is higher than a line, and stands in its middle. */
+    & [role="cell"]:first-child > :has(> button) {
+      align-items: center;
+    }
+
+    /* It goes under a name that needs the width, so that no word breaks beside it. */
+    & [role="cell"]:first-child > :has(> [data-comment-row]) {
+      flex-wrap: wrap;
+      column-gap: 0.25rem;
+      row-gap: 0;
+    }
+
+    & [role="cell"]:first-child > * > span:has(+ [data-comment-row]) {
+      flex: 0 1 auto;
+    }
+
+    & [role="table"] > [role="row"]:has(> :nth-child(5)) > :first-child {
+      box-shadow: 1px 0 0 var(--look-hair);
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+}
+
+/* Room for an answer and what belongs to it on one line: a long text with the one short
+   field after it, such as its verification status, or three short ones. */
+@container (min-width: 56rem) {
+  body:not(:has(.look)) [data-slot="form-fields"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+
+    & > :is(fieldset, p) {
+      grid-column: span 6;
+    }
+
+    & > :is(p, fieldset[data-wide="true"]) {
+      grid-column: 1 / -1;
+    }
+
+    &
+      > fieldset[data-wide="true"]:has(
+        + fieldset[data-wide="false"] + fieldset[data-wide="true"],
+        + fieldset[data-wide="false"]:last-child
+      ) {
+      grid-column: span 8;
+    }
+
+    &
+      > fieldset[data-wide="true"]
+      + fieldset[data-wide="false"]:is(
+        :last-child,
+        :has(+ fieldset[data-wide="true"])
+      ) {
+      grid-column: span 4;
+    }
+  }
+}
+
+/* Hardly any room: a phone with its text twice as large. */
+@container phase (max-width: 15rem) {
+  body:not(:has(.look)) {
+    & .look-gate-body[data-dial="true"] {
+      display: block;
+    }
+  }
+}
+
+/* A phase with room: the dial beside its words, and Sign-off beside the lists. */
+@container (min-width: 42rem) {
+  body:not(:has(.look)) {
+    & .look-gate-body {
+      gap: 0.25rem 2rem;
+      padding: 1.5rem;
+    }
+
+    & .look-gate-body[data-dial="true"] {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    & .look-gate-body[data-dial="true"] > .look-dial {
+      grid-row: 1 / span 2;
+    }
+
+    & .look-gate-body[data-dial="true"] > .look-gate-words {
+      align-self: end;
+    }
+
+    &
+      .look-gate-body[data-dial="true"]:not(
+        :has(> .look-gate-rest > :not(:empty))
+      )
+      > .look-gate-words {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    & .look-gate-body[data-dial="true"] > .look-gate-rest {
+      grid-column: 2;
+      align-self: start;
+    }
+
+    /* Only a button beside the words: they stand where they do without one. */
+    &
+      .look-gate-body[data-dial="true"]:has(
+        > .look-gate-rest > .look-gate-actions:first-child:not(:empty)
+      ) {
+      grid-template-rows: auto;
+      grid-template-columns: auto minmax(0, 1fr) fit-content(50%);
+
+      & > :is(.look-dial, .look-gate-words, .look-gate-rest) {
+        grid-row: 1;
+        align-self: center;
+      }
+
+      & > .look-gate-rest {
+        grid-column: 3;
+      }
+
+      & .look-gate-actions {
+        margin-top: 0;
+      }
+    }
+
+    & .look-gate-actions {
+      flex-flow: row wrap;
+      justify-content: flex-end;
+    }
+
+    & .look-gate-actions :is(button, a)[data-variant] {
+      width: auto;
+    }
+  }
+}
+
+@container phase (min-width: 58rem) {
+  body:not(:has(.look)) {
+    & .look-phase-page > .look-columns:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem);
+    }
+
+    & .look-phase-page .look-dial[data-size="large"] {
+      width: 7.5rem;
+    }
+
+    & .look-phase-page .look-dial[data-size="large"] strong {
+      font-size: 1.5rem;
+      line-height: 1.75rem;
     }
   }
 }

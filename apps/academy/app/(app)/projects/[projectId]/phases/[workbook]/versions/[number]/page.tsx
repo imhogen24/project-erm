@@ -46,26 +46,32 @@ export default async function Page({
           </p>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <KeptScreensBox
-            projectId={projectId}
-            version={number}
-            screens={screens}
-          />
-          <ChecksBox
-            projectId={projectId}
-            checks={checks}
-            isOpened
-            version={number}
-          />
-          {view.failedTests.length > 0 && (
-            <FailedTestsBox
-              projectId={projectId}
-              workbook={phase.workbook}
-              tests={view.failedTests}
-            />
-          )}
-          <SignOffBox rows={signOffs} />
+        <div className="look-page look-phase-page">
+          <div className="look-columns">
+            <div className="look-column">
+              <KeptScreensBox
+                projectId={projectId}
+                version={number}
+                screens={screens}
+              />
+              <ChecksBox
+                projectId={projectId}
+                checks={checks}
+                isOpened
+                version={number}
+              />
+              {view.failedTests.length > 0 && (
+                <FailedTestsBox
+                  projectId={projectId}
+                  workbook={phase.workbook}
+                  tests={view.failedTests}
+                />
+              )}
+            </div>
+            <div className="look-column">
+              <SignOffBox rows={signOffs} />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

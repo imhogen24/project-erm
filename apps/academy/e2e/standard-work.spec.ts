@@ -10,10 +10,10 @@ import { changeRoles } from "@/server/projects/change-people"
 import {
   makeApprovedLine,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { makeProcessProject } from "./support/process"
 import { expect, test, type Page } from "./support/test"
 
@@ -395,7 +395,7 @@ test("an existing line picks its stations and has no P5", async ({ page }) => {
   )
 })
 
-test("on a phone each row is a card and nothing scrolls sideways", async ({
+test("on a phone the tables scroll in their own box, and the page never sideways", async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -417,8 +417,7 @@ test("on a phone each row is a card and nothing scrolls sideways", async ({
       await expect(
         page.locator("main").getByText(id, { exact: true }).first()
       ).toBeVisible()
-      await expect(page.getByRole("columnheader").first()).toBeHidden()
-      expect(await sidewaysScroll(page)).toBe(0)
+      await expectTablesFitPhone(page)
     }
   }
 })

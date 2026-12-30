@@ -26,7 +26,7 @@ import {
   originOfProject,
   type EnteredProject,
 } from "@/lib/projects"
-import { opensNext, progressOf } from "@/lib/road-progress"
+import { opensNext, opensWhen, progressOf } from "@/lib/road-progress"
 import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces } from "@/lib/workspaces"
 import { phaseStatesOf } from "@/server/phases/phase-states"
@@ -101,12 +101,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
       href: phasePath(projectId, phase.workbook),
       version: opened?.version,
       isMarked: marks.some(({ workbook }) => workbook === phase.workbook),
-      opensWhen:
-        next?.phase !== phase
-          ? undefined
-          : next.after
-            ? `Opens when P${next.after.number} is approved`
-            : "Opens when the setup is done",
+      opensWhen: next?.phase === phase ? opensWhen(next.after) : undefined,
       targetDate: dates.get(phase.number),
     }
   })

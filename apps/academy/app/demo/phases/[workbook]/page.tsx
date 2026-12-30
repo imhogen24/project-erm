@@ -10,9 +10,11 @@ import {
   ScreensBox,
   SignOffBox,
 } from "@/components/phases/phase-boxes"
+import { PhaseGate } from "@/components/phases/phase-gate"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { demoPhaseView, isDemoWorkbook } from "@/lib/demo-project"
-import { isApproved } from "@/lib/phase-state"
+import { waitOfPhase } from "@/lib/next-step"
+import { isApproved, phaseStateNames } from "@/lib/phase-state"
 import { DEMO_PATH, DEMO_PROJECT_ID, phasePath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 
@@ -41,33 +43,44 @@ export default async function DemoPhasePage({
         }
         title={phaseTitle(phase)}
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <div className="look-facts">
             <PhaseStateLine state={state} version={1} />
             <span>{phase.gate}</span>
             <span>Target date {shownDay(targetDate)}</span>
           </div>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <ScreensBox
-            projectId={DEMO_PROJECT_ID}
-            screens={screens}
-            isOpened
-          />
-          <ChecksBox
-            projectId={DEMO_PROJECT_ID}
+        <div className="look-page look-phase-page">
+          <PhaseGate
+            headline={phaseStateNames[state]}
+            says={waitOfPhase(state, "the supervisor")?.says}
             checks={checks}
-            isOpened
-            wasChecked
           />
-          <ReleaseBox
-            projectId={DEMO_PROJECT_ID}
-            workbook={workbook}
-            releases={releases}
-            mayTick={false}
-            isIssued={isApproved(state)}
-          />
-          <SignOffBox rows={signOffs} />
+          <div className="look-columns">
+            <div className="look-column">
+              <ScreensBox
+                projectId={DEMO_PROJECT_ID}
+                screens={screens}
+                isOpened
+              />
+              <ChecksBox
+                projectId={DEMO_PROJECT_ID}
+                checks={checks}
+                isOpened
+                wasChecked
+              />
+            </div>
+            <div className="look-column">
+              <SignOffBox rows={signOffs} />
+              <ReleaseBox
+                projectId={DEMO_PROJECT_ID}
+                workbook={workbook}
+                releases={releases}
+                mayTick={false}
+                isIssued={isApproved(state)}
+              />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </DemoFrame>

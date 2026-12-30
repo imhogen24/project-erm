@@ -6,7 +6,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react"
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { z } from "zod"
 
 import {
@@ -188,6 +188,66 @@ function sumOf(rows: RawRow[], key: string) {
 
     return amount === undefined ? total : total + amount
   }, 0)
+}
+
+// A table of fewer columns than this fits a phone as cards (`keepsTables`).
+const KEPT_COLUMNS = 5
+
+// The widest the first column is on a phone, in rem.
+const NARROW_FIRST = 8.5
+
+const withNarrowFirst = (tracks: string) =>
+  tracks.replace(
+    /^(?:minmax\(([\d.]+)rem,[^)]*\)|([\d.]+)rem)/,
+    (_, least?: string, width?: string) =>
+      `${Math.min(Number(least ?? width), NARROW_FIRST)}rem`
+  )
+
+// The box a table scrolls in. Where an app keeps its tables (`keepsTables`), one with
+// many columns stays a table on a phone: its first column stays in view while the
+// others scroll under it, so that column takes no more than it must.
+function TableScroll({
+  asCards,
+  className,
+  columns,
+  layout,
+  children,
+}: {
+  asCards: boolean
+  className: string
+  columns: number
+  layout: { columns: string; least: string }
+  children: ReactNode
+}) {
+  const { keepsTables } = useOwnParts()
+
+  const table = (
+    <div
+      data-slot="table-editor"
+      data-cards={asCards || undefined}
+      className={className}
+    >
+      {children}
+    </div>
+  )
+
+  if (!keepsTables || asCards || columns < KEPT_COLUMNS) {
+    return table
+  }
+
+  return (
+    <div data-slot="table-frame" className="max-md:overflow-x-auto">
+      <div
+        style={vars({
+          "--table-least": layout.least,
+          "--table-columns-narrow": withNarrowFirst(layout.columns),
+        })}
+        className="@container max-md:min-w-[max(28rem,var(--table-least))]"
+      >
+        {table}
+      </div>
+    </div>
+  )
 }
 
 // Wide, each column is as wide as what it holds (--table-columns, from
@@ -697,10 +757,11 @@ export function TableEditor({
 
   return (
     <div ref={box} className="@container w-full">
-      <div
-        data-slot="table-editor"
-        data-cards={asCards || undefined}
+      <TableScroll
+        asCards={asCards}
         className={look("table-scroll @md:overflow-x-auto")}
+        columns={columns.length}
+        layout={asRead ?? layout}
       >
         <div
           role="table"
@@ -1624,7 +1685,7 @@ export function TableEditor({
               </div>
             )}
         </div>
-      </div>
+      </TableScroll>
       {unpicked.map(({ label, options: left }) => (
         <div key={label} className="note-panel mt-2 px-4 py-3">
           <p className="text-xs text-muted-foreground">{label}</p>

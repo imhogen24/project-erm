@@ -47,8 +47,6 @@ export type ProjectWork = {
   semester?: Semester
   // The day it was read, in UTC.
   today: string
-  // Whether the choice of Mine is there: for students and the supervisor.
-  mayHaveWork: boolean
 }
 
 type Of = Pick<OpenedProject, "project" | "roles"> & {
@@ -260,10 +258,6 @@ export async function readProjectWork({
           }))
         ),
         today,
-        mayHaveWork: roles.some(
-          (role) =>
-            role === "SUP" || studentRoles.some((student) => student === role)
-        ),
       }
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }

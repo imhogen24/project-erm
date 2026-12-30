@@ -81,3 +81,10 @@ export function opensNext(
 
   return at === -1 ? undefined : { phase: road[at]!, after: road[at - 1] }
 }
+
+// Said beside a phase that is not open, on Overview and on its own page. Before the first
+// phase comes the set-up.
+export const opensWhen = (after: Phase | undefined) =>
+  after
+    ? `Opens when P${after.number} is approved`
+    : "Opens when the setup is done"

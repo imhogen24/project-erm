@@ -34,7 +34,7 @@ const button = (page: Page, name: string) =>
 const dialog = (page: Page) => page.getByRole("dialog")
 
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name)
+  expect(page.getByRole("main").locator("#phase-state")).toHaveText(name)
 
 const phaseOf = (project: { path: string }, workbook = "02A") =>
   `${project.path}/phases/${workbook}`
@@ -103,7 +103,7 @@ test("a student asks for a change with the keyboard alone, and withdraws it", as
     .getByRole("button", { name: "Withdraw request" })
     .press("Enter")
   await expect(requested).toHaveCount(0)
-  await expect(page.locator("#phase-state")).toBeFocused()
+  await expect(page.getByRole("main").locator("#phase-state")).toBeFocused()
   await expect(row(page, "Changes", REASON)).toContainText("Withdrawn")
   await expect(button(page, "Request a change")).toBeVisible()
 })

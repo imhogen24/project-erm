@@ -606,7 +606,12 @@ export async function makeLineWithFlow() {
     await database.transaction(async (transaction) => {
       await lockProject(transaction, project.id)
 
-      const inside = { transaction, actor: supervisor.id, projectId: project.id }
+      const inside = {
+        transaction,
+        actor: supervisor.id,
+        projectId: project.id,
+      }
+
       const now = new Date()
 
       await openPhase(inside, { workbook: "03C", now })

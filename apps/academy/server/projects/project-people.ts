@@ -14,6 +14,11 @@ import {
 export const isStudentRole = (role: Role) =>
   studentRoles.some((student) => student === role)
 
+// Whether somebody with these roles may have work of their own on the project, and so the
+// choice of Mine: the student team and the supervisor.
+export const mayHaveWork = (roles: readonly Role[]) =>
+  roles.some((role) => role === "SUP" || isStudentRole(role))
+
 const outsideHelpers: readonly Role[] = ["CoSupervisor", "Mentor"]
 
 // Whether a role helps from outside the team: a co-supervisor or an association's

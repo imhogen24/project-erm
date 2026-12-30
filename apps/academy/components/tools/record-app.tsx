@@ -27,6 +27,7 @@ const recordAppOf = (around: Around): RecordApp => ({
   // drafts together.
   picksWithoutPdf: true,
   picksMayGo: true,
+  keepsTables: true,
   // The server's own words reach the screen. Anything else that goes wrong,
   // such as a file that is too large, the screen words itself.
   upload: async (...args) => {

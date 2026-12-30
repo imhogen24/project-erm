@@ -6,7 +6,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
 
@@ -469,4 +469,27 @@ test("at 375px the phone top bar has Menu and Start, and no page scrolls sideway
     await page.goto(url)
     expect(await sidewaysScroll(page), url).toBe(0)
   }
+})
+
+test("on a phone the chosen concept of a grid is raised, and is no second white button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/demo/tools/02B-P4.3")
+
+  const concepts = page.getByRole("group", { name: /to show$/ }).first()
+  const second = concepts.getByRole("button").nth(1)
+
+  await second.click()
+  await expect(second).toHaveAttribute("aria-pressed", "true")
+
+  const fillOf = (part: Locator) =>
+    part.evaluate((element) => getComputedStyle(element).backgroundColor)
+
+  const chosen = await fillOf(second)
+
+  expect(chosen).not.toBe(await fillOf(concepts.getByRole("button").first()))
+  expect(chosen).not.toBe(
+    await fillOf(page.getByRole("link", { name: "Start", exact: true }).first())
+  )
 })

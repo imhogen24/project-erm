@@ -182,6 +182,16 @@
   overflow-wrap: anywhere;
 }
 
+/* One that is not there yet, or left out, steps back. */
+.look-list-row[data-quiet="true"] .look-list-title {
+  color: var(--look-quiet);
+}
+
+/* The one a link led to, and the one that is picked. */
+.look-list-row:is(:target, .look-picked) {
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
 .look-list-state {
   display: flex;
   min-width: 0;
@@ -218,7 +228,8 @@
 }
 
 /* Under the words and not under the face. */
-.look-list-row:has(.look-list-lead) > :is(.look-list-facts, .look-list-action) {
+.look-list-row:has(.look-list-lead)
+  > :is(.look-list-facts, .look-list-texts, .look-list-action) {
   padding-inline-start: calc(var(--look-lead) + var(--look-lead-gap));
 }
 
@@ -251,6 +262,25 @@
   display: contents;
 }
 
+/* What somebody wrote about it, under all its facts and over the whole width. */
+.look-list-texts {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.look-list-text {
+  min-width: 0;
+  max-width: var(--look-form);
+  overflow-wrap: anywhere;
+}
+
+.look-list-text > .look-list-label {
+  margin-inline-end: 0.375rem;
+}
+
 .look-list-action {
   display: flex;
   min-width: 0;
@@ -259,7 +289,8 @@
   gap: 0.5rem;
 }
 
-.look-list :is(.look-list-state, .look-list-fact, .look-list-action) {
+.look-list
+  :is(.look-list-state, .look-list-fact, .look-list-text, .look-list-action) {
   &[data-empty="true"] {
     display: none;
   }
@@ -415,6 +446,11 @@
   .look-list .look-list-action {
     order: 2;
     justify-content: flex-end;
+  }
+
+  .look-list .look-list-texts {
+    order: 3;
+    margin-top: 0.25rem;
   }
 
   /* Without what it is about, a label says nothing. */
@@ -1076,7 +1112,7 @@
     text-align: start;
   }
 
-  .look-list .look-list-row > .look-list-facts {
+  .look-list .look-list-row > :is(.look-list-facts, .look-list-texts) {
     grid-column: 1 / -1;
     padding-inline-start: 0;
   }

@@ -11,10 +11,10 @@ import {
   asPerson,
   makeLineWithFlow,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
 
 const EQUIP_DEMAND = "Equipment utility demand"
@@ -313,9 +313,9 @@ test("supervisor limits, unset supply, full P4 approval, Linked projects and PDF
     "Water storage time",
     "Generator size factor",
   ]) {
-    await expect(
-      row(page, "Limits of this project", name)
-    ).toContainText("P4 Equipment and utilities")
+    await expect(row(page, "Limits of this project", name)).toContainText(
+      "P4 Equipment and utilities"
+    )
   }
 
   await expect(
@@ -412,7 +412,9 @@ test("supervisor limits, unset supply, full P4 approval, Linked projects and PDF
   await signOne()
 
   await page.getByRole("button", { name: "Submit for review" }).click()
-  await expect(page.getByText("In review", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByText("In review", { exact: true }).first()
+  ).toBeVisible()
 
   await signIn(page, full.supervisor.email)
   await page.goto(full.phase)
@@ -452,8 +454,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.locator("main").getByText(marker, { exact: true }).first()
       ).toBeVisible()
-      await expect(page.getByRole("columnheader").first()).toBeHidden()
-      expect(await sidewaysScroll(page)).toBe(0)
+      await expectTablesFitPhone(page)
       await expect(page.getByRole("button", { name: "Add row" })).toHaveCount(0)
       await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0)
       await expect(

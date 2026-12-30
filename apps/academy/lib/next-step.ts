@@ -61,7 +61,7 @@ export const setupParts = (
   { name: "Calendar", href: calendarPath(projectId), part: calendar },
 ]
 
-type Wait = { says: string; actor: Actor }
+export type Wait = { says: string; actor: Actor }
 
 const wait = (actor: Actor, who: string, does: string): Wait => ({
   says: `Waits for ${who} to ${does}`,
@@ -114,7 +114,8 @@ export function waitOfPart(
   }
 }
 
-const waitOfPhase = (
+// Who must act on a phase, by its state. Nobody on one that is approved, skipped or shut.
+export const waitOfPhase = (
   state: ShownPhaseState,
   supervisor: string
 ): Wait | undefined => {

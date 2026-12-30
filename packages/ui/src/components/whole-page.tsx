@@ -23,10 +23,11 @@ const arrived =
 // page up as not the server's (error 418 in the console) and builds all of it a second
 // time. On a slow connection that was most loads of a project's Overview.
 //
-// A component may wait without harm, so this one does, above all the elements. A page is
-// sent whole, so the wait is the few milliseconds the browser needs to read to its end. A
-// page that sends a slow part later (Suspense, loading.tsx) would answer no click until
-// that part is there: take this out for such a page, or do without the late part.
+// A component may wait without harm, so this one does, above all the elements. For a page
+// that is sent whole the wait is the few milliseconds the browser needs to read to its end.
+// So a page the browser loads must be sent whole: with a part that comes later, its buttons
+// would answer only once that part is there. Only a page opened from inside the app, which
+// has React already, may get a slow part later (Academy's components/look/part.tsx).
 export function WholePage({ children }: { children: ReactNode }) {
   if (arrived && document.readyState === "loading") {
     use(arrived)

@@ -394,7 +394,9 @@ test("research goes from its last open points to a shared portfolio", async ({
   }
 
   await button(page, "Submit for review").click()
-  await expect(page.locator("#phase-state")).toContainText("In review")
+  await expect(page.getByRole("main").locator("#phase-state")).toContainText(
+    "In review"
+  )
 
   // The closing fee, on the practice page.
   await page.goto(`${project.path}/closing-fee`)

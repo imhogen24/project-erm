@@ -7,19 +7,21 @@ type Columns = {
   state?: string
   facts?: readonly string[]
   action?: string
+  texts?: readonly string[]
 }
 
 // A list of things people work through: what each is stands left, its facts beside it, then
 // its state and its buttons. With room every row shares the list's columns, in the order
 // name, facts, state, action. Without it a row has its name and state first, its facts in
-// one line under them, and its buttons last.
+// one line under them, and its buttons last. What somebody wrote about it (`texts`) has lines
+// of its own under all that.
 //
 // It stays a table for a screen reader. `columns` are read out, and shown over the list
 // with `hasHead`, where the facts alone do not say what they are. `template` is the width of
 // each column in that order.
 export function LookList({
   label,
-  columns: { name, state, facts = [], action },
+  columns: { name, state, facts = [], action, texts = [] },
   template,
   hasHead = false,
   heads = {},
@@ -71,6 +73,12 @@ export function LookList({
               )}
             </span>
           ))}
+          {/* In the order of the cells of a row, for a reader that goes by column. */}
+          {texts.map((text) => (
+            <span key={text} role="columnheader" className="sr-only">
+              {text}
+            </span>
+          ))}
           {action && (
             <span role="columnheader" className="look-list-action">
               {action}
@@ -85,23 +93,33 @@ export function LookList({
 
 // One row. With a `.stretched-link` in it, it opens from anywhere on it.
 export function LookListRow({
+  id,
   name,
   state,
   facts,
+  texts,
   action,
   opens = false,
+  isQuiet = false,
   className,
 }: {
+  // For a link that leads to it.
+  id?: string
   name: ReactNode
   state?: ReactNode
   facts?: ReactNode
+  texts?: ReactNode
   action?: ReactNode
   opens?: boolean
+  // One that is not there yet, or left out, steps back.
+  isQuiet?: boolean
   className?: string
 }) {
   return (
     <div
+      id={id}
       role="row"
+      data-quiet={isQuiet}
       className={cn("look-list-row", opens && "link-tile", className)}
     >
       <div role="presentation" className="look-list-top">
@@ -111,6 +129,11 @@ export function LookListRow({
       {facts && (
         <div role="presentation" className="look-list-facts">
           {facts}
+        </div>
+      )}
+      {texts && (
+        <div role="presentation" className="look-list-texts">
+          {texts}
         </div>
       )}
       {action}
@@ -189,6 +212,30 @@ export function LookListFact({
     >
       <span className={says ? "look-list-label" : "sr-only"}>{label}</span>
       <div className="look-list-says">{children}</div>
+    </div>
+  )
+}
+
+// What somebody wrote, or a sentence about the row, on a line of its own.
+export function LookListText({
+  label,
+  says = false,
+  className,
+  children,
+}: {
+  label: string
+  says?: boolean
+  className?: string
+  children?: ReactNode
+}) {
+  return (
+    <div
+      role="cell"
+      data-empty={isNothing(children)}
+      className={cn("look-list-text", className)}
+    >
+      <span className={says ? "look-list-label" : "sr-only"}>{label}</span>
+      {children}
     </div>
   )
 }

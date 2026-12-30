@@ -36,6 +36,7 @@ export function VersionNote(props: Props) {
   return (
     <div
       role="status"
+      data-tone="quiet"
       className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
     >
       <p className="font-medium">{line}</p>

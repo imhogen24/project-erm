@@ -6,6 +6,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 // in it. A reader finds it as a region of that name.
 export function LookBlock({
   title,
+  label = title,
   level = 2,
   count,
   id,
@@ -18,6 +19,8 @@ export function LookBlock({
   children,
 }: {
   title: string
+  // What it is read out as, where its count must be said too.
+  label?: string
   // 3 for one of the parts under a LookGroup.
   level?: 2 | 3
   count?: number
@@ -38,7 +41,7 @@ export function LookBlock({
 
   return (
     <section
-      aria-label={title}
+      aria-label={label}
       id={id}
       tabIndex={id === undefined ? undefined : -1}
       data-quiet={isQuiet}

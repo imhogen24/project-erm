@@ -1,10 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
-import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { Line, LineLink } from "@/components/table-line"
 import { reviewDecisionNames } from "@/lib/phase-state"
 import { THESIS_ONLY, usedUpNames, type UsedUp } from "@/lib/phase-results"
@@ -17,15 +14,15 @@ function DecidedItems({ why, at, by }: { why?: string; at: Date; by: string }) {
   return (
     <>
       {why && (
-        <FieldItem label="Why" wide>
+        <LookDetail label="Why" isWide>
           <Line typed>{why}</Line>
-        </FieldItem>
+        </LookDetail>
       )}
-      <FieldItem label="Decided">
+      <LookDetail label="Decided">
         <Line>
           {shownDay(dayOf(at))}, by {by}
         </Line>
-      </FieldItem>
+      </LookDetail>
     </>
   )
 }
@@ -52,41 +49,43 @@ export function ResultBox({
   }
 }) {
   return (
-    <TableBox title="Result">
-      <FieldGrid>
-        <FieldItem label="Result">
+    <LookBlock title="Result">
+      <LookDetails>
+        <LookDetail label="Result">
           <Line>{name}</Line>
-        </FieldItem>
-        <FieldItem label="Found">
-          <LineLink href={toolPath(projectId, screen.toolId)}>{found}</LineLink>
-        </FieldItem>
+        </LookDetail>
+        <LookDetail label="Found">
+          <LineLink isLined href={toolPath(projectId, screen.toolId)}>
+            {found}
+          </LineLink>
+        </LookDetail>
         {decided && (
-          <FieldItem label="Decision">
+          <LookDetail label="Decision">
             <Line>
               {decided.isThesisOnly
                 ? THESIS_ONLY
                 : reviewDecisionNames.approved}
             </Line>
-          </FieldItem>
+          </LookDetail>
         )}
         {decided && decided.usedUp.length > 0 && (
-          <FieldItem label="Used up">
+          <LookDetail label="Used up">
             <Line>
               {decided.usedUp.map((each) => usedUpNames[each]).join(", ")}
             </Line>
-          </FieldItem>
+          </LookDetail>
         )}
         {decided && (
           <DecidedItems why={decided.why} at={decided.at} by={decided.by} />
         )}
         {linkedRefusal && (
-          <FieldItem label="Linked projects">
+          <LookDetail label="Linked projects">
             <Line>Blocked</Line>
             <Line quiet>{linkedRefusal}</Line>
-          </FieldItem>
+          </LookDetail>
         )}
-      </FieldGrid>
-    </TableBox>
+      </LookDetails>
+    </LookBlock>
   )
 }
 
@@ -100,18 +99,18 @@ export function SkippedBox({
   by: { phase: Phase; result: string; why?: string; at: Date; by: string }
 }) {
   return (
-    <TableBox title="Skipped">
-      <FieldGrid>
-        <FieldItem label="Result">
+    <LookBlock title="Skipped">
+      <LookDetails>
+        <LookDetail label="Result">
           <Line>{result}</Line>
-        </FieldItem>
-        <FieldItem label="Found in">
-          <LineLink href={phasePath(projectId, phase.workbook)}>
+        </LookDetail>
+        <LookDetail label="Found in">
+          <LineLink isLined href={phasePath(projectId, phase.workbook)}>
             {phaseTitle(phase)}
           </LineLink>
-        </FieldItem>
+        </LookDetail>
         <DecidedItems why={why} at={at} by={by} />
-      </FieldGrid>
-    </TableBox>
+      </LookDetails>
+    </LookBlock>
   )
 }

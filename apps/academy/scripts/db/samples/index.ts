@@ -7,6 +7,7 @@ import { planSample } from "./rdp-460"
 import { endingPlanSample } from "./rdp-461"
 import { ownStandardsSample } from "./rdp-468"
 import { teamOverviewSample } from "./rdp-469"
+import { workScreensSample } from "./rdp-487"
 import { clientPortalSample } from "./rdp-470"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
@@ -18,10 +19,14 @@ import { finishedPeelerLine } from "./rdp-454"
 import { layoutSample } from "./rdp-397"
 import { checkedSlicer } from "./rdp-462"
 import { meetingSample } from "./rdp-464"
+import { aroundTheWork } from "./rdp-488"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
+import { framingSample } from "./rdp-482"
 import { questionedScores } from "./rdp-485"
+import { missingSample } from "./rdp-486"
+import { draftedChaptersSample } from "./rdp-497"
 import { emailsSample } from "./rdp-466"
 import { importedPeeler } from "./rdp-463"
 import { returnedPeeler } from "./rdp-412"
@@ -33,10 +38,13 @@ import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
 import { workshopAiSample } from "./rdp-491"
 import { processAiSample } from "./rdp-492"
+import { hazardAiSample } from "./rdp-493"
+import { readingAiSample } from "./rdp-495"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
 import { feasibilitySample } from "./rdp-435"
+import { choiceAiSample } from "./rdp-494"
 import { experimentSample } from "./rdp-442"
 import { proofSample } from "./rdp-455"
 import { failedProofSample } from "./rdp-456"
@@ -56,21 +64,27 @@ export const samples: Sample[] = [
   endingPlanSample, // RDP-461
   ownStandardsSample, // RDP-468
   teamOverviewSample, // RDP-469
+  workScreensSample, // RDP-487
   clientPortalSample, // RDP-470
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   checkedSlicer, // RDP-462
   meetingSample, // RDP-464
+  aroundTheWork, // RDP-488
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481
+  framingSample, // RDP-482
   questionedScores, // RDP-485
+  missingSample, // RDP-486
+  draftedChaptersSample, // RDP-497
   emailsSample, // RDP-466
   importedPeeler, // RDP-463
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440
   instructedLine, // RDP-451
+  hazardAiSample, // RDP-493
   closingLines, // RDP-452
   finishedPeelerLine, // RDP-454
   fieldStudy, // RDP-419
@@ -85,9 +99,11 @@ export const samples: Sample[] = [
   literatureReview, // RDP-428
   benchmarkSample, // RDP-433
   feasibilitySample, // RDP-435
+  choiceAiSample, // RDP-494
   experimentSample, // RDP-442
   proofSample, // RDP-455
   failedProofSample, // RDP-456
+  readingAiSample, // RDP-495
   closingResearch, // RDP-457
   finishedResearch, // RDP-459
   layoutSample, // RDP-397

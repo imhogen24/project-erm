@@ -13,6 +13,7 @@ import {
   namedLoadsRestedOn,
   numericCell,
 } from "@/lib/ai-load-helpers"
+import { otherRowsOf, sentRowOf } from "@/lib/ai-rule-parts"
 import { calculationsOf, mathValues, passes } from "@/lib/calculations"
 import { limitOf, NOT_SET, rounded, withUnit } from "@/lib/project-limits"
 import { CONSTR_REQS, MATH_GROUPS } from "@/lib/tool-id"
@@ -214,7 +215,7 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
         return "drop"
       }
 
-      const loads = sent.otherScreens[CONSTR_REQS]?.tables.loads ?? []
+      const loads = otherRowsOf(sent, CONSTR_REQS, "loads")
       const byId = new Map(loads.map((row) => [row.key, row]))
       const named = namedIdsIn(suggestion.reason, [...byId.keys()])
 
@@ -259,9 +260,12 @@ For warnings listed in <warnings>, give one practical piece of advice naming the
         return "drop"
       }
 
-      const rows = sent.screen.tables.calculations ?? []
-      const first = rows.find(({ key }) => key === suggestion.rowId)
-      const second = rows.find(({ key }) => key === suggestion.secondRowId)
+      const first = sentRowOf(suggestion, sent)
+
+      const second = sentRowOf(
+        { ...suggestion, rowId: suggestion.secondRowId },
+        sent
+      )
 
       if (!first || !second) {
         return "drop"

@@ -13,7 +13,8 @@ import { changeLimit } from "@/server/limits/change-limit"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { createFakeTransport } from "@imhogen/engine/email"
 
-import { recordOf, sidewaysScroll, signIn, withDatabase } from "./support/data"
+import { recordOf, signIn, withDatabase } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { makeProcessProject } from "./support/process"
 import { expect, test, type Page } from "./support/test"
 
@@ -231,7 +232,10 @@ test("the supervisor types nothing, comments on rows and sets both limits", asyn
 
   const change = async (name: string, value: string) => {
     await page
-      .getByRole("button", { name: `Change ${name.toLowerCase()}`, exact: true })
+      .getByRole("button", {
+        name: `Change ${name.toLowerCase()}`,
+        exact: true,
+      })
       .click()
 
     const dialog = page.getByRole("dialog")
@@ -264,7 +268,7 @@ test("the supervisor types nothing, comments on rows and sets both limits", asyn
   ).toHaveValue("1,100")
 })
 
-test("on a phone each row is a card and nothing scrolls sideways", async ({
+test("on a phone the tables scroll in their own box, and the page never sideways", async ({
   page,
 }) => {
   const { leader, screen } = await makeSimulatedLine()
@@ -279,7 +283,6 @@ test("on a phone each row is a card and nothing scrolls sideways", async ({
       page.locator("main").getByText("SCN-03", { exact: true }).first()
     ).toBeVisible()
     await expect(chart(page)).toBeVisible()
-    await expect(page.getByRole("columnheader", { name: "Calib ID" })).toBeHidden()
-    expect(await sidewaysScroll(page)).toBe(0)
+    await expectTablesFitPhone(page)
   }
 })

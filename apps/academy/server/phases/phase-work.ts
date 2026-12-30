@@ -8,6 +8,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
+import { wordsOfErrors } from "@imhogen/engine/records/error-words"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
 import {
@@ -46,7 +47,9 @@ import {
   type Around,
 } from "@/lib/live-values"
 import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
+import type { FirstMissing } from "@/lib/phase-missing"
 import type { LimitsNow } from "@/lib/project-limits"
+import { answerPlace } from "@/lib/project-paths"
 import { isLastWorkbook } from "@/lib/project-routes"
 import { isChapter } from "@/lib/thesis"
 import { shownToolId } from "@/lib/tool-id"
@@ -70,6 +73,8 @@ export type ScreenWork = {
   recordId?: string
   // How many answers are still wrong or empty.
   wrong: number
+  // The first of them, for a link that leads to it.
+  first?: FirstMissing
 }
 
 export type ReleaseAnswer = ReleaseRow & { isChecked: boolean }
@@ -321,6 +326,24 @@ export async function wrongAnswersOf(
   }
 }
 
+// The first one, with its name as Check completeness has it.
+function firstOf(
+  toolId: string,
+  wrong: WrongAnswers | undefined
+): FirstMissing | undefined {
+  const [error] = wrong?.errors ?? []
+
+  if (!wrong || !error) {
+    return undefined
+  }
+
+  const [name] = wordsOfErrors(getTool(toolId)?.fields ?? [], wrong.values, [
+    error,
+  ])
+
+  return { place: answerPlace(error), name: name ?? error.field }
+}
+
 // How many they are, as the phase page counts them.
 export const wrongAnswers = async (
   ...of: Parameters<typeof wrongAnswersOf>
@@ -499,6 +522,7 @@ export async function workOf(
       state: state ?? "notStarted",
       recordId: record?.id,
       wrong: wrongOf.get(screen.toolId)?.errors.length ?? 0,
+      first: firstOf(screen.toolId, wrongOf.get(screen.toolId)),
     })
   }
 

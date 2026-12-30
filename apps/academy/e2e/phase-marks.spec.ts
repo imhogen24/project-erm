@@ -5,7 +5,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 // Each project is taken through its first phase before the test starts.
 test.describe.configure({ timeout: 60_000 })
@@ -121,7 +121,9 @@ test("a student sees what changed and says what was checked, with the keyboard a
   await expect(box(page, OPEN)).toContainText(ANSWER)
   await expect(page.locator("#data-that-changed")).toBeFocused()
   await expect(button(page, "No change needed")).toHaveCount(0)
-  await expect(page.locator("#phase-state")).toHaveText("Approved")
+  await expect(page.getByRole("main").locator("#phase-state")).toHaveText(
+    "Approved"
+  )
 })
 
 async function openQueue(page: Page) {
@@ -279,6 +281,41 @@ test("on a phone each row is a card and nothing scrolls sideways, in light and d
   const answer = (await button(page, "No change needed").boundingBox())!
 
   expect(answer.y).toBeGreaterThan(status.y + status.height)
+})
+
+test("on a wide screen what changed has its state beside its name, and an approved phase its words in the middle", async ({
+  page,
+}) => {
+  const { project, leader } = await makeMarkedPhase()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, leader.email)
+  await page.goto(phaseOf(project))
+
+  const middleOf = async (part: Locator) => {
+    const { y, height } = (await part.boundingBox())!
+
+    return y + height / 2
+  }
+
+  const name = box(page, OPEN).getByText(/^P1 Brief and specifications/)
+  const status = box(page, OPEN).getByText("To check")
+
+  expect(
+    Math.abs((await middleOf(status)) - (await middleOf(name)))
+  ).toBeLessThan(4)
+
+  await page.goto(phaseOf(project, "02A"))
+  await expect(button(page, "Request a change")).toBeVisible()
+
+  const dial = await middleOf(page.locator("main .look-dial"))
+
+  for (const part of [
+    page.locator("main .look-gate-words"),
+    button(page, "Request a change"),
+  ]) {
+    expect(Math.abs((await middleOf(part)) - dial)).toBeLessThan(4)
+  }
 })
 
 test("the names of screens stay whole in the table Checks at 1280px", async ({

@@ -126,6 +126,8 @@ test("staff open the list, add a department and are refused the same one twice",
 
   await page.getByRole("searchbox", { name: /Search/ }).fill(name)
   await expect(page.getByText("No associations match the search")).toBeVisible()
+  // Adding one is no answer to a search.
+  await expect(page.getByText("Press Add association")).toHaveCount(0)
   await expect(row(page, name).getByRole("cell").last()).toContainText("0")
 
   await row(page, name).getByRole("link", { name: "Agricultural" }).click()
@@ -186,6 +188,9 @@ test("staff edit a department, add a contact and remove them after a question", 
   await question.getByRole("button", { name: "Remove" }).click()
   await expect(row(page, email)).toHaveCount(0)
   await expect(page.getByText("No contacts yet")).toBeVisible()
+  await expect(
+    page.getByText("Press Add contact to list the first one.")
+  ).toBeVisible()
 })
 
 test("a contact reads their own page, and loses it at the next page once removed", async ({

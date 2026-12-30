@@ -159,14 +159,14 @@ const goodMessage = (batches: number | undefined) =>
 const MOST = 100
 
 // With one decimal, or with all it has where one would read as 100.0%.
-function performanceMessage(performance: number) {
+export function performanceText(performance: number): string {
   const short = percentText(performance)
 
-  const shown =
-    short === percentText(MOST) ? `${numberText(performance)}%` : short
-
-  return `Performance is ${shown}, above 100%. Check the ideal cycle and the batches.`
+  return short === percentText(MOST) ? `${numberText(performance)}%` : short
 }
+
+const performanceMessage = (performance: number) =>
+  `Performance is ${performanceText(performance)}, above 100%. Check the ideal cycle and the batches.`
 
 export const isTooFast = ({ performance }: Pick<TimedStation, "performance">) =>
   performance !== undefined && performance > MOST

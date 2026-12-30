@@ -123,7 +123,9 @@ test("the leader sends invitations again, moves the meeting and cancels it", asy
   await dialog(page).getByRole("button", { name: "Save" }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(button(page, "Change")).toBeFocused()
-  await expect(box(page, "Details")).toContainText("11:00 - 12:00")
+  await expect(
+    main(page).locator(".look-detail-says", { hasText: "11:00 - 12:00" })
+  ).toBeVisible()
   await expect(people.getByText("Sent", { exact: true })).toHaveCount(3)
 
   // Whoever had the minutes open is told to reload, and what they type is not saved.
@@ -228,10 +230,10 @@ test("a failed invitation message sits under the buttons at desktop width", asyn
       "UPDATE meetings SET title = 'Sync' WHERE id = $1",
       [meetingId]
     )
-    await database.pool.query(
-      "UPDATE people SET email = $1 WHERE id = $2",
-      [`not-an-email-${bad.id}`, bad.id]
-    )
+    await database.pool.query("UPDATE people SET email = $1 WHERE id = $2", [
+      `not-an-email-${bad.id}`,
+      bad.id,
+    ])
   })
 
   await page.setViewportSize({ width: 1280, height: 800 })

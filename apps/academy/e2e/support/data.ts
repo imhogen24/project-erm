@@ -409,7 +409,7 @@ export async function fillSignIn(page: Page, email: string, password: string) {
 export async function signIn(
   page: Page,
   email: string,
-  opens = "Your projects"
+  opens: string | RegExp = "Your projects"
 ) {
   await page.goto("/sign-in")
   await fillSignIn(page, email, PASSWORD)
@@ -606,7 +606,12 @@ export async function makeLineWithFlow() {
     await database.transaction(async (transaction) => {
       await lockProject(transaction, project.id)
 
-      const inside = { transaction, actor: supervisor.id, projectId: project.id }
+      const inside = {
+        transaction,
+        actor: supervisor.id,
+        projectId: project.id,
+      }
+
       const now = new Date()
 
       await openPhase(inside, { workbook: "03C", now })

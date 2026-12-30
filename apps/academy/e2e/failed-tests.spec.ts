@@ -23,7 +23,9 @@ const row = (page: Page, table: string, text: string) =>
     .filter({ hasText: text })
 
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name, { timeout: 30_000 })
+  expect(page.getByRole("main").locator("#phase-state")).toHaveText(name, {
+    timeout: 30_000,
+  })
 
 test("a student explains the failed tests, signs and asks for the pass, with the keyboard alone", async ({
   page,
@@ -87,13 +89,14 @@ test("a student explains the failed tests, signs and asks for the pass, with the
     await expect(dialog(page)).toHaveCount(0)
   }
 
+  await expect(button(page, ASK)).toBeEnabled()
   await button(page, ASK).press("Enter")
   await expect(dialog(page)).toContainText(
     "Submit P6 Prototype and tests for a thesis-only pass?"
   )
   await dialog(page).getByRole("button", { name: "Submit" }).press("Enter")
   await state(page, "In review")
-  await expect(page.locator("#phase-state")).toBeFocused()
+  await expect(page.getByRole("main").locator("#phase-state")).toBeFocused()
   await expect(box(page, "Result")).toContainText("2 failed, 0 not run")
   await expect(button(page, ASK)).toHaveCount(0)
 })
@@ -133,7 +136,7 @@ test("the supervisor opens only the thesis, whose page lists the test", async ({
 
   await signIn(page, supervisor.email)
   await page.goto("/reviews")
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
+  await expect(row(page, "Phases", project.title)).toContainText(
     "For a thesis-only pass"
   )
   await page.goto(phase)

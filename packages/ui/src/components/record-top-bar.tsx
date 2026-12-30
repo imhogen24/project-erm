@@ -10,6 +10,7 @@ import { Grain } from "@imhogen/ui/components/grain"
 import { StateBadge } from "@imhogen/ui/components/state-badge"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { cn } from "@imhogen/ui/lib/utils"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 
 // One fact of the document control: the value, a short tag beside it as a
@@ -38,6 +39,7 @@ function BackCell({ href }: { href: string }) {
     <Link
       href={href}
       aria-label="Project overview"
+      data-slot="record-back"
       className="group flex w-12 shrink-0 items-center justify-center border-r text-muted-foreground transition-colors outline-none hover:bg-primary/5 hover:text-foreground focus-visible:bg-primary/10"
     >
       <ArrowLeftIcon
@@ -111,6 +113,7 @@ export function RecordTopBar({
 }) {
   return (
     <header
+      data-slot="record-top-bar"
       aria-label="Document control"
       className="grid-square @container relative isolate bg-background"
     >
@@ -118,11 +121,12 @@ export function RecordTopBar({
       <div className="relative flex items-stretch">
         <BackCell href={projectHref} />
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 py-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
+          <div data-slot="record-name" className="flex min-w-0 flex-col gap-2">
             <div
-              className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground${
-                showsProject ? "" : " xl:hidden"
-              }`}
+              className={cn(
+                "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground",
+                !showsProject && "xl:hidden"
+              )}
             >
               <span className="font-normal break-words text-[var(--text-body)]">
                 {projectName}
@@ -134,17 +138,24 @@ export function RecordTopBar({
               <h1 className="text-2xl font-semibold tracking-tight break-words">
                 {title}
               </h1>
-              <StateBadge state={state} />
-              {badges}
-              {iteration !== undefined && (
-                <Badge variant="outline" className="tabular-nums">
-                  Iteration {iteration}
-                </Badge>
-              )}
+              {/* No box of its own here, so each chip wraps alone. An app whose chips
+                  stay together gives it one. */}
+              <div data-slot="record-chips" className="contents">
+                <StateBadge state={state} />
+                {badges}
+                {iteration !== undefined && (
+                  <Badge variant="outline" className="tabular-nums">
+                    Iteration {iteration}
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
           {(action || exportHref || dataHref) && (
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div
+              data-slot="record-actions"
+              className="flex shrink-0 flex-wrap gap-2"
+            >
               {action}
               {exportHref && (
                 <DownloadLink href={exportHref}>Export PDF</DownloadLink>
@@ -161,7 +172,10 @@ export function RecordTopBar({
           for a reader who gets no document control, such as the client on an
           email. */}
       {control.length > 0 && (
-        <dl className="relative hidden flex-wrap overflow-hidden border-t xl:flex">
+        <dl
+          data-slot="record-facts"
+          className="relative hidden flex-wrap overflow-hidden border-t xl:flex"
+        >
           {control.map((fact) => (
             <div
               key={fact.label}

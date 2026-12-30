@@ -40,6 +40,8 @@ export type ChapterReviewBox = ShownReview & {
   hash?: string
   // Whether nothing in it is missing or wrong.
   isComplete: boolean
+  // Accepted drafted sections on this chapter. Stays even when edited or removed.
+  draftedSections: number
   may: { hand: boolean; decide: boolean }
 }
 

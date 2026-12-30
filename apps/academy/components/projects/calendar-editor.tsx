@@ -4,16 +4,14 @@ import { useState } from "react"
 
 import { DatePicker } from "@imhogen/ui/components/date-picker"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
-import {
-  ActionButton,
-  SheetActions,
-} from "@imhogen/ui/components/sheet-actions"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
+import { LookDock } from "@/components/look/dock"
+import { useShownSave } from "@/components/portfolio/use-shown-save"
 import {
   CalendarFields,
   CalendarTable,
-  CalendarWarnings,
   type CalendarFacts,
 } from "@/components/projects/calendar-table"
 import {
@@ -58,9 +56,11 @@ export function CalendarEditor({
   facts,
   saved,
   seen,
+  today,
 }: {
   projectId: string
   facts: CalendarFacts
+  today: string
   // As the server holds it, empty for a project with none.
   saved: CalendarForm
   seen?: Seen
@@ -72,6 +72,7 @@ export function CalendarEditor({
   const [message, setMessage] = useState<string>()
   const [refused, setRefused] = useState<string>()
   const [busy, setBusy] = useState<"saving" | "proposing">()
+  const shown = useShownSave()
 
   // Our own save: what was sent, and the calendar it was sent on. Until the
   // page has the saved one, a second save would be refused as out of date.
@@ -135,15 +136,24 @@ export function CalendarEditor({
     setRefused(undefined)
     setErrors({})
 
-    // A lost connection throws.
-    const result = await action(projectId, held.seen, form).catch(
+    // The button says what it does until the page shows what was saved, so "✓ Saved" never
+    // stands beside a form that is off.
+    const result = await shown(async () => {
+      const answer = await action(projectId, held.seen, form)
+
+      if (answer.status === "saved") {
+        setSent({ on: keyOf(held.seen), form })
+      }
+
+      return answer
+    }).catch(
+      // A lost connection throws.
       (): SaveResult => ({ status: "refused", message: NOT_SAVED, errors: {} })
     )
 
     setBusy(undefined)
 
     if (result.status === "saved") {
-      setSent({ on: keyOf(held.seen), form })
       setMessage("✓ Saved")
 
       return
@@ -169,6 +179,7 @@ export function CalendarEditor({
       <LeaveGuard active={isDirty && !busy} flush={async () => false} />
       <CalendarFields
         facts={facts}
+        calendar={form}
         startLabel={
           <label htmlFor={START_ID}>Semester Project Start Date *</label>
         }
@@ -183,10 +194,10 @@ export function CalendarEditor({
         />
         {error("startDate", START_ID)}
       </CalendarFields>
-      <CalendarWarnings facts={facts} calendar={form} />
       <CalendarTable
         facts={facts}
         calendar={form}
+        today={today}
         target={({ number }, value) => {
           const id = targetId(number)
           const field = `P${number}`
@@ -210,9 +221,9 @@ export function CalendarEditor({
           )
         }}
       />
-      {refused && <FieldError role="alert">{refused}</FieldError>}
-      <SheetActions message={message}>
-        <ActionButton
+      <LookDock message={message} refusal={refused}>
+        <Button
+          type="button"
           variant="ghost"
           disabled={
             isBusy || form.startDate === "" || form.startDate >= facts.defence
@@ -222,21 +233,23 @@ export function CalendarEditor({
           }
         >
           Spread the phases again
-        </ActionButton>
-        <ActionButton
+        </Button>
+        <Button
+          type="button"
           variant="secondary"
           disabled={isBusy}
           onClick={() => void send("saving", saveCalendarAction)}
         >
           {busy === "saving" ? "Saving…" : "Save draft"}
-        </ActionButton>
-        <ActionButton
+        </Button>
+        <Button
+          type="button"
           disabled={isBusy}
           onClick={() => void send("proposing", proposeCalendarAction)}
         >
           {busy === "proposing" ? "Proposing…" : "Propose to supervisor"}
-        </ActionButton>
-      </SheetActions>
+        </Button>
+      </LookDock>
     </>
   )
 }

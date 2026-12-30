@@ -30,6 +30,8 @@ export function LookButton({
   return (
     <Button
       variant="ghost"
+      // The sizes of the landing page, which app/look-button.css leaves alone.
+      data-look="website"
       className={cn(
         "look-focus rounded-full border-0 leading-none focus-visible:ring-0",
         tones[tone],

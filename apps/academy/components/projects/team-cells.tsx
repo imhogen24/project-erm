@@ -1,27 +1,73 @@
-import { DataCell } from "@imhogen/ui/components/sheet-table"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+import { Fragment } from "react"
+
+import { LookFace } from "@/components/look/face"
+import { LookListName } from "@/components/look/list"
 import {
   ChangeRoles,
   RemovePerson,
   SendAgain,
   WithdrawInvitation,
 } from "@/components/projects/people-dialogs"
+import { statusNames, type InvitationStatus } from "@/lib/invitation-fields"
+import { dayOf } from "@/lib/project-calendar"
 import { isTeamRole } from "@/lib/role-names"
 import type { TeamRow } from "@/lib/team-row"
 
-// What the tables of people on the Team page share.
+// What the lists of people on the Team page share.
 
-export const quiet = "text-sm text-muted-foreground"
+// An email goes on to a second line after its @ first.
+export function Email({ children }: { children: string }) {
+  const [inbox, ...domain] = children.split("@")
 
-export function NameCell({ label, row }: { label: string; row: TeamRow }) {
   return (
-    <DataCell label={label}>
-      <span className="[overflow-wrap:anywhere]">{row.name}</span>
-      {row.email && (
-        <span className={`${quiet} [overflow-wrap:anywhere]`}>{row.email}</span>
-      )}
-    </DataCell>
+    <span className="[overflow-wrap:anywhere]">
+      {inbox}
+      {domain.map((part) => (
+        <Fragment key={part}>
+          @<wbr />
+          {part}
+        </Fragment>
+      ))}
+    </span>
   )
 }
+
+export function PersonName({
+  label,
+  row: { name, email },
+}: {
+  label: string
+  row: Pick<TeamRow, "name" | "email">
+}) {
+  return (
+    <LookListName label={label} lead={<LookFace name={name} size="large" />}>
+      <span className="look-list-title">{name}</span>
+      {email && <Email>{email}</Email>}
+    </LookListName>
+  )
+}
+
+// Whether somebody answered. One who has not yet stands out, and one who said no is in red.
+export function InviteStatus({ status }: { status: InvitationStatus }) {
+  if (status === "pending") {
+    return (
+      <span data-open className="status-chip">
+        {statusNames.pending}
+      </span>
+    )
+  }
+
+  return (
+    <span className={status === "declined" ? "look-bad" : undefined}>
+      {statusNames[status]}
+    </span>
+  )
+}
+
+export const SinceDay = ({ since }: { since: Date }) => (
+  <span className="whitespace-nowrap">{shownDay(dayOf(since))}</span>
+)
 
 // The leader's buttons of a row. A declined invitation has none: it is over, and
 // the person can be invited again.
@@ -37,7 +83,7 @@ export function RowButtons({
   const isLeader = row.roles.includes("PL")
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       {row.isOnProject && row.kind === "student" && (
         <ChangeRoles
           projectId={projectId}
@@ -70,6 +116,9 @@ export function RowButtons({
           />
         </>
       )}
-    </div>
+    </>
   )
 }
+
+export const hasRowButtons = ({ isOnProject, status }: TeamRow) =>
+  isOnProject || status === "pending"

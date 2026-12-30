@@ -7,10 +7,10 @@ import { changeRoles } from "@/server/projects/change-people"
 import {
   makeApprovedLine,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
 
 const HAZOP_TABLE = "Node-by-node HAZOP deviation register"
@@ -211,11 +211,7 @@ test("P5.4 tracks uncovered hazards, P5.2 tag changes, and live summary", async 
   // Changing PT-501 on P5.2 makes PT-501 in SIS-05 a wrong answer on P5.4.
   await page.goto(p52)
 
-  const pt501 = row(
-    page,
-    "ISA-5.1 master instrument & control index",
-    "INS-06"
-  )
+  const pt501 = row(page, "ISA-5.1 master instrument & control index", "INS-06")
 
   await pt501.getByLabel("ISA Tag").fill("PT-509")
   await holds(project.id, "03E-P5.2", /"tag":"PT-509"/)
@@ -265,7 +261,9 @@ test("full P5 submission, supervisor review, comments, PDFs and opening P6", asy
   }
 
   await page.getByRole("button", { name: "Submit for review" }).click()
-  await expect(page.getByText("In review", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByText("In review", { exact: true }).first()
+  ).toBeVisible()
 
   // Supervisor reads P5.3 and P5.4, comments on HAZ-05, downloads both PDFs, and approves.
   await signIn(page, supervisor.email)
@@ -308,7 +306,9 @@ test("full P5 submission, supervisor review, comments, PDFs and opening P6", asy
 
   // P5 is approved and P6 is open.
   await page.goto(phase)
-  await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByText("Approved", { exact: true }).first()
+  ).toBeVisible()
   await page.goto(p6)
   await expect(page.getByText("Open", { exact: true }).first()).toBeVisible()
 })
@@ -348,8 +348,7 @@ test("keyboard row management, light/dark themes and 375px mobile layout", async
       await expect(
         page.locator("main").getByText(marker, { exact: true }).first()
       ).toBeVisible()
-      await expect(page.getByRole("columnheader").first()).toBeHidden()
-      expect(await sidewaysScroll(page)).toBe(0)
+      await expectTablesFitPhone(page)
     }
   }
 })

@@ -151,6 +151,16 @@ export type TrialResult =
   | typeof NOT_RUN
   | typeof PENDING
 
+// A criterion that a trial read outside its limit.
+export type MissedCriterion = {
+  id: string
+  reading: number
+  target: Target
+  unit: string
+  // Also of one with no kind yet.
+  isSafety: boolean
+}
+
 export type PocTrial = {
   id: string
   scenario: string
@@ -164,6 +174,8 @@ export type PocTrial = {
   needed: string
   // Formatted readings of each missed criterion (only on Fail).
   found?: string
+  // Of a trial that ran, also while another reading of it is missing.
+  missed: MissedCriterion[]
   wrong: { column: string; message: string }[]
   // Whether every set input was typed.
   hasInputs: boolean
@@ -351,6 +363,21 @@ export function pocTrialsOf(records: GateWork["records"]): PocTrial[] {
       kind,
       needed,
       ...(found !== undefined && { found }),
+      missed: isRun
+        ? missed.flatMap(({ critId, criterion, reading }) =>
+            criterion && reading !== undefined
+              ? [
+                  {
+                    id: critId,
+                    reading,
+                    target: criterion.target,
+                    unit: criterion.unit,
+                    isSafety: isSafetyCriterion(criterion),
+                  },
+                ]
+              : []
+          )
+        : [],
       wrong,
       hasInputs,
       missingReadings,

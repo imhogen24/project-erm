@@ -39,6 +39,7 @@ import {
   answersSendBack,
   sendsBackOnSubmit,
 } from "@imhogen/engine/fields/send-back"
+import { answerAt } from "@imhogen/ui/lib/answer-at"
 import { showFirstWrong } from "@imhogen/ui/lib/first-wrong"
 import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
@@ -154,6 +155,9 @@ type Props = {
   ) => void
   // Called once autosave finishes with the record's latest ID and timestamp.
   onSaved?: (record: { recordId: string; updatedAt: string }) => void
+  // An answer the page was opened for, such as from a list of what is missing. It is marked
+  // as a refused step marks it, until it is changed.
+  missing?: FieldError
   // While something beside the form runs that replaces what it shows, such as accepting a
   // suggestion, nothing can be typed or pressed in it: that would be lost.
   working?: boolean
@@ -245,11 +249,13 @@ export function RecordForm({
   conceptOptions,
   onValuesChange,
   onSaved,
+  missing,
   working = false,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
+  const [isAnswered, setIsAnswered] = useState(false)
 
   // The signature being given on site, its pad open, such as D11.1's
   // driver's, or a row's, such as a D11.3 operator's (`cell`), and the name
@@ -444,6 +450,12 @@ export function RecordForm({
 
   const recordId = sheet.recordId
 
+  // What a step found wrong says more than what the page was opened for.
+  const errors =
+    sheet.errors.length === 0 && missing && !isAnswered
+      ? [missing]
+      : sheet.errors
+
   return (
     <RecordUploads.Provider
       value={canWrite ? { projectId, toolId: tool.id } : null}
@@ -456,7 +468,7 @@ export function RecordForm({
           tool={tool}
           values={values}
           fills={fills}
-          errors={sheet.errors}
+          errors={errors}
           given={sheet.given}
           readOnly={!canWrite}
           pending={pending || working}
@@ -595,6 +607,13 @@ export function RecordForm({
               setDecision(held[decides.field])
             }
 
+            if (
+              missing &&
+              answerAt(tool, held, missing) !== answerAt(tool, values, missing)
+            ) {
+              setIsAnswered(true)
+            }
+
             typed.current = sendable(tool, held)
             sheet.changed(typed.current)
             lastHeld.current = held
@@ -719,6 +738,7 @@ export function RecordForm({
         {sheet.stale && (
           <div
             role="alert"
+            data-slot="record-stale"
             className="flex flex-col gap-3 border border-destructive/40 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="text-sm text-destructive">{STALE}</p>

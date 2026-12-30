@@ -119,6 +119,12 @@ describe("the lists", () => {
       "Master design specification, DS-004, Unit",
       "Required",
     ])
+    // Each leads to its answer, not to the top of its screen.
+    expect(
+      missing.find(({ answer }) => answer.endsWith("DS-004, Unit"))?.path
+    ).toBe(
+      `/projects/${team.id}/tools/${MASTER_SPEC}?missing=specifications.3.unit`
+    )
     expect(
       missing.filter(({ path }) => path.endsWith(`/tools/${CYCLE_PLAN}`))
     ).toEqual([
@@ -161,7 +167,7 @@ describe("the lists", () => {
 
     expect(
       missing
-        .filter(({ path }) => path.endsWith(`/tools/${MASTER_BOM}`))
+        .filter(({ path }) => path.includes(`/tools/${MASTER_BOM}?`))
         .map(({ answer, problem }) => [answer, problem])
     ).toEqual([["Parts, BOM-19, Unit Cost (GHS)", "Enter a number above 0."]])
   })

@@ -62,8 +62,11 @@ export function SignInDrawing({ className }: { className?: string }) {
 
 export function SignInArt({ heading, line }: SignInArtProps) {
   return (
-    <div className="sticky top-0 hidden h-svh overflow-hidden border-r bg-muted/40 md:block">
-      <NoiseTexture />
+    <div
+      data-slot="sign-in-art"
+      className="sticky top-0 hidden h-svh overflow-hidden border-r bg-muted/40 md:block"
+    >
+      <NoiseTexture data-slot="grain" />
       <SignInDrawing className="absolute -top-8 -right-16 h-[70%] w-auto" />
       <div className="relative z-10 flex h-full flex-col justify-end p-12 lg:p-16">
         <h2 className="max-w-lg text-4xl leading-[1.1] font-medium tracking-tight text-balance lg:text-5xl">

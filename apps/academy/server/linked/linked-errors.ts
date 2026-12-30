@@ -6,7 +6,7 @@ import type { Phase } from "@/lib/project-routes"
 
 // What people see when a result cannot start a linked project.
 
-export const ROUTE_NOT_OPEN = "Not available yet"
+export const ROUTE_NOT_OPEN = "Academy has no route for this result."
 
 export const beingChanged = (phase: Phase) =>
   `${phaseCode(phase)} is open for a change. It must be approved again first.`

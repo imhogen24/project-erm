@@ -1,16 +1,9 @@
 import type { NameRules } from "@imhogen/engine/fields/person-name"
 import type { Persona } from "@/db/person-lists"
-import type { AuthFrameApp } from "@imhogen/ui/components/auth-frame"
 
-// What Academy says on the pages before a session (@imhogen/ui's AuthFrame).
-// The logo is the ERM's until Academy has its own.
-export const authPage: AuthFrameApp = {
-  name: "IMHOGEN Academy",
-  logoAlt: "IMHO",
-  art: {
-    heading: "Every project, from first brief to thesis, in one place.",
-  },
-}
+// The logo's words on the pages before a session (components/look/entrance.tsx) and on the
+// public ones. The logo is the ERM's until Academy has its own.
+export const authPage = { name: "IMHOGEN Academy" }
 
 // Set up your account, where a person goes until they have sent it.
 export const WELCOME_PATH = "/welcome"

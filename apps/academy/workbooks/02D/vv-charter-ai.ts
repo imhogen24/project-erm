@@ -11,6 +11,7 @@ import {
   namedIdsIn,
   namedLoadsRestedOn,
 } from "@/lib/ai-load-helpers"
+import { otherRowsOf, sentRowOf } from "@/lib/ai-rule-parts"
 import { workedCellsOf } from "@/lib/ai-worked-cells"
 import { limitOf, NOT_SET, withUnit } from "@/lib/project-limits"
 import { charterValues } from "@/lib/simulation"
@@ -168,9 +169,7 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
         return "drop"
       }
 
-      const caseRow = (sent.screen.tables[loadCasesTable.key] ?? []).find(
-        ({ key }) => key === suggestion.rowId
-      )
+      const caseRow = sentRowOf(suggestion, sent)
 
       if (!caseRow) {
         return "drop"
@@ -180,9 +179,7 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
 
       const knownLoadIds = [
         ...new Set([
-          ...(sent.otherScreens[CONSTR_REQS]?.tables.loads ?? []).map(
-            ({ key }) => key
-          ),
+          ...otherRowsOf(sent, CONSTR_REQS, "loads").map(({ key }) => key),
           ...covered,
         ]),
       ]

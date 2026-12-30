@@ -1,0 +1,96 @@
+import { DesignSection, Spec } from "@/components/design/spec"
+import { LookDial } from "@/components/look/dial"
+import { LookState, RingSign } from "@/components/look/state"
+import {
+  rings,
+  ringSentences,
+  shownStateOf,
+  states,
+  type StateKind,
+  type StateOf,
+} from "@/lib/states"
+
+const kinds = {
+  phase: "A phase",
+  screen: "A screen",
+  project: "A project",
+  setup: "Setting up",
+  check: "A check",
+  signature: "A signature",
+  review: "A decision",
+  change: "A change",
+  mark: "Changed data",
+  minutes: "Review minutes",
+  release: "A release",
+} as const satisfies Record<StateKind, string>
+
+// SAFETY: the keys of `kinds` are kinds.
+const allKinds = Object.keys(kinds) as StateKind[]
+
+// Where one word stands with two rings.
+const jobs: Partial<Record<StateKind, string>> = {
+  check: "Red once somebody looked at it.",
+  signature: "Loose while nobody has the role.",
+}
+
+// A check that nobody ran has a dash for a word, which says nothing outside its list.
+const statesOf = <Kind extends StateKind>(kind: Kind) =>
+  // SAFETY: the keys of the states of a kind are its states.
+  (Object.keys(states[kind]) as StateOf<Kind>[]).filter(
+    (is) => shownStateOf(kind, is).word !== "-"
+  )
+
+export function RingsPart() {
+  return (
+    <DesignSection part="rings">
+      <ul className="look-ring-sheet">
+        {rings.map((ring) => (
+          <li key={ring}>
+            <RingSign ring={ring} />
+            <span>{ringSentences[ring]}</span>
+          </li>
+        ))}
+      </ul>
+      {allKinds.map((kind) => (
+        <Spec key={kind} name={kinds[kind]} job={jobs[kind]}>
+          <div className="look-states">
+            {statesOf(kind).map((is) => (
+              <LookState key={is} kind={kind} is={is} />
+            ))}
+          </div>
+        </Spec>
+      ))}
+      <Spec name="Without colour" job="The form alone tells them apart.">
+        <div className="look-states look-colourless">
+          {rings.map((ring) => (
+            <RingSign key={ring} ring={ring} />
+          ))}
+        </div>
+      </Spec>
+      <Spec name="Dial" job="How far a project or a phase is.">
+        <div className="look-states">
+          <LookDial
+            size="large"
+            className="look-design-dial"
+            parts={[
+              "done",
+              "open",
+              ...Array.from({ length: 5 }, () => "waiting" as const),
+            ]}
+          >
+            <strong>1 of 7</strong>
+            <span>approved</span>
+          </LookDial>
+          <LookDial
+            size="large"
+            className="look-design-dial"
+            parts={["done", "done", "done", "failed", "done"]}
+          >
+            <strong>4 of 5</strong>
+            <span>passed</span>
+          </LookDial>
+        </div>
+      </Spec>
+    </DesignSection>
+  )
+}

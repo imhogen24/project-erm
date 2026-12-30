@@ -21,7 +21,9 @@ const row = (page: Page, table: string, text: string) =>
 
 // It may follow a link, and the page it leads to is slow under load.
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name, { timeout: 30_000 })
+  expect(page.getByRole("main").locator("#phase-state")).toHaveText(name, {
+    timeout: 30_000,
+  })
 
 test("the supervisor opens only the thesis, with the keyboard alone, and the team reads why", async ({
   page,
@@ -35,7 +37,7 @@ test("the supervisor opens only the thesis, with the keyboard alone, and the tea
 
   await signIn(page, supervisor.email)
   await page.goto("/reviews")
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
+  await expect(row(page, "Phases", project.title)).toContainText(
     "Not enough evidence"
   )
   await page.goto(`${project.path}/phases/04E`)

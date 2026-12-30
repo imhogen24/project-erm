@@ -23,6 +23,7 @@ import {
   type SendBackPhaseFields,
   type ThesisOnlyFields,
 } from "@/lib/phase-fields"
+import { OFF_REASONS_ID } from "@/lib/phase-page"
 import { usedUpNames, usedUpThings } from "@/lib/phase-results"
 
 type Props = {
@@ -209,6 +210,7 @@ export function DecidePhase({
             <Button
               variant={mayApprove ? "secondary" : "default"}
               disabled={isBlockedByMinutes}
+              aria-describedby={isBlockedByMinutes ? OFF_REASONS_ID : undefined}
             >
               Open thesis only
             </Button>
@@ -226,9 +228,7 @@ export function DecidePhase({
       {mayApprove && (
         <FormDialog
           title={
-            isFinal
-              ? `Give ${title} its final approval?`
-              : `Approve ${title}?`
+            isFinal ? `Give ${title} its final approval?` : `Approve ${title}?`
           }
           description={
             isFinal
@@ -237,7 +237,10 @@ export function DecidePhase({
           }
           onClose={onClose}
           trigger={
-            <Button disabled={isBlockedByMinutes}>
+            <Button
+              disabled={isBlockedByMinutes}
+              aria-describedby={isBlockedByMinutes ? OFF_REASONS_ID : undefined}
+            >
               {isFinal ? "Give final approval" : "Approve"}
             </Button>
           }

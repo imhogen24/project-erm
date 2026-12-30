@@ -5,6 +5,7 @@ import type {
   ScreenAnswers,
 } from "@/lib/ai-check"
 import { designLoadsAlsoSent, numericCell } from "@/lib/ai-load-helpers"
+import { sentRowOf } from "@/lib/ai-rule-parts"
 import { rounded } from "@/lib/project-limits"
 import { CONSTR_REQS } from "@/lib/tool-id"
 
@@ -97,10 +98,7 @@ Never propose changing any cell. Always set mode to "note" and value to null.`,
         return "drop"
       }
 
-      const row = (sent.screen.tables.loads ?? []).find(
-        ({ key }) => key === suggestion.rowId
-      )
-
+      const row = sentRowOf(suggestion, sent)
       const factor = numericCell(row?.cells.factor)
 
       if (

@@ -27,6 +27,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 test.describe.configure({ timeout: 240_000 })
@@ -262,7 +263,11 @@ test("research goes from its last open points to a shared portfolio", async ({
 
   // The one cell to fill in is in view on a laptop.
   await page.setViewportSize({ width: 1280, height: 800 })
-  await rowOf(page, LIMITS, "ACK-03").getByText("AN").scrollIntoViewIfNeeded()
+  await rowOf(page, LIMITS, "ACK-03")
+    .getByText("AN")
+    .evaluate((name) =>
+      name.scrollIntoView({ block: "center", inline: "nearest" })
+    )
   await expect(cell(page, LIMITS, "Confirmed?", 3)).toBeInViewport({
     ratio: 0.9,
   })
@@ -390,7 +395,9 @@ test("research goes from its last open points to a shared portfolio", async ({
   }
 
   await button(page, "Submit for review").click()
-  await expect(page.locator("#phase-state")).toContainText("In review")
+  await expect(page.getByRole("main").locator("#phase-state")).toContainText(
+    "In review"
+  )
 
   // The closing fee, on the practice page.
   await page.goto(`${project.path}/closing-fee`)
@@ -403,7 +410,7 @@ test("research goes from its last open points to a shared portfolio", async ({
   await expect(
     page.getByRole("heading", { name: "Practice payment" })
   ).toBeVisible()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(page.locator("main .status-chip").first()).toHaveText("Paid")
 
   // The final approval.

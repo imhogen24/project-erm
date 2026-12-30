@@ -32,7 +32,10 @@ export function AuthFrame({
   return (
     <div className="grid min-h-svh w-full grid-cols-1 md:grid-cols-[minmax(0,1fr)_28rem] lg:grid-cols-[minmax(0,1fr)_34rem]">
       <SignInArt {...app.art} />
-      <main className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
+      <main
+        data-slot="auth-main"
+        className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 lg:px-14 lg:py-12"
+      >
         <Image
           src="/logo.png"
           alt={app.logoAlt}

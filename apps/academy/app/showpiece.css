@@ -1,0 +1,813 @@
+/* The showpiece of the landing page: the machine in the opening, the same machine in its
+   seven phases, and the four routes (components/website/). The sizes that are written as
+   numbers here belong to these scenes alone. */
+
+.machine-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* ---- The opening ---- */
+
+/* The machine stands on the window and out of it. Its place follows from its width, so
+   the window and the answer under it keep their distance at every size. */
+.stage {
+  --machine: 21.5rem;
+  position: relative;
+  padding-bottom: 14rem;
+}
+
+.stage-machine {
+  position: relative;
+  z-index: 1;
+  width: min(var(--machine), 100%);
+  margin-inline: auto;
+}
+
+/* The page's own light, which the machine throws on the window. */
+.stage-machine::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4% -22% 4%;
+  background: radial-gradient(closest-side, var(--look-glow), transparent);
+}
+
+/* On the floor behind the machine, where there is room beside it. */
+.stage-size {
+  display: none;
+  position: absolute;
+  inset: 0;
+  color: var(--look-mark);
+}
+
+.stage-size path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+
+.stage-size span {
+  position: absolute;
+  top: 72%;
+  right: 98.5%;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stage-machine .machine-picture {
+  position: relative;
+}
+
+/* Behind the machine from its middle down to the foot, on a narrow screen. */
+.stage-window {
+  position: absolute;
+  inset: 14.5rem 0 0;
+}
+
+.stage-answer {
+  position: relative;
+  z-index: 2;
+  margin-top: -2.5rem;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .stage {
+    --machine: 29rem;
+  }
+
+  .stage-window {
+    inset: 19.5rem 0 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stage {
+    --machine: 32rem;
+    padding-bottom: 0;
+  }
+
+  .stage-machine {
+    position: absolute;
+    top: -8.5rem;
+    right: 0.5rem;
+  }
+
+  .stage-size {
+    display: block;
+  }
+
+  .stage-window {
+    position: relative;
+    inset: auto;
+  }
+
+  .stage-answer {
+    position: absolute;
+    top: 15.75rem;
+    right: 1.5rem;
+    width: 24rem;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .stage {
+    --machine: 46rem;
+  }
+
+  .stage-machine {
+    top: -18.5rem;
+    right: -0.75rem;
+  }
+
+  .stage-answer {
+    right: -1rem;
+  }
+}
+
+/* ---- One phase at a time ---- */
+
+/* Which phase is shown, from 0 to 6, and whether the visitor has come near at all. Both
+   follow from how far the page has moved. */
+@property --phase {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --phases-near {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* 1 on the phase that is shown. A number and no words, so that a time can be made of it. */
+@property --on {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* First the plain order: the seven one under the other, each with its words. This is what
+   stands without JavaScript, with less movement asked for, on a window that is too low, and
+   in a browser that cannot tie a style to the scroll. */
+/* The heading and the seven are rows of the scene itself, through all that stands around
+   them, so that the place a link leads to can lie in the row of its phase. */
+.phases {
+  /* The approval over every phase but the first. */
+  --gate: 6.5rem;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto repeat(7, auto);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--look-section);
+}
+
+.phases-stage,
+.phases-inner,
+.phases-list {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.phases-stage {
+  grid-row: 1 / -1;
+  grid-column: 1;
+}
+
+.phases-inner {
+  width: 100%;
+  grid-row: 1 / -1;
+}
+
+.phases-list {
+  grid-row: 2 / -1;
+  padding-top: var(--look-heading-gap);
+}
+
+/* `--later` is 0 for the first phase and 1 for each after it. */
+.phase,
+.phase-place {
+  --later: min(1, var(--i));
+}
+
+.phase {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: calc(var(--later) * 2rem);
+}
+
+/* `loading="lazy"` alone asks for five of the seven from the top of the page on a phone. The
+   browser passes over what is in here until it is near, and only then are they fetched. */
+.phase-near {
+  width: 100%;
+  max-width: 44rem;
+  aspect-ratio: 1;
+  content-visibility: auto;
+}
+
+.phase-words {
+  width: 100%;
+  max-width: 26rem;
+  padding-top: 0.5rem;
+}
+
+.phase-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.25rem;
+  color: var(--look-quiet);
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.phase-name {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.phase-has {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
+.phase-ring,
+.phases-rim {
+  display: none;
+}
+
+/* The approval between two: a short line and a ring that is closed. */
+.phase-gate {
+  position: relative;
+  width: 0.875rem;
+  height: calc(var(--gate) - 1rem);
+  margin-block: 0 1rem;
+  background: linear-gradient(var(--look-line-strong), var(--look-line-strong))
+    50% 0 / 1px 4rem no-repeat;
+}
+
+.phase-gate::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1.5px solid var(--look-mark);
+  border-radius: 999px;
+}
+
+/* Where a link to a phase ends: at the top of its picture, under the bar. */
+.phase-place {
+  height: 1px;
+  grid-row: calc(var(--i) + 2);
+  grid-column: 1;
+  align-self: start;
+  margin-top: calc(
+    (1 - var(--later)) * var(--look-heading-gap) + var(--later) *
+      (2rem + var(--gate))
+  );
+  scroll-margin-top: calc(var(--look-bar) + 1rem);
+}
+
+@media (min-width: 1024px) {
+  .phase {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    align-items: center;
+    padding-inline: var(--look-inset);
+  }
+
+  .phase-gate {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .phase-near {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .phase-words {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 0;
+  }
+}
+
+/* And now the plate that stays. The page moves past it, 60% of a window for each phase, so
+   the whole scene is 4.6 windows high. The page decides which phase it is, and the change
+   itself runs in its own time: whoever stops never sees half of one. */
+@supports (animation-timeline: view()) and (animation-range: contain) {
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (((max-width: 1023.98px) and (min-height: 38rem)) or ((min-width: 1024px) and (min-height: 37.5rem))) {
+    .phases {
+      --step: 60svh;
+      display: block;
+      height: calc(100svh + 6 * var(--step));
+      padding-block: 0;
+      view-timeline: --phases block;
+    }
+
+    .phases-stage {
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+      animation:
+        phases-pass linear both,
+        phases-come linear both;
+      animation-timeline: --phases, --phases;
+      animation-range:
+        contain,
+        cover -10svh cover -9svh;
+    }
+
+    .phases-inner {
+      /* What the bar, the heading and the words under the plate leave. */
+      --heading: 5.25rem;
+      --room: calc(100svh - 17.75rem - var(--heading));
+      --plate: min(100vw - 0.5rem, var(--room));
+      --plate-left: calc((100% - var(--plate)) / 2);
+      /* On a high window the plate stands higher too. Three quarters of what is left over
+         go under it, because most machines leave the top of their picture empty already. */
+      --plate-foot: calc(11rem + 0.75 * (var(--room) - var(--plate)));
+      position: relative;
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      padding-top: calc(var(--look-bar) + 1.5rem);
+    }
+
+    .phases-heading {
+      position: relative;
+      z-index: 2;
+      max-width: 25rem;
+    }
+
+    .phase-place {
+      position: absolute;
+      top: calc(var(--i) * var(--step));
+      width: 1px;
+      margin: 0;
+      scroll-margin-top: 0;
+    }
+
+    /* 1 for the phase that is shown, for those that are approved, for those after it, and
+       for those that are neither shown nor beside the one that is. */
+    .phase {
+      --from: calc(var(--phase) - var(--i));
+      --on: calc(1 - min(1, max(var(--from), -1 * var(--from))));
+      --done: clamp(0, var(--from), 1);
+      --after: clamp(0, -1 * var(--from), 1);
+      --far: clamp(0, max(var(--from), -1 * var(--from)) - 1, 1);
+      position: static;
+      display: block;
+      justify-items: normal;
+      padding: 0;
+    }
+
+    .phase-gate {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      background: none;
+      clip-path: inset(50%);
+    }
+
+    .phase-near {
+      display: contents;
+    }
+
+    /* All seven lie on one spot. One that is far still waits beside the window, where the
+       browser does not fetch it. */
+    .phase-picture,
+    .phases-rim {
+      position: absolute;
+      bottom: var(--plate-foot);
+      left: var(--plate-left);
+      width: var(--plate);
+      max-width: none;
+      height: var(--plate);
+    }
+
+    .phase-picture {
+      z-index: 1;
+      opacity: var(--on);
+      transform: translateX(
+        calc((var(--far) + 1 - var(--phases-near)) * 300vw)
+      );
+      /* Short, so that whoever scrolls on steadily still sees each of them whole. */
+      transition: opacity 260ms linear 60ms;
+      pointer-events: none;
+    }
+
+    /* The rim lies behind the machine. The plate is a circle seen from above at an angle:
+       where it is in the picture follows from the camera (scripts/machine/scenes.py). */
+    .phases-rim {
+      display: block;
+      pointer-events: none;
+    }
+
+    .phases-rim::before {
+      content: "";
+      position: absolute;
+      inset: 33% -6% -11%;
+      background: radial-gradient(closest-side, var(--look-glow), transparent);
+    }
+
+    .phases-rim span {
+      position: absolute;
+      top: 34.59%;
+      left: 6.94%;
+      width: 86.11%;
+      height: 86.11%;
+      transform: translateY(0.4%) scaleY(0.4636);
+      mask: radial-gradient(
+        closest-side,
+        transparent calc(100% - 5px),
+        black calc(100% - 4px)
+      );
+    }
+
+    .phases-rim span::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: conic-gradient(
+        from 262deg,
+        var(--look-mark),
+        color-mix(in oklab, var(--look-mark) 30%, transparent) 8%,
+        transparent 30% 72%,
+        color-mix(in oklab, var(--look-mark) 30%, transparent) 92%,
+        var(--look-mark)
+      );
+      transform: rotate(calc(var(--phase) * -1turn));
+      transition: transform 1300ms cubic-bezier(0.45, 0, 0.15, 1);
+    }
+
+    /* The names. On a narrow screen a row of numbers, with the name and the sentence of the
+       open one over it. */
+    .phases-list {
+      display: flex;
+      gap: 0;
+      margin-top: auto;
+      padding: 0 0 0.75rem;
+    }
+
+    .phase {
+      flex: 1;
+    }
+
+    .phase-words {
+      display: contents;
+    }
+
+    .phase-link {
+      display: flex;
+      min-height: 3rem;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.375rem;
+      font-size: 0.8125rem;
+      line-height: 1rem;
+    }
+
+    .phase-number {
+      transition: color 300ms ease;
+      color: color-mix(
+        in oklab,
+        var(--foreground) calc(var(--on) * 100%),
+        var(--look-quiet)
+      );
+    }
+
+    .phase-name,
+    .phase-has {
+      position: absolute;
+      right: calc(var(--look-edge) + var(--look-inset));
+      left: calc(var(--look-edge) + var(--look-inset));
+      z-index: 2;
+      opacity: var(--on);
+      transition: opacity 180ms ease calc(var(--on) * 180ms);
+      pointer-events: none;
+    }
+
+    .phase-name {
+      bottom: 9rem;
+      font-size: 1rem;
+      line-height: 1.5rem;
+    }
+
+    .phase-has {
+      top: calc(100% - 8.875rem);
+    }
+
+    /* The ring of a phase: empty, open, or closed with a tick by the approval. */
+    .phase-ring {
+      position: relative;
+      display: block;
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+
+    .phase-ring svg {
+      position: absolute;
+      inset: 0;
+      transition:
+        opacity 300ms ease,
+        transform 500ms cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+
+    .phase-ring svg:nth-child(1) {
+      opacity: var(--after);
+    }
+
+    .phase-ring svg:nth-child(2) {
+      opacity: var(--on);
+    }
+
+    /* What is approved steps back, so that the one light is where the work is. */
+    .phase-ring svg:nth-child(3) {
+      --look-mark: var(--look-quiet);
+      opacity: var(--done);
+      transform: scale(calc(0.4 + 0.6 * var(--done)));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .phases-inner {
+      --heading: 8.5rem;
+    }
+  }
+
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 37.5rem) {
+    .phases-inner {
+      --plate: min(56vw, 49rem, 100svh - var(--look-bar) - 1rem);
+      --plate-left: calc(100% - var(--look-edge) - var(--plate) + 2%);
+      --plate-foot: 1rem;
+      padding-top: calc(var(--look-bar) + 3.5rem);
+    }
+
+    /* All names under each other. The open one has its sentence under it, and those after
+       it make room by moving, so nothing changes its size. */
+    .phases-list {
+      --says: 3.5rem;
+      display: block;
+      width: 22rem;
+      margin-left: var(--look-inset);
+      padding-bottom: calc(var(--says) + 3rem);
+    }
+
+    .phase-words {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: auto;
+      max-width: none;
+      padding: 0;
+      transform: translateY(calc(var(--after) * var(--says)));
+      transition: transform 360ms cubic-bezier(0.45, 0, 0.15, 1);
+    }
+
+    /* The sentence stands close under its name, so the ring of a name that has the focus
+       lies inside the height of its link. The words keep their place. */
+    .phase-link {
+      display: inline-flex;
+      min-height: 2.5rem;
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 0.75rem;
+      margin-inline: -0.625rem;
+      padding-inline: 0.625rem;
+      font-size: 0.9375rem;
+      line-height: 1.5rem;
+    }
+
+    .phase-name {
+      position: static;
+      color: inherit;
+      font-size: inherit;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .phase-link {
+      transition: color 300ms ease;
+      color: color-mix(
+        in oklab,
+        var(--foreground) calc(var(--on) * 100%),
+        var(--look-quiet)
+      );
+    }
+
+    .phase-link:hover {
+      color: var(--foreground);
+    }
+
+    .phase-link.look-focus:focus-visible {
+      outline-offset: -4px;
+      border-radius: 0.5rem;
+    }
+
+    .phase-number {
+      color: inherit;
+    }
+
+    .phase-has {
+      top: 2.375rem;
+      right: 0;
+      left: 1.625rem;
+    }
+  }
+}
+
+@keyframes phases-pass {
+  from {
+    --phase: 0;
+  }
+
+  to {
+    --phase: 6;
+  }
+}
+
+@keyframes phases-come {
+  from {
+    --phases-near: 0;
+  }
+
+  to {
+    --phases-near: 1;
+  }
+}
+
+/* ---- The routes ---- */
+
+.route-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1.5rem var(--look-pad);
+  cursor: pointer;
+  list-style: none;
+}
+
+/* The frame cuts off what is outside it. */
+.route-row.look-focus:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--look-radius);
+}
+
+.route-row::-webkit-details-marker {
+  display: none;
+}
+
+.route-for {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.route-count {
+  grid-row: 3;
+  grid-column: 1;
+}
+
+.route-sign {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--look-quiet);
+}
+
+.route[open] .route-sign {
+  transform: rotate(45deg);
+}
+
+.route-row:hover .route-sign,
+.route[open] .route-sign {
+  color: var(--foreground);
+}
+
+.route-open {
+  display: grid;
+  gap: 1.5rem;
+  padding: 0.25rem var(--look-pad) 2rem;
+}
+
+.route-phases {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.route-phases li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: baseline;
+}
+
+@media (min-width: 768px) {
+  .route-row {
+    grid-template-columns: 15rem minmax(0, 1fr) auto auto;
+    gap: 1.5rem;
+    min-height: 6rem;
+    padding-block: 1rem;
+  }
+
+  .route-for {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .route-count {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .route-sign {
+    grid-row: 1;
+    grid-column: 4;
+  }
+
+  .route-open {
+    gap: 2rem;
+    padding-top: 0.5rem;
+  }
+
+  .route-phases {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .route-phases li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    border-top: 1px solid var(--look-line-strong);
+    padding-top: 0.875rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .route-phases {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+/* ---- Movement ---- */
+
+/* Only opacity and transforms: nothing on these pages changes size while a page loads,
+   because the browser puts a visitor who comes Back where they were by measuring it.
+   Without these rules every scene stands in its finished state. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The team answers, and the width it names lights up. Once, on opening the page. */
+  .stage-word {
+    animation: website-appear 120ms ease backwards;
+    animation-delay: calc(900ms + var(--at) * 130ms);
+  }
+
+  .stage-size {
+    animation: website-appear 900ms ease 2600ms backwards;
+  }
+
+  .stage-caret {
+    animation: stage-caret 1.1s steps(1) infinite;
+  }
+
+  .route-sign {
+    transition: transform 200ms ease;
+  }
+
+  .route[open] .route-open {
+    animation: website-appear 200ms ease;
+  }
+}
+
+@keyframes website-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes stage-caret {
+  50% {
+    opacity: 0;
+  }
+}

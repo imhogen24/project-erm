@@ -179,9 +179,9 @@ test("a standard opens in the panel over the page, and Back leads to the list", 
   await page.keyboard.type("iso12100")
   await expect(menu(page).getByRole("option")).toHaveCount(1)
   await page.keyboard.press("Enter")
-  await expect(panel.getByRole("heading", { level: 2 }).last()).toContainText(
-    "ISO 12100"
-  )
+  await expect(
+    panel.getByRole("heading", { name: /^ISO 12100/, level: 2 })
+  ).toBeVisible()
   await expect(menu(page)).toHaveCount(0)
   await expect(back).toBeFocused()
   expect(page.url()).toBe(address)
@@ -222,23 +222,31 @@ test("minutes open over the page, and an observer is never sent a draft", async 
 
   const context = await browser.newContext()
   const other = await context.newPage()
-  const sent: Promise<string>[] = []
+  const sent: string[] = []
 
   await other.goto("/sign-in")
   await fillSignIn(other, observer.email, PASSWORD)
   await expect(opener(other)).toBeVisible({ timeout: 30_000 })
   await other.goto(project.path)
-  other.on("response", (response) => {
-    if (response.request().method() === "POST") {
-      sent.push(response.text().catch(() => ""))
+  // Read on its way: the browser at times forgets the body of an answer that was streamed.
+  await other.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fallback()
     }
+
+    const response = await route.fetch()
+    const body = await response.text()
+
+    sent.push(body)
+
+    return route.fulfill({ response, body })
   })
   await openMenu(other)
   await other.keyboard.type("bearing")
   await expect(row(other, /^Bearing Review, Finalized/)).toHaveCount(1)
   await expect(row(other, /Bearing Talk/)).toHaveCount(0)
 
-  const answers = (await Promise.all(sent)).join("\n")
+  const answers = sent.join("\n")
 
   expect(answers).toContain("Bearing Review")
   expect(answers).not.toContain("Bearing Talk")
@@ -439,6 +447,8 @@ test("a pick list with a search box gives way to it too", async ({ page }) => {
   await expect(field).not.toBeFocused()
   await expect(page.getByRole("listbox")).toBeVisible()
   await openMenu(page)
+  // The list is still fading out for a moment, and would take the key.
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("listbox")).toHaveCount(0)
   await expect(field).toBeFocused()

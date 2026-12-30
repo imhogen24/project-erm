@@ -1,12 +1,15 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListText,
+} from "@/components/look/list"
+import { StateRing } from "@/components/look/state"
 import { ExplainTest } from "@/components/phases/explain-test"
 import { Line, LineLink } from "@/components/table-line"
 import {
@@ -15,6 +18,7 @@ import {
   testTitle,
   type FailedTest,
 } from "@/lib/failed-tests"
+import { FAILED_TESTS_ID } from "@/lib/phase-page"
 import { phasePath } from "@/lib/project-paths"
 import { phaseTitle, type Phase } from "@/lib/project-routes"
 
@@ -33,18 +37,17 @@ function TextCell({
   isSafety?: boolean
 }) {
   return (
-    <DataCell label={label}>
+    <LookListText label={label} says>
       {isSafety ? (
-        <Line className="text-destructive">{MUST_PASS}</Line>
+        <span className="look-ink-full">{MUST_PASS}</span>
       ) : text ? (
-        // Its words may break anywhere, so it needs a least width of its own.
-        <Line typed className="@xl:min-w-36">
+        <Line typed className="look-ink-full">
           {text}
         </Line>
       ) : (
-        <Line className="text-destructive">Missing</Line>
+        <span className="look-ink-wrong">Missing</span>
       )}
-    </DataCell>
+    </LookListText>
   )
 }
 
@@ -65,71 +68,81 @@ export function FailedTestsBox({
   mayExplain?: boolean
 }) {
   return (
-    <TableBox title="Failed tests">
-      {possibleFrom && (
-        <p className="border-b border-foreground/20 px-4 py-2.5 text-sm text-muted-foreground">
-          Thesis-only pass possible from {shownDay(possibleFrom)}
-        </p>
-      )}
-      <DataTable
+    <LookBlock
+      id={FAILED_TESTS_ID}
+      title="Failed tests"
+      ring="failed"
+      count={tests.length}
+      end={
+        possibleFrom && (
+          <span className="look-block-note">
+            Thesis-only pass possible from {shownDay(possibleFrom)}
+          </span>
+        )
+      }
+    >
+      <LookList
         label="Failed tests"
-        columns={[
-          "Test",
-          "Kind",
-          "Needed",
-          "Found",
-          WHY,
-          NEXT,
-          ...(mayExplain ? ["Explain"] : []),
-        ]}
-        widths={widthsOf([
-          "long",
-          "short",
-          "short",
-          "short",
-          "long",
-          "long",
-          ...(mayExplain ? (["short"] as const) : []),
-        ])}
-        keepsLast={mayExplain}
+        columns={{
+          name: "Test",
+          facts: ["Kind", "Needed", "Found"],
+          action: mayExplain ? "Explain" : undefined,
+          texts: [WHY, NEXT],
+        }}
+        template={`minmax(0, 1.4fr) max-content minmax(0, 1fr) minmax(0, 1fr)${mayExplain ? " max-content" : ""}`}
+        className="look-list-signs"
       >
         {tests.map((test) => {
           const isSafety = test.kind === "Safety"
 
           return (
-            <DataRow key={test.id}>
-              <DataCell label="Test">
-                <Line>{testTitle(test)}</Line>
-              </DataCell>
-              <DataCell label="Kind">
-                <Line>{test.kind}</Line>
-              </DataCell>
-              <DataCell label="Needed">
-                <Line className="tabular-nums">{test.needed}</Line>
-              </DataCell>
-              <DataCell label="Found">
-                <Line typed>{test.found ?? NOT_RUN}</Line>
-              </DataCell>
-              <TextCell label={WHY} text={test.why} isSafety={isSafety} />
-              <TextCell label={NEXT} text={test.next} isSafety={isSafety} />
-              {mayExplain && (
-                <DataCell label="Explain">
-                  {isSafety ? (
-                    <Line>-</Line>
-                  ) : (
-                    <ExplainTest
-                      projectId={projectId}
-                      workbook={workbook}
-                      test={test}
-                    />
-                  )}
-                </DataCell>
-              )}
-            </DataRow>
+            <LookListRow
+              key={test.id}
+              name={
+                <LookListName
+                  label="Test"
+                  lead={<StateRing kind="check" is="failed" />}
+                >
+                  <span className="look-list-title">{testTitle(test)}</span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Kind">
+                    <span>{test.kind}</span>
+                  </LookListFact>
+                  <LookListFact label="Needed" says className="tabular-nums">
+                    <span>{test.needed}</span>
+                  </LookListFact>
+                  <LookListFact label="Found" says>
+                    <Line typed>{test.found ?? NOT_RUN}</Line>
+                  </LookListFact>
+                </>
+              }
+              texts={
+                <>
+                  <TextCell label={WHY} text={test.why} isSafety={isSafety} />
+                  <TextCell label={NEXT} text={test.next} isSafety={isSafety} />
+                </>
+              }
+              action={
+                mayExplain && (
+                  <LookListAction label="Explain">
+                    {!isSafety && (
+                      <ExplainTest
+                        projectId={projectId}
+                        workbook={workbook}
+                        test={test}
+                      />
+                    )}
+                  </LookListAction>
+                )
+              }
+            />
           )
         })}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -144,43 +157,53 @@ export function LimitationsTable({
   limitations: Limitations
 }) {
   return (
-    <DataTable
+    <LookList
       label="Limitations and future work"
-      columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
-      widths={widthsOf([
-        "text",
-        "text",
-        "standard",
-        "standard",
-        "long",
-        "long",
-      ])}
+      columns={{
+        name: "Test",
+        facts: ["Phase", "Needed", "Found"],
+        texts: ["Why", NEXT],
+      }}
+      template="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
+      className="look-list-signs"
     >
       {limitations.flatMap(({ phase, tests }) =>
         tests.map((test) => (
-          <DataRow key={`${phase.workbook} ${test.id}`}>
-            <DataCell label="Phase">
-              <LineLink href={phasePath(projectId, phase.workbook)}>
-                {phaseTitle(phase)}
-              </LineLink>
-            </DataCell>
-            <DataCell label="Test">
-              <Line>{testTitle(test)}</Line>
-            </DataCell>
-            <DataCell label="Needed">
-              <Line className="tabular-nums">{test.needed}</Line>
-            </DataCell>
-            <DataCell label="Found">
-              <Line typed className="@xl:min-w-20">
-                {test.found ?? NOT_RUN}
-              </Line>
-            </DataCell>
-            <TextCell label="Why" text={test.why} />
-            <TextCell label={NEXT} text={test.next} />
-          </DataRow>
+          <LookListRow
+            key={`${phase.workbook} ${test.id}`}
+            name={
+              <LookListName
+                label="Test"
+                lead={<StateRing kind="check" is="failed" />}
+              >
+                <span className="look-list-title">{testTitle(test)}</span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Phase">
+                  <LineLink isLined href={phasePath(projectId, phase.workbook)}>
+                    {phaseTitle(phase)}
+                  </LineLink>
+                </LookListFact>
+                <LookListFact label="Needed" says className="tabular-nums">
+                  <span>{test.needed}</span>
+                </LookListFact>
+                <LookListFact label="Found" says>
+                  <Line typed>{test.found ?? NOT_RUN}</Line>
+                </LookListFact>
+              </>
+            }
+            texts={
+              <>
+                <TextCell label="Why" text={test.why} />
+                <TextCell label={NEXT} text={test.next} />
+              </>
+            }
+          />
         ))
       )}
-    </DataTable>
+    </LookList>
   )
 }
 
@@ -190,8 +213,8 @@ export function LimitationsBox(props: {
   limitations: Limitations
 }) {
   return (
-    <TableBox title="Limitations and future work">
+    <LookBlock title="Limitations and future work">
       <LimitationsTable {...props} />
-    </TableBox>
+    </LookBlock>
   )
 }

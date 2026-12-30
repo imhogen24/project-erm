@@ -53,7 +53,7 @@ export default async function Page({
           )
         }
       >
-        <div className="flex flex-col gap-6">
+        <div className="look-page @container">
           {origin && <OriginBoxes origin={origin} />}
           {linked?.paidDesign && <PaidDesignLine {...linked.paidDesign} />}
           {linked && (

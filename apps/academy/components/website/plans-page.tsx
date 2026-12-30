@@ -1,34 +1,73 @@
-import { LookFrame, LookCell } from "@/components/look/frame"
+import { LookCell, LookFrame } from "@/components/look/frame"
+import { LookButton } from "@/components/look/look-button"
+import { LookLink } from "@/components/look/look-link"
 import { LookHeading, LookSection } from "@/components/look/section"
 import { ClosingFees } from "@/components/website/closing-fees"
-import { PlansTable } from "@/components/website/plans-table"
+import { ComparisonTable } from "@/components/website/comparison-table"
+import {
+  PassLengthChoice,
+  PassLengthSwitch,
+} from "@/components/website/pass-length"
+import { PlanCells } from "@/components/website/plan-cells"
 import { WebsitePage } from "@/components/website/website-page"
+import { plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
+import { planCells, publicComparison, START_HREF } from "@/lib/website"
 import { PLANS_PATH } from "@/lib/website-theme"
 
-// The public page /plans: every row of the three plans, and the closing fee. It reads no
-// session, no cookie and no database.
-export function PlansPage() {
+// The public page /plans: the three plans, every row of them, and the closing fee. It reads
+// no session, no cookie and no database. Takes what is on sale, so a test can sell one.
+export function PlansPage({ onSale = plansOnSale }: { onSale?: PlansOnSale }) {
+  const cells = planCells()
+
   return (
     <WebsitePage current={PLANS_PATH}>
-      <div className="look-width pt-20 pb-(--look-section) md:pt-32">
-        <div className="look-text pb-(--look-heading-gap)">
-          <LookHeading as="h1" second="Start on the free one.">
-            Compare the plans.
-          </LookHeading>
-        </div>
+      <div className="look-width pt-12 pb-(--look-section) md:pt-20">
+        <PassLengthChoice>
+          <div className="look-text flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between md:pb-10">
+            <LookHeading as="h1" second="Every project starts on Academy Free.">
+              Plans.
+            </LookHeading>
+            <PassLengthSwitch
+              paid={cells
+                .filter(({ key }) => key !== "academy_free")
+                .map(({ name, prices }) => ({ name, prices }))}
+            />
+          </div>
+          <PlanCells cells={cells} onSale={onSale} />
+        </PassLengthChoice>
+      </div>
+      <LookSection id="compare" heading="Compare the plans.">
         <LookFrame>
           <LookCell className="look-table look-plans">
-            <PlansTable />
+            <ComparisonTable
+              label="Plans"
+              compares="Plan"
+              comparison={publicComparison()}
+              isGrouped
+            />
           </LookCell>
         </LookFrame>
-      </div>
+      </LookSection>
       <LookSection
         id="closing-fee"
         heading="The closing fee."
-        second="Paid once per project, at the end."
+        second="On Academy Free, your team pays it once, with the last phase."
       >
         <ClosingFees />
       </LookSection>
+      <section
+        aria-labelledby="start-heading"
+        className="look-width flex flex-col items-center pt-16 pb-32 text-center md:pt-24 md:pb-56"
+      >
+        <h2 id="start-heading" className="look-closing">
+          Start with a brief.
+        </h2>
+        <div className="mt-10">
+          <LookButton asChild tone="first">
+            <LookLink href={START_HREF}>Start Project</LookLink>
+          </LookButton>
+        </div>
+      </section>
     </WebsitePage>
   )
 }

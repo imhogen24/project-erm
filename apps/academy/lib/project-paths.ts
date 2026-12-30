@@ -168,6 +168,28 @@ export const INBOX_PATH = "/inbox"
 export const toolPath = (projectId: string, toolId: string) =>
   `${projectPath(projectId)}/tools/${toolId}`
 
+// Where on a screen an answer stands, in one word for an address. `row` counts from 0.
+export const answerPlace = ({
+  field,
+  row,
+  column,
+}: {
+  field: string
+  row?: number
+  column?: string
+}) => [field, row, column].filter((part) => part !== undefined).join(".")
+
+// The same screen, opened at an answer that is missing there: marked, in view and with the
+// focus. Without a place it is the screen from its top.
+export const missingAnswerPath = (
+  projectId: string,
+  toolId: string,
+  place: string | undefined
+) =>
+  place === undefined
+    ? toolPath(projectId, toolId)
+    : `${toolPath(projectId, toolId)}?${new URLSearchParams({ missing: place })}`
+
 // The same screen as it was in an earlier version of its phase.
 export const keptToolPath = (
   projectId: string,

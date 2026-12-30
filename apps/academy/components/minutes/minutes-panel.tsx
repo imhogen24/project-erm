@@ -4,12 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react"
 
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { LeaveQuestion } from "@imhogen/ui/components/leave-guard"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@imhogen/ui/components/ui/sheet"
+import { Sheet } from "@imhogen/ui/components/ui/sheet"
+import { LookDrawer, LookDrawerBar } from "@/components/look/drawer"
 import { MinutesDraft } from "@/components/minutes/minutes-draft"
 import { MinutesList, type Place } from "@/components/minutes/minutes-list"
 import {
@@ -45,6 +41,8 @@ function giveFocusBack(link: HTMLAnchorElement | undefined) {
 export type SaveFirst = () => Promise<boolean>
 
 const views = ["Minutes", "Tasks"] as const
+
+const TITLE = "Meeting minutes"
 
 // The minutes of a project, or one set of them, from the right over the page. What is
 // typed is saved before the draft goes, and when that fails, the person is asked.
@@ -111,9 +109,8 @@ export function MinutesPanel({
         }
       }}
     >
-      <SheetContent
-        side="right"
-        aria-describedby={undefined}
+      <LookDrawer
+        className="look-drawer-wide"
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           setLeftId(undefined)
@@ -121,14 +118,11 @@ export function MinutesPanel({
           setIsPicked(false)
           giveFocusBack(linkRef.current)
         }}
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-3/4 data-[side=right]:xl:w-1/2"
       >
-        <SheetHeader className="border-b pr-14">
-          <SheetTitle className="text-lg">Meeting minutes</SheetTitle>
-        </SheetHeader>
         {openId ? (
           <MinutesDraft
             key={openId}
+            title={TITLE}
             projectId={projectId}
             minutesId={openId}
             backLabel={view === "Tasks" ? "All tasks" : "All minutes"}
@@ -138,7 +132,7 @@ export function MinutesPanel({
           />
         ) : (
           <>
-            <div className="shrink-0 border-b px-4 py-3">
+            <LookDrawerBar title={TITLE}>
               <SegmentedChoice
                 label="View"
                 value={view}
@@ -154,7 +148,7 @@ export function MinutesPanel({
                   }
                 }}
               />
-            </div>
+            </LookDrawerBar>
             {view === "Tasks" ? (
               <MinutesTasks
                 projectId={projectId}
@@ -187,7 +181,7 @@ export function MinutesPanel({
             asking?.go()
           }}
         />
-      </SheetContent>
+      </LookDrawer>
     </Sheet>
   )
 }

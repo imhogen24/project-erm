@@ -131,20 +131,23 @@ describe("what does not fit", () => {
 
   it("warns that the semester ends after the defence", () => {
     expect(warn({ defence: "2027-04-15" })).toEqual([
-      "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027.",
+      {
+        message:
+          "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027.",
+      },
     ])
   })
 
   it("warns of a phase shorter than 7 days, and not of one of 7", () => {
     expect(
       warn({ phases: dated(["2027-01-11", "2027-01-17", "2027-02-01"]) })
-    ).toEqual(["P2 has less than a week."])
+    ).toEqual([{ phase: 2, message: "P2 has less than a week." }])
   })
 
   it("warns that the last phase ends after the defence", () => {
     expect(warn({ phases: dated(["2027-04-26"]) })).toEqual([])
     expect(warn({ phases: dated(["2027-04-27"]) })).toEqual([
-      "The last phase ends after the defence.",
+      { phase: 1, message: "The last phase ends after the defence." },
     ])
   })
 })

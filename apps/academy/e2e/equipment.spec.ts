@@ -4,10 +4,10 @@ import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   makeLineWithFlow,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
 
 const SCHEDULE = "Master process equipment schedule"
@@ -231,8 +231,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.locator("main").getByText(id, { exact: true }).first()
       ).toBeVisible()
-      await expect(page.getByRole("columnheader").first()).toBeHidden()
-      expect(await sidewaysScroll(page)).toBe(0)
+      await expectTablesFitPhone(page)
       await expect(page.getByRole("button", { name: "Add row" })).toHaveCount(0)
       await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0)
       await expect(

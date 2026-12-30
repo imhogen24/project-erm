@@ -132,7 +132,17 @@ test("IMHOGEN replaces a supervisor, who declines, and the next one finds the ph
 
   await signIn(accepts, second.email)
   await accepts.goto("/invitations")
-  await accepts.getByRole("button", { name: /^Accept/ }).click()
+
+  // The only one there is, so its Accept is the main button: the ink is its ground.
+  const accept = accepts.getByRole("button", { name: /^Accept/ })
+
+  await expect(accept).toHaveCSS(
+    "background-color",
+    await accepts
+      .getByRole("heading", { level: 1 })
+      .evaluate((title) => getComputedStyle(title).color)
+  )
+  await accept.click()
   await expect(
     accepts.getByRole("heading", { name: "Phases to review" })
   ).toBeVisible()

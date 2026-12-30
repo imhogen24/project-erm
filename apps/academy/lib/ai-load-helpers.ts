@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { SuggestedCells } from "@/db/ai-lists"
 import type { AlsoSent, SentAnswers, SentRow } from "@/lib/ai-check"
+import { otherRowsOf } from "@/lib/ai-rule-parts"
 import { resultText } from "@/lib/calculations"
 import { designLoadOf } from "@/lib/design-loads"
 import { tableOf } from "@/lib/gate"
@@ -48,7 +49,7 @@ export function namedLoadsRestedOn(
   sent: SentAnswers,
   onlyIds?: ReadonlySet<string>
 ): SuggestedCells {
-  const loads = sent.otherScreens[CONSTR_REQS]?.tables.loads ?? []
+  const loads = otherRowsOf(sent, CONSTR_REQS, "loads")
   const byId = new Map(loads.map((row) => [row.key, row]))
   const named = namedIdsIn(reason, [...byId.keys()])
 

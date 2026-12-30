@@ -1,15 +1,14 @@
 import { moneyText } from "@imhogen/engine/fields/money"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { Line, LineLink } from "@/components/table-line"
 import { SIZE_ROWS, type FinishedView } from "@/lib/finished-machine"
 import { massText } from "@/lib/parts-list"
@@ -32,11 +31,12 @@ const costText = (value: number) =>
 
 function SizeTable({ size, planned }: Pick<FinishedView, "size" | "planned">) {
   return (
-    <TableBox title={SIZE}>
-      <DataTable
+    <LookBlock title={SIZE}>
+      <LookList
+        hasHead
         label={SIZE}
-        columns={["What", "Planned", "Finished", "Difference"]}
-        widths={widthsOf(["text", "standard", "standard", "standard"])}
+        columns={{ name: "What", facts: ["Planned", "Finished", "Difference"] }}
+        template="minmax(0, 1fr) 9rem 9rem 9rem"
       >
         {SIZE_ROWS.map(({ key, label }) => {
           const before = planned?.[key]
@@ -50,103 +50,117 @@ function SizeTable({ size, planned }: Pick<FinishedView, "size" | "planned">) {
           const isOver = difference !== undefined && difference > 0
 
           return (
-            <DataRow key={key}>
-              <DataCell label="What">
-                <Line>{label}</Line>
-              </DataCell>
-              <DataCell label="Planned">
-                <Line className="tabular-nums">{shown(before)}</Line>
-              </DataCell>
-              <DataCell label="Finished">
-                <Line
-                  className={
-                    isOver ? "text-destructive tabular-nums" : "tabular-nums"
-                  }
-                >
-                  {shown(now)}
-                  {isOver && (
-                    <span className="sr-only"> (above the planned one)</span>
-                  )}
-                </Line>
-              </DataCell>
-              <DataCell label="Difference">
-                <Line className="tabular-nums">
-                  {isOver ? `+${shown(difference)}` : shown(difference)}
-                </Line>
-              </DataCell>
-            </DataRow>
+            <LookListRow
+              key={key}
+              name={
+                <LookListName label="What">
+                  <span className="look-list-title">{label}</span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListFact label="Planned" says>
+                    <span className="tabular-nums">{shown(before)}</span>
+                  </LookListFact>
+                  <LookListFact label="Finished" says>
+                    <span
+                      className={
+                        isOver
+                          ? "look-bad tabular-nums"
+                          : "text-foreground tabular-nums"
+                      }
+                    >
+                      {shown(now)}
+                      {isOver && (
+                        <span className="sr-only">
+                          {" "}
+                          (above the planned one)
+                        </span>
+                      )}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="Difference" says>
+                    <span className="tabular-nums">
+                      {isOver ? `+${shown(difference)}` : shown(difference)}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           )
         })}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }
 
 function PartsTable({ parts }: Pick<FinishedView, "parts">) {
   return (
-    <TableBox title={PARTS}>
-      <DataTable
+    <LookBlock title={PARTS} count={parts.length}>
+      <LookList
+        hasHead
         label={PARTS}
-        columns={[
-          "Item",
-          "Part No.",
-          "Part / Component Name",
-          "Sub-Assembly",
-          "Qty",
-          "Make/Buy",
-          "Material Grade",
-          "Total Mass (kg)",
-          "Total Cost (GHS)",
-        ]}
-        widths={widthsOf([
-          "serial",
-          "short",
-          "long",
-          "text",
-          "short",
-          "short",
-          "text",
-          "short",
-          "short",
-        ])}
+        columns={{
+          name: "Part / Component Name",
+          facts: [
+            "Sub-Assembly",
+            "Material Grade",
+            "Make/Buy",
+            "Qty",
+            "Total Mass (kg)",
+            "Total Cost (GHS)",
+          ],
+        }}
+        template="minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 5rem 3rem 6.5rem 7rem"
       >
         {parts.map((part) => (
-          <DataRow key={part.id}>
-            <DataCell label="Item">
-              <Line className="whitespace-nowrap tabular-nums">{part.id}</Line>
-            </DataCell>
-            <DataCell label="Part No.">
-              <Line className="@xl:whitespace-nowrap">
-                {part.partNumber || "-"}
-              </Line>
-            </DataCell>
-            <DataCell label="Part / Component Name">
-              <Line typed>{part.name || "-"}</Line>
-            </DataCell>
-            <DataCell label="Sub-Assembly">
-              <Line>{part.subAssembly || "-"}</Line>
-            </DataCell>
-            <DataCell label="Qty">
-              <Line className="tabular-nums">{shown(part.quantity)}</Line>
-            </DataCell>
-            <DataCell label="Make/Buy">
-              <Line>{part.makeBuy || "-"}</Line>
-            </DataCell>
-            <DataCell label="Material Grade">
-              <Line>{part.material || "-"}</Line>
-            </DataCell>
-            <DataCell label="Total Mass (kg)">
-              <Line className="tabular-nums">
-                {part.totalMass === undefined ? "-" : massText(part.totalMass)}
-              </Line>
-            </DataCell>
-            <DataCell label="Total Cost (GHS)">
-              <Line className="tabular-nums">{amount(part.totalCost)}</Line>
-            </DataCell>
-          </DataRow>
+          <LookListRow
+            key={part.id}
+            name={
+              <LookListName label="Part / Component Name">
+                <span className="look-list-title">{part.name || "-"}</span>
+                <span className="tabular-nums">
+                  <span className="sr-only">Item </span>
+                  {part.id}
+                  {part.partNumber && (
+                    <>
+                      , <span className="sr-only">Part No. </span>
+                      {part.partNumber}
+                    </>
+                  )}
+                </span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Sub-Assembly" says>
+                  {part.subAssembly || "-"}
+                </LookListFact>
+                <LookListFact label="Material Grade" says>
+                  {part.material || "-"}
+                </LookListFact>
+                <LookListFact label="Make/Buy" says>
+                  {part.makeBuy || "-"}
+                </LookListFact>
+                <LookListFact label="Qty" says>
+                  <span className="tabular-nums">{shown(part.quantity)}</span>
+                </LookListFact>
+                <LookListFact label="Total Mass (kg)" says>
+                  <span className="tabular-nums">
+                    {part.totalMass === undefined
+                      ? "-"
+                      : massText(part.totalMass)}
+                  </span>
+                </LookListFact>
+                <LookListFact label="Total Cost (GHS)" says>
+                  <span className="tabular-nums">{amount(part.totalCost)}</span>
+                </LookListFact>
+              </>
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -167,10 +181,10 @@ export function FinishedMachineBoxes({
   machine: FinishedView
 }) {
   return (
-    <div className="@container relative flex flex-col gap-6">
-      <TableBox title="Machine project">
-        <FieldGrid>
-          <FieldItem label="Project">
+    <div className="look-page">
+      <LookBlock title="Machine project">
+        <LookDetails>
+          <LookDetail label="Project">
             {project.path ? (
               <LineLink typed href={project.path}>
                 {project.title}
@@ -181,39 +195,39 @@ export function FinishedMachineBoxes({
             <Line quiet className="tabular-nums">
               {project.code}
             </Line>
-          </FieldItem>
-          <FieldItem label="Final approval">
+          </LookDetail>
+          <LookDetail label="Final approval">
             <Line>{finishedAt ? shownDay(dayOf(finishedAt)) : "-"}</Line>
-          </FieldItem>
-          <FieldItem label="Taken from">
+          </LookDetail>
+          <LookDetail label="Taken from">
             <Line>{takenFrom.join(" and ")}</Line>
-          </FieldItem>
-          <FieldItem label="In the layout">
+          </LookDetail>
+          <LookDetail label="In the layout">
             <Line>{layoutState}</Line>
-          </FieldItem>
-        </FieldGrid>
-      </TableBox>
+          </LookDetail>
+        </LookDetails>
+      </LookBlock>
       <SizeTable size={size} planned={planned} />
       <PartsTable parts={parts} />
-      <TableBox title="Totals">
-        <FieldGrid>
-          <FieldItem label="Parts">
+      <LookBlock title="Totals">
+        <LookDetails>
+          <LookDetail label="Parts">
             <Line className="tabular-nums">{parts.length}</Line>
-          </FieldItem>
-          <FieldItem label="Total mass">
+          </LookDetail>
+          <LookDetail label="Total mass">
             <Line className="tabular-nums">
               {size.dryMass === undefined
                 ? "-"
                 : `${massText(size.dryMass)} kg`}
             </Line>
-          </FieldItem>
-          <FieldItem label="Total cost">
+          </LookDetail>
+          <LookDetail label="Total cost">
             <Line className="tabular-nums">
               {cost === undefined ? "-" : costText(cost)}
             </Line>
-          </FieldItem>
-        </FieldGrid>
-      </TableBox>
+          </LookDetail>
+        </LookDetails>
+      </LookBlock>
     </div>
   )
 }

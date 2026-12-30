@@ -19,6 +19,8 @@ export type SignOffRow = {
   isChanged: boolean
   date?: Date
   comment?: string
+  // Nobody holds its role now, though whoever held it may have signed.
+  isVacant: boolean
   // Why nobody can sign or decide it now.
   problem?: string
   // The role this person may sign it for, while it still needs a signature.
@@ -50,6 +52,7 @@ export function studentRow(
     isChanged: signed !== undefined && !counts,
     date: counts ? signed.signedAt : undefined,
     comment: (counts && signed.comment) || undefined,
+    isVacant: holders.length === 0,
     problem: mayFillIn && holders.length === 0 ? nobodyIs(roles) : undefined,
     signAs:
       mayFillIn && !counts
@@ -82,6 +85,7 @@ export function supervisorRow(
     isChanged: false,
     date: decided?.decidedAt ?? undefined,
     comment: decided?.comment ?? undefined,
+    isVacant: name === undefined,
     problem,
   }
 }

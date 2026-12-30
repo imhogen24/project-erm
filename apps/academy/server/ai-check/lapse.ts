@@ -1,10 +1,11 @@
 import { writeAudit, type Transaction } from "@imhogen/engine/audit"
-import { and, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 
 import { aiRequests, aiSuggestions, toolRecords } from "@/db/schema"
 import { decide } from "@/server/ai/suggestions"
 
-// Ends what checks of these screens found and nobody decided, as their phase is submitted.
+// Ends pending AI suggestions on these screens (screen checks and chapter drafts) when
+// their phase is submitted or put back.
 export async function lapseScreenChecks(
   {
     transaction,
@@ -24,13 +25,14 @@ export async function lapseScreenChecks(
     .innerJoin(toolRecords, eq(toolRecords.id, aiSuggestions.recordId))
     .where(
       and(
-        // Drafts of a chapter wait on the same kind of record.
-        eq(aiRequests.purpose, "screen_check"),
+        inArray(aiRequests.purpose, ["screen_check", "chapter_draft"]),
         eq(toolRecords.projectId, projectId),
         inArray(toolRecords.toolId, [...toolIds]),
         eq(aiSuggestions.state, "pending")
       )
     )
+    .orderBy(asc(aiSuggestions.id))
+    .for("update")
 
   for (const { id, recordId } of pending) {
     await decide(transaction, { id, by: actor, now }, { state: "lapsed" })

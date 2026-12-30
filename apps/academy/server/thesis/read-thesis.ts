@@ -116,6 +116,22 @@ function resolved<Item extends { code: string }>(
   })
 }
 
+// The chapters that are registered, in the order the thesis has them.
+const placedChaptersOf = async (database: Reader, project: ProjectOnRoute) =>
+  (
+    await chaptersNow(database, {
+      projectId: project.id,
+      track: project.serviceTrack,
+    })
+  ).filter(({ toolId }) => getTool(toolId))
+
+// The last phase of a project as it stands, nothing until it has opened.
+const lastPhaseOf = async (database: Reader, project: ProjectOnRoute) =>
+  (await phaseStatesOf(database, [project.id])).find(
+    ({ workbook }) =>
+      workbook === routes[project.serviceTrack].phases.at(-1)!.workbook
+  )
+
 // The chapters of a project's thesis and the limitations. It checks nobody's rights: the
 // caller does. `only` reads the chapters of these screens alone, and no approved work
 // but that of the phases they are about.
@@ -127,8 +143,8 @@ export async function thesisChaptersOf(
   const { id: projectId, serviceTrack: track } = project
   const { workbook } = routes[track].phases.at(-1)!
 
-  const placed = (await chaptersNow(database, { projectId, track })).filter(
-    ({ toolId }) => getTool(toolId) && (!only || only.includes(toolId))
+  const placed = (await placedChaptersOf(database, project)).filter(
+    ({ toolId }) => !only || only.includes(toolId)
   )
 
   if (placed.length === 0) {
@@ -190,9 +206,7 @@ export async function unsafeReadThesis(
 ): Promise<Thesis | undefined> {
   const phase = routes[project.serviceTrack].phases.at(-1)!
 
-  const standing = (await phaseStatesOf(database, [project.id])).find(
-    ({ workbook }) => workbook === phase.workbook
-  )
+  const standing = await lastPhaseOf(database, project)
 
   const { chapters, limitations } = await thesisChaptersOf(database, project)
 
@@ -239,7 +253,26 @@ export async function thesisIn({
   return { opened, ...thesis }
 }
 
-// The same, all of it at one moment, so a phase approved meanwhile is never half of
+// Refuses what `thesisIn` refuses, without reading the thesis, so a page knows whether
+// there is one before it sends anything.
+export async function checkHasThesis({
+  ctx,
+  input,
+}: {
+  ctx: ActionContext
+  input: { projectId: string }
+}) {
+  const { project } = await openProject({ ctx, input })
+
+  if (
+    !(await lastPhaseOf(ctx.database, project)) ||
+    (await placedChaptersOf(ctx.database, project)).length === 0
+  ) {
+    throw projectNotFound()
+  }
+}
+
+// The thesis as `thesisIn` reads it, all of it at one moment, so a phase approved meanwhile is never half of
 // each.
 export async function readThesis({
   ctx: { database, actor },

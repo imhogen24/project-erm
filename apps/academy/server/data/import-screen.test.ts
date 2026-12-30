@@ -459,7 +459,7 @@ describe("files", () => {
         key: `import-${crypto.randomUUID()}`,
         name,
         contentType,
-        storage: "uploadthing",
+        storage: "r2",
         size: 2048,
         uploadedBy: team.kwaku,
         projectId,

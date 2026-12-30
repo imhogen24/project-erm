@@ -82,11 +82,22 @@ function instrumentWarnings({
 
 // What makes a number after a slash or comma a voltage or a size, and no second rating, such
 // as IP65, 24 V. Any other word may follow a rating: IP65/54 rated.
-const UNIT =
-  "(?:VDC|VAC|V|volts?|kVA|VA|mA|A|amps?|kW|W|watts?|Hz|mm|cm|m|kg|kPa|MPa|psi|bar|rpm|°\\s*[CF]|%)"
+const UNIT = `(?:${[
+  "VDC|VAC|V|volts?|kVA|VA|mA|A|amps?|kW|W|watts?|Hz|ohms?|Ω",
+  "mm|cm|m|inch(?:es)?|kg|Nm|N|rpm|m[³3]/h|l/min",
+  "kPa|MPa|psi|mbar|barg|bara|bar",
+  "°\\s*[CF]|deg\\s*[CF]|K|%",
+  "s|min|months?|years?",
+].join("|")})(?![\\p{L}\\p{N}])`
+
+// The rest of a range that ends in a unit, after its first number: 20 to 28 VDC, 50/60 Hz.
+const RANGE = `(?:[-–/]|to)\\s*\\d+(?:\\.\\d+)?\\s*${UNIT}`
+
+// A second rating written short: dust 0 to 6, then water 0 to 9, as in IP65/54 or IP66/69K.
+const SHORT = "[0-6X](?:9K|[\\dX])"
 
 const RATINGS = new RegExp(
-  `IP[\\s-]*[\\dX]{2}K?(?:\\s*[/,]\\s*[\\dX]{2}K?(?![\\p{L}\\p{N}]|\\.\\d|\\s*${UNIT}(?![\\p{L}\\p{N}])))*`,
+  `IP[\\s-]*[\\dX]{2}K?(?:\\s*[/,]\\s*${SHORT}(?![\\p{L}\\p{N}]|\\.\\d|\\s*(?:${UNIT}|${RANGE})))*`,
   "giu"
 )
 

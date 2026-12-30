@@ -25,6 +25,7 @@
       "@types/react": "^19.2.14",
       "@types/react-dom": "^19.2.3",
       "@uploadthing/react": "7.3.3",
+      "aws4fetch": "1.0.20",
       "better-auth": "^1.7.12",
       "class-variance-authority": "^0.7.1",
       "clsx": "^2.1.1",

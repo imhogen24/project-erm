@@ -98,7 +98,7 @@ it("a new file goes to the storage the app names", async () => {
     return file!.storage
   }
 
-  expect(await storedIn()).toBe("uploadthing")
+  expect(await storedIn()).toBe("r2")
 
   defineApp({ ...academyApp, newFileStorage: "seed" })
   expect(await storedIn()).toBe("seed")
@@ -112,7 +112,7 @@ it("a file opens from the app's own storage, asked for each time", async () => {
     storages: () => {
       const now = link
 
-      return { uploadthing: { ...store, signedLink: async () => now } }
+      return { r2: { ...store, signedLink: async () => now } }
     },
   })
   expect((await open(false)).headers.get("location")).toBe(`${link}/`)
@@ -134,7 +134,7 @@ it("a file in a storage the app does not have is not there", async () => {
 })
 
 it("the bytes of a file never run as the app", async () => {
-  defineApp({ ...academyApp, storages: () => ({ uploadthing: store }) })
+  defineApp({ ...academyApp, storages: () => ({ r2: store }) })
 
   const answer = await open(true)
 

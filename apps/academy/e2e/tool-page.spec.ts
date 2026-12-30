@@ -1,5 +1,6 @@
 import { tableOf } from "@/lib/gate"
 
+import { countIn } from "./support/canvas"
 import {
   fillSignIn,
   joinProject,
@@ -15,7 +16,6 @@ import {
   signIn,
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const DESIGN_BRIEF = "02A-P1.1"
 
@@ -170,7 +170,6 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
   const { project, leader, staff } = await makePartsPhase()
   const stranger = await makePerson("Yaw Frimpong")
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
   await page.goto(toolOf(project, MASTER_BOM))
 
@@ -189,8 +188,27 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
   const address = await open.getAttribute("href")
 
   expect(address).toMatch(/^\/api\/files\/[\w-]+\?ref=file%3A[\w-]+$/)
-  // Never the storage's own link.
-  expect(await page.content()).not.toContain("ufs.sh")
+  // Never the storage's own key or link.
+  const { id } = (await recordOf(project.id, MASTER_BOM))!
+
+  expect(address).toContain(id)
+
+  for (const source of [
+    await page.content(),
+    await (await page.request.get(toolOf(project, MASTER_BOM))).text(),
+  ]) {
+    expect(source).not.toMatch(
+      /stored-files|incoming\/|\bfiles\/[0-9a-f-]{36}\b(?!\?ref)/
+    )
+  }
+
+  // Open shows the photo itself, under its name.
+  const opened = await page.request.get(address!)
+
+  expect(opened.status()).toBe(200)
+  expect(opened.headers()["content-type"]).toBe("image/png")
+  expect(opened.headers()["content-disposition"]).toContain("field-visit.png")
+  expect(await opened.body()).toEqual(PIXEL)
 
   for (const { email, opens } of [
     { email: stranger.email, opens: "Your projects" },
@@ -214,18 +232,61 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
   ).toBe(404)
 })
 
+test("a file of more than 10 MB arrives whole, with its percent, and a PDF over 16 MB is refused", async ({
+  page,
+}) => {
+  const { project, leader } = await makePartsPhase()
+  const large = Buffer.alloc(12 * 1_048_576, 7)
+
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, MASTER_BOM))
+
+  const input = page.locator('input[type="file"]').first()
+
+  const failed =
+    "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
+
+  await input.setInputFiles({
+    name: "too-large.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(16 * 1_048_576 + 1, 7),
+  })
+  await expect(page.getByText(failed)).toBeVisible()
+
+  // Slow enough to see the percent.
+  const network = await page.context().newCDPSession(page)
+
+  await network.send("Network.enable")
+  await network.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: 4 * 1_048_576,
+  })
+  await input.setInputFiles({
+    name: "full-catalogue.pdf",
+    mimeType: "application/pdf",
+    buffer: large,
+  })
+  await expect(
+    page.getByRole("button", { name: /^[1-9]0%$/ }).first()
+  ).toBeVisible()
+  // The mistake is corrected, so its message is gone.
+  await expect(page.getByText(failed)).toHaveCount(0)
+
+  const open = page.getByRole("link", { name: "Open full-catalogue.pdf" })
+
+  await expect(open).toBeVisible({ timeout: 30_000 })
+  await expect(saved(page)).toBeVisible()
+
+  const opened = await page.request.get((await open.getAttribute("href"))!)
+
+  expect((await opened.body()).equals(large)).toBe(true)
+})
+
 test("a drawing is made and opened again", async ({ page }) => {
   const { project, leader } = await makeReadyProject()
 
-  await standInForUploadThing(page, leader.id, project.id)
-  // What the app reads back from the storage.
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
   await signIn(page, leader.email)
   await page.goto(toolOf(project, DESIGN_BRIEF))
   await page.getByRole("button", { name: "Open canvas" }).click()
@@ -252,19 +313,38 @@ test("a drawing is made and opened again", async ({ page }) => {
     image: expect.stringMatching(/^file:/),
   })
 
+  const rectangles = () =>
+    countIn(page, project.id, DESIGN_BRIEF, "contextDiagram", "rectangle")
+
+  expect(await rectangles()).toBe(1)
+
   await page.reload()
   await page.getByRole("button", { name: "Edit" }).click()
   await expect(dialog.locator("canvas.interactive")).toBeVisible({
     timeout: 60_000,
   })
+
+  // Edit opened what was drawn: saved again, it still holds the rectangle.
+  const before = (await recordOf(project.id, DESIGN_BRIEF))?.payload
+    .contextDiagram
+
+  await dialog.getByRole("button", { name: "Save and close" }).click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await expect
+    .poll(
+      async () =>
+        (await recordOf(project.id, DESIGN_BRIEF))?.payload.contextDiagram
+    )
+    .not.toEqual(before)
+  expect(await rectangles()).toBe(1)
 })
 
 test("an upload with no storage set up says so", async ({ page }) => {
   const { project, leader } = await makePartsPhase()
 
-  await page.route("**/api/uploadthing?*", (route) =>
+  await page.route("**/api/uploads", (route) =>
     route.fulfill({
-      status: 500,
+      status: 403,
       json: { message: "Files cannot be uploaded right now." },
     })
   )

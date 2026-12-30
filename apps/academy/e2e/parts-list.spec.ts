@@ -13,7 +13,6 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -235,7 +234,6 @@ test("the outline and the levels follow the parents, and a circle is refused", a
 test("a PDF is added to a part and opened again", async ({ page }) => {
   const { project, leader } = await makeFilledParts()
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
   await page.goto(toolOf(project, MASTER_BOM))
   await page

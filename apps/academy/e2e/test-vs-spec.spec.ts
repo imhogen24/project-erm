@@ -9,7 +9,6 @@ import { addPicture, keepScenes } from "./support/canvas"
 import { recordOf, setAnswers, sidewaysScroll, signIn } from "./support/data"
 import { makePrototype } from "./support/prototype"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -186,9 +185,13 @@ test("a photo is added to the canvas and opened again, and an empty canvas stops
   const { project, leader } = await makePrototype()
 
   await setAnswers(project.id, TEST_VS_SPEC, { testPhotos: null })
-  await standInForUploadThing(page, leader.id, project.id)
 
-  const { pictures } = await keepScenes(page)
+  const { pictures } = await keepScenes(
+    page,
+    project.id,
+    TEST_VS_SPEC,
+    "testPhotos"
+  )
 
   await signIn(page, leader.email)
   await page.goto(`${project.path}/phases/02F`)

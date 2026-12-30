@@ -1,6 +1,5 @@
 import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
 import { seedFiles, type Storages } from "@imhogen/engine/files/storage"
-import { uploadThing } from "@imhogen/engine/files/uploadthing-storage"
 import type { Access } from "@imhogen/engine/permissions"
 
 import {
@@ -13,6 +12,7 @@ import {
 import { workbooks, type Workbook } from "@/db/workbook-list"
 import { roleNames } from "@/lib/role-names"
 import { shownToolId } from "@/lib/tool-id"
+import { fileStorage } from "@/server/files/file-storage"
 import { workbookTools } from "@/server/workbook-tools"
 
 // Academy as the engine reads it: its roles and their names, routes, workbooks
@@ -55,8 +55,13 @@ const onEveryTool = {
   Mentor: "RO",
 } satisfies Partial<Record<Role, Access>>
 
-// Where Academy keeps its files, with the sample files of the seed data.
-const storages: Storages = { uploadthing: uploadThing, seed: seedFiles }
+// Where Academy keeps its files, with the sample files of the seed data. Asked each time:
+// Cloudflare R2, the disk that stands in for it, or none.
+function storages(): Storages {
+  const r2 = fileStorage()
+
+  return r2 ? { r2, seed: seedFiles } : { seed: seedFiles }
+}
 
 // Academy has no outside client, so it names no `clientRole`, and its roles no
 // department.
@@ -76,8 +81,8 @@ export const academyApp = {
     "AC-RD": [],
   },
   currency: "GHS",
-  storages: () => storages,
-  newFileStorage: "uploadthing",
+  storages,
+  newFileStorage: "r2",
   access: {
     matrix: Object.fromEntries(
       workbooks

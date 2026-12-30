@@ -15,7 +15,6 @@ import {
 } from "./support/data"
 import { makePrototype } from "./support/prototype"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 import { changeLimit } from "@/server/limits/change-limit"
 
 test.describe.configure({ timeout: 120_000 })
@@ -310,9 +309,13 @@ test("a photo is added to the canvas and opened again, and an empty canvas stops
   const { project, leader } = await makePrototype()
 
   await setAnswers(project.id, BUILD_SAFETY, { buildPhotos: null })
-  await standInForUploadThing(page, leader.id, project.id)
 
-  const { pictures } = await keepScenes(page)
+  const { pictures } = await keepScenes(
+    page,
+    project.id,
+    BUILD_SAFETY,
+    "buildPhotos"
+  )
 
   await signIn(page, leader.email)
   await page.goto(phaseOf(project))

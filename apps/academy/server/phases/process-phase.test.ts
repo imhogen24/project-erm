@@ -68,7 +68,7 @@ async function fillIn() {
       key: "drawing",
       name: "drawing.png",
       contentType: "image/png",
-      storage: "uploadthing",
+      storage: "r2",
       size: 1,
       uploadedBy: team.kwaku,
       projectId: team.id,

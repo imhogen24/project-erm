@@ -1,3 +1,4 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { EmailAttachment } from "@imhogen/engine/email"
 import type { EmailStatus } from "@imhogen/engine/db/schema"
@@ -71,7 +72,6 @@ import {
   tooManyPdfs,
   tooManyToday,
 } from "./email-errors"
-import { emailStorage } from "./email-storage"
 import { renderPick } from "./render-pick"
 import { auditEmail } from "./write-email"
 
@@ -174,7 +174,10 @@ async function markSent(
 const outcomeOf = (status: EmailStatus): ProjectEmailState =>
   status === "failed" ? "not_sent" : status === "queued" ? "sending" : "sent"
 
-async function markNotSent(database: ActionContext["database"], email: ProjectEmail) {
+async function markNotSent(
+  database: ActionContext["database"],
+  email: ProjectEmail
+) {
   // Not over a newer try, which has a later time.
   await database
     .update(projectEmails)
@@ -338,7 +341,11 @@ async function prepareAttachments(
     return { pick, offered }
   })
 
-  const rendered: { pick: ProjectEmailFile; fileName: string; content: Buffer }[] = []
+  const rendered: {
+    pick: ProjectEmailFile
+    fileName: string
+    content: Buffer
+  }[] = []
 
   for (const { pick, offered } of resolved) {
     const { fileName, content } = await renderPick({
@@ -379,7 +386,7 @@ export async function sendProjectEmail({
   ctx,
   input: { projectId, emailId, expectedSavedAt },
   now = new Date(),
-  storage = emailStorage(),
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { projectId: string; emailId: string; expectedSavedAt: Date }
@@ -395,7 +402,8 @@ export async function sendProjectEmail({
     storage
   )
 
-  const { name: storedIn, store } = newFileStore(storage)
+  // Asked only once there is a PDF to store: without a storage, an email with none is sent.
+  const place = () => newFileStore(storage)
   const storedKeys: string[] = []
   let kept = false
 
@@ -404,7 +412,7 @@ export async function sendProjectEmail({
     for (const file of prepared) {
       try {
         storedKeys.push(
-          await store.write(file.fileName, PDF_TYPE, file.content)
+          await place().store.write(file.fileName, PDF_TYPE, file.content)
         )
       } catch (error) {
         console.error("An email PDF could not be stored", {
@@ -468,7 +476,7 @@ export async function sendProjectEmail({
             .insert(files)
             .values(
               prepared.map((file, index) => ({
-                storage: storedIn,
+                storage: place().name,
                 key: storedKeys[index]!,
                 name: file.fileName,
                 size: file.content.length,
@@ -535,7 +543,9 @@ export async function sendProjectEmail({
   } finally {
     if (!kept) {
       for (const key of storedKeys) {
-        await store.remove(key).catch(() => undefined)
+        await place()
+          .store.remove(key)
+          .catch(() => undefined)
       }
     }
   }
@@ -554,7 +564,7 @@ export async function tryEmailAgain({
   ctx,
   input: { projectId, emailId },
   now = new Date(),
-  storage = emailStorage(),
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { projectId: string; emailId: string }

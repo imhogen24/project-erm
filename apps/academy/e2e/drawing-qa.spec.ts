@@ -18,7 +18,6 @@ import {
 } from "./support/data"
 import { addPicture, keepScenes } from "./support/canvas"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -201,7 +200,6 @@ test("a PDF is added to a drawing and opened again, also by the supervisor", asy
 }) => {
   const { project, leader, supervisor } = await makeDrawings()
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
   await page.goto(screenOf(project))
   await page
@@ -236,9 +234,13 @@ test("a picture is added to the canvas and opened again, and an empty canvas sto
   const { project, leader } = await makeDrawings(sampleDrawingQaReady)
 
   await setAnswers(project.id, EDDMS_QA, { generalAssembly: null })
-  await standInForUploadThing(page, leader.id, project.id)
 
-  const { pictures } = await keepScenes(page)
+  const { pictures } = await keepScenes(
+    page,
+    project.id,
+    EDDMS_QA,
+    "generalAssembly"
+  )
 
   await signIn(page, leader.email)
   await page.goto(phaseOf(project))

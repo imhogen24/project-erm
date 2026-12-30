@@ -12,7 +12,7 @@ import { hasLiveValues, liveValues, type Around } from "@/lib/live-values"
 import { isUploadRefusal } from "@/lib/screen-refusals"
 import { typedProblems } from "@/lib/typed-problems"
 import { isUntouched } from "@/lib/untouched"
-import { uploadFiles } from "@/lib/uploadthing"
+import { uploadFiles } from "@/lib/upload-files"
 
 const send = uploadThrough(uploadFiles)
 

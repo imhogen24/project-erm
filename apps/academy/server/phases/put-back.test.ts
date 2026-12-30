@@ -1104,7 +1104,7 @@ describe("a file only an earlier version holds", () => {
     partWithDocument(MASTER_BOM_SAMPLE, file)
 
   const storage: Storages = {
-    uploadthing: {
+    r2: {
       signedLink: async (key: string) => `https://storage.example/${key}`,
       read: async () => Buffer.from(""),
       write: async () => "",
@@ -1135,7 +1135,7 @@ describe("a file only an earlier version holds", () => {
         key: "visit-key",
         name: "visit.pdf",
         contentType: "application/pdf",
-        storage: "uploadthing",
+        storage: "r2",
         size: 2048,
         uploadedBy: team.kwaku,
         projectId: team.id,

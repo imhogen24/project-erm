@@ -10,8 +10,10 @@ import sitemap from "@/app/sitemap"
 import { PlanCells } from "@/components/website/plan-cells"
 import { PlansTable } from "@/components/website/plans-table"
 import { reportPages } from "@/components/website/report-pages"
+import { RouteList } from "@/components/website/route-list"
 import { Website } from "@/components/website/website"
 import { env } from "@/env"
+import { routes } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
 import { themeOf, websiteTheme } from "@/lib/website-theme"
 import { withDatabase } from "@/server/database"
@@ -147,23 +149,66 @@ describe("the landing page", () => {
     )
   })
 
-  it("has no table and no picture file but the logo, and nobody can reach a scene", async () => {
+  it("has no table and no picture but the logo and the machine, and nobody can reach a scene", async () => {
     const drawn = await landing()
     const scenes = scenesOf(drawn)
 
     expect(drawn).not.toMatch(/role="table"|<table|column-header-row/)
 
     for (const [image] of drawn.matchAll(/<img[^>]*>/g)) {
-      expect(image).toContain("logo.png")
+      expect(image).toMatch(/logo\.png|src="\/machine\/[a-z0-9-]+\.avif"/)
+      // Its place is there before it is, so nothing jumps.
+      expect(image).toMatch(/ width="\d+" height="\d+"/)
     }
 
-    // The opening, a drawing for each phase, five pieces of the app, a thesis and a page.
-    expect(scenes).toHaveLength(1 + 7 + 5 + 2)
+    // The opening, five pieces of the app, a thesis and a page.
+    expect(scenes).toHaveLength(1 + 5 + 2)
 
     for (const scene of scenes) {
       expect(scene).not.toMatch(
-        /<(a|button|h[1-6]|main|nav|header|input|select)\b|<img|role=/
+        /<(a|button|h[1-6]|main|nav|header|input|select)\b|role=/
       )
+
+      // What a picture in a scene shows is said once, by the scene.
+      for (const [image] of scene.matchAll(/<img[^>]*>/g)) {
+        expect(image).toContain('alt=""')
+      }
+    }
+  })
+
+  it("lists the seven phases with number, name, sentence and what each picture shows", async () => {
+    const [list] = (await landing()).match(
+      /<ol aria-label="The phases of a project"[^]*?<\/ol>/
+    )!
+
+    const items = list.split("<li").slice(1)
+    const { phases } = routes["AC-PD"]
+
+    expect(items).toHaveLength(phases.length)
+
+    const shown = items.map((item, index) => {
+      expect(wordsOf(`<li${item}`)).toMatch(
+        new RegExp(
+          `^ P${phases[index]!.number} ${phases[index]!.name} You (have|know) .+\\. $`
+        )
+      )
+
+      return item.match(/<img[^>]* alt="([^"]+\.)"/)![1]
+    })
+
+    expect(new Set(shown).size).toBe(phases.length)
+  })
+
+  it("asks for the opening's picture first and for no other before somebody comes near", async () => {
+    const images = [
+      ...(await landing()).matchAll(/<img[^>]*\/machine\/[^>]*>/g),
+    ].map(([image]) => image)
+
+    expect(images[0]).toMatch(/opening-/)
+    expect(images[0]).toMatch(/fetchpriority="high"/i)
+
+    for (const image of images.slice(1)) {
+      expect(image).toContain('loading="lazy"')
     }
   })
 
@@ -242,7 +287,43 @@ describe("the landing page", () => {
       expect(drawn).toContain('href="/plans"')
     }
 
-    expect(await landing()).toMatch(/id="routes"[^]*id="supervisors"/)
+    expect(await landing()).toMatch(
+      /id="phases"[^]*id="routes"[^]*id="supervisors"/
+    )
+  })
+
+  it("has every phase of all four routes in the page, each with its own number", async () => {
+    const drawn = await landing()
+
+    for (const { name, phases, leavesOut } of Object.values(routes)) {
+      const [list] = drawn.match(
+        new RegExp(`<ol aria-label="Phases of ${name}"[^]*?</ol>`)
+      )!
+
+      expect(wordsOf(list).trim()).toBe(
+        phases.map((phase) => `P${phase.number} ${phase.name}`).join(" ")
+      )
+      expect(drawn).toContain(leavesOut)
+    }
+  })
+
+  it("marks a route that is not open, and the end that no team can reach yet", () => {
+    const now = renderToStaticMarkup(<RouteList />)
+
+    const later = renderToStaticMarkup(
+      <RouteList
+        isEveryPhaseComing
+        shown={{
+          ...routes,
+          "AC-RD": { ...routes["AC-RD"], isOpen: false },
+        }}
+      />
+    )
+
+    expect(now).not.toContain("Coming soon")
+    expect(later).toMatch(/>Research<\/h3><span[^>]*>Coming soon</)
+    expect(later).toMatch(/>Every phase<\/p><span[^>]*>Coming soon</)
+    expect(later.match(/Coming soon/g)).toHaveLength(2)
   })
 
   it("has each price of a plan on a line of its own", async () => {

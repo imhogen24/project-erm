@@ -339,7 +339,7 @@ export function MinutesTasks({
           <LookList
             label="Tasks"
             columns={columns}
-            template="minmax(0, 1.4fr) max-content minmax(0, 0.8fr) minmax(0, 1fr) max-content"
+            template="minmax(0, 2.2fr) 11.75rem minmax(0, 0.8fr) minmax(0, 0.9fr) max-content"
           >
             {shown.map((item) => (
               <Row

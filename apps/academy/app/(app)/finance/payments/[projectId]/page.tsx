@@ -33,7 +33,7 @@ const Sums = ({
   sums: Pick<ShownPayment, "received" | "onItsWay"> & { refunded?: string }
   asked: { label: string; amount: string }
 }) => (
-  <LookDetails className="look-figures">
+  <LookDetails className="look-figures mb-3.5">
     <LookDetail label={asked.label}>{asked.amount}</LookDetail>
     <LookDetail label="Received">{sums.received}</LookDetail>
     <LookDetail label="Refunded">

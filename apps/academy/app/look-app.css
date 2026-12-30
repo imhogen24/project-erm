@@ -1853,6 +1853,11 @@ body:not(:has(.look)) {
   }
 
   &
+    button.date-trigger.date-trigger[data-variant][data-size][aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+
+  &
     [data-slot="calendar"]
     button[data-day][data-variant][data-size]:is(
       [data-selected-single="true"],

@@ -16,8 +16,7 @@ import { LookFace } from "@/components/look/face"
 import { LookChip, LookPanel, LookRow } from "@/components/look/panel"
 import { LookRing } from "@/components/look/ring"
 import { LookScene } from "@/components/look/scene"
-import { outline } from "@/components/website/machine/iso"
-import { Machine, MachineSheet } from "@/components/website/machine/machine"
+import { MachinePicture } from "@/components/website/machine/machine-picture"
 import { DEMO_TEAM, DEMO_TITLE, DEMO_TRACK } from "@/lib/demo-project"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import { MASTER_SPEC } from "@/lib/tool-id"
@@ -148,104 +147,30 @@ function Specification({ groups }: { groups: Pictures["groups"] }) {
   )
 }
 
-// A line that says a size, with a small bar at each end.
-function Size({
-  from,
-  to,
-  bar,
-  at,
-  isAnswer = false,
-  children,
-}: {
-  from: readonly [number, number, number]
-  to: readonly [number, number, number]
-  // Which way its end bars run.
-  bar: "x" | "y"
-  // Where its words end, in the sheet.
-  at: readonly [number, number]
-  isAnswer?: boolean
-  children: string
-}) {
-  const end = ([x, y, z]: readonly [number, number, number]) =>
-    bar === "x"
-      ? outline(
-          [
-            [x - 3, y, z],
-            [x + 9, y, z],
-          ],
-          true
-        )
-      : outline(
-          [
-            [x, y - 9, z],
-            [x, y + 3, z],
-          ],
-          true
-        )
+// The line on the floor beside the machine, as wide as the machine is: from the back foot
+// to the front one, in hundredths of the picture (scripts/machine/scenes.py, `opening`).
+const WIDTH_LINE = "M33.7 56.8L4 71.2M31.5 55.9L35.9 57.7M1.8 70.3L6.2 72.1"
 
-  return (
-    <g className={isAnswer ? "stage-after" : undefined}>
-      <path
-        d={`${outline([from, to], true)}${end(from)}${end(to)}`}
-        className={isAnswer ? "draw draw-light" : "draw"}
-      />
-      <text
-        x={at[0]}
-        y={at[1]}
-        textAnchor="end"
-        className="max-lg:hidden"
-        style={isAnswer ? { fill: "var(--look-mark)" } : undefined}
-      >
-        {children}
-      </text>
-    </g>
-  )
-}
-
-// Its width is the one the team answers with, and its length the row's own target.
-function StandingMachine({ groups, comment }: Pictures) {
-  const row = groups
-    .flatMap(({ rows }) => rows)
-    .find(({ id }) => id === COMMENTED_ROW)!
-
+// The sample's machine as a photo of the finished thing. Its width lights up with the
+// answer that names it, and is read from there.
+function StandingMachine({ comment }: { comment: Pictures["comment"] }) {
   const width = comment.comments[1]!.parts.map(({ text }) => text)
     .join("")
     .match(/\d+ mm/)![0]
 
   return (
     <div className="stage-machine">
-      <MachineSheet box={[-92, -152, 200, 264]}>
-        {/* On the floor behind the machine, so it is drawn first. */}
-        <Size
-          from={[-14, 0, 0]}
-          to={[-14, 80, 0]}
-          bar="x"
-          at={[-72, 14]}
-          isAnswer
-        >
-          {width}
-        </Size>
-        <Machine
-          only={[
-            "frame",
-            "motor",
-            "deck",
-            "chute",
-            "grater",
-            "discharge",
-            "peeler",
-          ]}
-        />
-        <path
-          className="draw draw-dash draw-light stage-after"
-          d="M-25.1 -73.5V-46.5M-2.6 -60.5V-33.5M21.6 -74.5V-47.5"
-        />
-        <Machine only={["hopper"]} classes={{ hopper: "stage-hopper" }} />
-        <Machine only={["stop", "drive"]} />
-        <Size from={[0, 93, 0]} to={[120, 93, 0]} bar="y" at={[-40, 87]}>
-          {`${row.target} ${row.unit}`}
-        </Size>
-      </MachineSheet>
+      <div className="stage-size">
+        <svg aria-hidden viewBox="0 0 100 96">
+          <path d={WIDTH_LINE} />
+        </svg>
+        <span>{width}</span>
+      </div>
+      <MachinePicture
+        name="opening"
+        isFirst
+        sizes="(min-width: 1280px) 46rem, (min-width: 1024px) 32rem, (min-width: 768px) 29rem, 21.5rem"
+      />
     </div>
   )
 }
@@ -319,15 +244,15 @@ function Answer({ comment }: { comment: Pictures["comment"] }) {
   )
 }
 
-// The opening: the sample's machine stands on the app and out of it. The supervisor asks
-// whether it fits through a door, the team answers, and the hopper lifts off.
-export function OpeningScene({ groups, comment, scores }: Pictures) {
+// The opening: the sample's machine stands finished on the app and out of it. The
+// supervisor asks whether it fits through a door, and the team answers.
+export function OpeningScene({ groups, comment }: Pictures) {
   return (
     <LookScene
-      says={`The sample project ${DEMO_TITLE} in Academy. The supervisor asks if the machine fits through a workshop door, and a student answers that the hopper lifts off.`}
+      says={`The sample project ${DEMO_TITLE} in Academy, and its machine, finished in steel. The supervisor asks if it fits through a workshop door, and a student answers that the hopper lifts off.`}
     >
       <div className="stage">
-        <StandingMachine groups={groups} comment={comment} scores={scores} />
+        <StandingMachine comment={comment} />
         <div className="stage-window look-sink-foot pt-4 [--sink-foot:60%]">
           <div className="look-window max-lg:h-full">
             <LookPanel

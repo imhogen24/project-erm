@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
-import { MASTER_SPEC, MESH_PARITY } from "@/lib/tool-id"
+import { MASTER_SPEC, MESH_PARITY, ORGANS } from "@/lib/tool-id"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
 import {
@@ -835,6 +835,300 @@ test("a button that a page wrote as words gets no size from the look", async ({
     // The link is a line of text, as high as the one under it and no button's height.
     expect(lines[0]!.height, `at ${width}px`).toBeLessThan(30)
   }
+})
+
+// A screen of a seeded sample project, as someone on it.
+async function openSample(
+  page: Page,
+  sample: { requestId: string; email: string; toolId: string }
+) {
+  const [project] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, sample.requestId))
+  )
+
+  await page.goto("/sign-in")
+  await fillSignIn(page, sample.email, SEED_PASSWORD)
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 30_000 })
+  await page.goto(`/projects/${project!.id}/tools/${sample.toolId}`)
+}
+
+// The chapter of a thesis with the longest name and four buttons in its head, the last
+// screen of the last phase.
+const CHAPTER = {
+  requestId: "IGA-2026-497",
+  email: "drafts.second@university.example",
+  toolId: "02G-CH-07",
+}
+
+test("the head of a screen gives its name the room first, at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  const head = page.locator('[data-slot="record-top-bar"]')
+
+  await expect(head.getByRole("link", { name: "Export PDF" })).toBeVisible()
+
+  const laidOut = () =>
+    head.evaluate((bar) => {
+      const boxOf = (part: string) =>
+        bar.querySelector(`[data-slot="${part}"]`)!.getBoundingClientRect()
+
+      const name = bar.querySelector("h1")!
+      const chips = bar.querySelectorAll('[data-slot="record-chips"] > *')
+
+      return {
+        nameLines: Math.round(
+          name.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(name).lineHeight)
+        ),
+        chips: chips.length,
+        chipLines: new Set(
+          [...chips].map((chip) => {
+            const { top, height } = chip.getBoundingClientRect()
+
+            return Math.round(top + height / 2)
+          })
+        ).size,
+        buttons: bar.querySelectorAll('[data-slot="record-actions"] > *')
+          .length,
+        areUnder: boxOf("record-actions").top >= boxOf("record-name").bottom,
+      }
+    })
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const { nameLines, chips, chipLines, buttons, areUnder } = await laidOut()
+
+    // The sidebar has the project's name on a wide screen, so the head leaves it out.
+    await expect(head.getByText(CHAPTER.requestId)).toBeVisible({
+      visible: width < 1280,
+    })
+
+    expect(chips, `at ${width}px`).toBeGreaterThan(1)
+    expect(buttons, `at ${width}px`).toBeGreaterThan(3)
+    // Its state and its iteration stand in one line.
+    expect(chipLines, `at ${width}px`).toBe(1)
+
+    // The buttons stand beside a name only when it has its one line.
+    if (!areUnder) {
+      expect(nameLines, `at ${width}px`).toBe(1)
+    }
+
+    // An upright tablet has the room for the name in one line, with the buttons under
+    // it, as on a phone. The widest screen has the room for all of it in one line.
+    if (width >= 768) {
+      expect(nameLines, `at ${width}px`).toBe(1)
+    }
+
+    if (width === 768 || width === 1920) {
+      expect(areUnder, `at ${width}px`).toBe(width === 768)
+    }
+  }
+
+  await expectFits(page)
+})
+
+test("on a wide screen the name, the document control and the sections start on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  // Where the words start, not the box around them.
+  const startOf = (words: Locator) =>
+    words.evaluate((element) => {
+      const range = document.createRange()
+
+      range.selectNodeContents(element)
+
+      return Math.round(range.getBoundingClientRect().left)
+    })
+
+  const main = page.getByRole("main")
+  const name = await startOf(main.getByRole("heading", { level: 1 }))
+
+  expect(
+    await startOf(main.locator('[data-slot="record-facts"] dt').first())
+  ).toBe(name)
+
+  expect(
+    await startOf(main.getByRole("heading", { name: "Sections", exact: true }))
+  ).toBe(name)
+})
+
+test("the arrow back in the head of a screen takes a click, at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  const address = page.url()
+
+  for (const width of [390, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    // In its middle, where the arrow is, and as a person clicks: not through what lies
+    // over it.
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Project overview" })
+      .click({ timeout: 5_000 })
+
+    await expect(page, `at ${width}px`).toHaveURL(/\/projects\/[^/]+$/)
+    await page.goto(address)
+  }
+})
+
+test("a phase whose name does not fit the slim bar ends with an ellipsis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await openSample(page, CHAPTER)
+
+  // A browser draws the ellipsis only for text that stands in the box itself, never in a
+  // flex box.
+  expect(
+    await page.locator(".look-place-link").evaluate((link) => ({
+      isCut: link.scrollWidth > link.clientWidth,
+      display: getComputedStyle(link).display,
+      end: getComputedStyle(link).textOverflow,
+    }))
+  ).toEqual({ isCut: true, display: "block", end: "ellipsis" })
+})
+
+test("the menu shows the row of the open page, also after it was put away", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  const row = sidebar(page).locator('[aria-current="page"]')
+
+  await expect(row).toHaveText(/CAD Tree/)
+  await expect(row).toBeInViewport({ ratio: 1 })
+
+  // A browser forgets how far a hidden part was scrolled.
+  await page.getByRole("button", { name: "Close sidebar" }).click()
+  await page.getByRole("button", { name: "Open sidebar" }).click()
+  await expect(row).toBeInViewport({ ratio: 1 })
+
+  // What somebody scrolled to stays while the window is as it was.
+  await sidebar(page)
+    .locator(".overflow-y-auto")
+    .evaluate((menu) => menu.scrollTo(0, 0))
+
+  await expect(
+    sidebar(page).getByRole("link", { name: "Your projects" })
+  ).toBeInViewport()
+
+  await expect(row).not.toBeInViewport()
+
+  // The phone's Menu is the same list.
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.getByRole("button", { name: "Menu" }).click()
+
+  await expect(
+    page.getByRole("dialog").locator('[aria-current="page"]')
+  ).toBeInViewport({ ratio: 1 })
+})
+
+test("the sample project's menu shows the row of the open page too", async ({
+  page,
+}) => {
+  // A low window, and the last screen of the phase that is open.
+  await page.setViewportSize({ width: 1440, height: 420 })
+  await page.goto(`/demo/tools/${ORGANS}`)
+
+  await expect(sidebar(page).locator('[aria-current="page"]')).toBeInViewport({
+    ratio: 1,
+  })
+
+  await page.setViewportSize({ width: 390, height: 420 })
+  await page.getByRole("button", { name: "Menu" }).click()
+
+  await expect(
+    page.getByRole("dialog").locator('[aria-current="page"]')
+  ).toBeInViewport({ ratio: 1 })
+})
+
+test("of the buttons that every suggestion has, none is the white one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await openSample(page, {
+    requestId: "IGA-2026-481",
+    email: "spec.lead@university.example",
+    toolId: MASTER_SPEC,
+  })
+
+  const accepts = page
+    .getByRole("region", { name: /^AI suggestions/ })
+    .getByRole("button", { name: /^Accept/ })
+
+  await expect(accepts.nth(1)).toBeVisible()
+
+  // The white button has the colour of the words as its ground.
+  const whites = await page.evaluate(() => {
+    const white = getComputedStyle(document.body).color
+
+    return [...document.querySelectorAll("button, a")].flatMap((each) =>
+      each.checkVisibility() && getComputedStyle(each).backgroundColor === white
+        ? [each.textContent]
+        : []
+    )
+  })
+
+  expect(whites.length, whites.join(", ")).toBeLessThan(2)
+  expect(whites.join(", ")).not.toContain("Accept")
+})
+
+test("on a slow connection React takes Overview over as the server sent it", async ({
+  page,
+}) => {
+  const [project] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-006"))
+  )
+
+  await page.goto("/sign-in")
+  await fillSignIn(page, "design.lead@university.example", SEED_PASSWORD)
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 30_000 })
+
+  // The scripts come from the browser's store afterwards, so only the page itself is slow.
+  await page.goto(`/projects/${project!.id}`)
+
+  // 120 kbit/s: the page arrives over three seconds, and React starts in the first. Without
+  // the wait for the whole page (whole-page.tsx) two loads of three end in error 418.
+  const browser = await page.context().newCDPSession(page)
+
+  await browser.send("Network.enable")
+
+  await browser.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 0,
+    downloadThroughput: 15_000,
+    uploadThroughput: -1,
+  })
+
+  const errors: string[] = []
+
+  page.on("pageerror", ({ message }) => errors.push(message.slice(0, 80)))
+
+  for (let load = 0; load < 5; load++) {
+    await page.goto(`/projects/${project!.id}`)
+    await expect(next(page)).toBeVisible()
+  }
+
+  expect(errors).toEqual([])
 })
 
 test("a person has the same initials beside a project and beside their comment", async ({

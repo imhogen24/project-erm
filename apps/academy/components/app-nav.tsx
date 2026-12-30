@@ -18,6 +18,7 @@ import Link from "next/link"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { LookMenuScroll } from "@/components/look/menu-scroll"
 import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { AppLinks, WorkLink } from "@/lib/menu-links"
 import type { SupervisorLink } from "@/lib/my-groups"
@@ -79,7 +80,7 @@ export function AppNav({
   links: AppLinks
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <LookMenuScroll>
       {entered && (
         <div className={group}>
           <Link
@@ -175,6 +176,6 @@ export function AppNav({
           ))}
         </div>
       )}
-    </div>
+    </LookMenuScroll>
   )
 }

@@ -1,5 +1,5 @@
 import { controlVariablesOf } from "@/lib/control-limits"
-import { allProblems, type GateCheck } from "@/lib/gate"
+import { allProblems, type GateCheck, type GateWork } from "@/lib/gate"
 import { safetyTagTexts } from "@/lib/hazop"
 import {
   channelRowsOf,
@@ -93,6 +93,39 @@ export const sheetsDrawn: GateCheck = {
   },
 }
 
+// The tags that do not match, one sentence for each way: on no P&ID, not in the index, or
+// named and not in the index. CHK-05 and the AI helper of P5.2 say the same.
+export function tagProblemsOf(records: GateWork["records"]) {
+  const orphans = savedOrphans(
+    records[INSTRUMENT_PID],
+    records[CONTROL_LIMITS],
+    safetyTagTexts(records)
+  )
+
+  const ways: { key: string; says: string; tags: string[] }[] = [
+    { key: "on-no-sheet", says: "On no P&ID", tags: orphans.onNoSheet },
+    {
+      key: "not-in-index",
+      says: "On a P&ID, not in the index",
+      tags: orphans.notInIndex,
+    },
+    {
+      key: "named",
+      says: "Named, but not in the index",
+      tags: namedTags(orphans),
+    },
+  ]
+
+  return {
+    orphans,
+    problems: ways.flatMap(({ key, says, tags }) => {
+      const { problem } = namedProblem(says, tags)
+
+      return problem === undefined ? [] : [{ key, problem, tags }]
+    }),
+  }
+}
+
 export const tagsMatch: GateCheck = {
   id: "CHK-05",
   check: "Every tag matches",
@@ -103,7 +136,7 @@ export const tagsMatch: GateCheck = {
   run: ({ records }) => {
     const payload = records[INSTRUMENT_PID]
     const controls = records[CONTROL_LIMITS]
-    const orphans = savedOrphans(payload, controls, safetyTagTexts(records))
+    const { orphans, problems } = tagProblemsOf(records)
 
     const hasInstrument = instrumentsOf(payload, controls).some(
       ({ tag }) => tag !== undefined
@@ -120,9 +153,7 @@ export const tagsMatch: GateCheck = {
       found: size === 1 ? "1 does not match" : `${size} do not match`,
       ...allProblems(
         hasInstrument ? {} : { problem: "Add at least 1 instrument." },
-        namedProblem("On no P&ID", orphans.onNoSheet),
-        namedProblem("On a P&ID, not in the index", orphans.notInIndex),
-        namedProblem("Named, but not in the index", namedTags(orphans))
+        ...problems
       ),
     }
   },

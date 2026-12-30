@@ -61,19 +61,13 @@ function SignForm({
             label={
               <>
                 Comment{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="look-ink-quiet font-normal">(optional)</span>
               </>
             }
             error={fieldState.error}
           >
             {(props) => (
-              <Textarea
-                {...field}
-                {...props}
-                className="min-h-24 text-base md:text-base"
-              />
+              <Textarea {...field} {...props} className="look-long-text" />
             )}
           </DialogField>
         )}

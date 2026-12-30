@@ -48,7 +48,7 @@
   flex-direction: column;
   gap: 1.75rem;
   padding-block: 2.5rem 2rem;
-  font-size: 0.875rem;
+  font-size: var(--look-text-normal);
   line-height: 1.375rem;
 }
 
@@ -179,8 +179,8 @@
 .look-words {
   padding: 0.375rem var(--look-row-inset);
   color: var(--text-body);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
   overflow-wrap: anywhere;
 }
 
@@ -188,19 +188,20 @@
 .look-block-note {
   min-width: 0;
   color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
   text-align: end;
 }
 
 /* What stands before the names is a small icon, or the leaf of a day. */
 .look-list-signs {
-  --look-lead: 1.25rem;
+  --look-lead: var(--look-icon-small);
+  --look-lead-gap: 0.625rem;
 }
 
 .look-list-signs .look-list-lead > svg {
-  width: 1rem;
-  height: 1rem;
+  width: var(--look-icon-small);
+  height: var(--look-icon-small);
 }
 
 .look-list-days {
@@ -214,8 +215,8 @@
 
 .look-figures .look-detail-says {
   color: var(--foreground);
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--look-text-strong);
+  line-height: var(--look-leading-strong);
   font-weight: 500;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -224,8 +225,8 @@
 .look-figures .look-detail-says > :not(:first-child),
 .look-figures .look-detail-says > span:only-child {
   color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -259,8 +260,8 @@
 }
 
 .look-money-figure > dt {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
 }
 
 .look-money-figure > dd {
@@ -304,7 +305,7 @@
 /* What was paid, at the end of a row. */
 .look-sum {
   color: var(--foreground);
-  font-size: 0.875rem;
+  font-size: var(--look-text-normal);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -421,7 +422,7 @@
   width: 4rem;
   height: 4.25rem;
   border-radius: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--look-text-small);
   line-height: 1.125rem;
 }
 
@@ -436,7 +437,7 @@
   width: 100%;
   max-width: none;
   border: 0;
-  font-size: 0.875rem;
+  font-size: var(--look-text-normal);
   line-height: 1.375rem;
 }
 
@@ -446,7 +447,7 @@
 
 .look-drawer-bar {
   display: flex;
-  min-height: 3.5rem;
+  min-height: calc(2 * var(--look-line-one) + 2 * var(--look-space-2));
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
@@ -497,14 +498,14 @@
 .look-pick {
   display: flex;
   width: 100%;
-  min-height: 2.75rem;
+  min-height: var(--look-control-large);
   align-items: center;
   gap: 0.25rem 0.75rem;
   border-radius: var(--look-row-radius);
   padding: 0.5rem var(--look-row-inset);
   color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
   text-align: start;
   outline: none;
   transition: background-color 150ms ease;
@@ -525,7 +526,7 @@
 
 .look-pick-name {
   color: var(--foreground);
-  font-size: 0.875rem;
+  font-size: var(--look-text-normal);
 }
 
 .look-pick-end {
@@ -659,8 +660,8 @@
 .look-letter {
   padding: 1.25rem;
   color: var(--look-quiet);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
 }
 
 .look-letter-body {
@@ -709,13 +710,13 @@
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
   border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent);
-  border-radius: 0.625rem;
+  border-radius: var(--look-corner-normal);
   background: var(--look-panel-3);
   box-shadow: 0 1rem 2rem -0.75rem var(--look-shade);
   padding: 0.75rem 1rem;
   color: var(--foreground);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
 }
 
 @media (min-width: 1280px) {

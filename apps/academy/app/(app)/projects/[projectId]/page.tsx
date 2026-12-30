@@ -3,9 +3,10 @@ import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { Badge } from "@imhogen/ui/components/ui/badge"
 import { AppFrame } from "@/components/app-frame"
 import { LookFaces } from "@/components/look/faces"
+import { LookChip } from "@/components/look/panel"
+import { LookState } from "@/components/look/state"
 import { CloseProject } from "@/components/projects/close-project"
 import { NextPanel } from "@/components/projects/next-panel"
 import {
@@ -13,7 +14,6 @@ import {
   SetupRows,
   type RoadPhase,
 } from "@/components/projects/road-rows"
-import { StateChip } from "@/components/projects/state-chip"
 import { projectStep, setupParts } from "@/lib/next-step"
 import { readMyInbox } from "@/lib/my-inbox"
 import { THESIS_ONLY } from "@/lib/phase-results"
@@ -108,7 +108,7 @@ async function Overview({ entered }: { entered: EnteredProject }) {
 
   const ready = parts.filter(({ part }) => part.isDone).length
 
-  const setupRows = <SetupRows parts={parts} isActive={isActive(project)} />
+  const setupRows = <SetupRows parts={parts} />
 
   const phaseRows = <PhaseRows phases={phases} />
 
@@ -125,30 +125,26 @@ async function Overview({ entered }: { entered: EnteredProject }) {
       title={project.name}
       below={
         <div className="look-facts">
-          <Badge variant="secondary" className="whitespace-normal">
-            {routeName(details)}
-          </Badge>
+          <LookState kind="project" is={state} />
+          <LookChip>{routeName(details)}</LookChip>
+          {road.passes.length > 0 && <LookChip>{THESIS_ONLY}</LookChip>}
           <span className="tabular-nums">{project.requestId}</span>
           {origin && (
             <span>
               Linked to{" "}
               <Link
                 href={linkedPath(projectId)}
-                className="whitespace-nowrap tabular-nums underline underline-offset-4 hover:text-foreground"
+                className="look-text-link tabular-nums"
               >
                 {origin.source.requestId}
               </Link>
             </span>
           )}
-          <StateChip state={state} />
           {finalApproval && (
             <span>
               Final approval {shownDay(dayOf(finalApproval.at))},{" "}
               {finalApproval.by}
             </span>
-          )}
-          {road.passes.length > 0 && (
-            <span className="status-chip w-fit">{THESIS_ONLY}</span>
           )}
           <LookFaces
             names={[...students, ...(supervisor ? [supervisor] : [])].map(

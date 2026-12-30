@@ -10,11 +10,12 @@ import {
   LookListState,
   LookListText,
 } from "@/components/look/list"
+import { LookState } from "@/components/look/state"
 import { ChangedValues } from "@/components/phases/changed-values"
 import { CheckMark, SettleMark } from "@/components/phases/decide-mark"
 import { Line, LineLink } from "@/components/table-line"
 import { checkButtonId, MARKS_ID, PHASE_STATE_ID } from "@/lib/phase-page"
-import { markStatusNames, type MarkStatus } from "@/lib/phase-marks"
+import type { MarkStatus } from "@/lib/phase-marks"
 import { dayOf } from "@/lib/project-calendar"
 import {
   keptToolPath,
@@ -88,7 +89,7 @@ function WhatChangedCell({
             {toolTitle(screen)}: {label}
           </span>
           {values ? (
-            <span className="flex flex-col text-foreground">
+            <span className="look-ink-full flex flex-col">
               <ChangedValues values={values} />
             </span>
           ) : (
@@ -107,7 +108,7 @@ function WhatChangedCell({
 
 const SaidLines = ({ said: { text, by, at } }: { said: Said }) => (
   <span className="block">
-    <Line typed className="text-foreground">
+    <Line typed className="look-ink-full">
       {text}
     </Line>{" "}
     <span className="whitespace-nowrap">
@@ -126,7 +127,7 @@ function AnswerCell({
       {answer && <SaidLines said={answer} />}
       {comment && (
         <>
-          <span className="block text-destructive">Asked again</span>
+          <span className="look-ink-full block">Asked again</span>
           <SaidLines said={comment} />
         </>
       )}
@@ -176,7 +177,7 @@ export function MarksBox({
             name={<ChangedInCell projectId={projectId} mark={mark} />}
             state={
               <LookListState label="Status">
-                <span>{markStatusNames[mark.status]}</span>
+                <LookState kind="mark" is={mark.status} />
               </LookListState>
             }
             facts={
@@ -259,7 +260,7 @@ export function SettledMarksBox({
               <LookListFact label="Closed">
                 {mark.closed && (
                   <>
-                    <span className="text-foreground">
+                    <span className="look-ink-full">
                       {mark.closed.version === undefined
                         ? "Agreed"
                         : `Approved with version ${mark.closed.version}`}

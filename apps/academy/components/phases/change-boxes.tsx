@@ -10,10 +10,12 @@ import {
   LookListText,
 } from "@/components/look/list"
 import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookState } from "@/components/look/state"
 import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
 import { putBackName, versionName } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
+import { wordOf } from "@/lib/states"
 import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
@@ -46,12 +48,6 @@ type Change = {
 
 const screenNames = ({ screens }: Pick<Change, "screens">) =>
   screens.map((screen) => toolTitle(screen).trim()).join(", ")
-
-const decisionNames = {
-  approved: "Approved",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-} as const
 
 // The request that waits, above the other boxes, with the buttons of whoever
 // reads it.
@@ -102,7 +98,7 @@ function Result({ result }: Pick<Change, "result">) {
   if (result.kind === "approved") {
     return (
       <span>
-        <span className="text-foreground">
+        <span className="look-ink-full">
           {versionName(result.version)} approved
         </span>{" "}
         {shown(result.at)}
@@ -114,20 +110,20 @@ function Result({ result }: Pick<Change, "result">) {
     return (
       <>
         <span>
-          <span className="text-foreground">{putBackName(result.version)}</span>{" "}
+          <span className="look-ink-full">{putBackName(result.version)}</span>{" "}
           {shown(result.at)}, by {result.by}
         </span>
-        <Line typed className="block text-foreground">
+        <Line typed className="look-ink-full block">
           {result.reason}
         </Line>
       </>
     )
   }
 
-  return (
-    <span>
-      {result.kind === "open" ? "Open for a change" : "Project closed"}
-    </span>
+  return result.kind === "open" ? (
+    <LookState kind="phase" is="open_for_change" />
+  ) : (
+    <span>Project closed</span>
   )
 }
 
@@ -168,26 +164,18 @@ export function ChangesBox({ changes }: { changes: Change[] }) {
                 <LookListText label="Decision" says>
                   {change.decided ? (
                     <>
-                      <span>
-                        <span
-                          className={
-                            change.decided.as === "rejected"
-                              ? "text-destructive"
-                              : "text-foreground"
-                          }
-                        >
-                          {decisionNames[change.decided.as]}
-                        </span>{" "}
+                      <LookState kind="change" is={change.decided.as}>
+                        {wordOf("change", change.decided.as)}{" "}
                         {shown(change.decided.at)}, by {change.decided.by}
-                      </span>
+                      </LookState>
                       {change.decided.reason && (
-                        <Line typed className="block text-foreground">
+                        <Line typed className="look-ink-full block">
                           {change.decided.reason}
                         </Line>
                       )}
                     </>
                   ) : (
-                    <span>Waiting</span>
+                    <LookState kind="change" is="waiting" />
                   )}
                 </LookListText>
                 <LookListText label="Result" says>

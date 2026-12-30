@@ -11,11 +11,11 @@ import {
   LookListState,
 } from "@/components/look/list"
 import { ScreenRowName } from "@/components/phases/phase-boxes"
-import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { LookMark } from "@/components/look/mark"
+import { StateRing } from "@/components/look/state"
 import { THESIS_ONLY } from "@/lib/phase-results"
 import { dayOf } from "@/lib/project-calendar"
 import { keptToolPath, versionPath } from "@/lib/project-paths"
+import { wordOf } from "@/lib/states"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -76,7 +76,7 @@ export function EarlierVersionsBox({
               <LookListAction label="Open">
                 <Link
                   href={versionPath(projectId, workbook, number)}
-                  className="stretched-link text-foreground"
+                  className="stretched-link look-ink-full"
                 >
                   Open version {number}
                 </Link>
@@ -121,7 +121,15 @@ export function KeptScreensBox({
             key={screen.toolId}
             opens
             name={
-              <LookListName label="Screen" lead={<LookMark is="done" />}>
+              <LookListName
+                label="Screen"
+                lead={
+                  <StateRing
+                    kind="screen"
+                    is={isApproved ? "approved" : "locked"}
+                  />
+                }
+              >
                 <ScreenRowName
                   screen={screen}
                   href={addressOf(screen.toolId)}
@@ -131,7 +139,7 @@ export function KeptScreensBox({
             state={
               !isApproved && (
                 <LookListState label="State">
-                  {stateLabel("locked")}
+                  {wordOf("screen", "locked")}
                 </LookListState>
               )
             }

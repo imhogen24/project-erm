@@ -53,7 +53,7 @@ function StatusCell({
           {mayOpen ? (
             <Link
               href={projectPath(linked.projectId)}
-              className="text-foreground underline decoration-(--look-line-strong) underline-offset-4"
+              className="look-press-link"
             >
               {linked.title}
             </Link>
@@ -70,7 +70,7 @@ function StatusCell({
           <Link
             href={finishedMachinePath(projectId, result.id)}
             aria-label={`Size and parts list of ${result.id} ${result.name}`}
-            className="text-foreground underline decoration-(--look-line-strong) underline-offset-4"
+            className="look-press-link"
           >
             Size and parts list
           </Link>

@@ -19,9 +19,10 @@ describe("where a page stands", () => {
     expect(at("/demo/tools/02A-P1.6")).toEqual({
       phase: {
         title: "P1 Brief and specifications",
+        code: "P1",
+        name: "Brief and specifications",
         href: "/demo/phases/02A",
         state: "approved",
-        stateName: "Approved",
       },
       page: {
         href: "/demo/tools/02A-P1.6",

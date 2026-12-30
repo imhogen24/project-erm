@@ -1,9 +1,16 @@
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { Badge } from "@imhogen/ui/components/ui/badge"
 import { DemoFrame } from "@/components/demo/demo-frame"
 import { LookFaces } from "@/components/look/faces"
 import { LookFace } from "@/components/look/face"
-import { LookFact, LookGroup, LookItem, LookRows } from "@/components/look/rows"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookChip } from "@/components/look/panel"
 import { DialPanel } from "@/components/projects/next-panel"
 import { PhaseRows } from "@/components/projects/road-rows"
 import {
@@ -40,13 +47,13 @@ export default function DemoOverviewPage() {
   return (
     <DemoFrame current={DEMO_PATH}>
       <PageSheet
+        // Nothing to go back to, and the title still stands where it does on a phase.
+        above={<span aria-hidden className="look-no-way-back" />}
         title={DEMO_TITLE}
         below={
           <div className="look-facts">
-            <Badge variant="secondary" className="whitespace-normal">
-              {routes[DEMO_TRACK].name}
-            </Badge>
-            <Badge variant="secondary">Sample project</Badge>
+            <LookChip>{routes[DEMO_TRACK].name}</LookChip>
+            <LookChip>Sample project</LookChip>
             <LookFaces names={DEMO_TEAM.map(({ name }) => name)} />
           </div>
         }
@@ -58,22 +65,19 @@ export default function DemoOverviewPage() {
             count={`${progress.approved} of ${progress.total}`}
             counted="approved"
           >
-            <dl className="flex flex-col gap-4 text-sm">
-              <div>
-                <dt className="sr-only">Problem statement</dt>
-                <dd className="max-w-[75ch] leading-6 text-foreground">
-                  {DEMO_PROBLEM}
-                </dd>
-              </div>
-              <div className="flex flex-wrap gap-x-8 gap-y-2">
-                {facts.map(({ label, value }) => (
-                  <div key={label}>
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="text-foreground tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </div>
-            </dl>
+            <LookDetails>
+              <LookDetail
+                label={<span className="sr-only">Problem statement</span>}
+                isWide
+              >
+                {DEMO_PROBLEM}
+              </LookDetail>
+              {facts.map(({ label, value }) => (
+                <LookDetail key={label} label={label}>
+                  <span className="tabular-nums">{value}</span>
+                </LookDetail>
+              ))}
+            </LookDetails>
           </DialPanel>
           <div className="look-columns">
             <PhaseRows
@@ -88,19 +92,30 @@ export default function DemoOverviewPage() {
                 })
               )}
             />
-            <LookGroup title="Team" count={DEMO_TEAM.length}>
-              <LookRows label="Team" columns={["Name", "Role"]}>
+            <LookBlock title="Team" count={DEMO_TEAM.length}>
+              <LookList
+                label="Team"
+                columns={{ name: "Name", facts: ["Role"] }}
+                template="minmax(0, 1fr) minmax(0, 1fr)"
+              >
                 {DEMO_TEAM.map(({ name, roleText }) => (
-                  <LookItem key={name} className="look-member">
-                    <LookFact className="flex items-center gap-2.5">
-                      <LookFace name={name} className="size-6" />
-                      <span className="look-item-name">{name}</span>
-                    </LookFact>
-                    <LookFact>{roleText}</LookFact>
-                  </LookItem>
+                  <LookListRow
+                    key={name}
+                    name={
+                      <LookListName
+                        label="Name"
+                        lead={<LookFace name={name} size="large" />}
+                      >
+                        <span className="look-list-title">{name}</span>
+                      </LookListName>
+                    }
+                    facts={
+                      <LookListFact label="Role">{roleText}</LookListFact>
+                    }
+                  />
                 ))}
-              </LookRows>
-            </LookGroup>
+              </LookList>
+            </LookBlock>
           </div>
         </div>
       </PageSheet>

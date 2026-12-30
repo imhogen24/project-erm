@@ -41,7 +41,7 @@ export default async function Page({
         above={<BackLink href={backTo}>{phaseTitle(phase)}</BackLink>}
         title={`${phaseTitle(phase)}, version ${number}`}
         below={
-          <p className="text-sm text-muted-foreground">
+          <p className="look-beside">
             Approved {shownDay(dayOf(approvedAt))}
           </p>
         }

@@ -33,7 +33,7 @@ import {
   ScreensBox,
   SignOffBox,
 } from "@/components/phases/phase-boxes"
-import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { PhaseStateLine } from "@/components/phases/phase-state-line"
 import {
   DecisionBar,
   MissingRows,

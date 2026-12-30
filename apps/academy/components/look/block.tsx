@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
 
 import { cn } from "@imhogen/ui/lib/utils"
+import { RingSign } from "@/components/look/state"
+import type { Ring } from "@/lib/states"
 
 // One part of a page: its name with how many it holds, what stands at its right, and what is
 // in it. A reader finds it as a region of that name.
@@ -9,6 +11,7 @@ export function LookBlock({
   label = title,
   level = 2,
   count,
+  ring,
   id,
   titleId,
   isTitleHidden = false,
@@ -24,6 +27,8 @@ export function LookBlock({
   // 3 for one of the parts under a LookGroup.
   level?: 2 | 3
   count?: number
+  // Where all of its rows have one state, which its title names.
+  ring?: Ring
   // For a part that takes the focus itself once the last of its rows is gone.
   id?: string
   // The same, for its title.
@@ -53,6 +58,7 @@ export function LookBlock({
           tabIndex={titleId === undefined ? undefined : -1}
           className="look-block-title"
         >
+          {ring && <RingSign ring={ring} />}
           {title}
           {count !== undefined && <span aria-hidden>{count}</span>}
         </Title>

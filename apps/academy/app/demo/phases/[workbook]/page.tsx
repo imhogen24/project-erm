@@ -11,12 +11,13 @@ import {
   SignOffBox,
 } from "@/components/phases/phase-boxes"
 import { PhaseGate } from "@/components/phases/phase-gate"
-import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { PhaseStateLine } from "@/components/phases/phase-state-line"
 import { demoPhaseView, isDemoWorkbook } from "@/lib/demo-project"
 import { waitOfPhase } from "@/lib/next-step"
-import { isApproved, phaseStateNames } from "@/lib/phase-state"
+import { isApproved } from "@/lib/phase-state"
 import { DEMO_PATH, DEMO_PROJECT_ID, phasePath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
+import { wordOf } from "@/lib/states"
 
 // One open phase of the public demo (02A or 02B). Any other phase is not found.
 export default async function DemoPhasePage({
@@ -52,7 +53,7 @@ export default async function DemoPhasePage({
       >
         <div className="look-page look-phase-page">
           <PhaseGate
-            headline={phaseStateNames[state]}
+            headline={wordOf("phase", state)}
             says={waitOfPhase(state, "the supervisor")?.says}
             checks={checks}
           />

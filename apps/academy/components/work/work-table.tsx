@@ -10,7 +10,7 @@ import {
 } from "@/components/look/list"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
 import { LookMark } from "@/components/look/mark"
-import { PhaseRing } from "@/components/look/phase-ring"
+import { StateRing } from "@/components/look/state"
 import { missingOf } from "@/components/phases/phase-boxes"
 import { Line } from "@/components/table-line"
 import Link from "next/link"
@@ -21,7 +21,7 @@ import { workKindNames, type WorkRow, type WorkState } from "@/lib/project-work"
 // screen is done as on the page of its phase: once nothing is missing in it.
 const WorkMark = ({ row: { state, progress } }: { row: WorkRow }) =>
   state.of === "phase" ? (
-    <PhaseRing state={state.state} />
+    <StateRing kind="phase" is={state.state} />
   ) : (
     <LookMark is={progress === "finished" ? "done" : "open"} />
   )

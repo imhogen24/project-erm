@@ -75,11 +75,7 @@ export function ReleaseChoice({
       ) : (
         <Line>{isChecked ? YES : NO}</Line>
       )}
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

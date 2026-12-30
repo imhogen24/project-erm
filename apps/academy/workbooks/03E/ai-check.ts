@@ -80,14 +80,21 @@ function instrumentWarnings({
   }))
 }
 
+// What makes a number after a slash or comma a voltage or a size, and no second rating, such
+// as IP65, 24 V. Any other word may follow a rating: IP65/54 rated.
+const UNIT =
+  "(?:VDC|VAC|V|volts?|kVA|VA|mA|A|amps?|kW|W|watts?|Hz|mm|cm|m|kg|kPa|MPa|psi|bar|rpm|°\\s*[CF]|%)"
+
+const RATINGS = new RegExp(
+  `IP[\\s-]*[\\dX]{2}K?(?:\\s*[/,]\\s*[\\dX]{2}K?(?![\\p{L}\\p{N}]|\\.\\d|\\s*${UNIT}(?![\\p{L}\\p{N}])))*`,
+  "giu"
+)
+
 // The second digit of an IP rating is how well water is kept out. Of several ratings the
 // lowest counts, also of one written short, such as IP65/54. An X stands for one that was
 // not tested.
 function waterDigitOf(rating: string): number | undefined {
-  const ratings =
-    rating.match(
-      /IP[\s-]*[\dX]{2}K?(?:\s*[/,]\s*[\dX]{2}K?(?!\s*[\p{L}\p{N}]))*/giu
-    ) ?? []
+  const ratings = rating.match(RATINGS) ?? []
 
   const digits = ratings.flatMap((each) =>
     [...each.matchAll(/[\dX]([\dX])/gi)].map(([, water]) => Number(water) || 0)

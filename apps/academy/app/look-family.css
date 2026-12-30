@@ -151,14 +151,17 @@
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
-  align-items: center;
+  /* Beside a word that runs over more lines the ring stays with the first. */
+  align-items: flex-start;
   gap: var(--look-space-2);
   color: var(--look-quiet);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+  /* Its words stay beside the ring where they take two lines. */
+  text-align: start;
 }
 
-/* Beside a word that runs over more lines it stays with the first. */
 .look-state > .look-ring {
-  align-self: flex-start;
   margin-block: calc((var(--look-line-one) - var(--look-icon-small)) / 2);
 }
 
@@ -196,6 +199,7 @@ body:not(:has(.look)) .look-line .look-chip {
 .look-entrance {
   --look-press-normal: var(--look-control-large);
   --look-press-side: var(--look-side-large);
+  --look-press-text: var(--look-text-normal);
   --control-height: var(--look-control-large);
 }
 
@@ -209,7 +213,9 @@ body:not(:has(.look)) .look-line .look-chip {
   gap: var(--look-space-3);
 }
 
-/* Room for the ring of the keyboard, which the box that scrolls would cut off. */
+/* Room for the ring of the keyboard, which the box that scrolls would cut off. At its end the
+   row fades out, so a word that goes on is not read together with what stands beside it, and
+   the last tab scrolls clear of that. */
 .look-tabs-places {
   display: flex;
   min-width: 0;
@@ -218,6 +224,8 @@ body:not(:has(.look)) .look-line .look-chip {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   padding: var(--look-space-1);
+  padding-inline-end: var(--look-space-8);
+  mask-image: linear-gradient(to left, transparent, black var(--look-space-8));
   scrollbar-width: none;
 }
 
@@ -329,9 +337,89 @@ body:not(:has(.look)) .look-line .look-chip {
   line-height: var(--look-line-one);
 }
 
-/* A field for more than one sentence. */
+/* The name over a choice or a group of them, and over an answer in a form. */
+.look-label {
+  color: var(--look-ink-full);
+  font-size: var(--look-text-small);
+  font-weight: var(--look-weight-medium);
+  line-height: var(--look-line-one);
+}
+
+/* One that is only read out takes no room. The shared label is as wide as its words even
+   then, and a long one made a phone scroll sideways with the text twice as large. */
+[data-slot="field-label"].sr-only {
+  width: 1px;
+}
+
+/* As large as what stands beside, in the ink of what is around it. */
+.look-text-small {
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* An answer in the place of its field, as high as the field would be. */
+.look-fixed {
+  display: flex;
+  min-height: var(--look-press-normal);
+  align-items: center;
+  color: var(--look-ink-full);
+  font-size: var(--look-text-normal);
+  line-height: var(--look-line-one);
+  overflow-wrap: anywhere;
+}
+
+/* A field for more than one sentence, and one for a whole letter. */
 .look-long-text[data-slot="textarea"] {
   min-height: calc(5 * var(--look-line-one));
+  max-height: calc(14 * var(--look-line-one));
+}
+
+.look-letter-text[data-slot="textarea"] {
+  min-height: calc(16 * var(--look-line-one));
+}
+
+/* ---- A field that searches ---- */
+
+.look-search {
+  position: relative;
+  min-width: 0;
+}
+
+/* Its sign stands where the words of every other field begin. */
+:is(.look-search, [role="search"]) > svg:first-child {
+  position: absolute;
+  top: 50%;
+  left: var(--look-press-side);
+  width: var(--look-icon-small);
+  height: var(--look-icon-small);
+  color: var(--look-ink-quiet);
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+:is(.look-search, [role="search"]) > svg + [data-slot="input"] {
+  padding-inline-start: calc(
+    var(--look-press-side) + var(--look-icon-small) + var(--look-space-2)
+  );
+}
+
+/* ---- A small picture in a list ---- */
+
+.look-thumb {
+  width: var(--look-control-large);
+  height: var(--look-control-large);
+  flex-shrink: 0;
+  border-radius: var(--look-corner-small);
+  background: white;
+  object-fit: contain;
+}
+
+/* The list it is picked from grows with it. */
+.select-trigger.look-picked-picture {
+  height: auto;
+  min-height: var(--look-press-normal);
+  padding-block: var(--look-space-1);
+  white-space: normal;
 }
 
 /* ---- Signs of the frame ---- */
@@ -378,17 +466,4 @@ body:not(:has(.look)) .look-line .look-chip {
 .look-person-face {
   display: flex;
   border-radius: var(--look-corner-round);
-}
-
-/* As high as the way back that other pages have over their title, so the title stands at one
-   place on all of them. */
-.look-no-way-back {
-  height: calc(var(--look-press-normal) - var(--look-space-3));
-}
-
-/* Beside the sidebar those pages have no way back either. */
-@media (min-width: 1280px) {
-  .look-no-way-back {
-    display: none;
-  }
 }

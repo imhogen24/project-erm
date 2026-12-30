@@ -1,3 +1,4 @@
+import { LookMessage } from "@/components/look/message"
 import { LineLink } from "@/components/table-line"
 import { earlierVersionName } from "@/lib/phase-state"
 
@@ -34,13 +35,11 @@ export function VersionNote(props: Props) {
   const linkLabel = props.backLabel ?? `Back to version ${props.number}`
 
   return (
-    <div
-      role="status"
-      data-tone="quiet"
-      className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
+    <LookMessage
+      tone="quiet"
+      action={<LineLink href={props.backTo}>{linkLabel}</LineLink>}
     >
       <p className="font-medium">{line}</p>
-      <LineLink href={props.backTo}>{linkLabel}</LineLink>
-    </div>
+    </LookMessage>
   )
 }

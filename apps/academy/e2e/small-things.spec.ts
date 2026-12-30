@@ -307,7 +307,7 @@ test("the words of a comment in a row start where the row's other words do", asy
   expect(line.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
 })
 
-test("Close project stands on the middle of the facts beside it", async ({
+test("Close project stands on the middle of the page's name, as the buttons of every page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -321,15 +321,13 @@ test("Close project stands on the middle of the facts beside it", async ({
     .getByRole("button", { name: "Close project" })
     .boundingBox())!
 
-  const facts = (await page
-    .locator(".page-sheet-title .look-facts")
-    .boundingBox())!
+  const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!
 
   expect(
-    Math.abs(button.y + button.height / 2 - (facts.y + facts.height / 2))
+    Math.abs(button.y + button.height / 2 - (name.y + name.height / 2))
   ).toBeLessThanOrEqual(1)
 
-  // Its lowest edge hangs over the page below, and still takes the press.
+  // Its lowest edge takes the press too.
   await page.mouse.click(
     button.x + button.width / 2,
     button.y + button.height - 2
@@ -469,7 +467,7 @@ test("with the text twice as large an approved phase fits the smallest phone, an
   expect(state - number.end).toBeGreaterThanOrEqual(8)
 })
 
-test("Yes or No in a release list looks as the choice of the family, with no sign beside Yes", async ({
+test("Checked or Not checked in a release list looks as the choice of the family, with no sign beside it", async ({
   page,
 }) => {
   const lookOf = () =>
@@ -477,16 +475,18 @@ test("Yes or No in a release list looks as the choice of the family, with no sig
       .locator(
         '.look-release .segmented-item[data-state="on"], .look-design-line[data-size="normal"] .segmented-item[data-state="on"]'
       )
-      .filter({ hasText: "Yes" })
+      .filter({ hasText: /^(?:Checked|Yes)$/ })
       .first()
       .evaluate((item) => {
-        const { width, height } = item.getBoundingClientRect()
-        const { color, backgroundColor, boxShadow } = getComputedStyle(item)
+        const { height } = item.getBoundingClientRect()
+
+        const { color, backgroundColor, boxShadow, paddingInline } =
+          getComputedStyle(item)
 
         return {
           signs: item.querySelectorAll("svg").length,
-          width: Math.round(width),
           height,
+          paddingInline,
           color,
           backgroundColor,
           boxShadow,
@@ -577,7 +577,7 @@ test("the word of a phase's state ends on one edge in every list of phases", asy
   }
 })
 
-test("on a phone Yes and No of a release list cover no word of their row", async ({
+test("Checked and Not checked of a release list cover no word of their row, on a phone and where it is stacked beside other boxes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -605,13 +605,16 @@ test("on a phone Yes and No of a release list cover no word of their row", async
 
             range.selectNodeContents(words)
 
+            // A line of the facts is a little higher than its letters. The name has a line of
+            // its own, over the choice.
+            const near = words.matches(".look-list-title") ? 1 : 4
+
             return [...range.getClientRects()].some(
               ({ left, right, top, bottom }) =>
                 left < choice.right - 1 &&
                 right > choice.left + 1 &&
-                // A line is a little higher than its letters.
-                top < choice.bottom - 4 &&
-                bottom > choice.top + 4
+                top < choice.bottom - near &&
+                bottom > choice.top + near
             )
               ? [words.textContent]
               : []
@@ -639,7 +642,7 @@ test("on a phone Yes and No of a release list cover no word of their row", async
       content: `html { font-size: ${size} !important }`,
     })
 
-    for (const width of [320, 360, 390]) {
+    for (const width of [320, 360, 390, 1440]) {
       await page.setViewportSize({ width, height: 844 })
 
       const { rows, found, gap } = await covered()
@@ -649,5 +652,159 @@ test("on a phone Yes and No of a release list cover no word of their row", async
       expect(gap, `${size} at ${width}px`).toBeLessThanOrEqual(16)
       expect(await sidewaysScroll(page)).toBe(0)
     }
+  }
+})
+
+test("a row of a release list has one ring, beside the word that it says", async ({
+  page,
+}) => {
+  await openAs(
+    page,
+    "design.lead@university.example",
+    "/projects/<the id of IGA-2026-006>/phases/02A"
+  )
+
+  const rows = page
+    .getByRole("table", { name: "Release list" })
+    .getByRole("row")
+    .filter({ has: page.locator(".segmented") })
+
+  await expect(rows.first()).toBeVisible()
+
+  for (const row of await rows.all()) {
+    await expect(row.locator(".look-ring")).toHaveCount(1)
+    await expect(
+      row.locator(".look-state").filter({ has: page.locator(".look-ring") })
+    ).toHaveText(/^(?:Pending|Issued)$/)
+  }
+})
+
+test("an earlier version of a phase says with its ring that it is locked", async ({
+  page,
+}) => {
+  await openAs(
+    page,
+    "test.lead@university.example",
+    "/projects/<the id of IGA-2026-008>/phases/02A/versions/1"
+  )
+
+  const facts = page.getByRole("main").locator(".look-facts").first()
+
+  await expect(facts).toHaveText(/^Locked\s*Approved \d/)
+  await expect(facts.locator(".look-ring")).toHaveCount(1)
+})
+
+test("a page with nothing to say under its name keeps no empty line there", async ({
+  page,
+}) => {
+  await openAs(
+    page,
+    "design.lead@university.example",
+    "/projects/<the id of IGA-2026-004>/calendar"
+  )
+
+  // From the name of the page to the first thing under it.
+  const roomUnderName = async () => {
+    await expect(page.locator(".look-ghost")).toHaveCount(0)
+
+    return page.getByRole("main").evaluate((main) => {
+      const name = main.querySelector("h1")!.getBoundingClientRect().bottom
+
+      return (
+        Math.min(
+          ...[...main.querySelectorAll(".look-panel, .look-block")].flatMap(
+            (each) => {
+              const { top } = each.getBoundingClientRect()
+
+              return top >= name ? [top] : []
+            }
+          )
+        ) - name
+      )
+    })
+  }
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(page.url().replace(/\/\w+$/, "/calendar"))
+
+    const calendar = await roomUnderName()
+
+    await page.goto(page.url().replace("/calendar", "/team"))
+    expect(Math.abs(calendar - (await roomUnderName()))).toBeLessThanOrEqual(1)
+  }
+})
+
+test("with the text twice as large the Equipment Datasheets fit a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAs(
+    page,
+    "equipment.lead@university.example",
+    "/projects/<the id of IGA-2026-426>/tools/03D-P4.2"
+  )
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important }",
+  })
+  // Its label is only read out, and is longer than a phone is wide.
+  await expect(
+    page.getByRole("status", { name: "Custom machines with no datasheet" })
+  ).toBeVisible()
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  }
+})
+
+test("with the text twice as large Create workspace stays inside its panel", async ({
+  page,
+}) => {
+  await openAs(page, "selorm.agbeko@university.example", "/projects")
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important }",
+  })
+
+  const form = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Create workspace" }),
+  })
+
+  await expect(form).toBeVisible()
+
+  for (const width of [1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    // How far the form runs past the box it stands in.
+    const past = await form.evaluate(
+      (each) =>
+        each.getBoundingClientRect().right -
+        each.parentElement!.getBoundingClientRect().right
+    )
+
+    expect(past, `at ${width}px`).toBeLessThanOrEqual(0)
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  }
+})
+
+test("with the text twice as large the Master Design Spec fits a phone for who only reads it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAs(
+    page,
+    "supervisor.cl3@university.example",
+    "/projects/<the id of IGA-2026-006>/tools/02A-P1.6"
+  )
+  await page.addStyleTag({
+    content: "html { font-size: 200% !important }",
+  })
+  await expect(
+    page.getByRole("article", { name: /^Comment by/ }).first()
+  ).toBeVisible()
+
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
   }
 })

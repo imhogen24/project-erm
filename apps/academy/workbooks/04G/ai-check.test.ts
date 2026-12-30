@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
 import { screenAiCheckOf } from "@/lib/ai-checks"
+import { isNoteActive } from "@/lib/ai-suggestions-shown"
+import { tableOf } from "@/lib/gate"
 import {
   POC_EVAL,
   PRE_TRIAL,
@@ -228,6 +230,35 @@ describe("P7.4, the notes of the AI", () => {
         "This change does not deal with the issue."
       )
     }
+  })
+
+  it("lets a note go once the impact of its issue changes", () => {
+    const minor = withRow(TRIALS, "issues", "ISS-P01", { impact: "Minor" })
+
+    const [note] = onTrials(minor).leftOf([
+      noteAt(DOES_NOT_FIX_CAUSE, ["issues", "ISS-P01", "modification"], {
+        quote: "Added calibrated 3-notch quadrant stop",
+        why: "The stop does not act on the damper.",
+      }),
+    ])
+
+    const place = {
+      type: "rowCell",
+      field: "issues",
+      rowId: "ISS-P01",
+      column: "modification",
+    } as const
+
+    const isActive = (trials: JsonObject) =>
+      isNoteActive(
+        { place, held: note!.held },
+        tableOf(trials, "issues").find(({ id }) => id === "ISS-P01")
+      )
+
+    expect(isActive(minor)).toBe(true)
+    expect(
+      isActive(withRow(minor, "issues", "ISS-P01", { impact: "Critical" }))
+    ).toBe(false)
   })
 
   it("sends the trials, results and issues, no owner, and changes no cell", () => {

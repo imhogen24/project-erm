@@ -1,6 +1,6 @@
 // Each app has its own lists: its roles, service tracks, notification kinds,
-// workbooks and tiers. The engine only knows them as text (or, for a tier, a
-// number). An app tells the engine its types once, so the engine's tables and
+// file storages, workbooks and tiers. The engine only knows them as text (or,
+// for a tier, a number). An app tells the engine its types once, so the engine's tables and
 // functions are typed with the app's own values:
 //
 //   declare module "@imhogen/engine/register" {
@@ -8,6 +8,7 @@
 //       role: Role
 //       serviceTrack: ServiceTrack
 //       notificationKind: NotificationKind
+//       fileStorage: FileStorageName
 //       workbook: Workbook
 //       tier: Tier
 //     }
@@ -48,6 +49,9 @@ type EngineNotificationKind =
 // needs it: until then its database refuses it.
 export type AppNotificationKind =
   Registered<"notificationKind", string> | EngineNotificationKind
+
+// Where the bytes of a file can be kept (files/storage.ts).
+export type AppFileStorage = Registered<"fileStorage", string>
 
 export type AppWorkbook = Registered<"workbook", string>
 

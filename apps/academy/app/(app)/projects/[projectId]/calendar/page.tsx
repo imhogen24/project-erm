@@ -5,9 +5,10 @@ import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { SentBackNotice } from "@imhogen/ui/components/send-back"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookPart } from "@/components/look/part"
-import { LookLoading, LookGhostList } from "@/components/look/ghost"
+import { LookGhost, LookGhostList, LookLoading } from "@/components/look/ghost"
 import {
   ChangeCalendar,
   DecideCalendar,
@@ -27,14 +28,6 @@ import {
   type EnteredProject,
 } from "@/lib/projects"
 import { readCalendars } from "@/server/projects/read-calendar"
-
-const statuses = {
-  draft: "Draft",
-  proposed: "Waiting for the supervisor",
-  sent_back: "Sent back",
-  agreed: "Agreed",
-  replaced: "Replaced",
-} as const
 
 const readCalendarsOnce = cache(async (projectId: string) =>
   orNotFound(readCalendars({ ctx: await myContext(), input: { projectId } }))
@@ -62,13 +55,7 @@ async function viewOf(projectId: string) {
 async function readState({ projectId }: { projectId: string }) {
   const { shown } = await viewOf(projectId)
 
-  return (
-    shown && (
-      <span data-open={shown.status !== "agreed"} className="status-chip w-fit">
-        {statuses[shown.status]}
-      </span>
-    )
-  )
+  return shown && <LookState kind="calendar" is={shown.status} />
 }
 
 async function readChangeButton({ projectId }: { projectId: string }) {
@@ -168,8 +155,11 @@ export default async function Page({
         }
         title="Calendar"
         below={
-          <div className="flex min-h-6">
-            <LookPart read={() => readState({ projectId })} />
+          <div className="look-facts">
+            <LookPart
+              ghost={<LookGhost className="w-24" />}
+              read={() => readState({ projectId })}
+            />
           </div>
         }
         actions={<LookPart read={() => readChangeButton({ projectId })} />}

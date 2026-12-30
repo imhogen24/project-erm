@@ -22,13 +22,7 @@ export function Line({
   children: ReactNode
 }) {
   return (
-    <span
-      className={cn(
-        breaks(typed),
-        quiet && "text-sm text-muted-foreground",
-        className
-      )}
-    >
+    <span className={cn(breaks(typed), quiet && "look-beside", className)}>
       {children}
     </span>
   )

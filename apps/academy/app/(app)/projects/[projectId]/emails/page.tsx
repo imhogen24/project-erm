@@ -29,7 +29,6 @@ async function readEmails(projectId: string) {
           empty="No drafts"
           projectId={projectId}
           emails={drafts}
-          hasStatus
         />
       )}
       <EmailsBox

@@ -78,9 +78,7 @@ function RolesForm({
       onSubmit={submit}
     >
       {isLeader && (
-        <p className="text-sm text-muted-foreground">
-          Project Lead stays with this person.
-        </p>
+        <p className="look-beside">Project Lead stays with this person.</p>
       )}
       <Controller
         name="roles"
@@ -221,7 +219,7 @@ export function SendAgain({
         role="status"
         className={
           answer
-            ? `order-last basis-full text-sm ${answer.isRefused ? "text-destructive" : "text-muted-foreground"}`
+            ? `look-beside order-last basis-full ${answer.isRefused ? "look-ink-wrong" : ""}`
             : "sr-only"
         }
       >
@@ -358,7 +356,7 @@ function LeaderForm({
         control={control}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <span aria-hidden className="text-sm font-medium">
+            <span aria-hidden className="look-label">
               {question}
             </span>
             <RadioGroup
@@ -376,9 +374,7 @@ function LeaderForm({
               {yesNo.map((each) => (
                 <label key={each} className="tile-choice items-center p-3">
                   <RadioGroupItem value={each} aria-label={yesNoNames[each]} />
-                  <span className="text-sm font-medium">
-                    {yesNoNames[each]}
-                  </span>
+                  <span className="look-label">{yesNoNames[each]}</span>
                 </label>
               ))}
             </RadioGroup>

@@ -2,6 +2,8 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import Link from "next/link"
 
+import { wordOf } from "@/lib/states"
+import { LookState } from "@/components/look/state"
 import {
   LookList,
   LookListFact,
@@ -10,8 +12,6 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
-import { PhaseChip } from "@/components/phases/phase-chip"
-import { StateChip } from "@/components/projects/state-chip"
 import { projectPath } from "@/lib/project-paths"
 import type { TeamOverviewRow } from "@/lib/team-overview"
 
@@ -52,9 +52,11 @@ export function TeamsTable({ rows }: { rows: readonly TeamOverviewRow[] }) {
           state={
             <LookListState label="Phase">
               {row.state === "ready" && row.phase ? (
-                <PhaseChip state={row.phase.state} number={row.phase.number} />
+                <LookState kind="phase" is={row.phase.state}>
+                  P{row.phase.number} {wordOf("phase", row.phase.state)}
+                </LookState>
               ) : (
-                <StateChip state={row.state} />
+                <LookState kind="project" is={row.state} />
               )}
             </LookListState>
           }
@@ -74,7 +76,7 @@ export function TeamsTable({ rows }: { rows: readonly TeamOverviewRow[] }) {
                     <span
                       className={
                         row.nextDate.isLate
-                          ? "look-bad whitespace-nowrap"
+                          ? "look-ink-wrong whitespace-nowrap"
                           : "whitespace-nowrap"
                       }
                     >
@@ -83,7 +85,7 @@ export function TeamsTable({ rows }: { rows: readonly TeamOverviewRow[] }) {
                         <span className="sr-only"> (late)</span>
                       )}
                     </span>
-                    <span className="whitespace-nowrap text-muted-foreground">
+                    <span className="look-ink-quiet whitespace-nowrap">
                       {row.nextDate.lateCount > 1
                         ? `P${row.nextDate.phase}, ${row.nextDate.lateCount} phases late`
                         : `P${row.nextDate.phase}`}

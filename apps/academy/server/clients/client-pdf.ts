@@ -1,6 +1,7 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { renderDocument } from "@imhogen/engine/pdf/document-pdf"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { EMPTY } from "@imhogen/engine/pdf/record-document"
@@ -25,7 +26,7 @@ export async function clientScreenPdfContent({
   ctx: { database, actor },
   input: { projectId, toolId },
   now = new Date(),
-  storage = storages,
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { projectId: string; toolId: string }
@@ -85,7 +86,7 @@ export async function clientThesisPdfContent({
   ctx: { database, actor },
   input: { projectId },
   now = new Date(),
-  storage = storages,
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { projectId: string }

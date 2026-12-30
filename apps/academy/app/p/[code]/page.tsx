@@ -3,6 +3,9 @@ import type { Metadata } from "next"
 import Image from "next/image"
 
 import { PictureView } from "@imhogen/ui/components/picture-view"
+import { wordOf } from "@/lib/states"
+import { LookMessage } from "@/components/look/message"
+import { LookState, StateRing } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookFace } from "@/components/look/face"
@@ -14,9 +17,8 @@ import {
 } from "@/components/look/list"
 import { LookPage } from "@/components/look/page"
 import { LookChip } from "@/components/look/panel"
-import { LookRing } from "@/components/look/ring"
 import { authPage } from "@/lib/auth-page"
-import { shownResultNames, teamOf } from "@/lib/portfolio"
+import { teamOf } from "@/lib/portfolio"
 import { publicPicturePath } from "@/lib/project-paths"
 import { enterPortfolio } from "@/lib/public-portfolio"
 
@@ -43,7 +45,10 @@ export default async function Page({ params }: Props) {
     <LookPage
       above={
         // eslint-disable-next-line @next/next/no-html-link-for-pages -- the router would keep a copy of a page that can be withdrawn
-        <a href="/" className="flex min-h-11 w-fit items-center rounded-md">
+        <a
+          href="/"
+          className="flex min-h-(--look-control-large) w-fit items-center rounded-(--look-corner-small)"
+        >
           <Image
             src="/logo.png"
             alt={authPage.name}
@@ -57,32 +62,25 @@ export default async function Page({ params }: Props) {
     >
       <article className="look-show">
         {backTo && (
-          <div
-            role="status"
-            className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
+          <LookMessage
+            action={
+              <a href={backTo} className="look-text-link">
+                Back to Portfolio
+              </a>
+            }
           >
-            <p className="font-medium">
-              Private. Only people on this project can see this page.
-            </p>
-            <a href={backTo} className="look-text-link">
-              Back to Portfolio
-            </a>
-          </div>
+            Private. Only people on this project can see this page.
+          </LookMessage>
         )}
         <header className="look-show-head">
           <h1>{shown.title}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <LookChip className="h-auto min-h-7 py-1 whitespace-normal">
-              {shown.route}
-            </LookChip>
-            <LookChip>
-              <LookRing part={1} />
+          <div className="look-facts">
+            <LookState kind="project" is="completed">
               Approved project
-            </LookChip>
+            </LookState>
+            <LookChip>{shown.route}</LookChip>
             {shown.finishedOn && (
-              <span className="px-1.5 text-sm">
-                Final approval {shownDay(shown.finishedOn)}
-              </span>
+              <span>Final approval {shownDay(shown.finishedOn)}</span>
             )}
           </div>
         </header>
@@ -123,10 +121,11 @@ export default async function Page({ params }: Props) {
                         <LookListName
                           label="Phase"
                           lead={
-                            <LookRing
-                              part={result && result !== "skipped" ? 1 : 0}
-                              isSkipped={result === "skipped"}
-                            />
+                            result ? (
+                              <StateRing kind="result" is={result} />
+                            ) : (
+                              <StateRing kind="phase" is="not_open" />
+                            )
                           }
                         >
                           <span className="look-list-title">{name}</span>
@@ -135,7 +134,7 @@ export default async function Page({ params }: Props) {
                       state={
                         <LookListState label="Result" isLong>
                           <span className="flex flex-wrap gap-x-4">
-                            {result ? shownResultNames[result] : "-"}
+                            {result ? wordOf("result", result) : "-"}
                             {day && (
                               <span className="whitespace-nowrap tabular-nums">
                                 {shownDay(day)}

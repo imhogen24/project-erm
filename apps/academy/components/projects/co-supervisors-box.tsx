@@ -1,3 +1,4 @@
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -9,7 +10,6 @@ import {
 import { InviteCoSupervisor } from "@/components/projects/invite-dialogs"
 import {
   hasRowButtons,
-  InviteStatus,
   PersonName,
   RowButtons,
   SinceDay,
@@ -77,7 +77,7 @@ export function CoSupervisorsBox({
               name={<PersonName label="Name" row={row} />}
               state={
                 <LookListState label="Status">
-                  <InviteStatus status={row.status} />
+                  <LookState kind="invitation" is={row.status} />
                 </LookListState>
               }
               facts={

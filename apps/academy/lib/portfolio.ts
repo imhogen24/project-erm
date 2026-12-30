@@ -60,12 +60,6 @@ export type PictureFields = z.input<typeof pictureFields>
 // How a phase of the route ended, as the public page says it: never why.
 export type ShownResult = "approved" | "thesis_only" | "skipped"
 
-export const shownResultNames = {
-  approved: "Approved",
-  thesis_only: "Thesis only",
-  skipped: "Skipped",
-} as const satisfies Record<ShownResult, string>
-
 // "Team of 2 students".
 export const teamOf = (students: number) =>
   `Team of ${students} ${students === 1 ? "student" : "students"}`

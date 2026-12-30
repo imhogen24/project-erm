@@ -9,6 +9,7 @@ import {
   packageScriptFor,
   packageSubjectFor,
 } from "@/lib/delivery-transmittal"
+import { getApp } from "@imhogen/engine/app-definition"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import {
   EmailRefusedError,
@@ -18,7 +19,7 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
-import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
+import { storeOf, type Storages } from "@imhogen/engine/files/storage"
 import { holderOf } from "@imhogen/engine/records/project-reads"
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
@@ -208,9 +209,10 @@ export async function sendDeliveryTransmittal(
           filename: file.name,
           contentType: file.contentType,
           content: (
-            await storeOf(options.storage ?? storages, file.storage).read(
-              file.key
-            )
+            await storeOf(
+              options.storage ?? getApp().storages(),
+              file.storage
+            ).read(file.key)
           ).toString("base64"),
         }))
       )

@@ -62,7 +62,7 @@ export function PickOne<Values extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <span aria-hidden className="text-sm font-medium">
+          <span aria-hidden className="look-label">
             {label}
           </span>
           <RadioGroup
@@ -87,17 +87,15 @@ export function PickOne<Values extends FieldValues>({
                   aria-invalid={fieldState.invalid}
                   className="mt-0.5"
                 />
-                <span className="flex min-w-0 flex-col gap-0.5 text-sm">
+                <span className="look-text-small flex min-w-0 flex-col gap-0.5">
                   <span className="font-medium">{text}</span>
-                  {detail && (
-                    <span className="text-muted-foreground">{detail}</span>
-                  )}
+                  {detail && <span className="look-ink-quiet">{detail}</span>}
                 </span>
               </label>
             ))}
           </RadioGroup>
           {note !== undefined && (
-            <p aria-live="polite" className="text-sm text-muted-foreground">
+            <p aria-live="polite" className="look-beside">
               {note}
             </p>
           )}

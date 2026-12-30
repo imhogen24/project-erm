@@ -43,7 +43,7 @@ const button = (from: Page | Locator, name: string) =>
 
 const openProject = (page: Page, project: { title: string }) =>
   page
-    .getByRole("list", { name: "Your projects" })
+    .getByRole("table", { name: "Your projects" })
     .getByRole("link", { name: new RegExp(project.title) })
     .click()
 
@@ -181,9 +181,13 @@ for (const viewport of sizes) {
       const says = page.getByText("1 document is not ticked")
 
       for (let turn = 0; turn < 4; turn++) {
-        await release.getByRole("radio", { name: "No" }).click()
+        await release
+          .getByRole("radio", { name: "Not checked", exact: true })
+          .click()
         await expect(says).toHaveCount(1)
-        await release.getByRole("radio", { name: "Yes" }).click()
+        await release
+          .getByRole("radio", { name: "Checked", exact: true })
+          .click()
         await expect(says).toHaveCount(0)
       }
     })
@@ -207,15 +211,19 @@ for (const viewport of sizes) {
           (response) => response.request().method() === "POST"
         )
 
-        await release.getByRole("radio", { name: "No" }).click()
+        await release
+          .getByRole("radio", { name: "Not checked", exact: true })
+          .click()
         // The answer to the save has begun, and the new page is not in it yet.
         await saved
         await page.waitForTimeout(500)
-        await expect(release.getByRole("radio", { name: "No" })).toBeChecked()
+        await expect(
+          release.getByRole("radio", { name: "Not checked", exact: true })
+        ).toBeChecked()
       })
 
       await expect(page.getByText("1 document is not ticked")).toHaveCount(1)
-      expect(await answers()).toEqual(["Yes", "No"])
+      expect(await answers()).toEqual(["Checked", "Not checked"])
     })
 
     test("missing review minutes turn off Approve and nothing else, with the reason beside it", async ({

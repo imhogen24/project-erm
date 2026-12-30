@@ -262,9 +262,13 @@ test("the last phase goes from its open points to a shared portfolio", async ({
   for (let row = 1; row <= 5; row += 1) {
     const release = rowOf(page, "Release list", `REL-0${row}`)
 
-    await release.getByRole("radio", { name: "Yes" }).click()
+    await release.getByRole("radio", { name: "Checked", exact: true }).click()
     await expect(
-      release.getByRole("radio", { name: "Yes", checked: true })
+      release.getByRole("radio", {
+        name: "Checked",
+        exact: true,
+        checked: true,
+      })
     ).toBeVisible()
   }
 

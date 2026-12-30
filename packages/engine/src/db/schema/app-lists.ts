@@ -1,6 +1,7 @@
 import { customType } from "drizzle-orm/pg-core"
 
 import type {
+  AppFileStorage,
   AppNotificationKind,
   AppRole,
   AppServiceTrack,
@@ -24,3 +25,5 @@ export const serviceTrackColumn = appList<AppServiceTrack>("service_track")
 
 export const notificationKindColumn =
   appList<AppNotificationKind>("notification_kind")
+
+export const fileStorageColumn = appList<AppFileStorage>("file_storage")

@@ -13,6 +13,7 @@ import {
   toolRecords,
   type JsonObject,
 } from "@/db/schema"
+import { getApp } from "@imhogen/engine/app-definition"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import {
   DIGITAL,
@@ -34,7 +35,6 @@ import { namesOf } from "@/server/contract/transmittal"
 import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import {
-  storages,
   storeOf,
   type StorageName,
   type Storages,
@@ -400,7 +400,7 @@ export async function sendSignatureRequest(
   const sent = await (async () => {
     try {
       const content = await storeOf(
-        options.storage ?? storages,
+        options.storage ?? getApp().storages(),
         prepared.file.storage
       ).read(prepared.file.key)
 

@@ -57,7 +57,7 @@ async function inMenu(page: Page, role: "button" | "link", name: string) {
 
 const openProject = (page: Page, project: { title: string }) =>
   page
-    .getByRole("list", { name: "Your projects" })
+    .getByRole("table", { name: "Your projects" })
     .getByRole("link", { name: new RegExp(project.title) })
     .click()
 

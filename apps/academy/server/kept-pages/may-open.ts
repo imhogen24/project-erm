@@ -111,7 +111,7 @@ export async function readMinutesPages(
   return found
     .filter((minutes) => mayRead(opened, minutes))
     .map(({ id, title, state }) => {
-      const { ring, word } = shownStateOf("minutesSet", state)
+      const { ring, word } = shownStateOf("meeting_minutes", state)
 
       return {
         projectId,

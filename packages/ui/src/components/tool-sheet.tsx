@@ -10,11 +10,15 @@ import { RecordTopBar } from "@imhogen/ui/components/record-top-bar"
 // sheet's width, not the screen's.
 export function ToolSheet({
   topBar,
+  head,
   children,
 }: {
-  topBar: Parameters<typeof RecordTopBar>[0]
   children: ReactNode
-}) {
+} & (
+  | { topBar: Parameters<typeof RecordTopBar>[0]; head?: undefined }
+  // An app whose screens have another head gives it whole.
+  | { head: ReactNode; topBar?: undefined }
+)) {
   return (
     <div
       data-slot="tool-sheet"
@@ -22,7 +26,7 @@ export function ToolSheet({
     >
       {/* Pinned on a wide screen, so the document control stays in view. */}
       <div className="paper-mat">
-        <RecordTopBar {...topBar} />
+        {topBar ? <RecordTopBar {...topBar} /> : head}
       </div>
       <div className="page-sheet grid-square @container relative isolate">
         <Grain />

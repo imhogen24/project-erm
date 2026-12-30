@@ -27,7 +27,7 @@ export function ShowChoice({
   return (
     // Six options are too wide for a phone, so there they fill two lines of one box.
     <div className="look-choices flex min-w-0 flex-col items-start gap-2">
-      <span aria-hidden className="text-sm font-medium">
+      <span aria-hidden className="look-label">
         Show
       </span>
       <SegmentedChoice

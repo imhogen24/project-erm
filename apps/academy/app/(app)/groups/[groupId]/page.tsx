@@ -100,7 +100,7 @@ export default async function Page({
         title={name}
         below={
           group.kind === "department" && (
-            <div className="flex flex-col gap-1 text-sm [overflow-wrap:anywhere] text-muted-foreground">
+            <div className="look-beside flex flex-col gap-1 [overflow-wrap:anywhere]">
               <p>{group.university}</p>
               <p>Email domains: {group.emailDomains.join(", ")}</p>
             </div>

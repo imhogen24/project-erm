@@ -4,7 +4,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
-import { storages } from "@imhogen/engine/files/storage"
+import { seedFiles } from "@imhogen/engine/files/storage"
 
 import { projectFiles, projectRecords, type SeedRecord } from "./records"
 
@@ -40,7 +40,7 @@ describe("the seeded pictures", () => {
     )
 
     for (const key of keys) {
-      const link = await storages.seed!.signedLink(key)
+      const link = await seedFiles.signedLink(key)
 
       expect(existsSync(path.join(process.cwd(), "public", link))).toBe(true)
     }

@@ -1,5 +1,6 @@
 "use client"
 
+import { LookMessage } from "@/components/look/message"
 import {
   createContext,
   use,
@@ -22,7 +23,7 @@ export const useRefused = () => use(Refused)
 // same place of the page, whatever is owed.
 export function PayParts({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string>()
-  const line = useRef<HTMLParagraphElement>(null)
+  const line = useRef<HTMLDivElement>(null)
 
   // The button may be far under it on a phone.
   useEffect(() => {
@@ -34,14 +35,9 @@ export function PayParts({ children }: { children: ReactNode }) {
   return (
     <div className="look-page">
       {message && (
-        <p
-          ref={line}
-          role="alert"
-          data-tone="error"
-          className="note-panel text-sm font-medium"
-        >
+        <LookMessage ref={line} role="alert" tone="error">
           {message}
-        </p>
+        </LookMessage>
       )}
       <Refused value={setMessage}>{children}</Refused>
     </div>

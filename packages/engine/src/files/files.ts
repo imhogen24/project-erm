@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { Database } from "../db"
 import { files, type JsonObject } from "../db/schema"
+import { getApp } from "../app/app-definition"
 import { drawingOfValue, drawingValue } from "../fields/drawing-value"
 import { fileIdOf } from "../fields/file-reference"
 import { listItems } from "../fields/list-cell"
@@ -13,16 +14,9 @@ import { copyShownTo } from "../records/record"
 import { RecordNotFoundError } from "../records/record-errors"
 import { tools } from "../tools/registry"
 
-import { storages, storeOf, type Storages } from "./storage"
+import { FileNotFoundError, storeOf, type Storages } from "./storage"
 
-// Every refusal carries the same message, so a record a person may not read
-// looks the same as one that does not exist, and a link not on the record looks
-// the same as either.
-export class FileNotFoundError extends Error {
-  constructor() {
-    super("No such file")
-  }
-}
+export { FileNotFoundError }
 
 const storedLink = z.string()
 
@@ -217,7 +211,7 @@ export async function unsafeFileLinkFrom(
     payloads: readonly JsonObject[]
   },
   reference: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<string> {
   assertStoredReference(toolId, payloads, reference)
 
@@ -249,7 +243,7 @@ export async function unsafeFileContentFrom(
     payloads: readonly JsonObject[]
   },
   reference: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<{ bytes: Buffer; contentType: string }> {
   assertStoredReference(toolId, payloads, reference)
 
@@ -308,7 +302,7 @@ export async function fileLinkFor(
   actor: string,
   recordId: string,
   reference: string,
-  storage: Storages = storages,
+  storage: Storages = getApp().storages(),
   olderCopies?: OlderCopies
 ): Promise<string> {
   const readable = await readablePayloads(
@@ -345,7 +339,7 @@ export async function uploadedFileContent(
   database: Pick<Database, "select">,
   projectId: string,
   id: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<{ bytes: Buffer; contentType: string }> {
   const [file] = await database
     .select({
@@ -374,7 +368,7 @@ export async function fileContentFor(
   actor: string,
   recordId: string,
   reference: string,
-  storage: Storages = storages,
+  storage: Storages = getApp().storages(),
   olderCopies?: OlderCopies
 ): Promise<{ bytes: Buffer; contentType: string }> {
   const readable = await readablePayloads(

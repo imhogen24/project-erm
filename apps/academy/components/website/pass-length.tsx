@@ -100,8 +100,8 @@ export function PassPrice({ prices }: { prices: PlanPrice[] }) {
 
 // The amount, the largest thing of a plan, with its time in small beside it.
 export const Price = ({ price: { amount, time } }: { price: PlanPrice }) => (
-  <p className="flex items-baseline gap-2">
+  <p className="flex flex-wrap items-baseline gap-x-2">
     <span className="plan-price tabular-nums">{amount}</span>
-    <span className="look-body whitespace-nowrap">{time}</span>
+    <span className="look-body">{time}</span>
   </p>
 )

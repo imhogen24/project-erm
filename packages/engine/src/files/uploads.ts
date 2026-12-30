@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm"
 
+import { getApp } from "../app/app-definition"
 import type { Database } from "../db"
 import { files, type JsonObject } from "../db/schema"
 import { MAX_FILES, fileIdOf, fileReference } from "../fields/file-reference"
@@ -36,7 +37,7 @@ export async function recordUpload(
   const [added] = await database
     .insert(files)
     .values({
-      storage: "uploadthing",
+      storage: getApp().newFileStorage,
       uploadedBy: personId,
       projectId: projectId ?? null,
       ...upload,

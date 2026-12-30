@@ -101,14 +101,14 @@ export const finalApprovalSample: Sample = {
       loginAs: mensahBonsu.email,
       path: "/projects/<the id of IGA-2026-410-2, from /reviews>/phases/02G",
       expect:
-        'P7 Thesis and closing of Cassava Grater with Foot Pedal is in review with the button Give final approval (no mention of a closing fee). Clicking it opens the dialog "Give P7 Thesis and closing its final approval?" with the line "This finishes the project. Nothing in it can be changed afterwards." and Give final approval. After approving, Overview shows the Finished chip beside "Final approval <today>, Dr. K. Mensah-Bonsu", Close project is not there, and every phase is Approved. Reset the database afterwards.',
+        'P7 Thesis and closing of Cassava Grater with Foot Pedal is in review with the button Give final approval (no mention of a closing fee). Clicking it opens the dialog "Give P7 Thesis and closing its final approval?" with the line "This finishes the project. Nothing in it can be changed afterwards." and Give final approval. After approving, Overview shows Finished with its ring beside "Final approval <today>, Dr. K. Mensah-Bonsu", Close project is not there, and every phase is Approved. Reset the database afterwards.',
     },
     {
       screen: "A finished project after its final approval (RDP-410)",
       loginAs: portfolioLead.email,
       path: "/projects/<the id of IGA-2026-410, from its tile>",
       expect:
-        'In Your projects, Cassava Grater with Safety Guard shows Finished (after the active project). On Overview, the Finished chip stands beside "Final approval 21 Dec 2026, Dr. K. Mensah-Bonsu", and Close project is gone. Team, Calendar, Limits and Project form show no button that changes anything, and a screen such as P1.1 Design Brief has no box to write a comment while its screens, PDFs, data download and thesis still open. Once Cassava Grater with Foot Pedal also has its final approval, Start new project in Your projects is open again. Check light, dark, the keyboard alone and 375px.',
+        'In Your projects, Cassava Grater with Safety Guard shows Finished (after the active project). On Overview, Finished with its ring stands beside "Final approval 21 Dec 2026, Dr. K. Mensah-Bonsu", and Close project is gone. Team, Calendar, Limits and Project form show no button that changes anything, and a screen such as P1.1 Design Brief has no box to write a comment while its screens, PDFs, data download and thesis still open. Once Cassava Grater with Foot Pedal also has its final approval, Start new project in Your projects is open again. Check light, dark, the keyboard alone and 375px.',
     },
     ...portfolioPreviews,
   ],

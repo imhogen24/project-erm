@@ -7,7 +7,7 @@
 :root {
   /* Between two columns of a list, and two parts of a page. */
   --look-list-gap: 1.25rem;
-  --look-block-gap: 2.25rem;
+  --look-block-gap: var(--look-space-8);
   /* A face or an icon before a name, with the space after it. */
   --look-lead: var(--look-control-normal);
   --look-lead-gap: 0.75rem;
@@ -53,6 +53,11 @@
 .look-block-head > :is(button, a)[data-variant] {
   flex-shrink: 1;
   margin-inline-end: calc(-1 * var(--look-row-inset));
+}
+
+/* A panel stands clear of the band over it, as a row does by its own room. */
+.look-block-head + .look-panel {
+  margin-top: var(--look-space-2);
 }
 
 .look-block-title {
@@ -338,10 +343,26 @@
 
 /* Under the facts they have whole lines of the row to themselves. */
 .look-list-action > :is(button, a)[data-variant] {
-  margin-block: calc((var(--look-row-action) - var(--look-press-normal)) / 2);
+  margin-block: calc((var(--look-row-action) - var(--look-press-small)) / 2);
+}
 
-  &:is([data-size="sm"], [data-size="icon-sm"]) {
-    margin-block: calc((var(--look-row-action) - var(--look-press-small)) / 2);
+/* One that brings its message, or a field, has a box around it. */
+.look-list-action > :not([data-variant]):has(button) {
+  margin-block: calc((var(--look-row-action) - var(--look-press-small)) / 2);
+}
+
+.look-list-action > :has(.select-trigger) {
+  margin-block: calc((var(--look-row-action) - var(--look-press-normal)) / 2);
+}
+
+/* What copies a code stands in its line, and makes the row no higher. */
+.look-list-name [data-variant][data-size^="icon"] {
+  margin-block: calc((var(--look-row-action) - var(--look-press-small)) / 2);
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .look-list-name [data-variant][data-size^="icon"] {
+    margin-block: calc((var(--look-line-one) - var(--look-press-small)) / 2);
   }
 }
 
@@ -371,14 +392,7 @@
 }
 
 /* A chip is a little higher than a line, and makes no row higher. */
-.look-list-row
-  :is(
-    .look-chip,
-    .status-chip,
-    .result-chip,
-    .state-badge,
-    [data-slot="badge"]
-  ) {
+.look-list-row :is(.look-chip, .result-chip, [data-slot="badge"]) {
   margin-block: calc((var(--look-line-one) - var(--look-control-small)) / 2);
 }
 
@@ -433,11 +447,6 @@
   translate: none;
 }
 
-/* A date that has passed, and what was turned down. */
-.look-bad {
-  color: var(--destructive-text);
-}
-
 /* Between the two: the buttons stand at the right of the row, in its middle. */
 @container list (min-width: 34rem) {
   .look-list-row:has(> .look-list-action:not([data-empty="true"])) {
@@ -458,7 +467,7 @@
       padding: 0;
     }
 
-    & > .look-list-action > :is(button, a)[data-variant] {
+    & > .look-list-action > * {
       margin-block: 0;
     }
 
@@ -489,7 +498,8 @@
     align-items: center;
   }
 
-  .look-list-row .look-list-lead.look-list-lead {
+  .look-list-row.look-list-row.look-list-row.look-list-row
+    .look-list-lead.look-list-lead {
     height: auto;
     margin-block: 0;
   }
@@ -609,6 +619,13 @@
 
 /* ---- What the rows hold ---- */
 
+/* Two short facts that share a line, such as a gate and the state of its phase. */
+.look-together {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--look-space-3);
+}
+
 /* A sign before the name, with its kind in words under the name. */
 .look-kind {
   display: flex;
@@ -635,12 +652,14 @@
 .look-quote {
   width: fit-content;
   max-width: 100%;
-  margin-block: 0.375rem 0.125rem;
+  /* With its edge and the space over it, a whole line more than its words. */
+  margin-block-start: var(--look-space-1);
   border: 1px solid var(--look-panel-line);
   border-radius: var(--look-corner-normal);
   background: var(--look-panel-3);
   box-shadow: inset 0 1px 0 var(--look-glint);
-  padding: 0.5rem 0.75rem;
+  padding: calc((var(--look-line-one) - var(--look-space-1)) / 2 - 1px)
+    var(--look-space-3);
   color: var(--foreground);
 }
 
@@ -692,16 +711,6 @@
   border-radius: var(--look-corner-round);
   background: var(--look-mark);
   vertical-align: 0.0625rem;
-}
-
-/* A place nobody has yet: the outline of a face. */
-.look-seat {
-  display: inline-block;
-  width: var(--look-control-normal);
-  height: var(--look-control-normal);
-  flex-shrink: 0;
-  border: 1px dashed var(--look-field-line);
-  border-radius: var(--look-corner-round);
 }
 
 /* ---- Facts ---- */
@@ -813,8 +822,8 @@
     var(--look-panel-3);
 }
 
-.look-missing .look-seat {
-  border-color: var(--look-mark);
+.look-missing .look-ring-seat {
+  color: var(--look-mark);
 }
 
 /* ---- The semester ---- */
@@ -823,8 +832,10 @@
   display: flex;
   width: 100%;
   min-width: 0;
+  min-height: calc(2 * var(--look-line-one));
   flex-direction: column;
-  gap: 0.25rem;
+  justify-content: space-between;
+  padding-block-start: var(--look-space-1);
 }
 
 .look-lane-track {
@@ -923,7 +934,7 @@
 }
 
 .look-calendar .look-list-facts {
-  gap: 0.5rem 1.25rem;
+  gap: 0 var(--look-list-gap);
 }
 
 .look-calendar .look-lane-fact {
@@ -938,10 +949,12 @@
 .look-calendar .look-target:has(button) {
   width: 100%;
   flex-direction: column;
+  gap: 0;
 }
 
 .look-calendar .look-target:has(button) > .look-list-says {
   width: 100%;
+  margin-block: calc((var(--look-row-action) - var(--look-press-normal)) / 2);
 }
 
 @container list (min-width: 34rem) {
@@ -954,7 +967,10 @@
   .look-calendar .look-target:has(button) {
     width: auto;
     justify-content: center;
-    padding-block: 0.375rem;
+  }
+
+  .look-calendar .look-target:has(button) > .look-list-says {
+    margin-block: calc((var(--look-row-two) - var(--look-press-normal)) / 2);
   }
 
   .look-lane-scale {
@@ -970,7 +986,7 @@
 
   /* The lines run on from row to row, so the semester is one picture. */
   .look-calendar > .look-list-row {
-    min-height: 3rem;
+    min-height: var(--look-row-two);
     align-items: stretch;
     padding-block: 0;
 
@@ -1250,8 +1266,7 @@
   }
 
   .look-list-action > :is(a, button),
-  .look-list
-    :is(.status-chip, .look-wait, .look-long-wait, .whitespace-nowrap) {
+  .look-list :is(.look-state, .look-wait, .look-long-wait, .whitespace-nowrap) {
     max-width: 100%;
     white-space: normal;
   }

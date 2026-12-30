@@ -74,7 +74,7 @@ function GroupsBox({ title, one, many, groups, searched, add }: Listed) {
                   <span
                     className={
                       group.contacts === 0
-                        ? "look-bad tabular-nums"
+                        ? "look-ink-wrong tabular-nums"
                         : "tabular-nums"
                     }
                   >

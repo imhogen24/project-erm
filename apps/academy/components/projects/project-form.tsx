@@ -105,13 +105,11 @@ function Question({
       render={({ field, fieldState: { error } }) => (
         <Field data-invalid={error !== undefined}>
           {isGroup ? (
-            <span aria-hidden className="text-sm font-medium">
+            <span aria-hidden className="look-label">
               {label} *
             </span>
           ) : (
-            <FieldLabel htmlFor={name} className="text-sm">
-              {label} *
-            </FieldLabel>
+            <FieldLabel htmlFor={name}>{label} *</FieldLabel>
           )}
           {children(field, {
             id: name,
@@ -169,7 +167,7 @@ function Tiles({
             aria-label={choice.label}
             className="mt-0.5"
           />
-          <span className="flex min-w-0 flex-col gap-0.5 text-sm">
+          <span className="look-text-small flex min-w-0 flex-col gap-0.5">
             <span className="font-medium">{choice.label}</span>
           </span>
         </label>
@@ -348,7 +346,6 @@ export function ProjectForm({
               aria-invalid={invalid}
               aria-required
               aria-describedby={describedBy}
-              className="h-12"
             />
           )}
         </Question>
@@ -365,7 +362,7 @@ export function ProjectForm({
               aria-invalid={invalid}
               aria-required
               aria-describedby={describedBy}
-              className="min-h-28"
+              className="look-long-text"
             />
           )}
         </Question>
@@ -428,7 +425,6 @@ export function ProjectForm({
                 aria-invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
-                className="h-12"
               />
             )}
           </Question>

@@ -18,11 +18,11 @@ it("says how to see the website light: the class is on two elements", () => {
 })
 
 // One entry is one screen at one address: the browser test of every screen opens each path as
-// it stands, with the one id it names filled in.
+// it stands, with the ids it names filled in.
 it("every preview has one address", () => {
   const notOne = previews
     .filter(({ path }) => {
-      const filled = path.replace(/<the id of [^>]+>/, "id")
+      const filled = path.replaceAll(/<the id of [^>]+>/g, "id")
 
       return !filled.startsWith("/") || /[\s<>]/.test(filled)
     })

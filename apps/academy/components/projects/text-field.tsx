@@ -67,7 +67,7 @@ export function PhoneField<Values extends FieldValues>({
       label={
         <>
           {label}
-          <span className="font-normal text-muted-foreground">(optional)</span>
+          <span className="look-ink-quiet font-normal">(optional)</span>
         </>
       }
       type="tel"

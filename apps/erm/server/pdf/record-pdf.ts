@@ -5,11 +5,12 @@ import { projects, type RecordState } from "@/db/schema"
 import { liveValues } from "@/lib/live-values"
 import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"
+import { getApp } from "@imhogen/engine/app-definition"
 import { getDocumentControl } from "@imhogen/engine/document-control"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { withLive } from "@imhogen/engine/fields/with-live"
 import { uploadNames } from "@imhogen/engine/files/files"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { readPictures } from "@imhogen/engine/pdf/pictures"
 import type { Look } from "@imhogen/engine/pdf/paper"
@@ -52,7 +53,7 @@ export async function recordContent(
   database: Database,
   personId: string,
   recordId: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<{ fileName: string; content: Content; look: Look }> {
   const record = await getRecord({
     ctx: { database, actor: personId },
@@ -192,7 +193,7 @@ export async function recordPdf(
   database: Database,
   personId: string,
   recordId: string,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<RecordPdf> {
   const { fileName, content, look } = await recordContent(
     database,

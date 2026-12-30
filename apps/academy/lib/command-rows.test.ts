@@ -216,7 +216,7 @@ describe("what a search finds", () => {
       "Shea Roaster, IGA-2026-009, Closed",
     ])
     expect(found("maize").Projects).toEqual([
-      "Maize Sheller, IGA-2026-011, Completed",
+      "Maize Sheller, IGA-2026-011, Finished",
     ])
     expect(found("bearing")).toEqual({
       "Meeting minutes": ["Bearing Check, Draft, 20 Nov 2026"],
@@ -316,7 +316,7 @@ describe("before anything is typed", () => {
         "Plantain Slicer, IGA-2026-001",
         "Cassava Peeler, IGA-2026-006",
         "Shea Roaster, IGA-2026-009, Closed",
-        "Maize Sheller, IGA-2026-011, Completed",
+        "Maize Sheller, IGA-2026-011, Finished",
       ],
     })
   })

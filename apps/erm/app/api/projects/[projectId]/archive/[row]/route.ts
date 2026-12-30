@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { archivedPdf } from "@/server/pdf/archive"
+import { FileNotFoundError } from "@imhogen/engine/files/storage"
 import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
@@ -38,7 +39,8 @@ export async function GET(
   } catch (error) {
     if (
       error instanceof PermissionDeniedError ||
-      error instanceof RecordNotFoundError
+      error instanceof RecordNotFoundError ||
+      error instanceof FileNotFoundError
     ) {
       notFound()
     }

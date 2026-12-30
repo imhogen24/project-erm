@@ -1,4 +1,5 @@
-import { storages } from "@imhogen/engine/files/storage"
+import { getApp } from "@imhogen/engine/app-definition"
+import { storeOf } from "@imhogen/engine/files/storage"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { emailStorage } from "./email-storage"
@@ -14,7 +15,7 @@ function chosen(settings: {
   vi.stubEnv("UPLOADTHING_TOKEN", settings.UPLOADTHING_TOKEN)
   vi.stubEnv("VERCEL_ENV", settings.VERCEL_ENV ?? "")
 
-  return emailStorage() === storages ? "uploadthing" : "disk"
+  return emailStorage() === getApp().storages() ? "uploadthing" : "disk"
 }
 
 afterEach(() => {
@@ -61,7 +62,7 @@ describe("emailStorage", () => {
   it("stores, reads and removes a PDF on the disk", async () => {
     vi.stubEnv("NODE_ENV", "test")
 
-    const { uploadthing } = emailStorage()
+    const uploadthing = storeOf(emailStorage(), "uploadthing")
 
     const key = await uploadthing.write(
       "a.pdf",

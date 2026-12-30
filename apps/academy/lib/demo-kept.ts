@@ -36,7 +36,7 @@ export function demoKept(): DemoKept {
     minutes: {
       key: "minutes",
       label: "Stakeholder Discovery — Cassava Processing Cooperative",
-      ring: ringOf("minutesSet", "finalized"),
+      ring: ringOf("meeting_minutes", "finalized"),
     },
     pins: [
       screens[5]!,

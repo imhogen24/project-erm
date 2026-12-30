@@ -1,3 +1,4 @@
+import { RingSign } from "@/components/look/state"
 import { LookFace } from "@/components/look/face"
 import { LookListFact, LookListName } from "@/components/look/list"
 import { Email } from "@/components/projects/team-cells"
@@ -33,7 +34,7 @@ export function SupervisorName({ supervisor }: { supervisor?: Supervisor }) {
         supervisor ? (
           <LookFace name={supervisor.name} size="large" />
         ) : (
-          <span className="look-seat" />
+          <RingSign ring="nobody" className="look-ring-seat" />
         )
       }
     >

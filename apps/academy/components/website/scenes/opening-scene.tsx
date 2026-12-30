@@ -5,16 +5,15 @@ import {
   CaretRightIcon,
   ChatCircleIcon,
   ListChecksIcon,
-  LockSimpleIcon,
   RulerIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import { Fragment, type CSSProperties } from "react"
 
+import { LookState, StateRing } from "@/components/look/state"
 import { LookFace } from "@/components/look/face"
-import { LookChip, LookPanel, LookRow } from "@/components/look/panel"
-import { LookRing } from "@/components/look/ring"
+import { LookPanel, LookRow } from "@/components/look/panel"
 import { LookScene } from "@/components/look/scene"
 import { MachinePicture } from "@/components/website/machine/machine-picture"
 import { DEMO_TEAM, DEMO_TITLE, DEMO_TRACK } from "@/lib/demo-project"
@@ -22,7 +21,6 @@ import { phaseTitle, routes } from "@/lib/project-routes"
 import { MASTER_SPEC } from "@/lib/tool-id"
 import {
   COMMENTED_ROW,
-  openChecks,
   sampleTree,
   type Pictures,
 } from "@/lib/website-pictures"
@@ -36,12 +34,8 @@ const pages = [
 
 const { phases, mark } = routes[DEMO_TRACK]
 
-const checks = openChecks()
-
-const passed = checks.filter(({ problem }) => !problem).length / checks.length
-
-// How far each phase is: approved, in the open one as far as its checks, then nothing.
-const parts = [1, passed]
+// Where each phase of the sample stands: approved, then open, and the rest is not yet.
+const parts = ["approved", "open"] as const
 
 // The screens of the first phase, up to the one in the window.
 const { tools } = sampleTree()[0]!
@@ -74,7 +68,7 @@ function SideTree() {
         {phases.map((phase, index) => (
           <div key={phase.number}>
             <LookRow>
-              <LookRing part={parts[index] ?? 0} />
+              <StateRing kind="phase" is={parts[index] ?? "not_open"} />
               <span className="truncate">{phase.name}</span>
             </LookRow>
             {index === 0 && (
@@ -97,7 +91,7 @@ function Specification({ groups }: { groups: Pictures["groups"] }) {
   return (
     <LookPanel className="relative m-2 flex min-w-0 flex-1 flex-col md:ml-0 lg:ml-2 xl:ml-0">
       <div className="hidden h-12 shrink-0 items-center gap-2 border-b border-(--look-panel-line) px-4 text-[0.8125rem] lg:flex">
-        <LookRing part={1} />
+        <StateRing kind="phase" is="approved" />
         <span className="truncate">{phaseTitle(phases[0]!)}</span>
         <CaretRightIcon className="size-3 shrink-0" />
         <span className="shrink-0 text-foreground">Specification</span>
@@ -108,10 +102,7 @@ function Specification({ groups }: { groups: Pictures["groups"] }) {
           {screen.name}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <LookChip>
-            <LockSimpleIcon className="size-3.5" />
-            Locked
-          </LookChip>
+          <LookState kind="screen" is="locked" />
           <span className="flex -space-x-1.5 pl-1">
             {DEMO_TEAM.map(({ name }) => (
               <LookFace key={name} name={name} className="size-6" />

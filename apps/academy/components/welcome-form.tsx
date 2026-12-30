@@ -150,7 +150,7 @@ export function WelcomeForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <FieldSet className="gap-2">
-              <FieldLegend className="text-sm">I am a</FieldLegend>
+              <FieldLegend>I am a</FieldLegend>
               <RadioGroup
                 aria-label="I am a"
                 value={field.value}
@@ -174,9 +174,7 @@ export function WelcomeForm({
                       id={`persona-${persona}`}
                       aria-label={personaNames[persona]}
                     />
-                    <span className="text-sm font-medium">
-                      {personaNames[persona]}
-                    </span>
+                    <span className="look-label">{personaNames[persona]}</span>
                   </label>
                 ))}
               </RadioGroup>
@@ -189,9 +187,7 @@ export function WelcomeForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="phone" className="text-sm">
-                Phone / WhatsApp
-              </FieldLabel>
+              <FieldLabel htmlFor="phone">Phone / WhatsApp</FieldLabel>
               <div className="relative">
                 <PhoneIcon className={authIconClass} />
                 <Input
@@ -218,7 +214,7 @@ export function WelcomeForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="university" className="text-sm">
+              <FieldLabel htmlFor="university">
                 University / Organization
               </FieldLabel>
               <SearchSelect
@@ -243,7 +239,7 @@ export function WelcomeForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="department" className="text-sm">
+              <FieldLabel htmlFor="department">
                 Engineering Department
               </FieldLabel>
               <Select value={field.value} onValueChange={field.onChange}>
@@ -294,12 +290,7 @@ export function WelcomeForm({
             )}
           />
         )}
-        <Button
-          type="submit"
-          size="lg"
-          className="h-12 w-full text-base"
-          disabled={busy}
-        >
+        <Button type="submit" className="w-full" disabled={busy}>
           {hasWorkspace
             ? busy
               ? "Creating workspace…"

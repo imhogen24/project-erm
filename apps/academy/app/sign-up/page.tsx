@@ -1,9 +1,14 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 
 import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
 import { LookEntrance } from "@/components/look/entrance"
 import { personaFrom } from "@/lib/account-details"
 import { EXAMPLE_EMAIL, NAME_RULES, pathAs } from "@/lib/auth-page"
+
+export const metadata: Metadata = {
+  title: "Create your account · IMHOGEN Academy",
+}
 
 // Students and lecturers make their own account here. Which of the two they
 // are, their phone and their university are asked after the email is confirmed.

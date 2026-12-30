@@ -9,7 +9,7 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { isRowStarted } from "@/lib/started-rows"
-import { testPlanNames } from "@/lib/test-plan"
+import { wordOf } from "@/lib/states"
 import { PRE_TEST } from "@/lib/tool-id"
 
 import {
@@ -137,7 +137,7 @@ export function preTestValues(
       })
     ),
     [checks.count.key]: clearedText(states),
-    testPlan: testPlanNames[testPlan],
+    testPlan: wordOf("test_plan", testPlan),
     testing: isCleared ? TESTING_CLEARED : TESTING_ON_HOLD,
     [uncertainty.field.key]: tableOf(payload, uncertainty.field.key).map(
       (row, index) => {

@@ -54,7 +54,7 @@ export function LookEntrance({
           {leadsHome ? (
             <LookLink
               href="/"
-              className="look-focus flex min-h-11 items-center rounded-sm"
+              className="look-focus flex min-h-(--look-control-large) items-center rounded-(--look-corner-small)"
             >
               {logo}
             </LookLink>
@@ -63,7 +63,7 @@ export function LookEntrance({
           )}
         </header>
         <main className="look-entrance-main">
-          <h1 className="look-heading">{title}</h1>
+          <h1 className="look-page-title">{title}</h1>
           {children}
           {footer && <div className="look-entrance-foot">{footer}</div>}
         </main>

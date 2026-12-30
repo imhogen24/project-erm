@@ -20,7 +20,7 @@ export function LookPlace({ place }: { place?: Place }) {
         <SidebarToggle action="open" />
         {place?.phase && (
           <>
-            <PhaseRing state={place.phase.state} />
+            <PhaseRing state={place.phase.state} className="ms-2" />
             <Link
               href={place.phase.href}
               title={place.phase.stateName}

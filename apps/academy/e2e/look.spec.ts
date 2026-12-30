@@ -962,6 +962,29 @@ test("on a wide screen the name, the document control and the sections start on 
   ).toBe(name)
 })
 
+test("the arrow back in the head of a screen takes a click, at every width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  const address = page.url()
+
+  for (const width of [390, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    // In its middle, where the arrow is, and as a person clicks: not through what lies
+    // over it.
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Project overview" })
+      .click({ timeout: 5_000 })
+
+    await expect(page, `at ${width}px`).toHaveURL(/\/projects\/[^/]+$/)
+    await page.goto(address)
+  }
+})
+
 test("a phase whose name does not fit the slim bar ends with an ellipsis", async ({
   page,
 }) => {

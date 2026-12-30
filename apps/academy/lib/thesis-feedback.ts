@@ -12,13 +12,6 @@ export { feedbackSources }
 
 export type FeedbackStatus = "open" | "answered" | "asked_again" | "closed"
 
-export const feedbackStatusNames = {
-  open: "Open",
-  answered: "Answered",
-  asked_again: "Asked again",
-  closed: "Closed",
-} as const satisfies Record<FeedbackStatus, string>
-
 export const feedbackSourceNames = {
   supervisor: "Supervisor",
   panel: "Defence panel",

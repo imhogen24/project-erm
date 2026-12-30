@@ -1,17 +1,17 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { FieldItem, TableBox } from "@imhogen/ui/components/sheet-table"
+import { LookState } from "@/components/look/state"
 import { Line } from "@/components/table-line"
 import {
   ApproveChapter,
   AskForRevisions,
   HandOverChapter,
 } from "@/components/thesis/review-buttons"
-import { ReviewChip } from "@/components/thesis/review-chip"
+import { ChapterReviewState } from "@/components/thesis/chapter-review-state"
 import { dayOf } from "@/lib/project-calendar"
 import { draftedSectionsLabel } from "@/lib/sourced-suggestions"
 import { CHAPTER_REVIEW_ID } from "@/lib/thesis-page"
-import { chapterStatusNames } from "@/lib/thesis-review"
 import { shownToolId } from "@/lib/tool-id"
 import type { ChapterReviewBox } from "@/lib/thesis-shown"
 
@@ -50,12 +50,10 @@ export function ChapterReview({
       <TableBox title="Review">
         <div className="grid gap-x-6 gap-y-4 p-4 @md:grid-cols-2 @3xl:grid-cols-4">
           <FieldItem label="Status">
-            <span className="status-chip w-fit whitespace-nowrap">
-              {chapterStatusNames[status]}
-            </span>
+            <LookState kind="chapter" is={status} />
           </FieldItem>
           <FieldItem label="Supervisor review">
-            <ReviewChip reviewed={{ review, changedIn }} />
+            <ChapterReviewState reviewed={{ review, changedIn }} />
           </FieldItem>
           <FieldItem label="By">
             <Line>{by ?? "-"}</Line>

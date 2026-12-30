@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { taskRing } from "@/lib/states"
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookFace } from "@/components/look/face"
@@ -80,7 +82,7 @@ export function Filter<Option extends string>({
 }) {
   return (
     <div id={id} className="flex flex-col items-start gap-2">
-      <span aria-hidden className="text-sm font-medium">
+      <span aria-hidden className="look-label">
         {label}
       </span>
       <SegmentedChoice
@@ -123,7 +125,7 @@ function DueDate({ item }: { item: ProjectItem }) {
     <LookListFact label="Due Date">
       {item.date &&
         (isLate ? (
-          <span data-open="true" className="status-chip">
+          <span className="look-ink-wrong tabular-nums">
             Due {shownDay(item.date)} (passed)
           </span>
         ) : (
@@ -163,7 +165,7 @@ function Row({
           <LookListPair>
             <LookListFact label="Assignee">
               {item.person && (
-                <span className="flex items-center gap-1.5 text-foreground">
+                <span className="look-ink-full flex items-center gap-1.5">
                   <LookFace name={item.person} />
                   {item.person}
                 </span>
@@ -200,12 +202,13 @@ function Row({
       action={
         <LookListAction label="Status">
           {item.mayChange && item.status ? (
-            <div className="w-38">
+            <div className="w-44 max-w-full md:w-38">
               <SavingSelect
                 id={statusId(item)}
                 label={`Status of ${item.id}, ${item.minutesTitle}`}
                 value={item.status}
                 options={itemStatuses}
+                ringOf={taskRing}
                 save={(value, seen) =>
                   setItemStatusAction({
                     projectId,
@@ -219,7 +222,7 @@ function Row({
               />
             </div>
           ) : (
-            item.status && <span className="status-chip">{item.status}</span>
+            item.status && <LookState kind="task" is={item.status} />
           )}
         </LookListAction>
       }

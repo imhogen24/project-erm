@@ -151,6 +151,10 @@ describe("P7.4, an open issue", () => {
     const dangerous: JsonObject[] = [
       { impact: "Critical" },
       { links: "TRL-04, INSP-01" },
+      // Nobody said yet how bad it is.
+      { impact: "" },
+      // No longer on P7.3.
+      { links: "TRL-04, INSP-99" },
     ]
 
     for (const cells of dangerous) {
@@ -201,6 +205,31 @@ describe("P7.4, the notes of the AI", () => {
       },
     ])
     expect(onTrials(TRIALS).leftOf([note("observed")])).toEqual([])
+  })
+
+  it("never lets the AI say what to do about an issue that could hurt somebody", () => {
+    const reasonWith = (cells: JsonObject) =>
+      onTrials(withRow(TRIALS, "issues", "ISS-P01", cells)).leftOf([
+        noteAt(DOES_NOT_FIX_CAUSE, ["issues", "ISS-P01", "modification"], {
+          quote: "Added calibrated 3-notch quadrant stop",
+          why: "Repair the guard while it runs.",
+        }),
+      ])[0]?.reason
+
+    expect(reasonWith({ impact: "Minor", links: "TRL-04" })).toBe(
+      "Repair the guard while it runs."
+    )
+
+    const dangerous: JsonObject[] = [
+      { impact: "Critical" },
+      { impact: "Minor", links: "INSP-01" },
+    ]
+
+    for (const cells of dangerous) {
+      expect(reasonWith(cells)).toBe(
+        "This change does not deal with the issue."
+      )
+    }
   })
 
   it("lets a note go once the impact of its issue changes", () => {

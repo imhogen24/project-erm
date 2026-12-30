@@ -67,13 +67,23 @@ export function StateRing<Kind extends StateKind>({
 export function LookState<Kind extends StateKind>({
   kind,
   is,
+  id,
   className,
   children,
-}: Of<Kind> & { className?: string; children?: ReactNode }) {
+}: Of<Kind> & {
+  // For one that takes the focus once the button that changed it is gone.
+  id?: string
+  className?: string
+  children?: ReactNode
+}) {
   const { ring, word } = shownStateOf(kind, is)
 
   return (
-    <span className={cn("look-state", className)}>
+    <span
+      id={id}
+      tabIndex={id === undefined ? undefined : -1}
+      className={cn("look-state", className)}
+    >
       <RingSign ring={ring} />
       <span className="min-w-0">{children ?? word}</span>
     </span>

@@ -151,14 +151,14 @@ function SuggestForm({
                   setIsNothingNew(false)
                   field.onChange(event)
                 }}
-                className="max-h-64 min-h-32 text-base md:text-base"
+                className="look-long-text"
               />
             )}
           </DialogField>
         )}
       />
       {/* Always there, so a screen reader hears it change. */}
-      <p role="status" className="text-sm empty:hidden">
+      <p role="status" className="look-text-small empty:hidden">
         {isNothingNew && suggestionMessages.nothingNew}
       </p>
     </DialogForm>

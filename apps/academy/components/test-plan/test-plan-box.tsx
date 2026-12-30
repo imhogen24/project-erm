@@ -1,6 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { FieldItem, TableBox } from "@imhogen/ui/components/sheet-table"
+import { LookState } from "@/components/look/state"
 import { Line } from "@/components/table-line"
 import {
   ApprovePlan,
@@ -8,7 +9,7 @@ import {
   AskForChanges,
 } from "@/components/test-plan/plan-buttons"
 import { dayOf } from "@/lib/project-calendar"
-import { TEST_PLAN_ID, testPlanNames, type TestPlanBox } from "@/lib/test-plan"
+import { TEST_PLAN_ID, type TestPlanBox } from "@/lib/test-plan"
 
 // Where the test plan stands with the supervisor, above its sheet, with the buttons of
 // whoever reads it.
@@ -35,12 +36,7 @@ export function TestPlan({
       <TableBox title="Test plan">
         <div className="grid gap-x-6 gap-y-4 p-4 @md:grid-cols-2 @3xl:grid-cols-3">
           <FieldItem label="Approval">
-            <span
-              className="status-chip w-fit whitespace-nowrap"
-              data-open={state !== "approved" && state !== "not_asked"}
-            >
-              {testPlanNames[state]}
-            </span>
+            <LookState kind="test_plan" is={state} />
           </FieldItem>
           <FieldItem label={isWaiting ? "Asked by" : "Decided by"}>
             <Line>{by ?? "-"}</Line>

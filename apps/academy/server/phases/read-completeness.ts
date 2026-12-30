@@ -58,7 +58,7 @@ async function ofScreen(of: Of, screen: Screen): Promise<FromScreen> {
 
   if (!recordId || !wrongAnswers) {
     return {
-      missing: [{ screen: where, path, answer: "-", problem: "Not started" }],
+      missing: [{ screen: where, path, answer: "-" }],
       ends: [],
       comments: [],
     }

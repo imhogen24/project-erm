@@ -1,7 +1,12 @@
 import type { ActionContext } from "@imhogen/engine/context"
 
 import { routes } from "@/lib/project-routes"
-import { LONGEST_POINT, SLIDE_HEADING, slidesOf } from "@/lib/slides"
+import {
+  LONGEST_POINT,
+  SLIDE_HEADING,
+  slideMessages,
+  slidesOf,
+} from "@/lib/slides"
 import { toolIdOf } from "@/lib/tool-id"
 import { slidesRunning } from "@/server/ai/chapter-requests"
 import { approvedWorkIn } from "@/server/ai/practice"
@@ -17,7 +22,7 @@ import {
   type DraftKind,
 } from "@/server/thesis/draft/draft-from-work"
 
-import { checkedSlides } from "./slides-checks"
+import { checkedSlides, roomFor } from "./slides-checks"
 import {
   SLIDES_INSTRUCTIONS,
   slidesSchema,
@@ -89,6 +94,8 @@ const slidesDraft = (toolId: string): DraftKind<AiSlides, ChapterMaterial> => ({
   schema: slidesSchema,
   practice: ({ text }) => practiceSlides(text),
   running: slidesRunning,
+  whyFull: (payload, earlier) =>
+    roomFor(payload, earlier) === 0 ? slideMessages.full : undefined,
   checked: (answer, { material: { rowByKey, offered }, payload, earlier }) =>
     checkedSlides(answer, { rowByKey, offered, payload, earlier }),
 })

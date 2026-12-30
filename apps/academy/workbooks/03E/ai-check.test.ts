@@ -224,6 +224,11 @@ describe("notes on the instruments", () => {
     expect(rated("IP67, 54")).toHaveLength(1)
     expect(rated("IP65/67")).toEqual([])
     expect(rated("IP65, 24 V")).toEqual([])
+    expect(rated("IP54/65")).toHaveLength(1)
+    expect(rated("IP65 / 54")).toHaveLength(1)
+    // A voltage is no rating.
+    expect(rated("IP65/24VDC")).toEqual([])
+    expect(rated("IP66/IP69K")).toEqual([])
     // A number with a unit is no second rating; one before any other word is.
     expect(rated("IP65/24VDC")).toEqual([])
     expect(rated("IP65/24 VDC")).toEqual([])

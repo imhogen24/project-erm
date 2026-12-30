@@ -70,6 +70,15 @@ describe("P3.1 Search & Keywords", () => {
     ],
     ["with an open bracket", '("solar thermal" OR "sun" AND "biomass"'],
     ["with an open quotation mark", '("solar thermal" OR "sun) AND "biomass"'],
+    ["that only swaps AND for OR", '("solar thermal" OR "biomass")'],
+    [
+      "that excludes a word of the present one",
+      '"solar thermal" NOT "biomass"',
+    ],
+    [
+      "that excludes a new word",
+      '("solar thermal" AND "biomass") NOT "cassava"',
+    ],
   ])("drops one %s", (_, value) => {
     expect(on(SEARCH_STRATEGY).leftOf([search(value)])).toEqual([])
   })

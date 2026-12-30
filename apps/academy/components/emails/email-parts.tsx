@@ -3,24 +3,10 @@ import type { ReactNode } from "react"
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookPanel } from "@/components/look/panel"
-import {
-  recipientText,
-  stateNames,
-  type EmailShown,
-} from "@/lib/project-emails/rules"
-import type { ProjectEmailState } from "@/lib/project-emails/shown"
+import { recipientText, type EmailShown } from "@/lib/project-emails/rules"
 
 // Takes the focus once an email was sent, as the button that sent it is gone.
 export const EMAIL_STATE_ID = "email-state"
-
-// Orange only where somebody must act.
-export function EmailStateChip({ state }: { state: ProjectEmailState }) {
-  return (
-    <span data-open={state === "not_sent"} className="status-chip w-fit">
-      {stateNames[state]}
-    </span>
-  )
-}
 
 // Who it goes to: the name and the organisation over the address.
 export function Recipient({
@@ -34,7 +20,7 @@ export function Recipient({
     <>
       <span>{recipientText({ recipientName, organisation })}</span>
       {recipientEmail && (
-        <span className="text-muted-foreground">{recipientEmail}</span>
+        <span className="look-ink-quiet">{recipientEmail}</span>
       )}
     </>
   )

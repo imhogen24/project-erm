@@ -277,7 +277,7 @@ test("supervisor limits, phase submission and approval lock P4 and open P5", asy
   await table(page, "Release list")
     .getByRole("row")
     .filter({ hasText: "REL-04" })
-    .getByRole("radio", { name: "Yes" })
+    .getByRole("radio", { name: "Checked", exact: true })
     .click()
 
   // Sign as PL, DE and AN.

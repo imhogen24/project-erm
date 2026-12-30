@@ -11,14 +11,6 @@ export type TestPlanState =
 // The check on the phase page that must pass before a team may ask.
 export const PLAN_COMPLETE = "CHK-01"
 
-export const testPlanNames = {
-  not_asked: "Not approved yet",
-  waiting: "Waits for the supervisor",
-  changes: "Changes asked",
-  approved: "Approved",
-  changed: "Changed after approval",
-} as const satisfies Record<TestPlanState, string>
-
 // What the check of the phase says is missing.
 export const testPlanProblems = {
   not_asked: "Ask your supervisor to approve the test plan.",

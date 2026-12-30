@@ -3,6 +3,7 @@ import { MASTER_SPEC } from "@/lib/tool-id"
 
 import {
   joinAs,
+  makeApprovedPhase,
   makeCompletePhase,
   makePerson,
   putOnPlan,
@@ -54,6 +55,39 @@ async function makeGap() {
 
   return made
 }
+
+test("a screen nobody began says so with its ring, in the check and on the phase's page", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader } = await makeApprovedPhase()
+  const next = `${project.path}/phases/02B`
+
+  await signIn(page, leader.email)
+
+  for (const [path, row] of [
+    [
+      `${next}/completeness`,
+      box(page, /^Missing answers, \d+$/)
+        .getByRole("row")
+        .filter({ hasText: "P3a TrfP & Operators" }),
+    ],
+    [
+      next,
+      box(page, /^What is missing$/)
+        .getByRole("listitem")
+        .filter({ hasText: "more screens" }),
+    ],
+  ] as const) {
+    await page.goto(path)
+    await expect(row.locator(".look-state")).toHaveText("Not started")
+    await expect(row.locator(".look-ring")).toHaveAttribute(
+      "data-ring",
+      "not_started"
+    )
+  }
+})
 
 test("a student finds what is missing with the keyboard, puts it right, and it is gone", async ({
   page,

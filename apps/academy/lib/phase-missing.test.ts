@@ -70,6 +70,19 @@ describe("why Submit for review is off", () => {
         href: "#screens",
       },
     ])
+    // One nobody began says so by its state, and so do several.
+    expect(
+      missing({
+        screens: ["02B-P2.1", "02B-P2.2", "02B-P2.3"].map((toolId) => ({
+          ...screen!,
+          toolId,
+          state: "notStarted" as const,
+        })),
+      }).map(({ detail, isNotStarted }) => [detail, isNotStarted])
+    ).toEqual([
+      [undefined, true],
+      [undefined, true],
+    ])
     expect(missing({ screens: [{ ...screen!, wrong: 5, first }] })).toEqual([
       {
         what: "P2.1 Functions",

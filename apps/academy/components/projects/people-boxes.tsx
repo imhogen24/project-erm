@@ -1,6 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { ReactNode } from "react"
 
+import { LookState, RingSign } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import { LookFace } from "@/components/look/face"
 import {
@@ -17,7 +18,6 @@ import {
 } from "@/components/projects/invite-dialogs"
 import {
   hasRowButtons,
-  InviteStatus,
   PersonName,
   RowButtons,
   SinceDay,
@@ -72,7 +72,7 @@ function PeopleList({
           state={
             <LookListState label="Invite Status">
               <span className="look-list-stack">
-                <InviteStatus status={row.status} />
+                <LookState kind="invitation" is={row.status} />
                 <SinceDay since={row.since} />
               </span>
             </LookListState>
@@ -129,7 +129,7 @@ export function StudentsBox({
             {open.length > 0 && (
               // The place nobody has yet, in line with the faces over it.
               <span className="flex min-w-0 flex-[1_1_16rem] items-center gap-(--look-lead-gap)">
-                <span aria-hidden className="look-seat" />
+                <RingSign ring="nobody" className="look-ring-seat" />
                 Nobody yet: {open.map(roleTitle).join(", ")}
               </span>
             )}

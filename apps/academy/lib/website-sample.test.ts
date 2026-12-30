@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { demoPhaseView, demoScreenView } from "@/lib/demo-project"
+import { demoScreenView } from "@/lib/demo-project"
 import { MASTER_SPEC } from "@/lib/tool-id"
 import {
   reportChapters,
@@ -8,22 +8,9 @@ import {
   reportSpecifications,
   reportTitleSheet,
   samplePieces,
-  statusLines,
 } from "@/lib/website-sample"
 
 describe("what the website shows of the sample project", () => {
-  it("says where its first three phases stand, from the demo's checks", () => {
-    const { checks } = demoPhaseView("02B")
-    const failed = checks.filter(({ problem }) => problem !== undefined)
-
-    expect([checks.length, failed.length]).toEqual([7, 1])
-    expect(statusLines().map(({ name, text }) => [name, text])).toEqual([
-      ["P1 Brief and specifications", "Approved"],
-      ["P2 Concepts", "Open, 6 of 7 checks passed"],
-      ["P3 Layout and calculations", "Not open yet"],
-    ])
-  })
-
   it("leads to each piece it shows, and to the comment on DS-014 as a notification does", async () => {
     const view = await demoScreenView(MASTER_SPEC)
     const thread = view!.threads.find(({ row }) => row?.key === "DS-014")

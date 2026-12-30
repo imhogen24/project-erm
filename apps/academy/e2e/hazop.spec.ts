@@ -240,7 +240,7 @@ test("full P5 submission, supervisor review, comments, PDFs and opening P6", asy
     await releases
       .getByRole("row")
       .filter({ has: page.getByText(id, { exact: true }) })
-      .getByRole("radio", { name: "Yes" })
+      .getByRole("radio", { name: "Checked", exact: true })
       .click()
   }
 

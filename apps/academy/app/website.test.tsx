@@ -98,7 +98,7 @@ describe("the three plans", () => {
         .matchAll(/<a ([^>]*data-slot="button"[^>]*)>([^<]*)/g),
     ].map(([, attributes, words]) => ({
       words,
-      isWhite: /\bbg-foreground\b/.test(attributes!),
+      isWhite: attributes!.includes('data-variant="default"'),
       leads: /href="([^"]*)"/.exec(attributes!)![1],
     }))
 

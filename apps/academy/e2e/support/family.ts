@@ -47,13 +47,51 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     const row = lengthOf(scale.row)
     const line = lengthOf(scale.line)
 
-    const inks = scale.inks.map((name) => {
-      probe.style.color = `var(${name})`
-
-      return { name, colour: channels(getComputedStyle(probe).color) }
-    })
-
     probe.remove()
+
+    // The inks of the page, and those of a light sheet that lies on a dark one.
+    const inksOn = new Map<Element, { name: string; colour: number[] }[]>()
+
+    const inksFor = (element: Element) => {
+      const surface = element.closest(".look-light") ?? document.body
+      const known = inksOn.get(surface)
+
+      if (known) {
+        return known
+      }
+
+      surface.append(probe)
+
+      const inks = scale.inks.map((name) => {
+        probe.style.color = `var(${name})`
+
+        return { name, colour: channels(getComputedStyle(probe).color) }
+      })
+
+      probe.remove()
+      inksOn.set(surface, inks)
+
+      return inks
+    }
+
+    // How light a colour is to the eye, and how far two are from each other (WCAG 2.2).
+    const lightOf = (colour: number[]) => {
+      const [red, green, blue] = colour.map((each) => {
+        const part = each / 255
+
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+      })
+
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+    }
+
+    const contrastOf = (one: number[], other: number[]) => {
+      const [dark, light] = [lightOf(one), lightOf(other)].toSorted(
+        (a, b) => a - b
+      )
+
+      return (light! + 0.05) / (dark! + 0.05)
+    }
 
     const nearest = (steps: { name: string; size: number }[], size: number) =>
       steps.reduce((best, step) =>
@@ -186,6 +224,13 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
         const farFrom = (other: number[]) =>
           Math.max(...other.map((each, at) => Math.abs(each - colour[at]!)))
 
+        // One whose words are drawn over it, some of them bold, has none of its own.
+        if (colour[3] === 0) {
+          continue
+        }
+
+        const inks = inksFor(parent)
+
         if (!inks.some((ink) => farFrom(ink.colour) <= 3)) {
           const near = inks.reduce((best, ink) =>
             farFrom(ink.colour) < farFrom(best.colour) ? ink : best
@@ -197,6 +242,48 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
         }
       }
     }
+
+    // An ink of the family can still be the wrong one for the fill it lies on.
+    const contrastIn = (element: Element) => {
+      const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+
+      while (walk.nextNode()) {
+        const parent = walk.currentNode.parentElement!
+
+        if (!walk.currentNode.textContent?.trim() || !isSeen(parent)) {
+          continue
+        }
+
+        let under: Element | null = parent
+
+        while (
+          under &&
+          under !== element &&
+          channels(getComputedStyle(under).backgroundColor)[3] === 0
+        ) {
+          under = under.parentElement
+        }
+
+        const fill = channels(getComputedStyle(under!).backgroundColor)
+        const ink = channels(getComputedStyle(parent).color)
+
+        // Through any other fill the page is seen, and through such an ink the fill.
+        if (fill[3] !== 255 || ink[3] !== 255) {
+          continue
+        }
+
+        const contrast = contrastOf(fill, ink)
+
+        if (contrast < 4.5) {
+          wrong.add(
+            `${nameOf(element)}: words ${round(contrast)}:1 on their fill, at least 4.5:1`
+          )
+        }
+      }
+    }
+
+    const lengthOfPieces = (choice: Element) =>
+      choice.firstElementChild!.getBoundingClientRect().height
 
     const iconsOf = (element: Element) => {
       for (const icon of element.querySelectorAll("svg")) {
@@ -217,7 +304,7 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     // What is pressed, picked or typed in. A link in a text is words, and one that lies over
     // its whole row is that row.
     const pressed = all(
-      "button, [data-variant][data-size], input, [role='combobox'], .select-trigger, .segmented, .look-tab, .nav-link, .look-tree-phase, .look-off"
+      "button:not(.look-pick), [data-variant][data-size], input, [role='combobox'], .select-trigger, .segmented, .look-tab, .nav-link, .look-tree-phase, .look-off"
     ).filter(
       (element) =>
         !element.matches(
@@ -228,7 +315,41 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     for (const element of pressed) {
       const { height } = element.getBoundingClientRect()
 
-      if (!isOn(controls, height)) {
+      // A choice with more pieces than one line holds has whole lines of them.
+      const lines = element.matches(".segmented")
+        ? Math.max(1, Math.round(height / lengthOfPieces(element)))
+        : 1
+
+      // A list that shows what was picked grows by whole lines with it.
+      const isLonger =
+        element.matches(".select-trigger") &&
+        controls.some(({ size }) =>
+          isOn([{ size: line }, { size: 2 * line }], height - size)
+        )
+
+      if (!isLonger && !isOn(controls, height / lines)) {
+        say(element, "height", height, controls)
+      }
+
+      cornerOf(element)
+      wordsOf(element)
+      contrastIn(element)
+      iconsOf(element)
+    }
+
+    // What a menu offers. One with more words has more lines.
+    for (const element of all(
+      "[role='option']:not([data-slot='command-item']), [role='menuitem']"
+    )) {
+      const { height } = element.getBoundingClientRect()
+
+      const isWhole = controls.some(({ size }) => {
+        const more = (height - size) / line
+
+        return more > -0.03 && Math.abs(more - Math.round(more)) * line <= NEAR
+      })
+
+      if (!isWhole) {
         say(element, "height", height, controls)
       }
 
@@ -264,7 +385,9 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
       iconsOf(element)
     }
 
-    for (const element of all(".look-list-row")) {
+    for (const element of all(
+      ".look-list-row, .look-pick, [data-slot='command-item']"
+    )) {
       const { height } = element.getBoundingClientRect()
       const more = (height - row) / line
 
@@ -287,7 +410,7 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     }
 
     for (const element of all(
-      ".look-panel, .note-panel, [data-slot='popover-content'], [role='dialog'], [role='alertdialog']"
+      ".look-panel, .note-panel, [data-slot='popover-content'], [data-slot='select-content'], [role='dialog'], [role='alertdialog']"
     )) {
       cornerOf(element)
     }

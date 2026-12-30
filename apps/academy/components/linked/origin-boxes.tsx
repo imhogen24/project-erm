@@ -1,5 +1,6 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookMessage } from "@/components/look/message"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import {
@@ -75,7 +76,7 @@ export function OriginBoxes({
           )}
         </LookDetails>
       </LookBlock>
-      {note && <p className="note-panel text-sm">{note}</p>}
+      {note && <LookMessage role="note">{note}</LookMessage>}
       <LookBlock title={BROUGHT} count={facts.length || undefined}>
         {facts.length === 0 ? (
           <LookNothing title="No facts" />
@@ -100,7 +101,7 @@ export function OriginBoxes({
                 facts={
                   <>
                     <LookListFact label="Value">
-                      <Line typed className="text-foreground">
+                      <Line typed className="look-ink-full">
                         {value ?? "-"}
                       </Line>
                     </LookListFact>
@@ -109,7 +110,7 @@ export function OriginBoxes({
                         <Line
                           typed
                           className={
-                            now === undefined ? undefined : "text-foreground"
+                            now === undefined ? undefined : "look-ink-full"
                           }
                         >
                           {now ?? "-"}

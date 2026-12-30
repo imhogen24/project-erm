@@ -53,6 +53,18 @@ export const rowsKept = (payload: JsonObject | undefined): JsonObject[] => {
   return rows.length > 0 && isBlankSlide(rows[0]!) ? rows.slice(1) : rows
 }
 
+// How many slides the sheet has room for, beside those that wait to be decided.
+export const roomFor = (
+  payload: JsonObject | undefined,
+  earlier: readonly Pick<AiSuggestion, "state">[]
+): number =>
+  Math.max(
+    0,
+    MOST_SLIDES -
+      rowsKept(payload).length -
+      earlier.filter(({ state }) => state === "pending").length
+  )
+
 export function checkedSlides(
   { slides: drafted }: AiSlides,
   { rowByKey, offered, payload, earlier }: Against
@@ -117,7 +129,5 @@ export function checkedSlides(
     })
   }
 
-  const free = MOST_SLIDES - rowsKept(payload).length - waiting.length
-
-  return kept.slice(0, Math.max(0, Math.min(MOST_DRAFTED, free)))
+  return kept.slice(0, Math.min(MOST_DRAFTED, roomFor(payload, earlier)))
 }

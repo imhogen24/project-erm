@@ -1,10 +1,16 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
-import { StateChip } from "@/components/projects/state-chip"
 import { WELCOME_PATH } from "@/lib/auth-page"
 import { SHARED_PATH, sharedProjectPath } from "@/lib/project-paths"
 import { isAccountSetUp, myContext } from "@/lib/projects"
@@ -15,28 +21,35 @@ import {
 
 function Row({ project }: { project: SharedProjectTile }) {
   return (
-    <li>
-      <Link
-        href={sharedProjectPath(project.id)}
-        className="look-item look-project"
-      >
-        <span className="look-project-name">{project.title}</span>
-        <span className="look-project-facts">
+    <LookListRow
+      opens
+      name={
+        <LookListName label="Project">
+          <Link
+            href={sharedProjectPath(project.id)}
+            className="look-list-title stretched-link"
+          >
+            {project.title}
+          </Link>
           <span>
             {project.route},{" "}
-            <span className="tabular-nums">{project.code}</span>
+            <span className="whitespace-nowrap tabular-nums">
+              {project.code}
+            </span>
           </span>
-        </span>
-        <span className="look-project-state">
+        </LookListName>
+      }
+      state={
+        <LookListState label="State">
+          {project.status && <LookState kind="project" is={project.status} />}
+        </LookListState>
+      }
+      facts={
+        <LookListFact label="Progress">
           <span>{project.progress}</span>
-          {project.status && <StateChip state={project.status} />}
-          <CaretRightIcon
-            aria-hidden
-            className="look-project-caret size-3.5 shrink-0"
-          />
-        </span>
-      </Link>
-    </li>
+        </LookListFact>
+      }
+    />
   )
 }
 
@@ -55,10 +68,7 @@ export default async function Page() {
     projects.length === 1 ? "1 project" : `${projects.length} projects`
 
   const setupLink = !setUp && (
-    <Link
-      href={WELCOME_PATH}
-      className="flex min-h-11 w-fit items-center rounded-sm text-sm underline underline-offset-4"
-    >
+    <Link href={WELCOME_PATH} className="look-press-link">
       Set up a student or lecturer account
     </Link>
   )
@@ -67,16 +77,21 @@ export default async function Page() {
     <AppFrame current={SHARED_PATH}>
       <PageSheet
         title="Shared with me"
-        below={<p className="text-sm text-muted-foreground">{count}</p>}
+        below={<p className="look-beside">{count}</p>}
       >
         {hasProjects ? (
           <div className="flex flex-col gap-6">
-            <ul aria-label="Shared with me" className="look-projects">
+            <LookList
+              label="Shared with me"
+              columns={{ name: "Project", state: "State", facts: ["Progress"] }}
+              template="minmax(0, 1fr) max-content 8rem"
+              isBare
+            >
               {projects.map((project) => (
                 <Row key={project.id} project={project} />
               ))}
-            </ul>
-            {setupLink}
+            </LookList>
+            {setupLink && <div className="look-block-foot">{setupLink}</div>}
           </div>
         ) : (
           <div className="flex h-full flex-col justify-between">

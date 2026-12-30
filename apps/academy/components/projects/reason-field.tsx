@@ -19,13 +19,7 @@ export function ReasonField({
 }) {
   return (
     <DialogField required={required} label={label} error={error}>
-      {(props) => (
-        <Textarea
-          {...field}
-          {...props}
-          className="min-h-24 text-base md:text-base"
-        />
-      )}
+      {(props) => <Textarea {...field} {...props} className="look-long-text" />}
     </DialogField>
   )
 }

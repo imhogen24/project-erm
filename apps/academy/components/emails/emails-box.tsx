@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -17,20 +18,16 @@ import {
 import { emailPath } from "@/lib/project-paths"
 import type { EmailLine } from "@/lib/project-emails/shown"
 
-import { EmailStateChip } from "./email-parts"
-
 export function EmailsBox({
   title,
   empty,
   projectId,
   emails,
-  hasStatus = false,
 }: {
   title: string
   empty: string
   projectId: string
   emails: EmailLine[]
-  hasStatus?: boolean
 }) {
   return (
     <LookBlock title={title} count={emails.length || undefined}>
@@ -42,9 +39,9 @@ export function EmailsBox({
           columns={{
             name: "Subject and recipient",
             facts: ["PDFs", "By", "When"],
-            state: hasStatus ? "Status" : undefined,
+            state: "Status",
           }}
-          template={`minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem${hasStatus ? " 7rem" : ""}`}
+          template="minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem 7rem"
         >
           {emails.map((email) => (
             <LookListRow
@@ -64,11 +61,9 @@ export function EmailsBox({
                 </LookListName>
               }
               state={
-                hasStatus && (
-                  <LookListState label="Status">
-                    <EmailStateChip state={email.state} />
-                  </LookListState>
-                )
+                <LookListState label="Status">
+                  <LookState kind="email" is={email.state} />
+                </LookListState>
               }
               facts={
                 <>

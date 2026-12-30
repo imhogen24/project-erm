@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { JustDecided } from "@/components/reviews/just-decided"
 import { AppFrame } from "@/components/app-frame"
 import { LookPart } from "@/components/look/part"
 import { LookLoading, LookGhostList } from "@/components/look/ghost"
@@ -31,7 +32,10 @@ export default async function Page() {
       <PageSheet
         title="Phases to review"
         below={
-          <p className="text-sm text-muted-foreground">{waiting} waiting</p>
+          <div className="look-facts">
+            <span>{waiting} waiting</span>
+            <JustDecided />
+          </div>
         }
       >
         <div className="look-page">

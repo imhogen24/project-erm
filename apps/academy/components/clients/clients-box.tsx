@@ -1,3 +1,4 @@
+import { LookState } from "@/components/look/state"
 import { InviteClient, RemoveClient } from "@/components/clients/client-dialogs"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
@@ -11,11 +12,7 @@ import {
   SendAgain,
   WithdrawInvitation,
 } from "@/components/projects/people-dialogs"
-import {
-  InviteStatus,
-  PersonName,
-  SinceDay,
-} from "@/components/projects/team-cells"
+import { PersonName, SinceDay } from "@/components/projects/team-cells"
 import { buttonAfter } from "@/lib/groups"
 import type { TeamRow } from "@/lib/team-row"
 
@@ -84,7 +81,7 @@ export function ClientsBox({
                 name={<PersonName label="Name" row={row} />}
                 state={
                   <LookListState label="Status">
-                    <InviteStatus status={row.status} />
+                    <LookState kind="invitation" is={row.status} />
                   </LookListState>
                 }
                 facts={

@@ -3,6 +3,8 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { notFound } from "next/navigation"
 
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookChip } from "@/components/look/panel"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
@@ -109,14 +111,11 @@ function WaitingBox({
               state={
                 <LookListState label="Email">
                   {request.isUniversityEmail !== undefined && (
-                    <span
-                      data-open={!request.isUniversityEmail}
-                      className="status-chip"
-                    >
+                    <LookChip>
                       {request.isUniversityEmail
                         ? "University email"
                         : "Other email"}
-                    </span>
+                    </LookChip>
                   )}
                 </LookListState>
               }
@@ -176,7 +175,11 @@ function WhyReplaced({ why }: Pick<ReplacementSeen, "why">) {
     case "declined":
     case "refused":
     case "unanswered":
-      return <Line className="look-bad">{lastChosenText(why)}</Line>
+      return (
+        <LookState kind="supervisor" is="lost">
+          {lastChosenText(why)}
+        </LookState>
+      )
   }
 }
 
@@ -318,9 +321,9 @@ function DecidedBox({ requests }: { requests: DecidedRequest[] }) {
                 <>
                   <ProjectFact project={request.project} />
                   <LookListFact label="Result">
-                    <Line className={request.reason ? "look-bad" : undefined}>
+                    <LookState kind="supervisor" is={request.is}>
                       {request.result}
-                    </Line>
+                    </LookState>
                     {request.reason && <Line typed>{request.reason}</Line>}
                   </LookListFact>
                   <LookListFact label="Decided">
@@ -367,7 +370,7 @@ export default async function Page() {
     <AppFrame current={SUPERVISORS_PATH}>
       <PageSheet
         title="Supervisors to confirm or replace"
-        below={<p className="text-sm text-muted-foreground">{count} waiting</p>}
+        below={<p className="look-beside">{count} waiting</p>}
       >
         <div className="look-page">
           {isStaff && (

@@ -69,7 +69,7 @@ it("has exactly the gaps the completeness check shows", async () => {
     [
       ["Success Criteria", "Required"],
       ["Master design specification, DS-004, Unit", "Required"],
-      ["-", "Not started"],
+      ["-", undefined],
     ]
   )
 

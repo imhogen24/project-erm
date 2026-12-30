@@ -181,7 +181,7 @@ export const closingSample: Sample = {
       loginAs: closingLead.email,
       path: `/projects/<the id of ${CLOSING_PROJECT}>/phases/02G`,
       expect:
-        'G-7.1 Passed ("6 of 6"), G-7.2 Failed ("22 of 23", "To explain: DS-021."), G-7.3 Failed ("4 of 5", "Not passed: QA-05."), G-7.4 Passed ("6 of 6"), T-1 Failed ("6 / 10 approved") and T-2 Failed ("Still open: FB-03 and FB-04."). Parity & TDP Index shows 1 wrong answer. The release list has REL-01 to REL-05, all No, and Sign-off says what PL, DE or TE, and CA sign for, with nobody signed.',
+        'G-7.1 Passed ("6 of 6"), G-7.2 Failed ("22 of 23", "To explain: DS-021."), G-7.3 Failed ("4 of 5", "Not passed: QA-05."), G-7.4 Passed ("6 of 6"), T-1 Failed ("6 / 10 approved") and T-2 Failed ("Still open: FB-03 and FB-04."). Parity & TDP Index shows 1 wrong answer. The release list has REL-01 to REL-05, all Not checked, and Sign-off says what PL, DE or TE, and CA sign for, with nobody signed.',
     },
     {
       screen: "Portfolio & Vault Lock (RDP-446)",

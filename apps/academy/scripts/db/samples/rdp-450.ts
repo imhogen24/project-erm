@@ -77,7 +77,7 @@ export const voucherSample: Sample = {
       loginAs: voucherLead.email,
       path,
       expect:
-        'Not paid, with Start payment and Use a voucher. Use voucher on the empty form says "Type the voucher code."; HW3N-8TBC-6PYE, which was stopped, and any other code say "This code does not work for this project. Check it with your department contact." under the marked field, and the message goes as you type. "k7qw 4mzt 9rxa" settles the fee: the chip says Paid and has the focus, Fee has For "This project" and Paid with "A voucher from Mechanical, KNUST", and no button is left. Export PDF on the page Thesis then has no watermark. As finance@imhogen.example the voucher says Used 1 of 10 and lists the project; as department.contact@university.example Mechanical shows "9 of 10 left". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'Not paid, with Start payment and Use a voucher. Use voucher on the empty form says "Type the voucher code."; HW3N-8TBC-6PYE, which was stopped, and any other code say "This code does not work for this project. Check it with your department contact." under the marked field, and the message goes as you type. "k7qw 4mzt 9rxa" settles the fee: the state says Paid and has the focus, Fee has For "This project" and Paid with "A voucher from Mechanical, KNUST", and no button is left. Export PDF on the page Thesis then has no watermark. As finance@imhogen.example the voucher says Used 1 of 10 and lists the project; as department.contact@university.example Mechanical shows "9 of 10 left". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
       screen: "A voucher that was taken back (RDP-450)",

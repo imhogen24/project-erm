@@ -12,6 +12,7 @@ import {
   heldTexts,
   itemRowKey,
   otherHeldKey,
+  linkedCellOf,
   secondRowKey,
   textsHeld,
   type AppFinding,
@@ -74,9 +75,7 @@ export type EarlierScreenSuggestion = Pick<
   | "held"
   | "state"
 > &
-  Partial<
-    Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey" | "reason">
-  >
+  Partial<Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey" | "reason">>
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -146,7 +145,10 @@ function rowsByKey(
   )
 }
 
-export function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
+export function targetRowIdsOf(
+  sources: readonly RowLinkSource[],
+  sent: SentAnswers
+) {
   const ids = new Set<string>()
   let multiple = false
 
@@ -202,7 +204,7 @@ function inOneOrder(suggestion: Comparable): Comparable {
   const other = otherHeldKey("")
 
   const turned = (key: string) => {
-    if (key.startsWith(item) || key.startsWith(other)) {
+    if (key.startsWith(item) || key.startsWith(other) || linkedCellOf(key)) {
       return key
     }
 

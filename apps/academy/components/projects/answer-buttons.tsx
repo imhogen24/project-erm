@@ -58,11 +58,7 @@ export function AnswerButtons({
 
   return (
     <div className="flex flex-col gap-3">
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
       <div className="look-card-buttons">
         <Button
           variant={isOnly ? "default" : "secondary"}

@@ -2,6 +2,8 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { notFound } from "next/navigation"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookMessage } from "@/components/look/message"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { AwaitPayment } from "@/components/closing-fee/await-payment"
 import { ChoosePayment } from "@/components/closing-fee/choose-payment"
@@ -23,7 +25,7 @@ import { LookGhost } from "@/components/look/ghost"
 import { LookMoneyGhost } from "@/components/look/money-ghost"
 import { LookPart } from "@/components/look/part"
 import { checkChargeAction, payFeeAction } from "@/lib/closing-fee-actions"
-import { closingFeeMessages, closingFeeStateNames } from "@/lib/closing-payment"
+import { closingFeeMessages } from "@/lib/closing-payment"
 import { dayOf } from "@/lib/project-calendar"
 import { closingFeePath, projectPath } from "@/lib/project-paths"
 import { enterProject, myContext } from "@/lib/projects"
@@ -161,35 +163,20 @@ async function readFee({
     <PageSheet
       above={<ToOverview projectId={projectId} />}
       title="Closing fee"
-      below={
-        <span
-          id={FEE_STATE_ID}
-          tabIndex={-1}
-          className="status-chip w-fit outline-none"
-          data-open={fee.state !== "paid" && fee.state !== "nothing"}
-        >
-          {closingFeeStateNames[fee.state]}
-        </span>
-      }
+      below={<LookState id={FEE_STATE_ID} kind="closing_fee" is={fee.state} />}
     >
       <PayParts>
         {fee.lastTry === "not_through" && (
-          <p
-            role="alert"
-            data-tone="error"
-            className="note-panel text-sm font-medium"
-          >
+          <LookMessage role="alert" tone="error">
             {closingFeeMessages.notThrough}
-          </p>
+          </LookMessage>
         )}
         {fee.lastTry === "waiting" && reference && (
           <AwaitPayment
             check={checkChargeAction.bind(null, projectId, reference)}
           />
         )}
-        {fee.paidDesign && (
-          <p className="note-panel text-sm font-medium">{fee.paidDesign}</p>
-        )}
+        {fee.paidDesign && <LookMessage>{fee.paidDesign}</LookMessage>}
         <Fee projectId={projectId} fee={fee} />
         {fee.shares && <SharesBox shares={fee.shares} />}
         {fee.payments && <PaymentsBox payments={fee.payments} />}

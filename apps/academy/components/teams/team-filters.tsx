@@ -1,10 +1,8 @@
 "use client"
 
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -12,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import { LookSearchField } from "@/components/look/search-field"
 import {
   teamsAddress,
   teamShowFilters,
@@ -69,29 +68,22 @@ export function TeamFilters({
       data-pending={pending}
       className="flex w-full flex-wrap items-center gap-2"
     >
-      <div className="relative min-w-0 flex-1 basis-56 md:max-w-sm">
-        <MagnifyingGlassIcon
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label="Search teams"
-          placeholder="Project or person"
-          value={typed}
-          onChange={(event) => {
-            const search = event.target.value
+      <LookSearchField
+        label="Search teams"
+        placeholder="Project or person"
+        value={typed}
+        onChange={(event) => {
+          const search = event.target.value
 
-            setTyped(search)
-            clearTimeout(pause.current)
-            pause.current = setTimeout(
-              () => go({ ...query, search }),
-              SEARCH_PAUSE
-            )
-          }}
-          className="h-9 bg-background pl-9 text-sm md:text-sm"
-        />
-      </div>
+          setTyped(search)
+          clearTimeout(pause.current)
+          pause.current = setTimeout(
+            () => go({ ...query, search }),
+            SEARCH_PAUSE
+          )
+        }}
+        className="flex-1 basis-56 md:max-w-sm"
+      />
       <Select
         value={query.show}
         onValueChange={(value) =>
@@ -103,7 +95,7 @@ export function TeamFilters({
           })
         }
       >
-        <SelectTrigger aria-label="Show" className="h-9 w-52 text-sm">
+        <SelectTrigger aria-label="Show" className="w-52">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

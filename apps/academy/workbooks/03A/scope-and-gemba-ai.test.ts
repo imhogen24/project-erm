@@ -109,6 +109,9 @@ describe("P1.1 Scope & SIPOC", () => {
       // Turned round, and quoting the row that takes in.
       { row: "SIP-03", secondRow: "SIP-04" },
       { quote: "Dried cassava chips" },
+      // Of the row before, but not what it hands over.
+      { quote: "SIP-03" },
+      { quote: "Clean whole roots" },
       { cells: [{ cell: "output", value: null }] },
       { row: "SIP-01", secondRow: "SIP-05", quote: "Dewatered cake" },
     ]) {

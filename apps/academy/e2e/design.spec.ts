@@ -517,6 +517,32 @@ test("the parts can be tried: a field, a dialog, the side panel, a hint and a ti
   await expect(team).toBeFocused()
 })
 
+test("on a phone the tabs fade out before what stands beside them, and the last one comes clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+
+  const tabs = page.getByRole("navigation", { name: "Parts of the family" })
+
+  // How far the last tab ends before the edge the row fades to, once it is scrolled there.
+  const { fade, room, isLonger } = await tabs.evaluate((row) => {
+    row.scrollTo({ left: row.scrollWidth })
+
+    return {
+      fade: getComputedStyle(row).maskImage,
+      room:
+        row.getBoundingClientRect().right -
+        row.lastElementChild!.getBoundingClientRect().right,
+      isLonger: row.scrollWidth > row.clientWidth,
+    }
+  })
+
+  expect(isLonger).toBe(true)
+  expect(fade).toMatch(/^linear-gradient\(.*32px\)$/)
+  expect(room).toBeGreaterThanOrEqual(32)
+})
+
 test("it fits every width, also with the text twice as large", async ({
   page,
 }) => {

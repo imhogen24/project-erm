@@ -252,8 +252,10 @@ test("checks verdicts against conditional rows and blockers, signs and submits",
       .getByRole("row")
       .filter({ hasText: id })
 
-    await row.getByRole("radio", { name: "Yes" }).click()
-    await expect(row.getByRole("radio", { name: "Yes" })).toBeChecked()
+    await row.getByRole("radio", { name: "Checked", exact: true }).click()
+    await expect(
+      row.getByRole("radio", { name: "Checked", exact: true })
+    ).toBeChecked()
   }
 
   const signOff = page.getByRole("table", { name: "Sign-off" })

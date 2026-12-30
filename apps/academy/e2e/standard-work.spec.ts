@@ -298,7 +298,7 @@ test("the supervisor reads, comments on a row and approves", async ({
 
   for (const id of ["REL-01", "REL-02", "REL-03", "REL-04", "REL-05"]) {
     await row(page, "Release list", id)
-      .getByRole("radio", { name: "Yes" })
+      .getByRole("radio", { name: "Checked", exact: true })
       .click()
   }
 

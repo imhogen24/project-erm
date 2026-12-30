@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { and, eq } from "drizzle-orm"
+import { and, count, eq, gt, ne, sql } from "drizzle-orm"
 import { Resend } from "resend"
 import { z } from "zod"
 
@@ -55,7 +55,12 @@ export type EmailEntry = {
   key: string
   // Keeps what was sent on the row, for a tool that shows the email again.
   keepCopy?: boolean
+  // Refuses one more of this kind to this address, before anything is written.
+  atMost?: EmailLimit
 }
+
+// So many emails in the last so many minutes. One that failed does not count.
+export type EmailLimit = { emails: number; minutes: number }
 
 export type EmailLogRow = typeof emailLog.$inferSelect
 
@@ -155,7 +160,8 @@ export function transportFor(settings: EmailSettings): Transport {
 // nothing, and a key that failed is sent again on the same row. A failure to
 // send never throws, so the action that asked for the email still succeeds:
 // that includes `compose`, which writes the email and may throw. Only a bad
-// address is refused, before anything is written.
+// address, and one email more than `atMost`, are refused, before anything is
+// written.
 export async function sendEmail(
   database: Database,
   entry: EmailEntry,
@@ -165,17 +171,7 @@ export async function sendEmail(
   const to = address(entry.to)
   const cc = (entry.cc ?? []).map(address)
 
-  const [created] = await database
-    .insert(emailLog)
-    .values({
-      recipient: to,
-      kind: entry.kind,
-      projectId: entry.projectId,
-      recordId: entry.recordId,
-      key: entry.key,
-    })
-    .onConflictDoNothing({ target: emailLog.key })
-    .returning()
+  const created = await logEmail(database, entry, to)
 
   const row = created ?? (await claimFailed(database, entry.key))
 
@@ -294,6 +290,58 @@ export function lookupFor(settings: EmailSettings): DeliveryLookup {
 }
 
 // Moves a failed row back to queued, so only one retry sends it.
+async function logEmail(
+  database: Database,
+  { kind, projectId, recordId, key, atMost }: EmailEntry,
+  to: string
+) {
+  const insertWith = async (connection: Pick<Database, "insert">) => {
+    const [row] = await connection
+      .insert(emailLog)
+      .values({ recipient: to, kind, projectId, recordId, key })
+      .onConflictDoNothing({ target: emailLog.key })
+      .returning()
+
+    return row
+  }
+
+  if (!atMost) {
+    return insertWith(database)
+  }
+
+  return database.transaction(async (transaction) => {
+    // One at a time for each address, so several asks at the same moment are
+    // counted too. The lock goes before the email is sent.
+    await transaction.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`email:${kind}:${to}`}, 0))`
+    )
+
+    const [sent] = await transaction
+      .select({ emails: count() })
+      .from(emailLog)
+      .where(
+        and(
+          eq(emailLog.recipient, to),
+          eq(emailLog.kind, kind),
+          ne(emailLog.status, "failed"),
+          gt(
+            emailLog.createdAt,
+            sql`now() - make_interval(mins => ${atMost.minutes})`
+          )
+        )
+      )
+
+    if (sent!.emails >= atMost.emails) {
+      throw new EngineError(
+        "LIMIT_EXCEEDED",
+        `At most ${atMost.emails} emails of this kind in ${atMost.minutes} minutes`
+      )
+    }
+
+    return insertWith(transaction)
+  })
+}
+
 async function claimFailed(database: Database, key: string) {
   const [row] = await database
     .update(emailLog)

@@ -1,6 +1,7 @@
 import type { FormValues } from "@imhogen/engine/fields/values"
 
 import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
+import { LookToolHead } from "@/components/look/tool-head"
 import { AppFrame } from "@/components/app-frame"
 import { SharedRecordScreen } from "@/components/shared/shared-record-screen"
 import { VersionNote } from "@/components/tools/version-note"
@@ -37,17 +38,21 @@ export default async function Page({
   return (
     <AppFrame current={SHARED_PATH}>
       <ToolSheet
-        topBar={{
-          title: toolTitle({ toolId: tool.id, name: tool.name }),
-          state: "locked",
-          projectHref: sharedProjectPath(project.id),
-          projectName: project.title,
-          tier: project.route,
-          requestId: project.code,
-          showsProject: true,
-          exportHref: sharedScreenPdfPath(project.id, tool.id),
-          control: [],
-        }}
+        head={
+          <LookToolHead
+            title={toolTitle({ toolId: tool.id, name: tool.name })}
+            state="locked"
+            back={{ href: sharedProjectPath(project.id), name: "Overview" }}
+            project={{
+              name: project.title,
+              route: project.route,
+              code: project.code,
+            }}
+            isAlone
+            exportHref={sharedScreenPdfPath(project.id, tool.id)}
+            control={[]}
+          />
+        }
       >
         <VersionNote
           text={clientApprovedLine(phase)}

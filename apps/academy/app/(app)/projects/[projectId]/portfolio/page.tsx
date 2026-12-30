@@ -17,7 +17,7 @@ import {
   LookListName,
   LookListRow,
 } from "@/components/look/list"
-import { LookPanel } from "@/components/look/panel"
+import { LookChip, LookPanel } from "@/components/look/panel"
 import { LookGroup } from "@/components/look/rows"
 import { EditAbout } from "@/components/portfolio/edit-about"
 import { EditPictures } from "@/components/portfolio/edit-pictures"
@@ -81,7 +81,7 @@ function NamesBox({
             facts={
               <LookListFact label="On the page">
                 <span
-                  className={person.hasAgreed ? "text-foreground" : undefined}
+                  className={person.hasAgreed ? "look-ink-full" : undefined}
                 >
                   {person.hasAgreed ? "Name shown" : "Name not shown"}
                 </span>
@@ -145,10 +145,8 @@ export default async function Page({
         }
         title="Portfolio"
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            <span className="status-chip w-fit">
-              {sharedAt ? "Shared" : "Private"}
-            </span>
+          <div className="look-facts">
+            <LookChip>{sharedAt ? "Shared" : "Private"}</LookChip>
             {sharedAt && <span>Since {shownDay(dayOf(sharedAt))}</span>}
           </div>
         }
@@ -175,10 +173,10 @@ export default async function Page({
               step={3}
               role="region"
               aria-label="Link"
-              className="flex items-center gap-3 py-2 pr-2 pl-4 text-sm"
+              className="look-text-small flex items-center gap-3 py-2 pr-2 pl-4"
             >
-              <LinkIcon aria-hidden className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-foreground">
+              <LinkIcon aria-hidden className="look-icon" />
+              <span className="look-ink-full min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {address}
               </span>
               <CopyButton text={address} label="the link" />
@@ -232,7 +230,7 @@ export default async function Page({
                   }
                 >
                   {pictures.length > 0 ? (
-                    <ol className="look-gallery look-words grid gap-5 text-muted-foreground @2xl:grid-cols-2">
+                    <ol className="look-gallery look-words look-ink-quiet grid gap-5 @2xl:grid-cols-2">
                       {pictures.map(({ id, caption, source }) => (
                         <li key={id} className="flex min-w-0 flex-col gap-2">
                           <PictureView
@@ -240,7 +238,7 @@ export default async function Page({
                             label={caption}
                           />
                           <span className="[overflow-wrap:anywhere]">
-                            <span className="text-foreground">{caption}</span>
+                            <span className="look-ink-full">{caption}</span>
                             <span className="block">{source}</span>
                           </span>
                         </li>

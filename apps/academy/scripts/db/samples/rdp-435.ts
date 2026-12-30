@@ -339,7 +339,7 @@ export const feasibilitySample: Sample = {
       loginAs: adjoaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/phases/04E`,
       expect:
-        'P5 Feasibility, Open, RG-5. CHK-01 to CHK-05 all Passed: CHK-04 with "6 risks" and CHK-05 with "Conditionally Feasible, 5 of 5 points pass"; REL-01 to REL-04 on Yes, and nobody signed. Signing PL, DE and AN enables Submit for review. With Fuel OPEX of SOL-01 on 195 on P5.3, Cost & Payback is Failed and CHK-05 says SOL-01 never pays back. With REQ-04 on Not Met on P5.1, Conditionally Feasible fails CHK-05, while Not Currently Feasible passes CHK-05 with "Points that fail: Requirements." Reset the database afterwards.',
+        'P5 Feasibility, Open, RG-5. CHK-01 to CHK-05 all Passed: CHK-04 with "6 risks" and CHK-05 with "Conditionally Feasible, 5 of 5 points pass"; REL-01 to REL-04 on Checked, and nobody signed. Signing PL, DE and AN enables Submit for review. With Fuel OPEX of SOL-01 on 195 on P5.3, Cost & Payback is Failed and CHK-05 says SOL-01 never pays back. With REQ-04 on Not Met on P5.1, Conditionally Feasible fails CHK-05, while Not Currently Feasible passes CHK-05 with "Points that fail: Requirements." Reset the database afterwards.',
     },
     {
       screen: "The feasibility study, as the supervisor (RDP-435, RDP-436)",

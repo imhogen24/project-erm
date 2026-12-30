@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -47,7 +48,10 @@ export function WaitingPlansBox({
             }
             facts={
               <>
-                <LookListFact label="Phase">{phaseTitle(phase)}</LookListFact>
+                <LookListFact label="Phase">
+                  <span className="look-ink-full">{phaseTitle(phase)}</span>
+                  <LookState kind="test_plan" is="waiting" />
+                </LookListFact>
                 <LookListFact label="Asked by" says>
                   {askedBy}
                 </LookListFact>

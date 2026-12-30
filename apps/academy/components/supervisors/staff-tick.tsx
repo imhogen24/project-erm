@@ -26,10 +26,10 @@ export function StaffTick<Values extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <label className="tile-choice items-center p-3 text-sm font-medium text-foreground">
+          <label className="tile-choice look-label look-ink-full items-center p-3">
             <Checkbox
               ref={field.ref}
-              className="border-foreground/40"
+
               checked={field.value}
               onCheckedChange={(checked) => field.onChange(checked === true)}
               onBlur={field.onBlur}
@@ -41,7 +41,7 @@ export function StaffTick<Values extends FieldValues>({
           {fieldState.error && (
             <FieldError
               id={STAFF_ERROR_ID}
-              className="text-sm"
+
               errors={[fieldState.error]}
             />
           )}

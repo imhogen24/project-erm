@@ -55,7 +55,7 @@ export function WorkspaceForm() {
     <form
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className="relative w-full sm:w-96"
+      className="relative w-full px-(--look-row-inset) sm:max-w-96"
     >
       <FieldGroup className="gap-6">
         {failed && (
@@ -70,12 +70,7 @@ export function WorkspaceForm() {
             <WorkspaceNameField {...field} error={fieldState.error} />
           )}
         />
-        <Button
-          type="submit"
-          size="lg"
-          className="h-12 w-full text-base"
-          disabled={busy}
-        >
+        <Button type="submit" className="w-full" disabled={busy}>
           {busy ? "Creating workspace…" : "Create workspace"}
         </Button>
       </FieldGroup>

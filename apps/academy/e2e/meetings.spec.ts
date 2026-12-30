@@ -202,7 +202,10 @@ test("the leader plans a meeting, changes it and confirms it, and the others rea
   await question.getByRole("button", { name: "Confirm meeting" }).click()
   await expect(question).toBeHidden()
 
-  const state = page.getByRole("main").getByText("Confirmed", { exact: true })
+  const state = page
+    .getByRole("main")
+    .locator(".look-state")
+    .filter({ hasText: /^Confirmed$/ })
 
   await expect(state).toBeVisible()
   await expect(state).toBeFocused()

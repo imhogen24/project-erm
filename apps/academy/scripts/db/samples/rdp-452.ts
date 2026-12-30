@@ -262,7 +262,7 @@ export const closingLines: Sample = {
       loginAs: newLineLead.email,
       path: `/projects/<the id of ${NEW_LINE_PROJECT}>/phases/03H`,
       expect:
-        'P8 Thesis and closing, Open. G-8.1 Passed ("5 of 5"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Passed ("6 of 6"), then T-1 and T-2, both Failed. Release list: REL-01 to REL-03, all on No. Sign-off: PL "Tag parity, hours and thesis", DE "Process, equipment and work instructions", AN "Capacity or utilities, hazards and simulation", nobody signed. Once QA-05 passes, so does G-8.2.',
+        'P8 Thesis and closing, Open. G-8.1 Passed ("5 of 5"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Passed ("6 of 6"), then T-1 and T-2, both Failed. Release list: REL-01 to REL-03, all on Not checked. Sign-off: PL "Tag parity, hours and thesis", DE "Process, equipment and work instructions", AN "Capacity or utilities, hazards and simulation", nobody signed. Once QA-05 passes, so does G-8.2.',
     },
     {
       screen: "Tag Parity & Index of an existing line (RDP-452)",

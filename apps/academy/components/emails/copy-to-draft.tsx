@@ -57,7 +57,7 @@ export function CopyToDraft({
         {busy ? "Copying…" : "Copy to a new draft"}
       </Button>
       {message && (
-        <FieldError role="alert" className="text-sm">
+        <FieldError role="alert">
           {message}
         </FieldError>
       )}

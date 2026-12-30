@@ -69,13 +69,7 @@ export const nobodysText = (nobodys: number) =>
   `Left to pay ${pesewasText(nobodys)}. Any student can pay it.`
 
 // Checking: the student's own charge is not finished yet.
-export const shareStateNames = {
-  paid: "Paid",
-  waiting: "Waiting",
-  checking: "Checking",
-} as const
-
-export type ShareState = keyof typeof shareStateNames
+export type ShareState = "paid" | "waiting" | "checking"
 
 // A row of the box Shares, as people read it.
 export type ShownShare = {

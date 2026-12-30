@@ -60,10 +60,7 @@ function ChangedInCell({
   return (
     <LookListName label="Changed in">
       {/* A line in the bell opens the page here. */}
-      <span
-        id={markRowId(id)}
-        className="flex flex-wrap items-baseline gap-x-3"
-      >
+      <span id={markRowId(id)} className="flex flex-wrap items-center gap-x-3">
         <span className="look-list-title">
           <LineLink isLined href={phasePath(projectId, phase.workbook)}>
             {phaseTitle(phase)}, version {version}

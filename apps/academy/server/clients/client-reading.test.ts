@@ -139,21 +139,19 @@ describe("pure client formatting helpers", () => {
   it("formats phase subtitles and screen approval lines", () => {
     expect(
       clientPhaseSubtitle({
-        state: "approved",
         version: 1,
         approvedOn: "2027-01-11",
         approvedBy: "Dr. K. Mensah-Bonsu",
       })
-    ).toBe("Approved, version 1, 11 Jan 2027, Dr. K. Mensah-Bonsu")
+    ).toBe("Version 1, 11 Jan 2027, Dr. K. Mensah-Bonsu")
 
     expect(
       clientPhaseSubtitle({
-        state: "approved_thesis_only",
         version: 2,
         approvedOn: "2027-02-03",
         approvedBy: "Dr. K. Mensah-Bonsu",
       })
-    ).toBe("Approved, thesis only, version 2, 3 Feb 2027, Dr. K. Mensah-Bonsu")
+    ).toBe("Version 2, 3 Feb 2027, Dr. K. Mensah-Bonsu")
 
     expect(
       clientApprovedLine({
@@ -197,7 +195,12 @@ describe("client reading approved phases, screens, files, PDFs and thesis", () =
 
     // Add an observer to test team access refusal on client endpoints.
     const observerEmail = "obs.rdp471@example.com"
-    const observerId = await world.addPerson("Ama Observer", observerEmail, "lecturer")
+
+    const observerId = await world.addPerson(
+      "Ama Observer",
+      observerEmail,
+      "lecturer"
+    )
 
     await inviteObserver({
       ctx: leaderCtx,
@@ -358,7 +361,10 @@ describe("client reading approved phases, screens, files, PDFs and thesis", () =
     ))!
 
     const [specRecord] = await database
-      .select({ payload: toolRecords.payload, updatedAt: toolRecords.updatedAt })
+      .select({
+        payload: toolRecords.payload,
+        updatedAt: toolRecords.updatedAt,
+      })
       .from(toolRecords)
       .where(eq(toolRecords.id, specRecordId))
 
@@ -424,7 +430,10 @@ describe("client reading approved phases, screens, files, PDFs and thesis", () =
     const draftFileRef = `file:${draftOnlyFile!.id}`
 
     const [briefDraft] = await database
-      .select({ payload: toolRecords.payload, updatedAt: toolRecords.updatedAt })
+      .select({
+        payload: toolRecords.payload,
+        updatedAt: toolRecords.updatedAt,
+      })
       .from(toolRecords)
       .where(eq(toolRecords.id, briefRecordId))
 
@@ -737,7 +746,10 @@ describe("client reading approved phases, screens, files, PDFs and thesis", () =
     const notifBefore = (await database.select().from(notifications)).length
     const emailBefore = (await database.select().from(emailLog)).length
 
-    await readClientProject({ ctx: clientCtx, input: { projectId: project.id } })
+    await readClientProject({
+      ctx: clientCtx,
+      input: { projectId: project.id },
+    })
     await readClientPhase({
       ctx: clientCtx,
       input: { projectId: project.id, workbook: "02A" },

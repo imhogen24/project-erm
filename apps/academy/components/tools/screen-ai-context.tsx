@@ -131,7 +131,8 @@ export function ScreenAiProvider({
   const [isAccepting, setIsAccepting] = useState(false)
   const nextFocus = useRef<readonly string[]>([])
   // The entries there were before a check that found something, until the new ones come.
-  const [awaited, setAwaited] = useState<string>()
+  // Each check has an object of its own, so the reading begins anew with it.
+  const [awaited, setAwaited] = useState<{ entries: string }>()
   const savedAt = useRef(updatedAt)
   const [wasWriting, setWasWriting] = useState(isWriting)
 
@@ -179,7 +180,7 @@ export function ScreenAiProvider({
 
   const waiting = stored.map(({ id }) => id).join()
 
-  if (awaited !== undefined && awaited !== waiting) {
+  if (awaited !== undefined && awaited.entries !== waiting) {
     setAwaited(undefined)
   }
 
@@ -278,7 +279,7 @@ export function ScreenAiProvider({
       ),
     readAgain: (moves) => {
       movesFocus.current = moves
-      setAwaited(moves ? waiting : undefined)
+      setAwaited(moves ? { entries: waiting } : undefined)
       router.refresh()
     },
     dismiss: async (suggestionId) => {

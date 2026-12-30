@@ -26,7 +26,7 @@ import {
 } from "@/server/projects/with-project"
 import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 
-import { holdChapterRecord } from "./chapter-record"
+import { chapterRecord, holdChapterRecord } from "./chapter-record"
 
 export type DraftInput = { projectId: string; toolId: string }
 
@@ -64,6 +64,12 @@ export type DraftKind<Answer, Sent extends Material> = {
   practice?: (material: Sent) => Answer
   // Said while this screen is being drafted.
   running: string
+  // Why nothing more can be drafted for the screen as it is now, so the AI is not asked.
+  // Left out, there is always room.
+  whyFull?: (
+    payload: JsonObject | undefined,
+    earlier: readonly Pick<AiSuggestion, "state">[]
+  ) => string | undefined
   // What is kept of the answer, on the screen as it is now.
   checked: (
     answer: Answer,
@@ -100,6 +106,20 @@ async function assertMayDraft(
   }
 
   await assertPlanIncludes(database, details.workspaceId, "aiHelpers")
+}
+
+async function assertHasRoom(
+  database: Reader,
+  record: Awaited<ReturnType<typeof chapterRecord>>,
+  whyFull: DraftKind<never, Material>["whyFull"]
+): Promise<void> {
+  const why =
+    record &&
+    whyFull?.(record.payload, await suggestionsOnRecord(database, record.id))
+
+  if (why !== undefined) {
+    throw new EngineError("INVALID_STATE", why)
+  }
 }
 
 // The screen's record, or an empty one where nobody has written yet. A student who
@@ -222,7 +242,7 @@ export async function draftFromWork<Answer, Sent extends Material>(
 ): Promise<{ count: number }> {
   const { database, actor } = ctx
   const { projectId, toolId } = at
-  const { assertHas, practice } = kind
+  const { assertHas, practice, whyFull } = kind
   const opened = await openProject({ ctx, input: { projectId } })
 
   // Before the approved work is read, which takes longer than all the rest.
@@ -234,6 +254,12 @@ export async function draftFromWork<Answer, Sent extends Material>(
   if (!provider) {
     throw notAvailable()
   }
+
+  await assertHasRoom(
+    database,
+    await chapterRecord(database, projectId, toolId),
+    whyFull
+  )
 
   const { model } = provider
   const material = await kind.read(database, opened.project)
@@ -247,6 +273,11 @@ export async function draftFromWork<Answer, Sent extends Material>(
       hold: true,
       assertHas,
     })
+    await assertHasRoom(
+      inside.transaction,
+      await holdChapterRecord(inside.transaction, projectId, toolId),
+      whyFull
+    )
 
     return startDraft(
       inside.transaction,

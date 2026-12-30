@@ -330,15 +330,22 @@ test("a new line goes from its last open points to a shared portfolio", async ({
   }
 
   await expect(
-    table(page, "Release list").getByRole("radio", { name: "Yes" })
+    table(page, "Release list").getByRole("radio", {
+      name: "Checked",
+      exact: true,
+    })
   ).toHaveCount(3)
 
   for (const id of ["REL-01", "REL-02", "REL-03"]) {
     const release = rowOf(page, "Release list", id)
 
-    await release.getByRole("radio", { name: "Yes" }).click()
+    await release.getByRole("radio", { name: "Checked", exact: true }).click()
     await expect(
-      release.getByRole("radio", { name: "Yes", checked: true })
+      release.getByRole("radio", {
+        name: "Checked",
+        exact: true,
+        checked: true,
+      })
     ).toBeVisible()
   }
 

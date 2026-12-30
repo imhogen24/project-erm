@@ -32,7 +32,7 @@ function AnswerTable({
 }) {
   return (
     <TableBox title={`${title}, ${rows.length}`}>
-      <div className="@container text-sm">
+      <div className="look-text-small @container">
         <DataTable
           label={title}
           columns={[first, second]}
@@ -58,7 +58,7 @@ function Cell({ cell: { label, now, was } }: { cell: ChangedCell }) {
   const value = (
     <dd
       className={cn(
-        "flex min-w-0 flex-col px-4 py-2.5 text-sm",
+        "look-text-small flex min-w-0 flex-col px-4 py-2.5",
         was !== undefined && "changed-answer"
       )}
     >
@@ -73,7 +73,7 @@ function Cell({ cell: { label, now, was } }: { cell: ChangedCell }) {
   return (
     <div
       className={cn(
-        "border-t border-foreground/20",
+        "border-t border-(--look-hair)",
         label &&
           "grid grid-cols-1 @md:grid-cols-[minmax(0,1.5fr)_minmax(0,2.5fr)]"
       )}
@@ -81,7 +81,7 @@ function Cell({ cell: { label, now, was } }: { cell: ChangedCell }) {
       <dt
         className={cn(
           label
-            ? "bg-muted/30 px-4 py-2.5 text-sm break-words text-muted-foreground @md:border-r @md:border-foreground/20"
+            ? "look-beside bg-(--look-hover) px-4 py-2.5 break-words @md:border-r @md:border-(--look-hair)"
             : "sr-only"
         )}
       >
@@ -112,21 +112,21 @@ function underItems(cells: readonly ChangedCell[]) {
 
 function Change({ change: { name, note, cells } }: { change: AnswerChange }) {
   return (
-    <li className="border-foreground/20 not-first:border-t-4 not-first:border-double">
+    <li className="border-(--look-hair) not-first:border-t-4 not-first:border-double">
       {(name || note) && (
-        <p className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 text-sm">
+        <p className="look-text-small flex flex-wrap items-center gap-x-3 px-4 py-2.5">
           {name && (
             <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
               {name}
             </span>
           )}
-          {note && <span className="text-muted-foreground">{note}</span>}
+          {note && <span className="look-ink-quiet">{note}</span>}
         </p>
       )}
       {underItems(cells).map((group, index) => (
         <div key={index}>
           {group.under && (
-            <p className="border-t border-foreground/20 px-4 py-2.5 text-sm [overflow-wrap:anywhere]">
+            <p className="look-text-small border-t border-(--look-hair) px-4 py-2.5 [overflow-wrap:anywhere]">
               {group.under}
             </p>
           )}
@@ -174,16 +174,14 @@ export function ImportReportLists({
       )}
       {changes.length > 0 && (
         <section aria-label="Changes" className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium">
-            Changes, {countChanges(changes)}
-          </h2>
+          <h2 className="look-label">Changes, {countChanges(changes)}</h2>
           {changes.map((field) => (
             <ChangesOf key={field.field} field={field} />
           ))}
         </section>
       )}
       {toCorrect.length === 0 && changes.length === 0 && (
-        <p className="text-sm">{importMessages.noChange}</p>
+        <p className="look-text-small">{importMessages.noChange}</p>
       )}
       {notTaken.length > 0 && (
         <AnswerTable

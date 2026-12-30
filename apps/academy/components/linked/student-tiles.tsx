@@ -28,7 +28,7 @@ export function StudentTiles({
 }) {
   return (
     <Field data-invalid={error !== undefined}>
-      <span aria-hidden className="text-sm font-medium">
+      <span aria-hidden className="look-label">
         {questions.students}
       </span>
       <div
@@ -41,7 +41,7 @@ export function StudentTiles({
           <label key={id} className="tile-choice items-center p-3">
             <Checkbox
               // The field fades every box in it once one is off. Only the leader's is.
-              className="border-foreground/40 group-has-disabled/field:opacity-100 group-has-disabled/field:disabled:opacity-50"
+              className="group-has-disabled/field:opacity-100 group-has-disabled/field:disabled:opacity-50"
               aria-label={`${name}, ${roles.join(", ")}`}
               aria-invalid={error !== undefined && !isLeader}
               checked={isLeader || ticked.includes(id)}
@@ -54,11 +54,11 @@ export function StudentTiles({
                 )
               }
             />
-            <span className="flex min-w-0 flex-wrap gap-x-2 text-sm">
+            <span className="look-text-small flex min-w-0 flex-wrap gap-x-2">
               <span className="font-semibold [overflow-wrap:anywhere]">
                 {name}
               </span>
-              <span className="text-muted-foreground">{roles.join(", ")}</span>
+              <span className="look-ink-quiet">{roles.join(", ")}</span>
             </span>
           </label>
         ))}
@@ -66,7 +66,7 @@ export function StudentTiles({
       {error && (
         <FieldError
           id={ERROR_ID}
-          className="text-sm"
+
           errors={[{ message: error }]}
         />
       )}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
+import { LookMessage } from "@/components/look/message"
 import { closingFeeMessages, type ChargeState } from "@/lib/closing-payment"
 
 const SOON_MS = 5_000
@@ -56,9 +57,5 @@ export function AwaitPayment({
     }
   }, [check, router])
 
-  return (
-    <p role="status" className="note-panel text-sm font-medium">
-      {closingFeeMessages.checking}
-    </p>
-  )
+  return <LookMessage>{closingFeeMessages.checking}</LookMessage>
 }

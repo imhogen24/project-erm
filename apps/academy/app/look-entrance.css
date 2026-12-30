@@ -42,15 +42,8 @@
   line-height: var(--look-line-one);
 }
 
-.look-entrance-main > .look-heading {
-  color: var(--foreground);
-}
-
-@media (max-width: 767.98px) {
-  .look-entrance-main > .look-heading {
-    font-size: var(--look-text-title);
-    line-height: var(--look-leading-title);
-  }
+.look-entrance-main > .look-page-title {
+  color: var(--look-ink-full);
 }
 
 /* What Send the link again will say takes no room before it says it. */

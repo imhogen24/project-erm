@@ -1,6 +1,6 @@
 import { getDocumentControl } from "@imhogen/engine/document-control"
 import { createFakeTransport } from "@imhogen/engine/email"
-import { storages } from "@imhogen/engine/files/storage"
+import { seedFiles } from "@imhogen/engine/files/storage"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq, inArray } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -1485,7 +1485,7 @@ describe("seed", () => {
       "SELECT id, key FROM files WHERE storage = 'seed'"
     )) {
       expect(
-        (await storages.seed!.read(key)).length,
+        (await seedFiles.read(key)).length,
         `${id} ${key}`
       ).toBeGreaterThan(1000)
     }

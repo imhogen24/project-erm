@@ -1,6 +1,10 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
-import { storeOf, type Storages } from "@imhogen/engine/files/storage"
+import {
+  FileNotFoundError,
+  storeOf,
+  type Storages,
+} from "@imhogen/engine/files/storage"
 import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, asc, eq, isNotNull } from "drizzle-orm"
@@ -243,8 +247,16 @@ export async function readEmailFile({
     throw emailNotFound()
   }
 
-  return {
-    fileName: row.fileName,
-    content: await storeOf(storage, row.storage).read(row.key),
+  try {
+    return {
+      fileName: row.fileName,
+      content: await storeOf(storage, row.storage).read(row.key),
+    }
+  } catch (error) {
+    if (error instanceof FileNotFoundError) {
+      throw emailNotFound()
+    }
+
+    throw error
   }
 }

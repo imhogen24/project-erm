@@ -1,5 +1,6 @@
 import type { Database } from "@/db"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import { getApp } from "@imhogen/engine/app-definition"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { ARCHIVE, vaultDocuments } from "@/lib/archive"
 import {
   previewCellKey,
@@ -74,7 +75,7 @@ export async function archivedPdf(
   actor: string,
   projectId: string,
   row: number,
-  storage: Storages = storages
+  storage: Storages = getApp().storages()
 ): Promise<RecordPdf> {
   const document = vaultDocuments[row]
 

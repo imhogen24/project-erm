@@ -1,29 +1,17 @@
-import {
-  bigint,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core"
+import { bigint, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
 import { people, projects } from "./access"
-
-// Where a file's bytes are kept. Moving storage means copying the bytes and
-// changing this column; nothing else holds the storage's own links.
-// `seed` is the sample data's own files, kept in the app under
-// public/seed-files (server/files/storage.ts), so a seeded record can hold an
-// upload, such as P3a.3's drawing, without the storage being reached.
-export const fileStorages = ["uploadthing", "seed"] as const
-
-export const fileStorageEnum = pgEnum("file_storage", fileStorages)
+import { fileStorageColumn } from "./app-lists"
 
 // A file a person uploaded in the ERM. A record points at it as `file:<id>`,
 // never by the storage's link, and the link is made fresh each time the file
 // is opened. The project is empty until the upload is sent with a request.
+// `storage` names where the bytes are kept, one of the app's own list. Moving
+// storage means copying the bytes and changing this column; nothing else holds
+// the storage's own links.
 export const files = pgTable("files", {
   id: uuid().primaryKey().defaultRandom(),
-  storage: fileStorageEnum().notNull(),
+  storage: fileStorageColumn().notNull(),
   key: text().notNull().unique(),
   name: text().notNull(),
   size: bigint({ mode: "number" }).notNull(),

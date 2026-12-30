@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { NextResponse } from "next/server"
 
+import { getApp } from "../app/app-definition"
 import type { ActionContext } from "../context"
 import type { Database } from "../db"
 import type { JsonObject } from "../db/schema"
@@ -13,9 +14,17 @@ import {
   unsafeFileLinkFrom,
   type OlderCopies,
 } from "./files"
-import { storages, type Storages } from "./storage"
+import type { Storages } from "./storage"
 
 const NO_CACHE = { "cache-control": "private, no-store" }
+
+// The bytes come from the app's own address, so a file with a script in it,
+// such as an SVG, must never run as the app: the browser keeps to the type it
+// is given, and opens the file with no scripts and no address of its own.
+const NEVER_RUNS = {
+  "x-content-type-options": "nosniff",
+  "content-security-policy": "sandbox",
+}
 
 function contentResponse({
   bytes,
@@ -25,7 +34,7 @@ function contentResponse({
   contentType: string
 }) {
   return new NextResponse(new Uint8Array(bytes), {
-    headers: { "content-type": contentType, ...NO_CACHE },
+    headers: { "content-type": contentType, ...NEVER_RUNS, ...NO_CACHE },
   })
 }
 
@@ -44,7 +53,7 @@ export async function unsafeSendStoredFile({
   projectId,
   toolId,
   payloads,
-  storage = storages,
+  storage = getApp().storages(),
 }: {
   database: Pick<Database, "select">
   request: Request
@@ -113,7 +122,7 @@ export async function sendRecordFile({
           actor,
           recordId,
           reference,
-          storages,
+          getApp().storages(),
           olderCopies
         )
       )
@@ -124,7 +133,7 @@ export async function sendRecordFile({
       actor,
       recordId,
       reference,
-      storages,
+      getApp().storages(),
       olderCopies
     )
 

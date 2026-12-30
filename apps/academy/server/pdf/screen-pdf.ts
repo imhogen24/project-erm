@@ -1,4 +1,5 @@
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import { getApp } from "@imhogen/engine/app-definition"
+import type { Storages } from "@imhogen/engine/files/storage"
 import type { Look } from "@imhogen/engine/pdf/paper"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { readPictures } from "@imhogen/engine/pdf/pictures"
@@ -67,7 +68,7 @@ export async function unsafeScreenContent(
     facts,
     isMarked,
     now = new Date(),
-    storage = storages,
+    storage = getApp().storages(),
   }: ScreenPdfParts
 ): Promise<{ fileName: string; content: Content; look: Look }> {
   const { project, phase, worked, files } = shown
@@ -110,7 +111,7 @@ export async function screenContent({
   ctx,
   input,
   now = new Date(),
-  storage = storages,
+  storage = getApp().storages(),
 }: Asked): Promise<{ fileName: string; content: Content; look: Look }> {
   const shown = await screenOfRecord({ ctx, input })
   const { project, control } = shown

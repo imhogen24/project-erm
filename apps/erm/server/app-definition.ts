@@ -1,4 +1,6 @@
 import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
+import { seedFiles, type Storages } from "@imhogen/engine/files/storage"
+import { uploadThing } from "@imhogen/engine/files/uploadthing-storage"
 
 import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
 import { requestLayouts, submissionFields } from "@/lib/request-sheet"
@@ -66,6 +68,9 @@ function requestColumnsOf(track: ServiceTrack): string[] {
   ].map((field) => field.column)
 }
 
+// Where the ERM keeps its files, with the sample files of the seed data.
+const storages: Storages = { uploadthing: uploadThing, seed: seedFiles }
+
 export const ermApp = {
   roles,
   roleTitles: new Map(
@@ -83,6 +88,8 @@ export const ermApp = {
     Tier_3: requestColumnsOf("Tier_3"),
   },
   currency: "GHS",
+  storages: () => storages,
+  newFileStorage: "uploadthing",
   access: {
     matrix: permissionMatrix,
     extraApprovers,

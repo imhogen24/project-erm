@@ -16,6 +16,8 @@ export const testApp = {
   sequences: { invoice: { prefix: "INV", digits: 3 } },
   requestColumns: { Standard: ["name", "email"] },
   currency: "USD",
+  storages: () => ({}),
+  newFileStorage: "store",
   access: {
     matrix: {
       F1: { Writer: "RW", Approver: "RO" },

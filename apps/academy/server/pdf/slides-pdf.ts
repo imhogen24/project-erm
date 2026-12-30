@@ -1,5 +1,6 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import type { Look } from "@imhogen/engine/pdf/paper"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { readPictures } from "@imhogen/engine/pdf/pictures"
@@ -61,7 +62,7 @@ export async function slidesContent({
   ctx,
   input,
   now = new Date(),
-  storage = storages,
+  storage = getApp().storages(),
 }: Asked): Promise<{ fileName: string; content: SlidesContent; look: Look }> {
   const { database } = ctx
 

@@ -1,8 +1,11 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 
 import { SignInForm } from "@imhogen/ui/components/sign-in-form"
 import { LookEntrance } from "@/components/look/entrance"
 import { EXAMPLE_EMAIL } from "@/lib/auth-page"
+
+export const metadata: Metadata = { title: "Sign in · IMHOGEN Academy" }
 
 export default function Page() {
   return (

@@ -222,7 +222,7 @@ const trialsAiCheck: ScreenAiCheck = {
     ],
   }),
   kinds: [DOES_NOT_FIX_CAUSE],
-  restsOn: { [DOES_NOT_FIX_CAUSE]: { row: ["links", "observed"] } },
+  restsOn: { [DOES_NOT_FIX_CAUSE]: { row: ["links", "observed", "impact"] } },
   refusedWords: NEVER_SAFE,
   instructions: `Review the trials of a small test rig and its technical issues. Write notes only; never propose a reading, a result, a status or any other cell change. Never state that anything is safe.
 - ${DOES_NOT_FIX_CAUSE} (on ${issuesTable.key}, cell modification): the Corrective Modification has nothing to do with the Observed Issue / Deviation of its row. Quote the modification.

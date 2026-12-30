@@ -1,21 +1,25 @@
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import type { ReactNode } from "react"
+import { LinkIcon } from "@phosphor-icons/react/ssr"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { CopyButton } from "@imhogen/ui/components/copy-button"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { PictureView } from "@imhogen/ui/components/picture-view"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { LookUnder } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
+import {
+  LookEntry,
+  LookEntryAction,
+  LookEntryFact,
+  LookEntryName,
+  LookList,
+} from "@/components/look/list"
+import { LookPanel } from "@/components/look/panel"
+import { LookPart } from "@/components/look/part"
 import { EditAbout } from "@/components/portfolio/edit-about"
 import { EditPictures } from "@/components/portfolio/edit-pictures"
 import {
@@ -24,7 +28,6 @@ import {
   StopSharing,
 } from "@/components/portfolio/portfolio-buttons"
 import { TemplateReuseBox } from "@/components/portfolio/template-reuse"
-import { Line } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import {
   portfolioPath,
@@ -45,27 +48,6 @@ import {
 const rolesOf = ({ roles }: PortfolioView["people"][number]) =>
   roles.map((role) => roleNames[role]).join(", ")
 
-// One part of what the page shows: its name, its button, then what it holds.
-function Part({
-  title,
-  edit,
-  children,
-}: {
-  title: string
-  edit: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-3 p-4 not-last:border-b not-last:border-foreground/20">
-      <div className="flex min-h-12 items-center justify-between gap-4">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {edit}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 function NamesBox({
   projectId,
   people,
@@ -75,40 +57,32 @@ function NamesBox({
   mayChangeName: boolean
 }) {
   return (
-    <TableBox title="Names on the page">
-      <DataTable
+    <LookPart title="Names on the page">
+      <LookList
         label="Names on the page"
         columns={[
-          "Name",
-          "Role",
+          "Name and role",
           "On the page",
           ...(mayChangeName ? ["Change"] : []),
         ]}
-        widths={widthsOf([
-          "text",
-          "long",
-          "standard",
-          ...(mayChangeName ? (["standard"] as const) : []),
-        ])}
+        widths={`minmax(12rem, 1fr) max-content${mayChangeName ? " minmax(max-content, 8rem)" : ""}`}
       >
         {people.map((person) => (
-          <DataRow key={person.id}>
-            <DataCell label="Name">
-              <Line typed>{person.name}</Line>
-            </DataCell>
-            <DataCell label="Role">
-              <Line>{rolesOf(person)}</Line>
-            </DataCell>
-            <DataCell label="On the page">
-              <span className="whitespace-nowrap">
-                {person.hasAgreed ? "Name shown" : "Name not shown"}
-              </span>
-            </DataCell>
+          <LookEntry key={person.id}>
+            <LookEntryName
+              sign={<LookFace name={person.name} />}
+              under={rolesOf(person)}
+            >
+              {person.name}
+            </LookEntryName>
+            <LookEntryFact
+              isStrong={person.hasAgreed}
+              className="whitespace-nowrap"
+            >
+              {person.hasAgreed ? "Name shown" : "Name not shown"}
+            </LookEntryFact>
             {mayChangeName && (
-              <DataCell
-                label="Change"
-                className={person.isMe ? undefined : "@max-xl:hidden"}
-              >
+              <LookEntryAction>
                 {person.isMe && (
                   <OwnName
                     projectId={projectId}
@@ -116,12 +90,12 @@ function NamesBox({
                     shownAs={`${person.name}, ${rolesOf(person)}`}
                   />
                 )}
-              </DataCell>
+              </LookEntryAction>
             )}
-          </DataRow>
+          </LookEntry>
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookPart>
   )
 }
 
@@ -187,88 +161,109 @@ export default async function Page({
           </>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-overview">
           {sharedAt && (
-            <TableBox title="Link">
-              <div className="flex items-center justify-between gap-4 p-4">
-                <Line typed>{address}</Line>
-                <CopyButton text={address} label="the link" />
-              </div>
-            </TableBox>
+            <LookPanel
+              step={3}
+              role="region"
+              aria-label="Link"
+              className="flex items-center gap-3 py-2 pr-2 pl-4 text-sm"
+            >
+              <LinkIcon aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-foreground">
+                {address}
+              </span>
+              <CopyButton text={address} label="the link" />
+            </LookPanel>
           )}
-          <NamesBox
-            projectId={projectId}
-            people={people}
-            mayChangeName={isOnPage || mayHideName}
-          />
-          <TemplateReuseBox projectId={projectId} reuse={reuse} />
-          <TableBox title="What the page shows">
-            <Part
-              title="About the project"
-              edit={
-                isLeader && (
-                  <EditAbout
-                    projectId={projectId}
-                    revision={revision}
-                    text={about ?? opened.details.problemStatement}
-                  />
-                )
-              }
+          <div className="look-columns">
+            <section
+              aria-label="What the page shows"
+              className="look-parts gap-6!"
             >
-              {about ? (
-                <Line typed>{about}</Line>
-              ) : (
-                <EmptyState size="inline" title="No text yet" />
-              )}
-            </Part>
-            <Part
-              title="Pictures"
-              edit={
-                isLeader &&
-                offered.length > 0 && (
-                  <EditPictures
-                    projectId={projectId}
-                    revision={revision}
-                    pictures={pictures.map(({ fileId, caption }) => ({
-                      picture: fileId,
-                      caption,
-                    }))}
-                    options={offered.map(({ fileId, name, recordId }) => ({
-                      fileId,
-                      name,
-                      src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
-                    }))}
+              <LookPart
+                title="About the project"
+                action={
+                  isLeader && (
+                    <EditAbout
+                      projectId={projectId}
+                      revision={revision}
+                      text={about ?? opened.details.problemStatement}
+                    />
+                  )
+                }
+              >
+                {about ? (
+                  <p className="look-part-words max-w-[70ch] whitespace-pre-line">
+                    {about}
+                  </p>
+                ) : (
+                  <EmptyState
+                    size="inline"
+                    className="px-2 py-3"
+                    title="No text yet"
                   />
-                )
-              }
-            >
-              {pictures.length > 0 ? (
-                <ol className="grid gap-4 @2xl:grid-cols-2">
-                  {pictures.map(({ id, caption, source }) => (
-                    <li key={id} className="flex min-w-0 flex-col gap-2">
-                      <PictureView
-                        src={publicPicturePath(code, id)}
-                        label={caption}
-                      />
-                      <Line typed>{caption}</Line>
-                      <Line quiet typed>
-                        {source}
-                      </Line>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <EmptyState
-                  size="inline"
-                  title={
-                    isLeader && offered.length === 0
-                      ? "The approved work has no drawings"
-                      : "No pictures yet"
-                  }
-                />
-              )}
-            </Part>
-          </TableBox>
+                )}
+              </LookPart>
+              <LookPart
+                title="Pictures"
+                count={pictures.length || undefined}
+                action={
+                  isLeader &&
+                  offered.length > 0 && (
+                    <EditPictures
+                      projectId={projectId}
+                      revision={revision}
+                      pictures={pictures.map(({ fileId, caption }) => ({
+                        picture: fileId,
+                        caption,
+                      }))}
+                      options={offered.map(({ fileId, name, recordId }) => ({
+                        fileId,
+                        name,
+                        src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
+                      }))}
+                    />
+                  )
+                }
+              >
+                {pictures.length > 0 ? (
+                  <ol className="look-gallery grid gap-5 px-2 pt-1 @2xl:grid-cols-2">
+                    {pictures.map(({ id, caption, source }) => (
+                      <li key={id} className="flex min-w-0 flex-col gap-2">
+                        <PictureView
+                          src={publicPicturePath(code, id)}
+                          label={caption}
+                        />
+                        <span className="[overflow-wrap:anywhere]">
+                          <span className="text-foreground">{caption}</span>
+                          <LookUnder>{source}</LookUnder>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <EmptyState
+                    size="inline"
+                    className="px-2 py-3"
+                    title={
+                      isLeader && offered.length === 0
+                        ? "The approved work has no drawings"
+                        : "No pictures yet"
+                    }
+                  />
+                )}
+              </LookPart>
+            </section>
+            <div className="look-parts">
+              <NamesBox
+                projectId={projectId}
+                people={people}
+                mayChangeName={isOnPage || mayHideName}
+              />
+              <TemplateReuseBox projectId={projectId} reuse={reuse} />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

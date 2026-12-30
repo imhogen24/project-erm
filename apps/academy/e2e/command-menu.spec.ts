@@ -179,9 +179,9 @@ test("a standard opens in the panel over the page, and Back leads to the list", 
   await page.keyboard.type("iso12100")
   await expect(menu(page).getByRole("option")).toHaveCount(1)
   await page.keyboard.press("Enter")
-  await expect(panel.getByRole("heading", { level: 2 }).last()).toContainText(
-    "ISO 12100"
-  )
+  await expect(
+    panel.getByRole("heading", { name: /^ISO 12100/, level: 2 })
+  ).toBeVisible()
   await expect(menu(page)).toHaveCount(0)
   await expect(back).toBeFocused()
   expect(page.url()).toBe(address)

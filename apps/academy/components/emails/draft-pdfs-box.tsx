@@ -1,19 +1,25 @@
 "use client"
 
+import { FilePdfIcon } from "@phosphor-icons/react"
+
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+import {
+  LookEntry,
+  LookEntryAction,
+  LookEntryFact,
+  LookEntryName,
+  LookEntryState,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import { focusFirstOf } from "@/lib/focus"
 import { pickKey, type EmailPick } from "@/lib/project-emails/attachments"
-import type { AttachableGroup, DraftAttachment } from "@/lib/project-emails/shown"
+import type {
+  AttachableGroup,
+  DraftAttachment,
+} from "@/lib/project-emails/shown"
 
 import { ATTACH_PDFS_ID, AttachPdfsDialog } from "./attach-pdfs-dialog"
 
@@ -51,82 +57,66 @@ export function DraftPdfsBox({
   }
 
   return (
-    <TableBox title="PDFs">
+    <LookPart title="PDFs" count={files.length || undefined}>
       {files.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title="No PDFs attached" />
+        <EmptyState
+          size="inline"
+          className="px-2 py-3"
+          title="No PDFs attached"
+        />
       ) : (
-        <DataTable
+        <LookList
           label="PDFs"
-          columns={[
-            "Name",
-            "From",
-            "State",
-            "PDF",
-            ...(canEdit ? [""] : []),
-          ]}
-          widths={widthsOf([
-            "long",
-            "text",
-            "standard",
-            "short",
-            ...(canEdit ? (["short"] as const) : []),
-          ])}
+          columns={["Name", "From", "State", "PDF", ...(canEdit ? [""] : [])]}
+          widths={`minmax(9rem, 1fr) minmax(5rem, 0.6fr) max-content max-content${canEdit ? " max-content" : ""}`}
         >
-          {files.map((file, index) => {
-            const key = pickKey(file)
-
-            return (
-              <DataRow key={key}>
-                <DataCell label="Name">
-                  <Line typed>{file.name}</Line>
-                </DataCell>
-                <DataCell label="From">
-                  <Line>{file.from}</Line>
-                </DataCell>
-                <DataCell label="State">
-                  {file.isMissing ? (
-                    <span className="text-sm text-destructive">
-                      {file.state}
-                    </span>
-                  ) : (
-                    <Line>{file.state}</Line>
-                  )}
-                </DataCell>
-                <DataCell label="PDF">
-                  {file.href && !file.isMissing ? (
-                    <a
-                      href={file.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="whitespace-nowrap underline underline-offset-4"
-                    >
-                      Open
-                    </a>
-                  ) : (
-                    <Line>-</Line>
-                  )}
-                </DataCell>
-                {canEdit && (
-                  <DataCell label="">
-                    <Button
-                      id={removeId(index)}
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="w-fit"
-                      onClick={() => removeAt(index)}
-                    >
-                      Remove
-                    </Button>
-                  </DataCell>
+          {files.map((file, index) => (
+            <LookEntry key={pickKey(file)}>
+              <LookEntryName sign={<FilePdfIcon aria-hidden />}>
+                {file.name}
+              </LookEntryName>
+              <LookEntryFact>{file.from}</LookEntryFact>
+              <LookEntryFact>
+                {file.isMissing ? (
+                  <span className="text-destructive">{file.state}</span>
+                ) : (
+                  file.state
                 )}
-              </DataRow>
-            )
-          })}
-        </DataTable>
+              </LookEntryFact>
+              <LookEntryState>
+                {file.href && !file.isMissing ? (
+                  <a
+                    href={file.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="look-text-link"
+                  >
+                    Open
+                  </a>
+                ) : (
+                  "-"
+                )}
+              </LookEntryState>
+              {canEdit && (
+                <LookEntryAction className="look-beside">
+                  <Button
+                    id={removeId(index)}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="w-fit"
+                    onClick={() => removeAt(index)}
+                  >
+                    Remove
+                  </Button>
+                </LookEntryAction>
+              )}
+            </LookEntry>
+          ))}
+        </LookList>
       )}
       {onChange && (
-        <div className="flex flex-col items-start gap-2 border-t border-foreground/20 p-4">
+        <div className="flex flex-col items-start gap-2 px-2 pt-2">
           <AttachPdfsDialog
             attachable={attachable}
             attached={files.map(({ kind, targetId }) => ({ kind, targetId }))}
@@ -139,6 +129,6 @@ export function DraftPdfsBox({
           )}
         </div>
       )}
-    </TableBox>
+    </LookPart>
   )
 }

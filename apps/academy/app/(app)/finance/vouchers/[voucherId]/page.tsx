@@ -1,19 +1,24 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
-import { Line, LineLink } from "@/components/table-line"
+import { HistoryBox } from "@/components/finance/history-box"
+import {
+  LookDetail,
+  LookDetails,
+  LookFigure,
+  LookFigures,
+} from "@/components/look/details"
+import {
+  LookEntry,
+  LookEntryFact,
+  LookEntryName,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import { VoucherCode } from "@/components/vouchers/voucher-code"
 import { VoucherButtons } from "@/components/vouchers/voucher-forms"
 import { VoucherStateChip } from "@/components/vouchers/voucher-state"
@@ -62,92 +67,80 @@ export default async function Page({
           )
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Voucher">
-            <FieldGrid>
-              <FieldItem label="Teams paid for">
-                <Line>{voucher.teams}</Line>
-              </FieldItem>
-              <FieldItem label="Used">
-                <Line>{usedText(voucher)}</Line>
-              </FieldItem>
-              <FieldItem label="Amount">
-                <Line>{pesewasText(voucher.amountPesewas)}</Line>
-              </FieldItem>
-              <FieldItem label="Each team">
-                <Line>
-                  {pesewasText(voucher.amountPesewas / voucher.teams)}
-                </Line>
-              </FieldItem>
-              <FieldItem label="Payment reference">
-                <Line typed>{voucher.paymentReference}</Line>
-              </FieldItem>
-              <FieldItem label="Paid on">
-                <Line>{shownDay(voucher.paidOn)}</Line>
-              </FieldItem>
-              <FieldItem label="Last day to use it">
-                <Line>{shownDay(voucher.lastDay)}</Line>
-              </FieldItem>
-              <FieldItem label="Created">
-                <Line typed>
-                  {`${shownDay(dayOf(voucher.createdAt))}, ${voucher.createdByName}`}
-                </Line>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-          <TableBox title="Teams">
-            {voucher.projects.length === 0 ? (
-              <EmptyState size="inline" title="No team has used it yet" />
-            ) : (
-              <DataTable
-                label="Teams"
-                columns={["Project", "Leader", "Used on"]}
-                widths={widthsOf(["long", "text", "short"])}
+        <div className="look-overview">
+          <LookFigures>
+            <LookFigure label="Used">{usedText(voucher)}</LookFigure>
+            <LookFigure label="Teams paid for">{voucher.teams}</LookFigure>
+            <LookFigure label="Amount">
+              {pesewasText(voucher.amountPesewas)}
+            </LookFigure>
+            <LookFigure label="Each team">
+              {pesewasText(voucher.amountPesewas / voucher.teams)}
+            </LookFigure>
+          </LookFigures>
+          <div className="look-columns">
+            <div className="look-parts">
+              <LookPart
+                title="Teams"
+                count={voucher.projects.length || undefined}
               >
-                {voucher.projects.map((team) => (
-                  <DataRow key={team.id}>
-                    <DataCell label="Project">
-                      <LineLink typed href={paymentPath(team.projectId)}>
-                        {team.title}
-                      </LineLink>
-                      <Line quiet>{team.requestId}</Line>
-                    </DataCell>
-                    <DataCell label="Leader">
-                      <Line typed>{team.leader}</Line>
-                    </DataCell>
-                    <DataCell label="Used on">
-                      <span className="whitespace-nowrap">
-                        {shownDay(dayOf(team.usedAt))}
-                      </span>
-                    </DataCell>
-                  </DataRow>
-                ))}
-              </DataTable>
-            )}
-          </TableBox>
-          <TableBox title="History">
-            <DataTable
-              label="History"
-              columns={["Date", "Who", "What"]}
-              widths={widthsOf(["short", "standard", "long"])}
-            >
-              {voucher.history.map((line) => (
-                <DataRow key={line.id}>
-                  <DataCell label="Date">
-                    <span className="whitespace-nowrap">
-                      {shownDay(dayOf(line.createdAt))}
-                    </span>
-                  </DataCell>
-                  <DataCell label="Who">
-                    <Line typed>{line.who}</Line>
-                  </DataCell>
-                  <DataCell label="What">
-                    <Line typed>{changeText(line)}</Line>
-                  </DataCell>
-                </DataRow>
-              ))}
-            </DataTable>
-          </TableBox>
+                {voucher.projects.length === 0 ? (
+                  <EmptyState
+                    size="inline"
+                    className="px-2 py-3"
+                    title="No team has used it yet"
+                  />
+                ) : (
+                  <LookList
+                    label="Teams"
+                    columns={["Project", "Leader", "Used on"]}
+                    widths="minmax(12rem, 1fr) minmax(7rem, 0.6fr) max-content"
+                  >
+                    {voucher.projects.map((team) => (
+                      <LookEntry key={team.id} opens>
+                        <LookEntryName under={team.requestId}>
+                          <Link
+                            href={paymentPath(team.projectId)}
+                            className="stretched-link"
+                          >
+                            {team.title}
+                          </Link>
+                        </LookEntryName>
+                        <LookEntryFact isLong>{team.leader}</LookEntryFact>
+                        <LookEntryFact className="whitespace-nowrap tabular-nums">
+                          {shownDay(dayOf(team.usedAt))}
+                        </LookEntryFact>
+                      </LookEntry>
+                    ))}
+                  </LookList>
+                )}
+              </LookPart>
+              <HistoryBox
+                lines={voucher.history.map((line) => ({
+                  id: line.id,
+                  day: shownDay(dayOf(line.createdAt)),
+                  who: line.who,
+                  what: changeText(line),
+                }))}
+              />
+            </div>
+            <LookPart title="Voucher">
+              <LookDetails>
+                <LookDetail label="Last day to use it">
+                  {shownDay(voucher.lastDay)}
+                </LookDetail>
+                <LookDetail label="Payment reference">
+                  {voucher.paymentReference}
+                </LookDetail>
+                <LookDetail label="Paid on">
+                  {shownDay(voucher.paidOn)}
+                </LookDetail>
+                <LookDetail label="Created">
+                  {`${shownDay(dayOf(voucher.createdAt))}, ${voucher.createdByName}`}
+                </LookDetail>
+              </LookDetails>
+            </LookPart>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

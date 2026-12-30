@@ -14,8 +14,8 @@ test("a signed-out person is sent to Sign in from any address but the website", 
     page.getByRole("heading", { name: "Sign in", level: 1 })
   ).toBeVisible()
   await expect(
-    page.getByText("Every project, from first brief to thesis, in one place.")
-  ).toBeVisible()
+    page.getByRole("link", { name: "IMHOGEN Academy" })
+  ).toHaveAttribute("href", "/")
 })
 
 test("Kwaku Boateng signs in with the seeded account", async ({ page }) => {

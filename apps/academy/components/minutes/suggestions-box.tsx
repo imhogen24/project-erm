@@ -185,6 +185,7 @@ export function SuggestionsBox({
                           {!stop && (
                             <Button
                               type="button"
+                              variant="secondary"
                               disabled={isBusy}
                               aria-label={`Accept: ${named}`}
                               onClick={() =>
@@ -198,7 +199,7 @@ export function SuggestionsBox({
                           )}
                           <Button
                             type="button"
-                            variant="secondary"
+                            variant="outline"
                             disabled={isBusy}
                             aria-label={`Reject: ${named}`}
                             onClick={() => void decide(id, "reject", onReject)}

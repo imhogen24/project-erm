@@ -101,7 +101,7 @@ test("the leader starts the payment, another student fails, waits and pays, and 
   // The next try takes the message of the last one away.
   await button(page, PAY).click()
   await button(page, "Leave it").click()
-  await expect(page.getByText(CHECKING)).toBeVisible()
+  await expect(page.getByText(CHECKING).filter({ visible: true })).toBeVisible()
   await expect(page.getByText(NOT_THROUGH)).toHaveCount(0)
   await expect(chip(page)).toHaveText("Not paid")
 
@@ -165,7 +165,9 @@ test("a payment that is on its way arrives on the open page, and a stale button 
   const practice = other.url()
 
   await button(other, "Leave it").click()
-  await expect(other.getByText(CHECKING)).toBeVisible()
+  await expect(
+    other.getByText(CHECKING).filter({ visible: true })
+  ).toBeVisible()
 
   // Approved on the phone, while the page waits.
   const phone = await other.context().newPage()

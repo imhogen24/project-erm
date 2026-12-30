@@ -6,18 +6,19 @@ import { useEffect, useRef, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { LookFigure, LookFigures } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookEntry,
+  LookEntryAction,
+  LookEntryFact,
+  LookEntryName,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { SavingSelect } from "@/components/minutes/saving-select"
 import { useLoaded } from "@/components/minutes/use-loaded"
-import { Line } from "@/components/table-line"
 import { itemStatuses } from "@/lib/minutes/steps"
 import {
   listItemsAction,
@@ -102,25 +103,15 @@ function Totals({ items }: { items: readonly ProjectItem[] }) {
   const { total, resolved, rate, openHigh, openParked } = itemTotals(items)
 
   return (
-    <TableBox title="Totals" className="@container">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 p-4 @lg:grid-cols-3">
-        {(
-          [
-            ["Total Items", total],
-            ["Resolved Items", resolved],
-            ["Resolution %", rate],
-            ["Open High Actions", openHigh],
-            ["Open Parking Lot", openParked],
-          ] as const
-        ).map(([label, value]) => (
-          <FieldItem key={label} label={label}>
-            <span className="text-[var(--text-body)] tabular-nums">
-              {value}
-            </span>
-          </FieldItem>
-        ))}
-      </div>
-    </TableBox>
+    <LookPart title="Totals">
+      <LookFigures className="look-totals">
+        <LookFigure label="Total Items">{total}</LookFigure>
+        <LookFigure label="Resolved Items">{resolved}</LookFigure>
+        <LookFigure label="Resolution %">{rate}</LookFigure>
+        <LookFigure label="Open High Actions">{openHigh}</LookFigure>
+        <LookFigure label="Open Parking Lot">{openParked}</LookFigure>
+      </LookFigures>
+    </LookPart>
   )
 }
 
@@ -128,10 +119,18 @@ function DueDate({ item }: { item: ProjectItem }) {
   const isLate = item.isPast && isOpenItem(item)
 
   return (
-    <Line className={isLate ? "text-destructive" : undefined}>
-      {item.date ? shownDay(item.date) : "-"}
-      {isLate && <span className="sr-only"> (passed)</span>}
-    </Line>
+    <LookEntryFact
+      isNone={!item.date}
+      className="whitespace-nowrap tabular-nums"
+    >
+      {isLate ? (
+        <span data-open="true" className="status-chip">
+          Due {shownDay(item.date ?? "")} (passed)
+        </span>
+      ) : (
+        `Due ${shownDay(item.date ?? "")}`
+      )}
+    </LookEntryFact>
   )
 }
 
@@ -147,38 +146,11 @@ function Row({
   onOpen: () => void
 }) {
   return (
-    <DataRow>
-      <DataCell label="ID">
-        <span className="whitespace-nowrap">{item.id}</span>
-      </DataCell>
-      <DataCell label="Item Type">
-        <Line>{itemKindNames[item.kind]}</Line>
-      </DataCell>
-      <DataCell label="Description" className="@xl:min-w-64">
-        <Line typed>{item.statement}</Line>
-      </DataCell>
-      <DataCell label="Linked Record">
-        {item.link?.path ? (
-          <Link
-            href={item.link.path}
-            className="w-fit underline underline-offset-4"
-          >
-            {item.link.name}
-          </Link>
-        ) : (
-          <Line>{item.link?.name ?? "-"}</Line>
-        )}
-      </DataCell>
-      <DataCell label="Assignee">
-        <Line>{item.person ?? "-"}</Line>
-      </DataCell>
-      <DataCell label="Due Date">
-        <DueDate item={item} />
-      </DataCell>
-      <DataCell label="Priority">
-        <Line>{item.priority ?? "-"}</Line>
-      </DataCell>
-      <DataCell label="Status">
+    <LookEntry className="look-task">
+      <LookEntryName>
+        <span className="whitespace-pre-line">{item.statement}</span>
+      </LookEntryName>
+      <LookEntryAction>
         {item.mayChange && item.status ? (
           <SavingSelect
             id={statusId(item)}
@@ -197,32 +169,53 @@ function Row({
             onSaved={onStatus}
           />
         ) : (
-          <Line>{item.status ?? "-"}</Line>
+          item.status && <span className="status-chip">{item.status}</span>
         )}
-      </DataCell>
-      <DataCell label="Minutes" className="@xl:min-w-48">
+      </LookEntryAction>
+      <LookEntryFact className="whitespace-nowrap">
+        {item.id}, {itemKindNames[item.kind]}
+      </LookEntryFact>
+      <LookEntryFact isStrong isNone={!item.person}>
+        <span className="flex items-center gap-1.5">
+          <LookFace name={item.person ?? ""} />
+          {item.person}
+        </span>
+      </LookEntryFact>
+      <DueDate item={item} />
+      <LookEntryFact isNone={!item.priority}>
+        {item.priority} priority
+      </LookEntryFact>
+      <LookEntryFact isNone={!item.link}>
+        {item.link?.path ? (
+          <Link href={item.link.path} className="look-text-link">
+            {item.link.name}
+          </Link>
+        ) : (
+          item.link?.name
+        )}
+      </LookEntryFact>
+      <LookEntryFact isLong>
         <button
           type="button"
           data-item={keyOf(item)}
           onClick={onOpen}
-          className="w-fit text-left [overflow-wrap:anywhere] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="look-text-link text-left whitespace-normal!"
         >
           {item.minutesTitle}
         </button>
-      </DataCell>
-    </DataRow>
+      </LookEntryFact>
+    </LookEntry>
   )
 }
 
 const columns = [
-  "ID",
-  "Item Type",
   "Description",
-  "Linked Record",
+  "Status",
+  "ID and Item Type",
   "Assignee",
   "Due Date",
   "Priority",
-  "Status",
+  "Linked Record",
   "Minutes",
 ]
 
@@ -297,7 +290,7 @@ export function MinutesTasks({
 
   if (items.length === 0) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col p-4">
+      <div className="look-drawer-body">
         <EmptyState
           drawing="flange"
           title="No tasks yet"
@@ -308,12 +301,9 @@ export function MinutesTasks({
   }
 
   return (
-    <div
-      ref={box}
-      className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4"
-    >
+    <div ref={box} className="look-drawer-body">
       <Totals items={items} />
-      <div className="flex flex-wrap gap-x-6 gap-y-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3 px-2">
         <Filter
           id={SHOW_ID}
           label="Show"
@@ -331,21 +321,12 @@ export function MinutesTasks({
       {shown.length === 0 ? (
         <EmptyState drawing="bracket" title={nothingFits(filter)} />
       ) : (
-        <TableBox title="Tasks" className="@container">
-          <DataTable
+        <LookPart title="Tasks" count={shown.length}>
+          <LookList
             label="Tasks"
             columns={columns}
-            widths={widthsOf([
-              "serial",
-              "short",
-              "long",
-              "short",
-              "standard",
-              "short",
-              "short",
-              "date",
-              "text",
-            ])}
+            widths="minmax(0, 1fr)"
+            room="never"
           >
             {shown.map((item) => (
               <Row
@@ -356,8 +337,8 @@ export function MinutesTasks({
                 onOpen={() => onOpen(item.minutesId, keyOf(item))}
               />
             ))}
-          </DataTable>
-        </TableBox>
+          </LookList>
+        </LookPart>
       )}
     </div>
   )

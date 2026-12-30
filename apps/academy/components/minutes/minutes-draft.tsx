@@ -11,10 +11,10 @@ import {
   type RecordApp,
 } from "@imhogen/ui/components/record-app"
 import { ToolForm } from "@imhogen/ui/components/tool-form"
-import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { AskFirst } from "@/components/ask-first"
+import { LookDrawerBar } from "@/components/look/drawer"
 import { FinalBoxes } from "@/components/minutes/final-boxes"
 import { MinutesButtons, STATE_ID } from "@/components/minutes/minutes-buttons"
 import {
@@ -58,6 +58,7 @@ const STALE = "Someone else saved these minutes. Reload to see their changes."
 
 // One set of minutes, in place of the list.
 export function MinutesDraft({
+  title,
   projectId,
   minutesId,
   backLabel,
@@ -65,6 +66,8 @@ export function MinutesDraft({
   onBack,
   onDeleted,
 }: {
+  // The panel's own name, for a screen reader.
+  title: string
   projectId: string
   minutesId: string
   // Where the way back leads, such as "All minutes".
@@ -102,20 +105,27 @@ export function MinutesDraft({
 
   return (
     <>
-      <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 border-b px-4 py-2">
-        <Button
-          ref={back}
-          variant="ghost"
-          onClick={onBack}
-          className="h-10 gap-2 px-2 text-sm"
+      <LookDrawerBar
+        title={title}
+        back={
+          <Button
+            ref={back}
+            variant="ghost"
+            onClick={onBack}
+            className="look-drawer-back"
+          >
+            <ArrowLeftIcon aria-hidden />
+            {backLabel}
+          </Button>
+        }
+      >
+        <p
+          role="status"
+          className="min-w-0 text-[0.8125rem] [overflow-wrap:anywhere] text-muted-foreground"
         >
-          <ArrowLeftIcon aria-hidden className="size-4" />
-          {backLabel}
-        </Button>
-        <p role="status" className="min-w-0 text-sm [overflow-wrap:anywhere]">
           {saying}
         </p>
-      </div>
+      </LookDrawerBar>
       {answer?.status === "found" ? (
         <MinutesSheet
           key={answer.time}
@@ -362,19 +372,21 @@ function MinutesSheet({
       ref={region}
       role="region"
       aria-label={form.name}
-      className="panel-sheet flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 sm:p-6"
+      className="panel-sheet look-drawer-body look-minutes"
     >
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">
-          {title.trim() || "No title"}
-        </h2>
+      <div className="flex flex-col gap-2 px-2 pt-1">
+        <h2 className="look-drawer-title">{title.trim() || "No title"}</h2>
         <p
           id={STATE_ID}
           tabIndex={-1}
           className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground outline-none"
         >
-          <Badge variant="secondary">{minutesStateNames[minutes.state]}</Badge>
-          {form.name}, {minutes.place}
+          <span className="status-chip">
+            {minutesStateNames[minutes.state]}
+          </span>
+          <span className="min-w-0">
+            {form.name}, {minutes.place}
+          </span>
         </p>
         <MinutesButtons
           minutes={minutes}
@@ -386,11 +398,8 @@ function MinutesSheet({
         />
       </div>
       {sheet.stale && (
-        <div
-          role="alert"
-          className="sticky top-0 z-10 flex flex-col gap-3 border border-destructive/40 bg-popover p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <p className="text-sm text-destructive">{STALE}</p>
+        <div role="alert" className="look-stale">
+          <p>{STALE}</p>
           <Button type="button" variant="secondary" onClick={() => onReload()}>
             Reload
           </Button>
@@ -464,10 +473,10 @@ function MinutesSheet({
       </div>
       {final && <FinalBoxes final={final} />}
       {minutes.canDelete && (
-        <div className="border-t border-foreground/20 pt-6">
+        <div className="px-2">
           <AskFirst
             trigger={
-              <Button type="button" variant="outline" className="h-12 px-6">
+              <Button type="button" variant="ghost" className="-ml-4">
                 Delete draft
               </Button>
             }

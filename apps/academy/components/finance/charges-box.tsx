@@ -1,18 +1,21 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookUnder } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookEntry,
+  LookEntryAction,
+  LookEntryFact,
+  LookEntryName,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import {
   FailedRefundButtons,
   RefundCharge,
 } from "@/components/finance/refund-dialogs"
-import { Line, LineLink } from "@/components/table-line"
 import {
   refundsId,
   type ShownCharge,
@@ -34,7 +37,7 @@ function Refund({
   return (
     <div className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="whitespace-nowrap">{refund.amount}</span>
+        <span className="look-sum">{refund.amount}</span>
         <span
           className="status-chip w-fit whitespace-nowrap"
           data-open={refund.mayRetry}
@@ -42,13 +45,16 @@ function Refund({
           {refundStateNames[refund.state]}
         </span>
       </span>
-      <Line quiet typed>
+      <LookUnder>
         {[shownDay(dayOf(refund.at)), refund.byHand].filter(Boolean).join(", ")}
-      </Line>
+      </LookUnder>
       {refund.practiceReference && (
-        <LineLink href={practiceRefundPath(refund.practiceReference)}>
+        <Link
+          href={practiceRefundPath(refund.practiceReference)}
+          className="look-text-link w-fit"
+        >
           Practice refund
-        </LineLink>
+        </Link>
       )}
       {refund.mayRetry && mayChange && (
         <span className="flex flex-col items-start gap-2 py-1">
@@ -74,16 +80,21 @@ export function ChargesBox({
   mayChange: boolean
 }) {
   return (
-    <TableBox title="Charges">
+    <LookPart title="Charges" count={charges.length || undefined}>
       {charges.length === 0 ? (
-        <EmptyState size="inline" title="No money arrived yet" />
+        <EmptyState
+          size="inline"
+          className="px-2 py-3"
+          title="No money arrived yet"
+        />
       ) : (
-        <DataTable
+        <LookList
           label="Charges"
-          keepsLast
+          room="large"
+          hasHeads
           columns={[
-            "Date",
             "Paid by",
+            "Date",
             "With",
             "Amount",
             "Counted",
@@ -91,50 +102,38 @@ export function ChargesBox({
             "Reference",
             "Refund",
           ]}
-          widths={widthsOf([
-            "short",
-            "text",
-            "short",
-            "short",
-            "short",
-            "short",
-            "text",
-            "text",
-          ])}
+          widths="minmax(11rem, 1.2fr) max-content max-content max-content max-content max-content minmax(6rem, 1fr) minmax(max-content, 9rem)"
         >
           {charges.map((charge) => (
-            <DataRow key={charge.id}>
-              <DataCell label="Date">
-                <span className="whitespace-nowrap">
-                  {shownDay(dayOf(charge.paidAt))}
-                </span>
-              </DataCell>
-              <DataCell label="Paid by">
-                <Line typed className="@xl:min-w-52">
-                  {charge.payer.name}
-                </Line>
-                <Line quiet typed>
-                  {charge.payer.email}
-                </Line>
-              </DataCell>
-              <DataCell label="With">
-                <span className="whitespace-nowrap">{charge.method}</span>
-              </DataCell>
-              <DataCell label="Amount">
-                <span className="whitespace-nowrap">{charge.amount}</span>
-              </DataCell>
-              <DataCell label="Counted">
-                <span className="whitespace-nowrap">{charge.counted}</span>
-              </DataCell>
-              <DataCell label="Paid too much">
-                <span className="whitespace-nowrap">{charge.tooMuch}</span>
-              </DataCell>
-              <DataCell label="Reference">
-                <Line typed className="@xl:min-w-44">
-                  {charge.reference}
-                </Line>
-              </DataCell>
-              <DataCell label="Refund">
+            <LookEntry key={charge.id} className="@max-4xl:pb-4">
+              <LookEntryName
+                sign={<LookFace name={charge.payer.name} />}
+                under={charge.payer.email}
+              >
+                {charge.payer.name}
+              </LookEntryName>
+              <LookEntryFact className={NUMBER}>
+                {shownDay(dayOf(charge.paidAt))}
+              </LookEntryFact>
+              <LookEntryFact className={NUMBER}>{charge.method}</LookEntryFact>
+              <LookEntryFact label="Amount" isStrong className={NUMBER}>
+                {charge.amount}
+              </LookEntryFact>
+              <LookEntryFact label="Counted" className={NUMBER}>
+                {charge.counted}
+              </LookEntryFact>
+              <LookEntryFact
+                label="Paid too much"
+                isStrong
+                isNone={charge.tooMuch === "-"}
+                className={NUMBER}
+              >
+                {charge.tooMuch}
+              </LookEntryFact>
+              <LookEntryFact label="Reference" isLong>
+                {charge.reference}
+              </LookEntryFact>
+              <LookEntryAction>
                 {/* Takes the focus once one of its buttons is gone. */}
                 <div
                   id={refundsId(charge.id)}
@@ -157,15 +156,14 @@ export function ChargesBox({
                       paidOn={shownDay(dayOf(charge.paidAt))}
                     />
                   )}
-                  {charge.refunds.length === 0 &&
-                    !(charge.mayRefund && mayChange) &&
-                    "-"}
                 </div>
-              </DataCell>
-            </DataRow>
+              </LookEntryAction>
+            </LookEntry>
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookPart>
   )
 }
+
+const NUMBER = "whitespace-nowrap tabular-nums"

@@ -212,7 +212,9 @@ test("the leader plans a meeting, changes it and confirms it, and the others rea
   await expect(
     observing.getByRole("heading", { name: "P1 specification review" })
   ).toBeVisible()
-  await expect(box(observing, "Details")).toContainText("Online")
+  await expect(
+    observing.getByRole("definition").filter({ hasText: "Online" })
+  ).toBeVisible()
   await expect(observing.getByText("meet.example")).toHaveCount(0)
   await expect(box(observing, "Minutes")).toHaveCount(0)
 

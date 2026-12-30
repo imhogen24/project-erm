@@ -1,17 +1,19 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
-
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import {
+  LookEntry,
+  LookEntryFact,
+  LookEntryName,
+  LookEntryState,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
+import { LookRead } from "@/components/look/read"
+import { LookRowsWaiting } from "@/components/look/waiting"
 import { ClearSearch } from "@/components/vouchers/clear-search"
 import { CreateVoucher } from "@/components/vouchers/voucher-forms"
 import { VoucherStateChip } from "@/components/vouchers/voucher-state"
@@ -25,7 +27,75 @@ import {
 } from "@/lib/vouchers"
 import { listDepartments, listVouchers } from "@/server/vouchers/read-vouchers"
 
-// Every department voucher, for IMHOGEN's finance staff. Anyone else gets the 404.
+const NUMBER = "whitespace-nowrap tabular-nums"
+
+async function Vouchers({ search }: { search: string }) {
+  const vouchers = await listVouchers({
+    ctx: await myContext(),
+    input: { search },
+  })
+
+  return (
+    <LookPart title="Department vouchers" count={vouchers.length || undefined}>
+      {vouchers.length === 0 ? (
+        <EmptyState
+          size="inline"
+          className="flex-wrap px-2 py-3"
+          drawing={search === "" ? "flange" : "bracket"}
+          title={search === "" ? "No vouchers yet" : "No voucher matches"}
+          action={search === "" ? undefined : <ClearSearch />}
+        />
+      ) : (
+        <LookList
+          label="Department vouchers"
+          room="large"
+          hasHeads
+          columns={[
+            "Department",
+            "Code",
+            "Teams",
+            "Used",
+            "Paid",
+            "Last day",
+            "State",
+          ]}
+          widths="minmax(12rem, 1fr) max-content max-content max-content max-content max-content 6rem"
+        >
+          {vouchers.map((voucher) => (
+            <LookEntry key={voucher.id} opens>
+              <LookEntryName>
+                <Link href={voucherPath(voucher.id)} className="stretched-link">
+                  {voucher.department}
+                </Link>
+              </LookEntryName>
+              <LookEntryFact isStrong className={NUMBER}>
+                {shownCode(voucher.code)}
+              </LookEntryFact>
+              <LookEntryFact label="Teams" className={NUMBER}>
+                {voucher.teams}
+              </LookEntryFact>
+              <LookEntryFact label="Used" className={NUMBER}>
+                {usedText(voucher)}
+              </LookEntryFact>
+              <LookEntryFact label="Paid" className={NUMBER}>
+                {pesewasText(voucher.amountPesewas)}
+              </LookEntryFact>
+              <LookEntryFact label="Last day" className={NUMBER}>
+                {shownDay(voucher.lastDay)}
+              </LookEntryFact>
+              <LookEntryState>
+                <VoucherStateChip state={voucher.state} />
+              </LookEntryState>
+            </LookEntry>
+          ))}
+        </LookList>
+      )}
+    </LookPart>
+  )
+}
+
+// Every department voucher, for IMHOGEN's finance staff. Anyone else gets the 404, as the
+// departments are read before anything is sent.
 export default async function Page({
   searchParams,
 }: {
@@ -33,13 +103,9 @@ export default async function Page({
 }) {
   const { q } = await searchParams
   const search = (Array.isArray(q) ? q[0] : q)?.trim() ?? ""
-  const ctx = await myContext()
 
-  const [vouchers, departments] = await orNotFound(
-    Promise.all([
-      listVouchers({ ctx, input: { search } }),
-      listDepartments({ ctx }),
-    ])
+  const departments = await orNotFound(
+    listDepartments({ ctx: await myContext() })
   )
 
   return (
@@ -55,80 +121,11 @@ export default async function Page({
           />
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Department vouchers">
-            {vouchers.length === 0 ? (
-              <EmptyState
-                size="inline"
-                className="p-4"
-                drawing={search === "" ? "flange" : "bracket"}
-                title={search === "" ? "No vouchers yet" : "No voucher matches"}
-                action={search === "" ? undefined : <ClearSearch />}
-              />
-            ) : (
-              <DataTable
-                label="Department vouchers"
-                columns={[
-                  "Department",
-                  "Code",
-                  "Teams",
-                  "Used",
-                  "Paid",
-                  "Last day",
-                  "State",
-                ]}
-                widths={widthsOf([
-                  "text",
-                  "short",
-                  "short",
-                  "short",
-                  "short",
-                  "short",
-                  "short",
-                ])}
-              >
-                {vouchers.map((voucher) => (
-                  <DataRow key={voucher.id} className="link-tile relative">
-                    <DataCell label="Department">
-                      <Link
-                        href={voucherPath(voucher.id)}
-                        className="stretched-link font-medium [overflow-wrap:anywhere]"
-                      >
-                        {voucher.department}
-                      </Link>
-                    </DataCell>
-                    <DataCell label="Code">
-                      <span className="whitespace-nowrap tabular-nums">
-                        {shownCode(voucher.code)}
-                      </span>
-                    </DataCell>
-                    <DataCell label="Teams">
-                      <span className="tabular-nums">{voucher.teams}</span>
-                    </DataCell>
-                    <DataCell label="Used">
-                      <span className="whitespace-nowrap tabular-nums">
-                        {usedText(voucher)}
-                      </span>
-                    </DataCell>
-                    <DataCell label="Paid">
-                      <span className="whitespace-nowrap tabular-nums">
-                        {pesewasText(voucher.amountPesewas)}
-                      </span>
-                    </DataCell>
-                    <DataCell label="Last day">
-                      <span className="whitespace-nowrap">
-                        {shownDay(voucher.lastDay)}
-                      </span>
-                    </DataCell>
-                    <DataCell label="State">
-                      <VoucherStateChip state={voucher.state} />
-                    </DataCell>
-                  </DataRow>
-                ))}
-              </DataTable>
-            )}
-          </TableBox>
-        </div>
+        <LookRead
+          waiting={<LookRowsWaiting title="Department vouchers" rows={6} />}
+        >
+          <Vouchers search={search} />
+        </LookRead>
       </PageSheet>
     </AppFrame>
   )

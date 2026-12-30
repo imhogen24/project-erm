@@ -1,14 +1,16 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookUnder } from "@/components/look/details"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+  LookEntry,
+  LookEntryFact,
+  LookEntryName,
+  LookEntryState,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import type { ChargeRow } from "@/lib/closing-payment"
 import { dayOf } from "@/lib/project-calendar"
 
@@ -18,63 +20,57 @@ export function PaymentsBox({ payments }: { payments: ChargeRow[] }) {
   const hasFor = payments.some(({ isFor }) => isFor !== undefined)
 
   return (
-    <TableBox title="Payments">
+    <LookPart title="Payments" count={payments.length || undefined}>
       {payments.length === 0 ? (
-        <EmptyState size="inline" title="No payments yet" />
+        <EmptyState
+          size="inline"
+          className="px-2 py-3"
+          title="No payments yet"
+        />
       ) : (
-        <DataTable
+        <LookList
           label="Payments"
           columns={[
-            "Date",
             "Paid by",
             ...(hasFor ? ["For"] : []),
             "With",
-            "Amount",
             "Reference",
+            "Date",
+            "Amount",
           ]}
-          widths={widthsOf([
-            "short",
-            "text",
-            ...(hasFor ? (["text"] as const) : []),
-            "short",
-            "text",
-            "long",
-          ])}
+          widths={`minmax(9rem, 1fr) ${hasFor ? "minmax(8rem, 0.8fr) " : ""}max-content minmax(8rem, 1.2fr) max-content minmax(6rem, 1.2fr)`}
+          room="large"
         >
           {payments.map((payment) => (
-            <DataRow key={payment.id}>
-              <DataCell label="Date">
-                <span className="whitespace-nowrap">
-                  {shownDay(dayOf(payment.paidAt))}
-                </span>
-              </DataCell>
-              <DataCell label="Paid by">
-                <Line typed>{payment.paidBy}</Line>
-              </DataCell>
+            <LookEntry key={payment.id}>
+              <LookEntryName sign={<LookFace name={payment.paidBy} />}>
+                {payment.paidBy}
+              </LookEntryName>
               {hasFor && (
-                <DataCell label="For">
-                  <Line>{payment.isFor ?? "-"}</Line>
-                </DataCell>
+                <LookEntryFact isNone={payment.isFor === undefined}>
+                  {payment.isFor}
+                </LookEntryFact>
               )}
-              <DataCell label="With">
-                <span className="whitespace-nowrap">{payment.method}</span>
-              </DataCell>
-              <DataCell label="Amount">
-                <span className="whitespace-nowrap">{payment.amount}</span>
+              <LookEntryFact className="whitespace-nowrap">
+                {payment.method}
+              </LookEntryFact>
+              <LookEntryFact isLong className="max-w-full">
+                {payment.reference}
+              </LookEntryFact>
+              <LookEntryFact className="whitespace-nowrap tabular-nums">
+                {shownDay(dayOf(payment.paidAt))}
+              </LookEntryFact>
+              <LookEntryState>
+                <span className="look-sum">{payment.amount}</span>
                 {payment.refunds.map((refund, place) => (
-                  <Line key={place} quiet>
-                    {refund}
-                  </Line>
+                  <LookUnder key={place}>{refund}</LookUnder>
                 ))}
-                {payment.tooMuch && <Line quiet>{payment.tooMuch}</Line>}
-              </DataCell>
-              <DataCell label="Reference">
-                <Line typed>{payment.reference}</Line>
-              </DataCell>
-            </DataRow>
+                {payment.tooMuch && <LookUnder>{payment.tooMuch}</LookUnder>}
+              </LookEntryState>
+            </LookEntry>
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookPart>
   )
 }

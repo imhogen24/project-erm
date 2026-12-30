@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { AskFirst } from "@/components/ask-first"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
-import { Line } from "@/components/table-line"
+import { LookPart } from "@/components/look/part"
 import { focusFirstOf } from "@/lib/focus"
 import {
   agreeToReuseAction,
@@ -59,7 +58,7 @@ function OwnChoice({
     return (
       <AskFirst
         trigger={
-          <Button id={AGREE_ID} className="w-fit">
+          <Button id={AGREE_ID} variant="secondary" className="w-fit">
             Agree
           </Button>
         }
@@ -111,23 +110,18 @@ export function TemplateReuseBox({
   reuse: TemplateReuse
 }) {
   return (
-    <TableBox title="Reuse as a template">
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <Line>
-            IMHOGEN may use this work as a template for other students
-          </Line>
-          <div role="status">
-            <Line quiet>
-              {agreed} of {students} {students === 1 ? "student" : "students"}{" "}
-              agreed
-            </Line>
-          </div>
-        </div>
-        {mine !== undefined && (
+    <LookPart title="Reuse as a template">
+      <p className="look-part-words">
+        IMHOGEN may use this work as a template for other students
+      </p>
+      <p role="status" className="px-2">
+        {agreed} of {students} {students === 1 ? "student" : "students"} agreed
+      </p>
+      {mine !== undefined && (
+        <div className="px-2 pt-3">
           <OwnChoice projectId={projectId} hasAgreed={mine} />
-        )}
-      </div>
-    </TableBox>
+        </div>
+      )}
+    </LookPart>
   )
 }

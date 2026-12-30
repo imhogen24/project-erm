@@ -2,12 +2,9 @@
 
 import { useRef, useState, type RefObject } from "react"
 
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@imhogen/ui/components/ui/sheet"
+import { Sheet, SheetTitle } from "@imhogen/ui/components/ui/sheet"
+import { LookDrawer, LookDrawerBar } from "@/components/look/drawer"
+import { LookRowsWaiting } from "@/components/look/waiting"
 import { StandardDetail } from "@/components/standards/standard-detail"
 import { StandardsList } from "@/components/standards/standards-list"
 import type { OwnStandards } from "@/lib/own-standards"
@@ -31,6 +28,8 @@ function giveFocusBack(opener: HTMLElement | undefined) {
     .find((element) => element.getClientRects().length > 0)
     ?.focus({ preventScroll: true })
 }
+
+const TITLE = "Standards and methods"
 
 // The list of standards and methods, or one of them, from the right over the page.
 // Everything it was left with is kept here, as its content goes when it closes.
@@ -71,47 +70,49 @@ export function StandardsPanel({
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        aria-describedby={undefined}
+      <LookDrawer
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           setLeftKey(undefined)
           giveFocusBack(openerRef.current)
           openerRef.current = undefined
         }}
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-3/4 data-[side=right]:xl:w-1/2"
       >
-        <SheetHeader className="border-b pr-14">
-          <SheetTitle className="text-lg">Standards and methods</SheetTitle>
-        </SheetHeader>
         {entry ? (
-          <StandardDetail
-            entry={entry}
-            onBack={() => {
-              setLeftKey(entry.key)
-              onOpenKey(undefined)
-            }}
-          />
-        ) : isWaiting ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">
-            Loading…
-          </p>
+          <>
+            <SheetTitle className="sr-only">{TITLE}</SheetTitle>
+            <StandardDetail
+              entry={entry}
+              onBack={() => {
+                setLeftKey(entry.key)
+                onOpenKey(undefined)
+              }}
+            />
+          </>
         ) : (
-          <StandardsList
-            own={own}
-            onTryAgain={onTryAgain}
-            entries={standards}
-            search={search}
-            show={show}
-            focusKey={leftKey}
-            scrollRef={scrollRef}
-            onSearch={setSearch}
-            onShow={setShow}
-            onOpen={onOpenKey}
-          />
+          <>
+            <LookDrawerBar title={TITLE} />
+            {isWaiting ? (
+              <div className="look-drawer-body">
+                <LookRowsWaiting />
+              </div>
+            ) : (
+              <StandardsList
+                own={own}
+                onTryAgain={onTryAgain}
+                entries={standards}
+                search={search}
+                show={show}
+                focusKey={leftKey}
+                scrollRef={scrollRef}
+                onSearch={setSearch}
+                onShow={setShow}
+                onOpen={onOpenKey}
+              />
+            )}
+          </>
         )}
-      </SheetContent>
+      </LookDrawer>
     </Sheet>
   )
 }

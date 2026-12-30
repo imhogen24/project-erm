@@ -1,12 +1,14 @@
+import Link from "next/link"
+
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line, LineLink } from "@/components/table-line"
+  LookEntry,
+  LookEntryFact,
+  LookEntryName,
+  LookEntryState,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import {
   momentText,
   recipientText,
@@ -31,61 +33,50 @@ export function EmailsBox({
   hasStatus?: boolean
 }) {
   return (
-    <TableBox title={title}>
+    <LookPart title={title} count={emails.length || undefined}>
       {emails.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title={empty} />
+        <EmptyState size="inline" className="px-2 py-3" title={empty} />
       ) : (
-        <DataTable
+        <LookList
           label={title}
           columns={[
-            "Subject",
-            "To",
+            "Subject and recipient",
             "PDFs",
             "By",
             "When",
             ...(hasStatus ? ["Status"] : []),
           ]}
-          widths={widthsOf([
-            "long",
-            "text",
-            "short",
-            "standard",
-            "short",
-            ...(hasStatus ? (["short"] as const) : []),
-          ])}
+          widths="minmax(10.5rem, 2fr) 3rem minmax(5rem, 0.6fr) 9rem 7rem"
         >
           {emails.map((email) => (
-            <DataRow key={email.id}>
-              <DataCell label="Subject">
-                <LineLink typed href={emailPath(projectId, email.id)}>
+            <LookEntry key={email.id} opens>
+              <LookEntryName under={recipientText(email)}>
+                <Link
+                  href={emailPath(projectId, email.id)}
+                  className="stretched-link"
+                >
                   {subjectText(email.subject)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="To">
-                <Line typed>{recipientText(email)}</Line>
-              </DataCell>
-              <DataCell label="PDFs">
-                <span className="tabular-nums">
-                  {email.pdfCount > 0 ? email.pdfCount : "-"}
-                </span>
-              </DataCell>
-              <DataCell label="By">
-                <Line typed>{email.by}</Line>
-              </DataCell>
-              <DataCell label="When">
-                <span className="whitespace-nowrap tabular-nums">
-                  {momentText(email.at)}
-                </span>
-              </DataCell>
+                </Link>
+              </LookEntryName>
+              <LookEntryFact
+                isNone={email.pdfCount === 0}
+                className="whitespace-nowrap tabular-nums"
+              >
+                {email.pdfCount === 1 ? "1 PDF" : `${email.pdfCount} PDFs`}
+              </LookEntryFact>
+              <LookEntryFact isLong>{email.by}</LookEntryFact>
+              <LookEntryFact className="whitespace-nowrap tabular-nums">
+                {momentText(email.at)}
+              </LookEntryFact>
               {hasStatus && (
-                <DataCell label="Status">
+                <LookEntryState>
                   <EmailStateChip state={email.state} />
-                </DataCell>
+                </LookEntryState>
               )}
-            </DataRow>
+            </LookEntry>
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookPart>
   )
 }

@@ -92,6 +92,8 @@ export type PurchaseView = {
   price: string
   paid: string
   left: string
+  // How much of the price is paid, from 0 to 1.
+  part: number
   shares?: ShownShares
   // This person's own share, while it waits.
   own?: string

@@ -15,6 +15,10 @@ export * from "@playwright/test"
 // every page load in a test waits for the mark before the test goes on.
 const HYDRATED = "html[data-hydrated]"
 
+// What a page reads after its frame comes in a hidden copy, which React then puts in its
+// place. Until that is done a text can be there twice.
+const WAITING = '[hidden][id^="S:"], template[id^="B:"]'
+
 const ready = new WeakSet<Page>()
 
 type Look = "light" | "dark"
@@ -53,6 +57,10 @@ async function untilHydrated(page: Page, response: Response | null) {
 
   if (html) {
     await page.locator(HYDRATED).waitFor({ state: "attached" })
+    await page.waitForFunction(
+      (waiting) => !document.querySelector(waiting),
+      WAITING
+    )
   }
 
   return response

@@ -270,8 +270,6 @@ async function seedDraftedChapters(
 
 const ch08Path = `/projects/<the id of ${DRAFTED_PROJECT}, from its tile>/tools/02G-CH-08`
 
-const ch07Path = `/projects/<the id of ${DRAFTED_PROJECT}, from its tile>/tools/02G-CH-07`
-
 export const draftedChaptersSample: Sample = {
   people: [draftsLead, draftsSecond],
   workspaces: [
@@ -326,7 +324,7 @@ export const draftedChaptersSample: Sample = {
     {
       screen: "Drafted sections and Review as supervisor (RDP-497)",
       loginAs: mensahBonsu.email,
-      path: `${ch08Path} and ${ch07Path}`,
+      path: ch08Path,
       expect:
         'On CH-08, "AI suggestions, 2" shows without Accept or Reject, and there is no Draft with AI button. On CH-07, Review shows "Drafted with AI: 1 section".',
     },

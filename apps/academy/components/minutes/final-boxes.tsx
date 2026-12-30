@@ -1,16 +1,16 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+  LookEntry,
+  LookEntryFact,
+  LookEntryName,
+  LookList,
+} from "@/components/look/list"
+import { LookPart } from "@/components/look/part"
 import type { FinalMinutes } from "@/lib/minutes/shown"
 
-const dayOrNone = (date: string | null) => (date ? shownDay(date) : "-")
+const DATE = "whitespace-nowrap tabular-nums"
 
 // Under final minutes: who signed them off, and what was corrected since.
 export function FinalBoxes({
@@ -20,52 +20,45 @@ export function FinalBoxes({
 }) {
   return (
     <>
-      <TableBox title="Signed off" className="@container">
-        <DataTable
+      <LookPart title="Signed off">
+        <LookList
           label="Signed off"
-          columns={["Role", "Person", "Decision", "Date"]}
-          widths={widthsOf(["standard", "text", "standard", "short"])}
+          columns={["Person and role", "Decision", "Date"]}
+          widths="minmax(10rem, 1fr) max-content minmax(max-content, 6rem)"
         >
           {signedOff.map(({ role, person, decision, date }) => (
-            <DataRow key={role}>
-              <DataCell label="Role">
-                <Line>{role}</Line>
-              </DataCell>
-              <DataCell label="Person">
-                <Line>{person}</Line>
-              </DataCell>
-              <DataCell label="Decision">
-                <Line>{decision}</Line>
-              </DataCell>
-              <DataCell label="Date">
-                <Line>{dayOrNone(date)}</Line>
-              </DataCell>
-            </DataRow>
+            <LookEntry key={role}>
+              <LookEntryName sign={<LookFace name={person} />} under={role}>
+                {person}
+              </LookEntryName>
+              <LookEntryFact isStrong>{decision}</LookEntryFact>
+              <LookEntryFact isNone={!date} className={DATE}>
+                {date && shownDay(date)}
+              </LookEntryFact>
+            </LookEntry>
           ))}
-        </DataTable>
-      </TableBox>
+        </LookList>
+      </LookPart>
       {corrections.length > 0 && (
-        <TableBox title="Corrections" className="@container">
-          <DataTable
+        <LookPart title="Corrections" count={corrections.length}>
+          <LookList
             label="Corrections"
             columns={["Correction", "By", "Date"]}
-            widths={widthsOf(["long", "text", "short"])}
+            widths="minmax(0, 1fr) minmax(6rem, max-content) max-content"
           >
             {corrections.map(({ id, text, person, date }) => (
-              <DataRow key={id}>
-                <DataCell label="Correction">
-                  <Line typed>{text}</Line>
-                </DataCell>
-                <DataCell label="By">
-                  <Line>{person}</Line>
-                </DataCell>
-                <DataCell label="Date">
-                  <Line>{dayOrNone(date)}</Line>
-                </DataCell>
-              </DataRow>
+              <LookEntry key={id}>
+                <LookEntryName>
+                  <span className="whitespace-pre-line">{text}</span>
+                </LookEntryName>
+                <LookEntryFact isLong>{person}</LookEntryFact>
+                <LookEntryFact isNone={!date} className={DATE}>
+                  {date && shownDay(date)}
+                </LookEntryFact>
+              </LookEntry>
             ))}
-          </DataTable>
-        </TableBox>
+          </LookList>
+        </LookPart>
       )}
     </>
   )

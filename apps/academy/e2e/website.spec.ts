@@ -140,7 +140,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         "Decide with numbers.",
         "Supervisors never pay.",
         "Hand in a thesis.",
-        "Start for nothing.",
+        "Start free.",
         "Start with a brief.",
       ]) {
         await expect(
@@ -297,7 +297,7 @@ for (const path of ["/", "/plans"]) {
     await expect(page).toHaveURL(/\/plans$/)
     await expect(
       page.getByRole("heading", {
-        name: "Free until the last phase.",
+        name: "Plans.",
         level: 1,
       })
     ).toBeVisible()
@@ -346,13 +346,7 @@ for (const [where, viewport] of [
   ["Menu", { width: 390, height: 844 }],
 ] as const) {
   for (const [link, heading, next, address, title] of [
-    [
-      "Routes",
-      "One phase at a time.",
-      "Plans",
-      /\/plans$/,
-      "Free until the last phase.",
-    ],
+    ["Routes", "One phase at a time.", "Plans", /\/plans$/, "Plans."],
     [
       "Supervisors",
       "Supervisors never pay.",
@@ -924,7 +918,7 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
     await page.goto(path)
 
     for (const isLight of [false, true]) {
-      const { main, orange } = await page.evaluate((light) => {
+      const { main, quiet, orange } = await page.evaluate((light) => {
         for (const element of document.querySelectorAll("html, .look")) {
           element.classList.toggle("dark", !light)
         }
@@ -964,11 +958,21 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
 
         return {
           // The same words are plain links in the footer, with no ground.
-          main: buttons.flatMap(({ name, filled, text }) =>
-            name === "Start Project" && filled !== "rgba(0, 0, 0, 0)"
-              ? [filled === ink && text === ground]
-              : []
-          ),
+          main: buttons
+            .flatMap(({ name, filled, text }) =>
+              name === "Start Project" && filled !== "rgba(0, 0, 0, 0)"
+                ? [filled === ink && text === ground]
+                : []
+            )
+            .filter(Boolean),
+          // Those of the two paid plans: a light fill, and words in ink.
+          quiet: buttons.filter(
+            ({ name, filled, text }) =>
+              name === "Start Project" &&
+              filled !== "rgba(0, 0, 0, 0)" &&
+              filled !== ink &&
+              text === ink
+          ).length,
           orange: buttons.filter(({ filled }) => oranges.includes(filled)),
         }
       }, isLight)
@@ -977,6 +981,7 @@ test("the main buttons are ink on the ground turned round, in dark and in light,
       expect(main).toEqual(
         Array.from({ length: path === "/" ? 5 : 4 }, () => true)
       )
+      expect(quiet).toBe(2)
       expect(orange).toEqual([])
     }
   }
@@ -1043,7 +1048,7 @@ test("without JavaScript the text and the links are there, and nothing moves for
 
   for (const [path, title, last] of [
     ["/", TITLE, "Supervisor account"],
-    ["/plans", "Free until the last phase.", "Start Project"],
+    ["/plans", "Plans.", "Start Project"],
   ] as const) {
     // Not through page.goto, which waits for hydration, and that never comes here.
     await page.mainFrame().goto(path)
@@ -1172,7 +1177,7 @@ test("at 375px Menu is dark and leads on, and the report fits", async ({
   await arrivesAt(page, /\/plans$/)
 
   await expect(
-    page.getByRole("heading", { name: "Free until the last phase." })
+    page.getByRole("heading", { name: "Plans.", level: 1 })
   ).toBeInViewport()
 })
 
@@ -1186,24 +1191,27 @@ for (const width of [320, 360, 375, 768, 1440]) {
     await page.goto("/plans")
     expect(await sidewaysScroll(page)).toBe(0)
 
-    const control = page.getByRole("radiogroup", {
-      name: "Students in your team",
-    })
+    // The second one is only there where one plan is compared at a time.
+    for (const name of [
+      "How long a pass lasts",
+      ...(width < 768 ? ["Plan to show"] : []),
+    ]) {
+      const control = page.getByRole("radiogroup", { name })
+      const track = await control.boundingBox()
 
-    const track = await control.boundingBox()
+      for (const option of await control.getByRole("radio").all()) {
+        await option.click()
+        await expect(option).toBeChecked()
 
-    for (const option of await control.getByRole("radio").all()) {
-      await option.click()
-      await expect(option).toBeChecked()
+        const box = await option.boundingBox()
 
-      const box = await option.boundingBox()
-
-      // Inside the track, with its edge of 3px still around the options.
-      expect(box!.x).toBeGreaterThanOrEqual(track!.x + 2.5)
-      expect(box!.x + box!.width).toBeLessThanOrEqual(
-        track!.x + track!.width - 2.5
-      )
-      expect(await sidewaysScroll(page)).toBe(0)
+        // Inside the track, with its edge of 3px still around the options.
+        expect(box!.x).toBeGreaterThanOrEqual(track!.x + 2.5)
+        expect(box!.x + box!.width).toBeLessThanOrEqual(
+          track!.x + track!.width - 2.5
+        )
+        expect(await sidewaysScroll(page)).toBe(0)
+      }
     }
   })
 }
@@ -1244,7 +1252,7 @@ const footLeads = [
     heading: "Create your account",
   },
   { name: "Sign in", address: "/sign-in", heading: "Sign in" },
-  { name: "Plans", address: "/plans", heading: "Free until the last phase." },
+  { name: "Plans", address: "/plans", heading: "Plans." },
   {
     name: "Closing fee",
     address: "/plans#closing-fee",
@@ -1500,7 +1508,7 @@ test("someone signed in opens /plans, and someone without a set-up account does 
   await signIn(page, email)
   await page.goto("/plans")
   await expect(
-    page.getByRole("heading", { name: "Free until the last phase.", level: 1 })
+    page.getByRole("heading", { name: "Plans.", level: 1 })
   ).toBeVisible()
 
   await page.context().clearCookies()

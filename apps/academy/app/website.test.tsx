@@ -63,7 +63,7 @@ function scenesOf(drawn: string): string[] {
 }
 
 const pricesOf = (words: string) =>
-  new Set([...words.matchAll(/GHS ([\d.,]*\d)/g)].map(([, amount]) => amount))
+  new Set([...words.matchAll(/GHS\s([\d.,]*\d)/g)].map(([, amount]) => amount))
 
 function expectNoCodes(words: string) {
   expect(words).not.toMatch(/\b(AG|PG|RG)-\d|\bCL3\b|\bAC-(PD|PR|RD)\b/)
@@ -78,7 +78,7 @@ function expectNoCodes(words: string) {
   expect(words.match(new RegExp(`\\b(${codes.join("|")})\\b`, "g"))).toBeNull()
 }
 
-describe("the plans on sale", () => {
+describe("the three plans", () => {
   const drawnWith = (capstonePro: boolean, studioAi: boolean) => {
     const onSale = { capstone_pro: capstonePro, studio_ai: studioAi }
 
@@ -88,75 +88,94 @@ describe("the plans on sale", () => {
     ] as const
   }
 
-  const START = /href="\/sign-up\?as=student"[^>]*>Start Project</
+  // Every button of the plans' own part of a page: its words, its tone and where it leads.
+  const buttonsOf = (drawn: string) =>
+    [
+      ...drawn
+        .slice(drawn.search(/>Academy Free<\/h[23]>/))
+        .split('id="compare"')[0]!
+        .matchAll(/<a ([^>]*data-slot="button"[^>]*)>([^<]*)/g),
+    ].map(([, attributes, words]) => ({
+      words,
+      isWhite: /\bbg-foreground\b/.test(attributes!),
+      leads: /href="([^"]*)"/.exec(attributes!)![1],
+    }))
 
-  const chooses = (word: string, name: string) =>
-    new RegExp(
-      `href="/sign-up\\?as=student" aria-label="Choose ${word}, ${name}"[^>]*>Choose ${word}<`
-    )
+  const leads = "/sign-up?as=student"
 
-  const PAID = /Capstone|Studio AI|Choose |Compare (the|every)|[Cc]omparison/
-
-  it("are none today, on both pages, and nothing hints at one", async () => {
-    const drawn = [
+  it("all have Start Project while nothing is on sale, and only one is white", async () => {
+    for (const drawn of [
       ...drawnWith(false, false),
       await landing(),
       await plansPage(),
-    ]
+    ]) {
+      for (const name of ["Academy Free", "Capstone Pro", "Studio AI"]) {
+        expect(drawn).toMatch(new RegExp(`>${name}</h[23]>`))
+      }
 
-    for (const each of drawn) {
-      expect(each).toMatch(START)
-      expect(each).not.toMatch(PAID)
-      expect(each).not.toContain("<details")
-      expect(each).not.toContain('role="table"')
+      expect(buttonsOf(drawn).slice(0, 3)).toEqual([
+        { words: "Start Project", isWhite: true, leads },
+        { words: "Start Project", isWhite: false, leads },
+        { words: "Start Project", isWhite: false, leads },
+      ])
+    }
+  })
+
+  it("name the plan on its button once it is on sale, and stay quiet", () => {
+    for (const drawn of drawnWith(true, true)) {
+      expect(buttonsOf(drawn)).toEqual([
+        { words: "Start Project", isWhite: true, leads },
+        { words: "Choose Capstone Pro", isWhite: false, leads },
+        { words: "Choose Studio AI", isWhite: false, leads },
+      ])
     }
 
-    expect(`${plansMetadata.title} ${plansMetadata.description}`).not.toMatch(
-      PAID
+    for (const drawn of drawnWith(true, false)) {
+      expect(buttonsOf(drawn).map(({ words }) => words)).toEqual([
+        "Start Project",
+        "Choose Capstone Pro",
+        "Start Project",
+      ])
+    }
+  })
+
+  it("have both prices on both pages", async () => {
+    for (const html of [landing, plansPage]) {
+      const words = wordsOf(await html())
+
+      for (const price of ["400", "700", "800", "1,400"]) {
+        expect(words).toContain(`GHS ${price}`)
+      }
+    }
+  })
+
+  it("say that paying once at the end is for Academy Free", async () => {
+    expect(await landing()).toContain(
+      "On Academy Free you pay once, at the end."
+    )
+    expect(await plansPage()).toContain(
+      "On Academy Free, your team pays it once, with the last phase."
     )
   })
+})
 
-  it("stand beside Academy Free once one is sold, with a comparison closed at first", () => {
-    const [page, section] = drawnWith(true, false)
+describe("the comparison", () => {
+  it("has one sign in a cell: a tick, a line, or the word itself", async () => {
+    const cells = [
+      ...(await plansPage()).matchAll(/role="cell"[^>]*>(.*?)<\/div>/g),
+    ].map(([, cell]) => cell!.slice(cell!.indexOf("</span>") + 7))
 
-    for (const each of [page, section]) {
-      expect(each).toMatch(START)
-      expect(each).toMatch(chooses("Pro", "Capstone Pro"))
-      expect(each).toContain("GHS\u00a0400 for 16 weeks")
-      expect(each).toContain("GHS\u00a0700 for 32 weeks")
-      expect(each).not.toContain("Studio AI")
-    }
+    expect(cells).toHaveLength(20 * 3)
 
-    expect(page).toMatch(/<details class="[^"]*"><summary/)
-    expect(page.match(/role="columnheader"/g)).toHaveLength(1 + 2)
-    expect(section).not.toContain("<details")
-    expect(section).not.toContain('role="table"')
-  })
+    for (const cell of cells) {
+      const seen = wordsOf(cell.replace(/<span class="sr-only">[^<]*/g, ""))
+      const hasSign = /<svg|aria-hidden/.test(cell)
 
-  it("are all three once both are sold, without what does not work", () => {
-    const [page, section] = drawnWith(true, true)
-
-    for (const each of [page, section]) {
-      expect(each).toMatch(chooses("Pro", "Capstone Pro"))
-      expect(each).toMatch(chooses("AI", "Studio AI"))
-      expect(each).toContain("GHS\u00a01,400 for 32 weeks")
-      expect(each).not.toMatch(/AI helpers|AI suggestions/)
-    }
-
-    expect(page.match(/role="columnheader"/g)).toHaveLength(1 + 3)
-  })
-
-  it("leave one main button to each part of a page, and none has more than two words", () => {
-    for (const each of drawnWith(true, true)) {
-      const names = [
-        ...each.matchAll(/<a [^>]*data-slot="button"[^>]*>([^<]*)/g),
-      ].map(([, name]) => name!.trim())
-
-      expect(names.length).toBeGreaterThan(2)
-
-      for (const name of names) {
-        expect(name.split(" ").length, name).toBeLessThanOrEqual(2)
-      }
+      expect(hasSign, cell).toBe(seen.trim() === "")
+      expect(cell.includes("<svg"), cell).toBe(
+        cell.includes('<span class="sr-only">Yes</span>')
+      )
+      expect(seen).not.toMatch(/\b(Yes|No)\b(?! limit)/)
     }
   })
 })
@@ -177,14 +196,12 @@ describe("the closing fee", () => {
     }
   })
 
-  it("is on the page before anybody opens or picks something, for a team of four", async () => {
+  it("says the three fees and what each student pays", async () => {
     const words = wordsOf(await plansPage())
 
-    expect(words).toMatch(
-      /Research with a linked design GHS 320 4 students, GHS 80 each/
-    )
-    expect(words).toMatch(/each team GHS 150 4 students, GHS 37\.50 each/)
-    expect(words).toMatch(/One project GHS 200 4 students, GHS 50 each/)
+    expect(words).toMatch(/One project GHS 200 GHS 50 for each of four/)
+    expect(words).toMatch(/linked design GHS 320 GHS 80 for each of four/)
+    expect(words).toMatch(/each team GHS 150 GHS 37\.50 for each of four/)
   })
 })
 
@@ -219,8 +236,10 @@ describe.each(pages)("the public page %s", (path, html) => {
 })
 
 describe("the landing page", () => {
-  it("says no other price than the closing fee of a project and a share of it", async () => {
-    expect(pricesOf(wordsOf(await landing()))).toEqual(new Set(["200", "50"]))
+  it("says no other price than those of the plans and the closing fee of a project", async () => {
+    expect(pricesOf(wordsOf(await landing()))).toEqual(
+      new Set(["200", "400", "700", "800", "1,400"])
+    )
   })
 
   it("has no table and no picture file but the logo, and nobody can reach a scene", async () => {
@@ -233,9 +252,8 @@ describe("the landing page", () => {
       expect(image).toContain("logo.png")
     }
 
-    // The opening, a drawing for each phase, five pieces of the app, a thesis and a page,
-    // then the price and the notice.
-    expect(scenes).toHaveLength(1 + 7 + 5 + 2 + 2)
+    // The opening, a drawing for each phase, five pieces of the app, a thesis and a page.
+    expect(scenes).toHaveLength(1 + 7 + 5 + 2)
 
     for (const scene of scenes) {
       expect(scene).not.toMatch(
@@ -326,41 +344,13 @@ describe("the landing page", () => {
 })
 
 describe("the page Plans", () => {
-  it("has the three closing fees and no price of a plan that is not sold", async () => {
-    expect(pricesOf(wordsOf(await plansPage()))).toEqual(
-      new Set("200 320 150 50 80 37.50".split(" "))
-    )
-  })
-
-  it("draws a nought for every phase before the last one, and then the fee", async () => {
-    const figures = [
-      ...(await plansPage()).matchAll(/data-figure="(\d+)"/g),
-    ].map(([, figure]) => figure)
-
-    expect(figures).toEqual(["0", "0", "0", "0", "0", "0", "200"])
-  })
-
-  it("says what each picture shows once, and nobody can reach one", async () => {
+  it("has the prices of the plans and the three closing fees, and no picture", async () => {
     const drawn = await plansPage()
-    const scenes = scenesOf(drawn)
 
-    // The price, then what there is from the first day.
-    expect(scenes).toHaveLength(1 + 4)
-    expect(drawn).toContain(
-      "Every phase before the last one costs nothing. With the last one, Thesis and closing, your team pays GHS 200, once for the project."
+    expect(pricesOf(wordsOf(drawn))).toEqual(
+      new Set("400 700 800 1,400 200 320 150 50 80 37.50".split(" "))
     )
-
-    for (const scene of scenes) {
-      expect(scene).not.toMatch(
-        /<(a|button|h[1-6]|main|nav|header|input|select)\b|<img|role=/
-      )
-    }
-
-    // Only P1 of the sample is approved.
-    expect(wordsOf(scenes[1]!)).toMatch(
-      /1 of 7 approved .*Dr\. K\. Mensah-Bonsu Approved P1, 15 Jan 2027/
-    )
-    expect(wordsOf(scenes[4]!)).toContain("IMHOGEN ACADEMY FREE")
+    expect(scenesOf(drawn)).toHaveLength(0)
   })
 
   it("has a title and a description of its own", () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type Ref } from "react"
+import { useId, type ReactNode, type Ref } from "react"
 
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import { Field, FieldError } from "@imhogen/ui/components/ui/field"
@@ -12,6 +12,8 @@ type Tile<Value extends string> = {
   name: string
   // After it, such as "Project Lead".
   detail?: string
+  // How that is drawn where it is a state, with its ring.
+  drawn?: ReactNode
   // Ticked, and cannot be unticked, such as whoever planned a meeting.
   isLocked?: boolean
 }
@@ -113,9 +115,10 @@ export function TickTiles<Value extends string>({
               >
                 {tile.name}
               </span>
-              {tile.detail && (
-                <span className="look-ink-quiet">{tile.detail}</span>
-              )}
+              {tile.drawn ||
+                (tile.detail && (
+                  <span className="look-ink-quiet">{tile.detail}</span>
+                ))}
             </span>
           </label>
         ))}

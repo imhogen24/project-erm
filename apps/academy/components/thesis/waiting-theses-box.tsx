@@ -9,11 +9,21 @@ import {
   LookListName,
   LookListRow,
 } from "@/components/look/list"
+import { LookState } from "@/components/look/state"
 import { LookWait } from "@/components/look/wait"
 import { thesisPath } from "@/lib/project-paths"
 import type { WaitingThesis } from "@/lib/thesis-shown"
 
 const listed = (ids: readonly string[]) => ids.join(", ")
+
+// Why the row is here, with its ring, once in each row: beside the chapters, or beside the
+// answers where no chapter waits.
+const Waits = ({ children }: { children: string }) => (
+  <span className="look-together">
+    <span>{children}</span>
+    <LookState kind="chapter_review" is="waiting" />
+  </span>
+)
 
 // The theses with a chapter or an answer that waits for the supervisor, one row for each
 // project. Each is decided on its own pages.
@@ -48,10 +58,15 @@ export function WaitingThesesBox({
             facts={
               <>
                 <LookListFact label="Chapters" says>
-                  {chapters.length > 0 && listed(chapters)}
+                  {chapters.length > 0 && <Waits>{listed(chapters)}</Waits>}
                 </LookListFact>
                 <LookListFact label="Answers" says>
-                  {answers.length > 0 && listed(answers)}
+                  {answers.length > 0 &&
+                    (chapters.length > 0 ? (
+                      listed(answers)
+                    ) : (
+                      <Waits>{listed(answers)}</Waits>
+                    ))}
                 </LookListFact>
                 <LookListFact label="Waiting">
                   <LookWait since={since} now={now} />

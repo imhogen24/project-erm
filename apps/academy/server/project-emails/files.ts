@@ -54,7 +54,6 @@ export async function draftFilesOf(
       targetId: row.targetId,
       name: row.pickName,
       from: "-",
-      state: "No longer in the project",
       isMissing: true,
     }
   })
@@ -181,9 +180,7 @@ export async function copyEmail({
       }
     }
 
-    await auditEmail(inside, "created", [
-      { field: added.id, says: "copied" },
-    ])
+    await auditEmail(inside, "created", [{ field: added.id, says: "copied" }])
 
     return added
   })

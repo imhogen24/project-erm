@@ -43,6 +43,8 @@ const kinds = {
   share: "A share",
   refund: "A refund",
   voucher: "A voucher",
+  linking: "What comes from a result",
+  pdf: "A PDF of an email",
 } as const satisfies Record<StateKind, string>
 
 // SAFETY: the keys of `kinds` are kinds.

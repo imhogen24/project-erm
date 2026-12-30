@@ -8,7 +8,7 @@ import { SentBackNotice } from "@imhogen/ui/components/send-back"
 import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { LookPart } from "@/components/look/part"
-import { LookLoading, LookGhostList } from "@/components/look/ghost"
+import { LookGhost, LookGhostList, LookLoading } from "@/components/look/ghost"
 import {
   ChangeCalendar,
   DecideCalendar,
@@ -156,7 +156,10 @@ export default async function Page({
         title="Calendar"
         below={
           <div className="look-facts">
-            <LookPart read={() => readState({ projectId })} />
+            <LookPart
+              ghost={<LookGhost className="w-24" />}
+              read={() => readState({ projectId })}
+            />
           </div>
         }
         actions={<LookPart read={() => readChangeButton({ projectId })} />}

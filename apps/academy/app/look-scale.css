@@ -85,6 +85,7 @@
 /* The three inks: what matters, what stands beside it, what cannot be used. And the head of
    a group, a step over the ground it lies on. */
 :root,
+.look-light,
 .dark,
 body {
   --look-ink-full: var(--foreground);

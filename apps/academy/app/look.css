@@ -507,8 +507,10 @@
 }
 
 /* One focus ring for every link and button, clear on both grounds. Outside the layers, as
-   a stock button takes its outline away. */
-:is(.look-focus, .look [data-variant][data-size]):focus-visible {
+   a stock button takes its outline away. Two selectors and no `:is()`, which would make the
+   first as strong as the second: a scene moves the ring of its own link. */
+.look-focus:focus-visible,
+.look [data-variant][data-size]:focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 3px;
 }

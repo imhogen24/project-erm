@@ -47,13 +47,51 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     const row = lengthOf(scale.row)
     const line = lengthOf(scale.line)
 
-    const inks = scale.inks.map((name) => {
-      probe.style.color = `var(${name})`
-
-      return { name, colour: channels(getComputedStyle(probe).color) }
-    })
-
     probe.remove()
+
+    // The inks of the page, and those of a light sheet that lies on a dark one.
+    const inksOn = new Map<Element, { name: string; colour: number[] }[]>()
+
+    const inksFor = (element: Element) => {
+      const surface = element.closest(".look-light") ?? document.body
+      const known = inksOn.get(surface)
+
+      if (known) {
+        return known
+      }
+
+      surface.append(probe)
+
+      const inks = scale.inks.map((name) => {
+        probe.style.color = `var(${name})`
+
+        return { name, colour: channels(getComputedStyle(probe).color) }
+      })
+
+      probe.remove()
+      inksOn.set(surface, inks)
+
+      return inks
+    }
+
+    // How light a colour is to the eye, and how far two are from each other (WCAG 2.2).
+    const lightOf = (colour: number[]) => {
+      const [red, green, blue] = colour.map((each) => {
+        const part = each / 255
+
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+      })
+
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!
+    }
+
+    const contrastOf = (one: number[], other: number[]) => {
+      const [dark, light] = [lightOf(one), lightOf(other)].toSorted(
+        (a, b) => a - b
+      )
+
+      return (light! + 0.05) / (dark! + 0.05)
+    }
 
     const nearest = (steps: { name: string; size: number }[], size: number) =>
       steps.reduce((best, step) =>
@@ -191,6 +229,8 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
           continue
         }
 
+        const inks = inksFor(parent)
+
         if (!inks.some((ink) => farFrom(ink.colour) <= 3)) {
           const near = inks.reduce((best, ink) =>
             farFrom(ink.colour) < farFrom(best.colour) ? ink : best
@@ -198,6 +238,45 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
 
           wrong.add(
             `${nameOf(parent)}: ink ${style.color}, nearest ${near.name} (${near.colour.slice(0, 3).join(", ")})`
+          )
+        }
+      }
+    }
+
+    // An ink of the family can still be the wrong one for the fill it lies on.
+    const contrastIn = (element: Element) => {
+      const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+
+      while (walk.nextNode()) {
+        const parent = walk.currentNode.parentElement!
+
+        if (!walk.currentNode.textContent?.trim() || !isSeen(parent)) {
+          continue
+        }
+
+        let under: Element | null = parent
+
+        while (
+          under &&
+          under !== element &&
+          channels(getComputedStyle(under).backgroundColor)[3] === 0
+        ) {
+          under = under.parentElement
+        }
+
+        const fill = channels(getComputedStyle(under!).backgroundColor)
+        const ink = channels(getComputedStyle(parent).color)
+
+        // Through any other fill the page is seen, and through such an ink the fill.
+        if (fill[3] !== 255 || ink[3] !== 255) {
+          continue
+        }
+
+        const contrast = contrastOf(fill, ink)
+
+        if (contrast < 4.5) {
+          wrong.add(
+            `${nameOf(element)}: words ${round(contrast)}:1 on their fill, at least 4.5:1`
           )
         }
       }
@@ -254,6 +333,7 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
 
       cornerOf(element)
       wordsOf(element)
+      contrastIn(element)
       iconsOf(element)
     }
 

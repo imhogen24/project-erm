@@ -2,9 +2,9 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { LookBlock } from "@/components/look/block"
 import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookState } from "@/components/look/state"
 import { Line, LineLink } from "@/components/table-line"
-import { reviewDecisionNames } from "@/lib/phase-state"
-import { THESIS_ONLY, usedUpNames, type UsedUp } from "@/lib/phase-results"
+import { usedUpNames, type UsedUp } from "@/lib/phase-results"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath, toolPath } from "@/lib/project-paths"
 import { phaseTitle, type Phase } from "@/lib/project-routes"
@@ -61,11 +61,10 @@ export function ResultBox({
         </LookDetail>
         {decided && (
           <LookDetail label="Decision">
-            <Line>
-              {decided.isThesisOnly
-                ? THESIS_ONLY
-                : reviewDecisionNames.approved}
-            </Line>
+            <LookState
+              kind="decision"
+              is={decided.isThesisOnly ? "thesis_only" : "approved"}
+            />
           </LookDetail>
         )}
         {decided && decided.usedUp.length > 0 && (
@@ -80,7 +79,7 @@ export function ResultBox({
         )}
         {linkedRefusal && (
           <LookDetail label="Linked projects">
-            <Line>Blocked</Line>
+            <LookState kind="linking" is="blocked" />
             <Line quiet>{linkedRefusal}</Line>
           </LookDetail>
         )}

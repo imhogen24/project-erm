@@ -1,7 +1,6 @@
-import type {
-  EmailPickKind,
-  ProjectEmailState,
-} from "@/db/project-email-lists"
+import type { EmailPickKind, ProjectEmailState } from "@/db/project-email-lists"
+
+import type { StateOf } from "@/lib/states"
 
 import type { EmailFacts, EmailShown, EmailValues } from "./rules"
 
@@ -27,16 +26,19 @@ export type EmailList = {
   mayWrite: boolean
 }
 
+export type PdfState = StateOf<"pdf">
+
 // One thing that may be ticked in Attach PDFs.
 export type AttachableOption = {
   kind: EmailPickKind
   targetId: string
   name: string
-  // Shown under the name in the dialog.
-  detail: string
+  // Shown under the name in the dialog. Left out where that is its state.
+  detail?: string
   // Shown in the draft's PDFs table.
   from: string
-  state: string
+  // Left out for an uploaded file, which has none.
+  state?: PdfState
   href: string
 }
 
@@ -52,7 +54,7 @@ export type DraftAttachment = {
   targetId: string
   name: string
   from: string
-  state: string
+  state?: PdfState
   href?: string
   isMissing: boolean
 }

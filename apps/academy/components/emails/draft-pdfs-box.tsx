@@ -13,6 +13,7 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
+import { LookState } from "@/components/look/state"
 import { focusFirstOf } from "@/lib/focus"
 import { pickKey, type EmailPick } from "@/lib/project-emails/attachments"
 import type {
@@ -99,11 +100,15 @@ export function DraftPdfsBox({
                 <>
                   <LookListFact label="From">{file.from}</LookListFact>
                   <LookListFact label="State">
-                    <span
-                      className={file.isMissing ? "look-ink-wrong" : undefined}
-                    >
-                      {file.state}
-                    </span>
+                    {file.isMissing ? (
+                      <span className="look-ink-wrong">
+                        No longer in the project
+                      </span>
+                    ) : file.state ? (
+                      <LookState kind="pdf" is={file.state} />
+                    ) : (
+                      "-"
+                    )}
                   </LookListFact>
                 </>
               }

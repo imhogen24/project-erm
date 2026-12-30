@@ -114,9 +114,16 @@ test("the supervisor finds it in the queue, asks for revisions, and the text sta
   await signIn(page, made.supervisor.email)
   await page.goto("/reviews")
   await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
+
+  const waiting = page
+    .getByRole("table", { name: "Thesis" })
+    .getByRole("row")
+    .nth(1)
+
+  await expect(waiting).toContainText("CH-02")
   await expect(
-    page.getByRole("table", { name: "Thesis" }).getByRole("row").nth(1)
-  ).toContainText("CH-02")
+    waiting.locator(".look-state").filter({ has: page.locator(".look-ring") })
+  ).toHaveText("Waiting for the supervisor")
   await page.getByRole("link", { name: /^Review the thesis of/ }).click()
   await page
     .getByRole("table", { name: "Chapters" })

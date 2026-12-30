@@ -300,6 +300,16 @@ export const states = {
     started: { ring: "open", word: "Started" },
     finished: { ring: "approved", word: "Finished" },
   } satisfies Record<ResultStatus, Shown>,
+  // Whether the results of a phase can start projects. A bad result has to be put right first.
+  linking: { blocked: { ring: "sent_back", word: "Blocked" } },
+  // What an email can carry of the project, in the words of whoever gets it: a locked screen
+  // is an approved one. A file somebody put in has no state.
+  pdf: {
+    draft: { ring: "open", word: "Draft" },
+    in_review: { ring: "waiting", word: "In review" },
+    finalized: { ring: "waiting", word: minutesStateNames.finalized },
+    approved: { ring: "approved", word: "Approved" },
+  },
 } as const satisfies Record<string, Record<string, Shown>>
 
 export type StateKind = keyof typeof states

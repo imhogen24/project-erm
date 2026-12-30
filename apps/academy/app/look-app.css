@@ -101,8 +101,10 @@ body:not(:has(.look)) {
   line-height: var(--look-line-one);
 }
 
-/* The colours only the app needs, worked out where the theme is. */
+/* The colours only the app needs, worked out where the theme is, and again on the light sheet
+   of the landing page, whose button has the ink of that sheet. */
 :root,
+.look-light,
 .dark {
   --look-ground: var(--background);
   /* Words on the ink of the main button. */
@@ -530,6 +532,11 @@ body:not(:has(.look)) {
     line-height: var(--look-line-one);
   }
 
+  /* With nothing to say, such as a calendar nobody began, it takes no line. */
+  & .look-facts:empty {
+    display: none;
+  }
+
   /* ---- Overview ---- */
 
   & .look-overview {
@@ -735,11 +742,11 @@ body:not(:has(.look)) {
   }
 
   /* Where the row is stacked, the two answers stand at the right of the facts, under a name
-     that has the whole width. On a phone they are as high as a finger needs, which takes two
-     lines. */
+     that has the whole width. They have as many whole lines as they are high, two with a mouse
+     and three with a finger, so they begin clear of the name and the row keeps its steps. */
   @container list (max-width: 51.99rem) {
     & .look-release .look-list-row:has(.segmented) {
-      --answer-lines: calc(2 * var(--look-line-one));
+      --answer-lines: calc(3 * var(--look-line-one));
 
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -767,7 +774,7 @@ body:not(:has(.look)) {
       }
 
       @media (min-width: 768px) and (pointer: fine) {
-        --answer-lines: var(--look-line-one);
+        --answer-lines: calc(2 * var(--look-line-one));
       }
     }
   }
@@ -1278,6 +1285,12 @@ body:not(:has(.look)) {
   }
 
   /* ---- Comments ---- */
+
+  /* In a narrow reply a long role with the text twice as large breaks and widens no page. */
+  & [data-comments] article p > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   /* ---- Boxes and tables: a group with its name, then rows ---- */
 

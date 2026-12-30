@@ -404,22 +404,14 @@ export function ReleaseBox({
             state: "Checked by the team",
             facts: ["ID", "Owner", "Status"],
           }}
-          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5rem max-content"
-          className="look-list-signs look-release"
+          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5.5rem max-content"
+          className="look-release"
         >
           {releases.map(({ id, deliverable, owner, isChecked }) => (
             <LookListRow
               key={id}
               name={
-                <LookListName
-                  label="Deliverable"
-                  lead={
-                    <StateRing
-                      kind="release"
-                      is={isIssued ? "issued" : "pending"}
-                    />
-                  }
-                >
+                <LookListName label="Deliverable">
                   <span className="look-list-title">{deliverable}</span>
                 </LookListName>
               }
@@ -448,9 +440,10 @@ export function ReleaseBox({
                     <span>{owner}</span>
                   </LookListFact>
                   <LookListFact label="Status">
-                    <span>
-                      {wordOf("release", isIssued ? "issued" : "pending")}
-                    </span>
+                    <LookState
+                      kind="release"
+                      is={isIssued ? "issued" : "pending"}
+                    />
                   </LookListFact>
                 </>
               }

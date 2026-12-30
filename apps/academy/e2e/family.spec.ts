@@ -375,3 +375,27 @@ test("an icon that is only too low, and a long text with a corner, a size and an
 
   expect(found).toHaveLength(4)
 })
+
+test("a button whose word cannot be read on its fill is found and named, on a light sheet too", async ({
+  page,
+}) => {
+  await openAs(page, "")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  await page.locator("html[data-hydrated]").waitFor()
+
+  expect(await notOfTheFamily(page, scale)).toEqual([])
+
+  // An ink of the sheet, and the fill of the button. It changes at once.
+  await page
+    .getByRole("button", { name: "Preview a sample report" })
+    .evaluate((button) => {
+      button.style.cssText = "transition: none; color: var(--foreground)"
+    })
+
+  expect(await notOfTheFamily(page, scale)).toEqual([
+    expect.stringMatching(
+      /"Preview a sample report": words 1:1 on their fill, at least 4\.5:1/
+    ),
+  ])
+})

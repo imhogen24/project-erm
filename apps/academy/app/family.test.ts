@@ -62,7 +62,7 @@ const UTILITIES = [
 
 // The words and signs of a state, which only the ring may bring (lib/states.ts).
 const OLD_STATES =
-  /\b(?:status-chip|result-chip|state-badge)\b|\b(?:StateBadge|StateChip|PhaseChip|LookMark|LookRing|MinutesRing|phaseStateNames|projectStateNames|markStatusNames|minutesStateNames|stateLabel)\b/g
+  /\b(?:status-chip|result-chip|state-badge)\b|\b(?:StateBadge|StateChip|PhaseChip|LookMark|LookRing|MinutesRing|phaseStateNames|reviewDecisionNames|projectStateNames|markStatusNames|minutesStateNames|stateLabel)\b/g
 
 function wrongInCode(text: string) {
   const plain = noComments(text)
@@ -289,6 +289,9 @@ describe("the code of the screens", () => {
     expect(wrongInCode("<i style={{ height: 30 }} />")).toHaveLength(1)
     expect(wrongInCode('<b className="status-chip">Open</b>')).toHaveLength(1)
     expect(wrongInCode('<b>{wordOf("phase", state)}</b>')).toHaveLength(1)
+    expect(
+      wrongInCode("<Line>{reviewDecisionNames.approved}</Line>")
+    ).toHaveLength(1)
     expect(wrongInCode('<p className="note-panel">Paid</p>')).toHaveLength(1)
   })
 

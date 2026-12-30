@@ -118,7 +118,7 @@ const screens: Preview[] = [
     screen: "Public demo phases (RDP-407)",
     path: "/demo/phases/02B",
     expect:
-      'P2 Concepts, Open: six Draft screens, G-2.1 to G-2.6 Passed, G-2.7 Failed ("Still open: RSK-C4."), Release list all Yes and Pending, and Sign-off all Pending with no buttons. Visit /demo/phases/02A for Approved P1 (eight Locked screens, all checks Passed, Issued, four approvals). /demo/phases/02C says "Page not found".',
+      'P2 Concepts, Open: six Draft screens, G-2.1 to G-2.6 Passed, G-2.7 Failed ("Still open: RSK-C4."), Release list all Checked and Pending, and Sign-off all Pending with no buttons. Visit /demo/phases/02A for Approved P1 (eight Locked screens, all checks Passed, Issued, four approvals). /demo/phases/02C says "Page not found".',
   },
   {
     screen: "Public demo screens, drawings and comments (RDP-407)",
@@ -521,7 +521,7 @@ const screens: Preview[] = [
     loginAs: KWAME,
     path: "/projects/<the id of IGA-2026-015>/phases/03A",
     expect:
-      'P1 Map the current process, Open, PG-1, with four screens. CHK-01 to CHK-04 Passed, CHK-03 with "12 steps, PCE 29.1%" and the note "PCE is below the target of 35%. Improve it in P2.", CHK-04 with "3 of 3 closed". REL-01 to REL-04 on Yes, and nobody signed. Kwame signs three times, then Submit for review works. BND-02 on Pending or STK-03 on Scheduled fails CHK-01 by name, and REV-02 on Open fails CHK-04 with "Still open: REV-02." Reset the database afterwards.',
+      'P1 Map the current process, Open, PG-1, with four screens. CHK-01 to CHK-04 Passed, CHK-03 with "12 steps, PCE 29.1%" and the note "PCE is below the target of 35%. Improve it in P2.", CHK-04 with "3 of 3 closed". REL-01 to REL-04 on Checked, and nobody signed. Kwame signs three times, then Submit for review works. BND-02 on Pending or STK-03 on Scheduled fails CHK-01 by name, and REV-02 on Open fails CHK-04 with "Still open: REV-02." Reset the database afterwards.',
   },
   {
     screen: "The limits of Improving a process (RDP-394)",
@@ -612,7 +612,7 @@ const screens: Preview[] = [
     loginAs: AMA_OSEI,
     path: "/projects/<the id of IGA-2026-018>/phases/04A",
     expect:
-      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its five screens, P2.1 to P2.5, all empty. Reset the database afterwards.',
+      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Checked, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its five screens, P2.1 to P2.5, all empty. Reset the database afterwards.',
   },
   {
     screen: "A first research phase approved without answers (RDP-395)",
@@ -633,7 +633,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/phases/02A",
     expect:
-      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. The panel first on the page has a full dial, "6 of 6 checks passed", and under What is missing one row, "3 signatures are missing", which leads to Sign-off. Eight screens with Nothing missing, six checks Passed (G-1.1 with 17 of 17, G-1.2 with 20 of 20, G-1.3 and G-1.4 with 0, G-1.5 with 7 of 7 steps and 5 of 5 cycles, G-1.6 with 32 of 32), REL-01 to REL-04 on Yes, and nobody signed. Submit for review is off, with that row beside it. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: emptying the Unit of DS-001 in Master Design Spec turns the signatures to "Changed since signed" and says "Incomplete: DS-001." The phase of Concepts says "Opens when P1 is approved", and who must act. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. The panel first on the page has a full dial, "6 of 6 checks passed", and under What is missing one row, "3 signatures are missing", which leads to Sign-off. Eight screens with Nothing missing, six checks Passed (G-1.1 with 17 of 17, G-1.2 with 20 of 20, G-1.3 and G-1.4 with 0, G-1.5 with 7 of 7 steps and 5 of 5 cycles, G-1.6 with 32 of 32), REL-01 to REL-04 on Checked, and nobody signed. Submit for review is off, with that row beside it. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: emptying the Unit of DS-001 in Master Design Spec turns the signatures to "Changed since signed" and says "Incomplete: DS-001." The phase of Concepts says "Opens when P1 is approved", and who must act. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Phases to review (RDP-374)",
@@ -837,7 +837,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
     expect:
-      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, eight screens, six checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px.',
+      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with Locked as a ring and its word and the day it was approved under the title, a link back to the phase, eight screens, six checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "A screen of an earlier version (RDP-376)",
@@ -963,7 +963,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-016, from its tile>/phases/02F",
     expect:
-      'P6 Prototype and tests, Open, target date 14 Dec 2026. Of the ten checks, G-6.8 failed with "Not passed: TST-06." and G-6.9 with "Not closed: ECO-P6-01.", and the other eight passed. All five release rows are Yes. Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, "At most 0 drops/min", "4 drops/min", both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'P6 Prototype and tests, Open, target date 14 Dec 2026. Of the ten checks, G-6.8 failed with "Not passed: TST-06." and G-6.9 with "Not closed: ECO-P6-01.", and the other eight passed. All five release rows are Checked. Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, "At most 0 drops/min", "4 drops/min", both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Test vs Spec & ECO, with one failed test (RDP-438)",
@@ -1124,7 +1124,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-020>/phases/03B",
     expect:
-      "CHK-01 to CHK-05 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-05 on Yes, and nobody signed. As Akua, signing for PL, DE and AN and submitting lets the supervisor approve, which locks P2, opens P6 and lists ACT-02 Abrasive Drum Peeler on Linked projects (/projects/<id>/linked) ready to start as a Product design project. Reset the database afterwards.",
+      "CHK-01 to CHK-05 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-05 on Checked, and nobody signed. As Akua, signing for PL, DE and AN and submitting lets the supervisor approve, which locks P2, opens P6 and lists ACT-02 Abrasive Drum Peeler on Linked projects (/projects/<id>/linked) ready to start as a Product design project. Reset the database afterwards.",
   },
   {
     screen: "The command menu (RDP-425)",
@@ -1194,7 +1194,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/phases/02A/versions/1",
     expect:
-      "P1 Brief and specifications, version 1, with the day it was approved, its screens with the ring of what is locked, its checks and its signatures, and no button.",
+      "P1 Brief and specifications, version 1, with Locked as a ring and its word and the day it was approved under the title, its screens with the ring of what is locked, its checks and its signatures, and no button.",
   },
   {
     screen: "One meeting, as a page",

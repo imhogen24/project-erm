@@ -170,7 +170,7 @@ export const fieldStudy: Sample = {
       loginAs: adwoaNyarko.email,
       path: `/projects/<the id of ${requestId}>/phases/04B`,
       expect:
-        'P2 Field investigation, Open, RG-2. Five screens with Nothing missing; CHK-01 Passed with "5 of 5 objectives, 4 of 4 protocols", CHK-02 with "5 of 5 sources, 4 of 4 limitations", CHK-03 with "5 valid, 0 expired", CHK-04 with "8 verified, 0 flags open, 0 estimates" and CHK-05 with "5 of 5 parameters, 8 samples"; REL-01 to REL-05 on Yes, and DE, TE and AN to sign, which nobody did. With INV-03 and PRT-02 on No, CHK-01 says "Not settled yet: INV-03, PRT-02."; with INS-03 expired, CHK-03 says "Calibration expired: INS-03. Recalibrate it, or remove it." CHK-04 then says "Calibration did not hold: MEA-06, MEA-07." Signed as DE, AN and TE, the phase can be submitted. Reset the database afterwards.',
+        'P2 Field investigation, Open, RG-2. Five screens with Nothing missing; CHK-01 Passed with "5 of 5 objectives, 4 of 4 protocols", CHK-02 with "5 of 5 sources, 4 of 4 limitations", CHK-03 with "5 valid, 0 expired", CHK-04 with "8 verified, 0 flags open, 0 estimates" and CHK-05 with "5 of 5 parameters, 8 samples"; REL-01 to REL-05 on Checked, and DE, TE and AN to sign, which nobody did. With INV-03 and PRT-02 on No, CHK-01 says "Not settled yet: INV-03, PRT-02."; with INS-03 expired, CHK-03 says "Calibration expired: INS-03. Recalibrate it, or remove it." CHK-04 then says "Calibration did not hold: MEA-06, MEA-07." Signed as DE, AN and TE, the phase can be submitted. Reset the database afterwards.',
     },
     {
       screen: "The field investigation, as the supervisor (RDP-419)",

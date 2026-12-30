@@ -17,9 +17,13 @@ function FootLinks({
 }) {
   return (
     <ul aria-labelledby={label} className={className}>
-      {links.map(({ name, href }) => (
+      {links.map(({ name, says, href }) => (
         <li key={name}>
-          <LookLink href={href} className="look-foot-link look-link look-focus">
+          <LookLink
+            href={href}
+            aria-label={says}
+            className="look-foot-link look-link look-focus"
+          >
             {name}
           </LookLink>
         </li>
@@ -54,9 +58,9 @@ export function WebsiteFoot({
           <LookLink
             href="/"
             aria-label={authPage.name}
-            className="look-foot-mark look-focus"
+            className="look-round-link look-focus"
           >
-            <RoundMark className="size-full" />
+            <RoundMark />
           </LookLink>
           <nav aria-label="Footer" className="look-foot-columns">
             {columns.map((column) => (

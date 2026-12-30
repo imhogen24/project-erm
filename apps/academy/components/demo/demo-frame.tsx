@@ -7,8 +7,7 @@ import { LookShell } from "@/components/look/shell"
 import { demoPhaseTree } from "@/lib/demo-project"
 import { placeOf } from "@/lib/place"
 import { DEMO_PATH, DEMO_PROJECT_ID, toolPath } from "@/lib/project-paths"
-
-const START_HREF = "/sign-up?as=student"
+import { START_HREF } from "@/lib/website"
 
 // The foot of the demo sidebar and the phone's Menu: sign up as a student, or
 // sign in. Replaces the person signed in and Sign out.
@@ -16,7 +15,7 @@ function DemoFoot() {
   return (
     <div className="flex shrink-0 flex-col gap-1 px-3 pt-3 pb-2">
       <Button asChild className="w-full">
-        <Link href={START_HREF}>Start a design project</Link>
+        <Link href={START_HREF}>Start Project</Link>
       </Button>
       <Button asChild variant="ghost" className="w-full">
         <Link href="/sign-in">Sign in</Link>
@@ -50,7 +49,7 @@ export function DemoFrame({
       foot={<DemoFoot />}
       end={
         <Button asChild size="sm">
-          <Link href={START_HREF}>Start</Link>
+          <Link href={START_HREF}>Start Project</Link>
         </Button>
       }
       menuFoot={<DemoFoot />}

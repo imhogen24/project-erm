@@ -17,8 +17,7 @@ import { OpeningScene } from "@/components/website/scenes/opening-scene"
 import { PhaseStrip } from "@/components/website/scenes/phase-strip"
 import { RequirementScene } from "@/components/website/scenes/requirement-scene"
 import { WebsitePage } from "@/components/website/website-page"
-import { DEMO_PATH } from "@/lib/project-paths"
-import { START_HREF, SUPERVISOR_HREF } from "@/lib/website"
+import { exploreLink, START_HREF, SUPERVISOR_HREF } from "@/lib/website"
 import { readPictures, type Pictures } from "@/lib/website-pictures"
 import {
   sampleName,
@@ -36,10 +35,12 @@ function Opening(pictures: Pictures) {
         </LookHeading>
         <div className="mt-8 flex flex-wrap gap-3 md:mt-10">
           <LookButton asChild tone="first">
-            <LookLink href={START_HREF}>Start a design project</LookLink>
+            <LookLink href={START_HREF}>Start Project</LookLink>
           </LookButton>
           <LookButton asChild>
-            <LookLink href={DEMO_PATH}>Explore the sample project</LookLink>
+            <LookLink href={exploreLink.href} aria-label={exploreLink.says}>
+              {exploreLink.name}
+            </LookLink>
           </LookButton>
         </div>
       </div>
@@ -138,7 +139,7 @@ export async function Website() {
               in one list, with one free account.
             </p>
             <LookButton asChild className="self-start sm:self-auto">
-              <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
+              <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
             </LookButton>
           </LookCell>
         </LookFrame>
@@ -167,10 +168,10 @@ export async function Website() {
         </h2>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <LookButton asChild tone="first">
-            <LookLink href={START_HREF}>Start a design project</LookLink>
+            <LookLink href={START_HREF}>Start Project</LookLink>
           </LookButton>
           <LookButton asChild>
-            <LookLink href={SUPERVISOR_HREF}>Join as a supervisor</LookLink>
+            <LookLink href={SUPERVISOR_HREF}>Supervisor account</LookLink>
           </LookButton>
         </div>
       </section>

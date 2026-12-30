@@ -641,7 +641,7 @@
   gap: 0.75rem;
 }
 
-.look-invitations > li {
+.look-invitations > * {
   max-width: 34rem;
 }
 

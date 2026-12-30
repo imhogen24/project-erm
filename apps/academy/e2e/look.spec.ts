@@ -933,7 +933,7 @@ test("the head of a screen gives its name the room first, at every width", async
   await expectFits(page)
 })
 
-test("on a wide screen the name, the document control and the sections start on one line", async ({
+test("at every width the name, the document control and the sections start on one line", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -950,15 +950,77 @@ test("on a wide screen the name, the document control and the sections start on 
     })
 
   const main = page.getByRole("main")
-  const name = await startOf(main.getByRole("heading", { level: 1 }))
 
-  expect(
-    await startOf(main.locator('[data-slot="record-facts"] dt').first())
-  ).toBe(name)
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
 
-  expect(
-    await startOf(main.getByRole("heading", { name: "Sections", exact: true }))
-  ).toBe(name)
+    const name = await startOf(main.getByRole("heading", { level: 1 }))
+
+    // Folded under its own words below the width of a sidebar.
+    const control =
+      width < 1280
+        ? main.getByText("Document control", { exact: true })
+        : main.locator('[data-slot="record-facts"] dt').first()
+
+    expect(await startOf(control), `at ${width}px`).toBe(name)
+
+    expect(
+      await startOf(
+        main.getByRole("heading", { name: "Sections", exact: true })
+      ),
+      `at ${width}px`
+    ).toBe(name)
+  }
+})
+
+test("the ring of the arrow back is clear of the name, of the slim bar and of the window's edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSample(page, CHAPTER)
+
+  const back = page
+    .getByRole("main")
+    .getByRole("link", { name: "Project overview" })
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await back.focus()
+    // Only the keyboard shows a ring.
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.press("Tab")
+    await expect(back).toBeFocused()
+
+    const ring = await back.evaluate((link) => {
+      const { outlineStyle, outlineWidth, outlineOffset } =
+        getComputedStyle(link)
+
+      const box = link.getBoundingClientRect()
+      const past = parseFloat(outlineWidth) + parseFloat(outlineOffset)
+
+      const name = document
+        .querySelector('[data-slot="record-name"]')!
+        .getBoundingClientRect()
+
+      const bar = document.querySelector(".look-place")!.getBoundingClientRect()
+
+      return {
+        style: outlineStyle,
+        isInWindow: box.left - past >= 0,
+        isClearOfBar: box.top - past >= bar.bottom - 0.5,
+        isClearOfName:
+          box.right + past <= name.left + 0.5 ||
+          box.bottom + past <= name.top + 0.5,
+      }
+    })
+
+    expect(ring, `at ${width}px`).toEqual({
+      style: "solid",
+      isInWindow: true,
+      isClearOfBar: true,
+      isClearOfName: true,
+    })
+  }
 })
 
 test("the arrow back in the head of a screen takes a click, at every width", async ({

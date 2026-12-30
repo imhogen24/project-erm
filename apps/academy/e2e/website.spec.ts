@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { sessions } from "@/db/schema"
+import { footLinks } from "@/lib/website-foot"
 
 import {
   PASSWORD,
@@ -13,6 +14,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectFits } from "./support/fits"
 import { expect, onDevice, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -1269,6 +1271,282 @@ for (const width of [320, 360, 375, 768, 1440]) {
     }
   })
 }
+
+const foot = (page: Page) => page.getByRole("contentinfo")
+
+const footNames = footLinks.columns.flatMap(({ links }) =>
+  links.map(({ name }) => name)
+)
+
+// Where each link of the footer to a page of Academy leads: the address, and the heading
+// that is then in view. A new link needs its line here.
+const footLeads = [
+  { name: "Routes", address: "/#routes", heading: "One phase at a time." },
+  { name: "Sample project", address: "/demo", heading: "Cassava Peeler" },
+  {
+    name: "Thesis and portfolio",
+    address: "/#hand-in",
+    heading: "Hand in a thesis.",
+  },
+  {
+    name: "Supervisors",
+    address: "/#supervisors",
+    heading: "Supervisors never pay.",
+  },
+  {
+    name: "Start a design project",
+    address: "/sign-up?as=student",
+    heading: "Create your account",
+  },
+  {
+    name: "Join as a supervisor",
+    address: "/sign-up?as=lecturer",
+    heading: "Create your account",
+  },
+  { name: "Sign in", address: "/sign-in", heading: "Sign in" },
+  { name: "Plans", address: "/plans", heading: "Compare the plans." },
+  {
+    name: "Closing fee",
+    address: "/plans#closing-fee",
+    heading: "The closing fee.",
+  },
+]
+
+for (const path of ["/", "/plans"]) {
+  test(`every link of the footer of ${path} to a page of Academy leads to the right place`, async ({
+    page,
+  }) => {
+    const inside = footLinks.columns.flatMap(({ links }) =>
+      links.filter(({ href }) => href.startsWith("/"))
+    )
+
+    expect(inside.map(({ name }) => name).sort()).toEqual(
+      footLeads.map(({ name }) => name).sort()
+    )
+
+    await page.setViewportSize(WIDE)
+
+    for (const { name, address, heading } of footLeads) {
+      await page.goto(path)
+      await foot(page).getByRole("link", { name, exact: true }).click()
+      await expect(page, name).toHaveURL(address)
+
+      const title = page.getByRole("heading", { name: heading }).first()
+
+      await expect(title, name).toBeInViewport()
+
+      // A section stops clear of the top bar.
+      if (address.includes("#")) {
+        await expect
+          .poll(() => belowBar(page, heading), { message: name })
+          .toBeGreaterThan(0)
+      }
+    }
+
+    await page.goto(path)
+    await foot(page)
+      .getByRole("link", { name: "IMHOGEN Academy", exact: true })
+      .click()
+    await expect(page).toHaveURL("/")
+    await expect(opening(page)).toBeInViewport()
+    expect(await scrolled(page)).toBe(0)
+  })
+
+  test(`the footer of ${path} fits a phone: the mark over two columns, and a finger hits one link`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+
+    for (const width of [320, 390]) {
+      await expectFits(page, [width])
+
+      const laid = await foot(page).evaluate((footer) => {
+        const boxOf = (each: Element) => each.getBoundingClientRect()
+        const [mark, ...links] = [...footer.querySelectorAll("a")]
+        const titles = [...footer.querySelectorAll("p")].map(boxOf)
+
+        return {
+          // How many columns there are side by side, and that the mark is over them.
+          columns: new Set(titles.map(({ left }) => left)).size,
+          isMarkOver:
+            boxOf(mark!).bottom < Math.min(...titles.map(({ top }) => top)),
+          small: links
+            .filter((link) => boxOf(link).height < 44 || boxOf(link).width < 44)
+            .map((link) => link.textContent),
+          // Two links that share any part of the screen.
+          over: links.flatMap((one, index) =>
+            links.slice(index + 1).flatMap((other) => {
+              const [a, b] = [boxOf(one), boxOf(other)]
+
+              return a.left < b.right - 0.5 &&
+                b.left < a.right - 0.5 &&
+                a.top < b.bottom - 0.5 &&
+                b.top < a.bottom - 0.5
+                ? [`${one.textContent} and ${other.textContent}`]
+                : []
+            })
+          ),
+        }
+      })
+
+      expect(laid, `at ${width}px`).toEqual({
+        columns: 2,
+        isMarkOver: true,
+        small: [],
+        over: [],
+      })
+    }
+  })
+
+  test(`on a wide screen the columns of the footer of ${path} are of one length and fill the width`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(WIDE)
+    await page.goto(path)
+
+    const { mark, logo, end, starts, rows } = await page.evaluate(() => {
+      const footer = document.querySelector("footer")!
+      const boxOf = (each: Element) => each.getBoundingClientRect()
+
+      return {
+        mark: boxOf(footer.querySelector("a")!).left,
+        logo: boxOf(document.querySelector("header a")!).left,
+        end: boxOf(document.querySelector("header nav")!).right,
+        starts: [...footer.querySelectorAll("p")].map(
+          (title) => boxOf(title).left
+        ),
+        rows: [...footer.querySelectorAll("ul")].map(
+          (list) => list.children.length
+        ),
+      }
+    })
+
+    expect(mark).toBeCloseTo(logo, 0)
+    expect(starts.length).toBeGreaterThanOrEqual(4)
+    expect(starts.length).toBeLessThanOrEqual(5)
+    expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1)
+
+    // From the mark on each column starts as far from the one before it, and what is left
+    // after the last start is no more than one short column.
+    const steps = starts.map((start, index) =>
+      Math.round(start - (index === 0 ? mark : starts[index - 1]!))
+    )
+
+    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
+    expect(end - starts.at(-1)!).toBeLessThan(130)
+  })
+
+  test(`Tab goes through the footer of ${path} column by column, each with its ring`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await foot(page).getByRole("link", { name: "IMHOGEN Academy" }).focus()
+
+    for (const name of footNames) {
+      await page.keyboard.press("Tab")
+
+      const link = foot(page).getByRole("link", { name, exact: true })
+
+      await expect(link).toBeFocused()
+      await expect(link).toHaveCSS("outline-style", "solid")
+      await expect(link).toHaveCSS("outline-width", "2px")
+    }
+  })
+}
+
+test("the round mark has the shapes and the orange of the logo, in dark and in light", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  const differs = () =>
+    page.evaluate(async () => {
+      // The size of the logo itself, so nothing is drawn smaller and softer.
+      const SIZE = 2395
+
+      const drawn = async (address: string, side?: number) => {
+        const image = new Image()
+
+        image.src = address
+        await image.decode()
+
+        const canvas = document.createElement("canvas")
+
+        canvas.width = canvas.height = SIZE
+
+        const pen = canvas.getContext("2d")!
+        const taken = side ?? image.naturalWidth
+
+        pen.imageSmoothingQuality = "high"
+
+        pen.drawImage(image, 0, 0, taken, taken, 0, 0, SIZE, SIZE)
+
+        return pen.getImageData(0, 0, SIZE, SIZE).data
+      }
+
+      const mark = document.importNode(
+        document.querySelector("footer svg")!,
+        true
+      )
+
+      // With the colours it has on this page.
+      for (const [index, part] of [
+        ...document.querySelectorAll("footer svg > *"),
+      ].entries()) {
+        mark.children[index]!.setAttribute("fill", getComputedStyle(part).fill)
+      }
+
+      mark.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+      mark.setAttribute("width", "2395")
+      mark.setAttribute("height", "2395")
+
+      const ours = await drawn(
+        `data:image/svg+xml,${encodeURIComponent(mark.outerHTML)}`
+      )
+
+      const logo = await drawn("/logo.png", 2395)
+
+      let count = 0
+
+      for (let at = 0; at < logo.length; at += 4) {
+        const isOff = [0, 1, 2, 3].some(
+          (ink) => Math.abs(ours[at + ink]! - logo[at + ink]!) > 64
+        )
+
+        count += Number(isOff)
+      }
+
+      // The ink over the sails, and the one in the middle of them.
+      const inks = [90, 1200].map((row) => {
+        const at = (row * SIZE + 1197) * 4
+
+        return [ours, logo].map((data) => data.slice(at, at + 4).join(" "))
+      })
+
+      return { inks, share: count / (SIZE * SIZE) }
+    })
+
+  // The edges in it are some 16,500 pixels long, 0.29% of the picture. So this holds that
+  // they lie within about one pixel of the logo's 2,395.
+  const isLogo = async () => {
+    const { inks, share } = await differs()
+
+    for (const [ours, logo] of inks) {
+      expect(ours).toBe(logo)
+    }
+
+    expect(share).toBeLessThan(0.003)
+  }
+
+  await isLogo()
+
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("dark")
+    document.querySelector(".look")!.classList.remove("dark")
+  })
+
+  await isLogo()
+})
 
 test("someone signed in opens /plans, and someone without a set-up account does not", async ({
   page,

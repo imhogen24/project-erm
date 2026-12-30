@@ -62,8 +62,8 @@ export const comingSoon = {
   clientPortal: false,
 } satisfies Record<string, boolean>
 
-// The links of the top bar and the footer, the same on both pages. One with a `#` leads
-// to a section of the landing page.
+// The links of the top bar and the phone's Menu, the same on both pages. One with a `#`
+// leads to a section of the landing page. The footer has its own list (website-foot.ts).
 export const siteLinks = [
   { name: "Routes", href: "/#routes" },
   { name: "Plans", href: PLANS_PATH },

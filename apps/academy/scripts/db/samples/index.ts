@@ -23,6 +23,7 @@ import { aroundTheWork } from "./rdp-488"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
+import { framingSample } from "./rdp-482"
 import { questionedScores } from "./rdp-485"
 import { missingSample } from "./rdp-486"
 import { draftedChaptersSample } from "./rdp-497"
@@ -72,6 +73,7 @@ export const samples: Sample[] = [
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481
+  framingSample, // RDP-482
   questionedScores, // RDP-485
   missingSample, // RDP-486
   draftedChaptersSample, // RDP-497

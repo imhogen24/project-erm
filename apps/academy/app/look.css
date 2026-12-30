@@ -14,12 +14,20 @@
   --look-bar: 4rem;
   /* A row of a list in a scene. */
   --look-row: 1.875rem;
+  /* The footer: its round mark, and a link in it, as high as a finger needs on a phone
+     and on an upright tablet. */
+  --look-foot-mark: 2rem;
+  --look-foot-item: 2.75rem;
 
   /* Shape: the page's frames, a window, a panel in it, and what lies in a panel. */
   --look-radius: 0.5rem;
   --look-window-radius: 1.25rem;
   --look-panel-radius: 0.875rem;
   --look-row-radius: 0.5rem;
+
+  /* The orange of IMHOGEN's logo, in RoundMark alone. The light of the page is
+     --look-mark. */
+  --look-logo: #ef7f22;
 }
 
 /* The colours of the look, worked out from the theme's. A light surface on the dark page
@@ -85,6 +93,12 @@
   }
 }
 
+@media (min-width: 1024px) {
+  :root {
+    --look-foot-item: 2.125rem;
+  }
+}
+
 @media (min-width: 1280px) {
   :root {
     --look-edge: 3rem;
@@ -145,6 +159,80 @@
   .look-link:hover,
   .look-link[aria-current="page"] {
     color: var(--foreground);
+  }
+
+  /* ---- The footer ---- */
+
+  .look-foot {
+    display: grid;
+    gap: 2.5rem 1.5rem;
+    padding-block: 3.5rem;
+  }
+
+  .look-foot-mark {
+    width: var(--look-foot-mark);
+    height: var(--look-foot-mark);
+    border-radius: 999px;
+  }
+
+  .look-foot-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1rem;
+  }
+
+  .look-foot-title {
+    padding-bottom: 0.25rem;
+  }
+
+  /* A link has its whole line to itself, so a tap between two words meets the nearer one,
+     and a word as short as "X" is as easy to hit as any other. */
+  .look-foot-link {
+    display: flex;
+    min-height: var(--look-foot-item);
+    align-items: center;
+  }
+
+  .look-foot-row {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .look-foot-columns {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3.5rem 1rem;
+    }
+  }
+
+  /* The mark is level with the headings and has the first of five columns. The last one is
+     only as wide as short words need, so the columns reach the right edge of the page. */
+  @media (min-width: 1024px) {
+    .look-foot {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) 7.5rem;
+      padding-block: 3.5rem 4.5rem;
+    }
+
+    .look-foot-mark {
+      margin-top: calc((1.25rem - var(--look-foot-mark)) / 2);
+    }
+
+    .look-foot-columns {
+      grid-column: span 4;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+    }
+
+    .look-foot-title {
+      padding-bottom: 0.75rem;
+    }
+
+    .look-foot-link {
+      width: fit-content;
+      min-width: 2.75rem;
+    }
   }
 
   /* ---- Type ---- */

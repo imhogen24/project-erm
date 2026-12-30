@@ -8,6 +8,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { LookDock } from "@/components/look/dock"
+import { useShownSave } from "@/components/portfolio/use-shown-save"
 import {
   CalendarFields,
   CalendarTable,
@@ -71,6 +72,7 @@ export function CalendarEditor({
   const [message, setMessage] = useState<string>()
   const [refused, setRefused] = useState<string>()
   const [busy, setBusy] = useState<"saving" | "proposing">()
+  const shown = useShownSave()
 
   // Our own save: what was sent, and the calendar it was sent on. Until the
   // page has the saved one, a second save would be refused as out of date.
@@ -134,15 +136,24 @@ export function CalendarEditor({
     setRefused(undefined)
     setErrors({})
 
-    // A lost connection throws.
-    const result = await action(projectId, held.seen, form).catch(
+    // The button says what it does until the page shows what was saved, so "✓ Saved" never
+    // stands beside a form that is off.
+    const result = await shown(async () => {
+      const answer = await action(projectId, held.seen, form)
+
+      if (answer.status === "saved") {
+        setSent({ on: keyOf(held.seen), form })
+      }
+
+      return answer
+    }).catch(
+      // A lost connection throws.
       (): SaveResult => ({ status: "refused", message: NOT_SAVED, errors: {} })
     )
 
     setBusy(undefined)
 
     if (result.status === "saved") {
-      setSent({ on: keyOf(held.seen), form })
       setMessage("✓ Saved")
 
       return

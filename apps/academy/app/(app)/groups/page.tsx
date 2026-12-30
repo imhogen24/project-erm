@@ -40,6 +40,9 @@ function GroupsBox({ title, one, many, groups, searched, add }: Listed) {
       {groups.length === 0 ? (
         <LookNothing
           title={searched ? `No ${many} match the search` : `No ${many} yet`}
+          description={
+            searched ? undefined : `Press Add ${one} to list the first one.`
+          }
         />
       ) : (
         <LookList

@@ -45,7 +45,8 @@ function StatusCell({
           part={status === "finished" ? 1 : status === "started" ? 0.4 : 0}
         />
         <span className="text-(--text-body)">{statusNames[status]}</span>
-        {linked && <StateChip state={linked.state} />}
+        {/* A finished project says so by its result, and not a second time. */}
+        {linked && status !== "finished" && <StateChip state={linked.state} />}
       </span>
       {linked && (
         <span className="[overflow-wrap:anywhere]">

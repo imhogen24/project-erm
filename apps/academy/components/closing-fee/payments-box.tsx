@@ -38,7 +38,7 @@ export function PaymentsBox({ payments }: { payments: ChargeRow[] }) {
               name={
                 <LookListName
                   label="Paid by"
-                  lead={<LookFace name={payment.paidBy} size="large" />}
+                  lead={<LookFace name={payment.paidBy} />}
                 >
                   <span className="look-list-title">{payment.paidBy}</span>
                 </LookListName>

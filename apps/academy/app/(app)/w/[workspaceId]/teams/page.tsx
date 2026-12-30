@@ -94,11 +94,7 @@ export default async function Page({
       <PageSheet
         above={back}
         title="Team overview"
-        below={
-          <p className="text-sm text-muted-foreground">
-            {teamCountsText(overview.counts)}
-          </p>
-        }
+        below={<p className="look-beside">{teamCountsText(overview.counts)}</p>}
         toolbar={<TeamFilters workspaceId={workspaceId} query={query} />}
       >
         <div className="look-page">

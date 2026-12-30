@@ -48,11 +48,11 @@ function Row({
   children: React.ReactNode
 }) {
   return (
-    <div className="grid not-last:border-b not-last:border-foreground/20 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <dt className="bg-muted/30 px-4 pt-2.5 text-sm text-muted-foreground @xl:border-r @xl:border-foreground/20 @xl:pb-2.5">
+    <div className="grid not-last:border-b not-last:border-(--look-hair) @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <dt className="look-beside bg-(--look-hover) px-4 pt-2.5 @xl:border-r @xl:border-(--look-hair) @xl:pb-2.5">
         {label}
       </dt>
-      <dd className="flex min-w-0 flex-col gap-2 px-4 py-2.5 text-sm">
+      <dd className="look-text-small flex min-w-0 flex-col gap-2 px-4 py-2.5">
         {children}
       </dd>
     </div>
@@ -61,29 +61,26 @@ function Row({
 
 function SourcesDisclosure({ sources }: { sources: readonly ShownSource[] }) {
   return (
-    <details className="group/sources border-t border-foreground/20">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10 [&::-webkit-details-marker]:hidden">
+    <details className="group/sources border-t border-(--look-hair)">
+      <summary className="look-beside flex min-h-(--look-control-large) cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 outline-none hover:text-(--look-ink-full) focus-visible:bg-(--look-fill) [&::-webkit-details-marker]:hidden">
         <span>Sources, {sources.length}</span>
         <CaretDownIcon
           aria-hidden
-          className="size-4 shrink-0 transition-transform group-open/sources:rotate-180 motion-reduce:transition-none"
+          className="look-icon transition-transform group-open/sources:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <ul className="flex flex-col gap-2 border-t border-foreground/20 bg-muted/30 px-4 py-3 text-sm">
+      <ul className="look-text-small flex flex-col gap-2 border-t border-(--look-hair) bg-(--look-hover) px-4 py-3">
         {sources.map((source, index) => (
           <li
             key={`${source.name}-${source.part ?? ""}-${index}`}
             className="min-w-0 [overflow-wrap:anywhere] text-[var(--text-body)]"
           >
             {source.href ? (
-              <Link
-                href={source.href}
-                className="font-medium text-foreground underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-              >
+              <Link href={source.href} className="look-text-link">
                 {source.name}
               </Link>
             ) : (
-              <span className="font-medium text-foreground">{source.name}</span>
+              <span className="look-ink-full font-medium">{source.name}</span>
             )}
             {source.text ? `. ${source.text}` : ""}
           </li>
@@ -256,12 +253,12 @@ export function SourcedSuggestionsBox({
                   return (
                     <li
                       key={id}
-                      className="not-last:border-b-4 not-last:border-double not-last:border-foreground/20"
+                      className="not-last:border-b-4 not-last:border-double not-last:border-(--look-hair)"
                     >
                       <h3
                         id={headingId(id)}
                         tabIndex={-1}
-                        className="border-b border-foreground/20 px-4 py-2.5 text-sm font-medium outline-none focus-visible:underline"
+                        className="look-label border-b border-(--look-hair) px-4 py-2.5 outline-none focus-visible:underline"
                       >
                         {title}
                       </h3>
@@ -317,13 +314,15 @@ export function SourcedSuggestionsBox({
                       {(box.mayDecide || stop) && (
                         <div
                           ref={isRefused ? refusal : undefined}
-                          className="flex flex-col gap-3 border-t border-foreground/20 px-4 py-3"
+                          className="flex flex-col gap-3 border-t border-(--look-hair) px-4 py-3"
                         >
                           {stop && (
-                            <p className="text-sm text-destructive">{stop}</p>
+                            <p className="look-text-small look-ink-wrong">
+                              {stop}
+                            </p>
                           )}
                           {isRefused && (
-                            <FieldError role="alert" className="text-sm">
+                            <FieldError role="alert">
                               {refused.message}
                             </FieldError>
                           )}
@@ -382,7 +381,7 @@ export function SourcedSuggestionsBox({
               )}
             </ul>
             {(box.notRead.length > 0 || box.notMentioned.length > 0) && (
-              <div className="flex flex-col gap-1.5 border-t border-foreground/20 px-4 py-3 text-sm text-muted-foreground">
+              <div className="look-beside flex flex-col gap-1.5 border-t border-(--look-hair) px-4 py-3">
                 {box.notRead.length > 0 && (
                   <p className="[overflow-wrap:anywhere]">
                     Not read, because there is too much:{" "}

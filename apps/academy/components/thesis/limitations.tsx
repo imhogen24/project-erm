@@ -64,7 +64,7 @@ export function ThesisLimitations({
               texts={
                 reason && (
                   <LookListText label="Why">
-                    <Line typed className="text-foreground">
+                    <Line typed className="look-ink-full">
                       {reason}
                     </Line>
                   </LookListText>

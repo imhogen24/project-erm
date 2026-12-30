@@ -1,3 +1,4 @@
+import { LookChip } from "@/components/look/panel"
 import { LookBlock } from "@/components/look/block"
 import { BuyPlan } from "@/components/plan/buy-plan"
 import { ComparisonTable } from "@/components/website/comparison-table"
@@ -47,9 +48,7 @@ export function PlansBox({
 
     return (
       <>
-        {key === inForce && (
-          <span className="status-chip w-fit">Your plan</span>
-        )}
+        {key === inForce && <LookChip>Your plan</LookChip>}
         {found && (
           <BuyPlan
             workspaceId={workspaceId}

@@ -25,6 +25,7 @@ import { DesignSection, Spec } from "@/components/design/spec"
 import { LookHint } from "@/components/look/hint"
 import { LookChip } from "@/components/look/panel"
 import { LookSwitch } from "@/components/look/switch"
+import { LookSearchField } from "@/components/look/search-field"
 import { LookTabs } from "@/components/look/tabs"
 
 const tones = [
@@ -217,6 +218,13 @@ export function ControlsPart({ phases }: { phases: readonly string[] }) {
             ]}
           />
         </div>
+      </Spec>
+      <Spec name="Search" job="Narrows the list under it.">
+        <LookSearchField
+          className="look-design-field"
+          label="Search projects"
+          placeholder="Project or person"
+        />
       </Spec>
       <Spec name="Field" job="Save it empty to see a mistake.">
         <TriedField />

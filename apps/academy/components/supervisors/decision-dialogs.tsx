@@ -115,11 +115,7 @@ function RefuseForm({ refuse, save }: { refuse: Refuse; save: SaveForm }) {
             error={fieldState.error}
           >
             {(props) => (
-              <Textarea
-                {...field}
-                {...props}
-                className="min-h-24 text-base md:text-base"
-              />
+              <Textarea {...field} {...props} className="look-long-text" />
             )}
           </DialogField>
         )}

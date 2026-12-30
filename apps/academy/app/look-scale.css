@@ -59,6 +59,7 @@
   --look-press-normal: var(--look-control-large);
   --look-press-side-small: var(--look-side-large);
   --look-press-side: var(--look-side-large);
+  --look-press-text: var(--look-text-small);
   --look-row-pad: 0.75rem;
   --look-row-one: calc(var(--look-line-one) + 2 * var(--look-row-pad));
   --look-row-two: calc(2 * var(--look-line-one) + 2 * var(--look-row-pad));
@@ -84,6 +85,7 @@
 /* The three inks: what matters, what stands beside it, what cannot be used. And the head of
    a group, a step over the ground it lies on. */
 :root,
+.look-light,
 .dark,
 body {
   --look-ink-full: var(--foreground);

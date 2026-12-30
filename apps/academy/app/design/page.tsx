@@ -42,7 +42,6 @@ export default function DesignPage() {
       start={{ href: START_HREF, label: "Start Project" }}
     >
       <PageSheet
-        above={<span aria-hidden className="look-no-way-back" />}
         title="The family"
         below={
           <p className="look-facts">

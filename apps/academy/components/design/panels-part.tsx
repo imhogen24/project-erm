@@ -25,6 +25,7 @@ import {
   LookListRow,
 } from "@/components/look/list"
 import { LookNextRow } from "@/components/look/next-row"
+import { LookToolHead } from "@/components/look/tool-head"
 import type { DemoMember } from "@/lib/demo-project"
 
 export function PanelsPart({
@@ -40,6 +41,21 @@ export function PanelsPart({
 
   return (
     <DesignSection part="panels">
+      <Spec name="Head of a page" job="The way back, the name, its state.">
+        <LookToolHead
+          title="P1.1 Design Brief"
+          titleAs="h4"
+          state="submitted"
+          back={{ href: "#panels", name: "Overview" }}
+          project={{ name: "Cassava peeler", route: "Product design" }}
+          iteration={2}
+          control={[
+            { label: "Prepared by", value: team[0]?.name },
+            { label: "Date checked", value: "-" },
+          ]}
+          action={<Button variant="secondary">Import data</Button>}
+        />
+      </Spec>
       <Spec name="Panel" job="What is next, once on a page.">
         <LookDialPanel
           label="Example of a panel"

@@ -219,7 +219,7 @@ export function MinutesButtons({
       )}
       <Button asChild variant="outline" className="gap-2">
         <a href={minutesPdfPath(id)} download>
-          <DownloadSimpleIcon aria-hidden className="size-4" />
+          <DownloadSimpleIcon aria-hidden />
           Export PDF
         </a>
       </Button>

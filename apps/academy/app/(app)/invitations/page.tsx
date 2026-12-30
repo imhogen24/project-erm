@@ -23,16 +23,16 @@ function InvitationCard({
       <div className="flex min-w-0 flex-col items-start gap-2">
         <h2 className="look-card-name">{project.title}</h2>
         <div className="look-facts">
-          <LookChip className="h-6 whitespace-normal">{project.route}</LookChip>
+          <LookChip>{project.route}</LookChip>
           <span className="tabular-nums">{project.code}</span>
         </div>
         <div className="mt-2 flex min-w-0 items-center gap-(--look-lead-gap)">
           <LookFace name={invitedBy} size="large" />
-          <div className="flex min-w-0 flex-col text-sm">
+          <div className="look-text-small flex min-w-0 flex-col">
             <span className="[overflow-wrap:anywhere]">
               Invited by {invitedBy}
             </span>
-            <span className="text-foreground">As {asKind[kind]}</span>
+            <span className="look-ink-full">As {asKind[kind]}</span>
           </div>
         </div>
       </div>
@@ -54,11 +54,7 @@ export default async function Page() {
     <AppFrame current={INVITATIONS_PATH}>
       <PageSheet
         title="Invitations"
-        below={
-          <p className="text-sm text-muted-foreground">
-            {invitations.length} waiting
-          </p>
-        }
+        below={<p className="look-beside">{invitations.length} waiting</p>}
       >
         {invitations.length === 0 ? (
           <EmptyState title="No invitations" />

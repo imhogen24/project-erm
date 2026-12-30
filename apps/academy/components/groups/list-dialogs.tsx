@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 
-import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
 import {
@@ -69,14 +68,7 @@ function ListPersonForm({
         control={control}
         render={({ field, fieldState }) => (
           <DialogField required label="Name" error={fieldState.error}>
-            {(props) => (
-              <Input
-                {...field}
-                {...props}
-                autoComplete="off"
-                className={controlClass}
-              />
-            )}
+            {(props) => <Input {...field} {...props} autoComplete="off" />}
           </DialogField>
         )}
       />
@@ -86,13 +78,7 @@ function ListPersonForm({
         render={({ field, fieldState }) => (
           <DialogField required label="Email" error={fieldState.error}>
             {(props) => (
-              <Input
-                {...field}
-                {...props}
-                type="email"
-                autoComplete="off"
-                className={controlClass}
-              />
+              <Input {...field} {...props} type="email" autoComplete="off" />
             )}
           </DialogField>
         )}
@@ -105,9 +91,7 @@ function ListPersonForm({
             label={
               <>
                 Phone{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="look-ink-quiet font-normal">(optional)</span>
               </>
             }
             error={fieldState.error}
@@ -119,7 +103,6 @@ function ListPersonForm({
                 type="tel"
                 autoComplete="off"
                 placeholder="+233 XX XXX XXXX"
-                className={controlClass}
               />
             )}
           </DialogField>
@@ -134,14 +117,7 @@ function ListPersonForm({
             label={listNames[kind].personTitle}
             error={fieldState.error}
           >
-            {(props) => (
-              <Input
-                {...field}
-                {...props}
-                autoComplete="off"
-                className={controlClass}
-              />
-            )}
+            {(props) => <Input {...field} {...props} autoComplete="off" />}
           </DialogField>
         )}
       />

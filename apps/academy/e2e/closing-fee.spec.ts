@@ -23,7 +23,7 @@ const ONE_PAYS = "One person pays it all"
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
 
-const chip = (page: Page) => page.locator("main .status-chip").first()
+const chip = (page: Page) => page.locator("main .look-state").first()
 
 const feeLink = (page: Page) =>
   page.getByRole("link", { name: "Closing fee", exact: true })

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookMessage } from "@/components/look/message"
 import { AppFrame } from "@/components/app-frame"
 import { LookGhostList, LookLoading } from "@/components/look/ghost"
 import { LookPart } from "@/components/look/part"
@@ -31,16 +32,20 @@ async function readLibrary({
   return (
     <>
       {problem && (
-        <div className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+        <LookMessage
+          role="note"
+          action={
+            <Link
+              id={SEE_PLANS_ID}
+              href={planPath(workspaceId)}
+              className="look-text-link"
+            >
+              See plans
+            </Link>
+          }
+        >
           <p className="font-medium">{problem}</p>
-          <Link
-            id={SEE_PLANS_ID}
-            href={planPath(workspaceId)}
-            className="look-text-link"
-          >
-            See plans
-          </Link>
-        </div>
+        </LookMessage>
       )}
       {(entries.length > 0 || !problem) && (
         <LibraryTable

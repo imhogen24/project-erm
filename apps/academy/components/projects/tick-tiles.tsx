@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type Ref } from "react"
+import { useId, type ReactNode, type Ref } from "react"
 
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import { Field, FieldError } from "@imhogen/ui/components/ui/field"
@@ -12,6 +12,8 @@ type Tile<Value extends string> = {
   name: string
   // After it, such as "Project Lead".
   detail?: string
+  // How that is drawn where it is a state, with its ring.
+  drawn?: ReactNode
   // Ticked, and cannot be unticked, such as whoever planned a meeting.
   isLocked?: boolean
 }
@@ -56,7 +58,7 @@ export function TickTiles<Value extends string>({
 
   return (
     <Field data-invalid={error !== undefined}>
-      <span aria-hidden className="text-sm font-medium">
+      <span aria-hidden className="look-label">
         {label}
       </span>
       {required && (
@@ -79,7 +81,7 @@ export function TickTiles<Value extends string>({
             <Checkbox
               ref={tile === first ? firstRef : undefined}
               // One tile that is locked must not fade the boxes of the others.
-              className="border-foreground/40 group-has-disabled/field:opacity-100 disabled:opacity-50!"
+              className="group-has-disabled/field:opacity-100 disabled:opacity-50!"
               aria-label={[tile.name, tile.detail].filter(Boolean).join(" ")}
               aria-invalid={error !== undefined}
               checked={tile.isLocked || value.includes(tile.value)}
@@ -99,7 +101,7 @@ export function TickTiles<Value extends string>({
             />
             <span
               className={cn(
-                "flex min-w-0 gap-x-2 text-sm",
+                "look-text-small flex min-w-0 gap-x-2",
                 stacksDetail
                   ? "flex-col [overflow-wrap:anywhere]"
                   : wrapsNames && "flex-wrap [overflow-wrap:anywhere]"
@@ -113,16 +115,15 @@ export function TickTiles<Value extends string>({
               >
                 {tile.name}
               </span>
-              {tile.detail && (
-                <span className="text-muted-foreground">{tile.detail}</span>
-              )}
+              {tile.drawn ||
+                (tile.detail && (
+                  <span className="look-ink-quiet">{tile.detail}</span>
+                ))}
             </span>
           </label>
         ))}
       </div>
-      {error && (
-        <FieldError id={errorId} className="text-sm" errors={[error]} />
-      )}
+      {error && <FieldError id={errorId} errors={[error]} />}
     </Field>
   )
 }

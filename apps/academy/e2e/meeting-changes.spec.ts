@@ -103,7 +103,10 @@ test("the leader sends invitations again, moves the meeting and cancels it", asy
   const people = box(page, "People")
 
   const chip = (state: string) =>
-    main(page).getByText(state, { exact: true }).first()
+    main(page)
+      .locator(".look-state")
+      .filter({ hasText: new RegExp(`^${state}$`) })
+      .first()
 
   await expect(people.getByText("Not sent", { exact: true })).toHaveCount(3)
   await button(page, "Send again").press("Enter")

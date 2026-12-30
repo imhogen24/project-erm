@@ -13,11 +13,13 @@ import {
   type Icon,
 } from "@phosphor-icons/react"
 import Link from "next/link"
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
+import { taskRing } from "@/lib/states"
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -26,6 +28,7 @@ import {
   LookListName,
   LookListPair,
   LookListRow,
+  LookListState,
 } from "@/components/look/list"
 import { SavingSelect } from "@/components/minutes/saving-select"
 import { Line } from "@/components/table-line"
@@ -82,7 +85,7 @@ function DoneButton({
         Done
       </Button>
       {message && (
-        <FieldError id={errorId} role="alert" className="max-w-52 text-sm">
+        <FieldError id={errorId} role="alert" className="max-w-52">
           {message}
         </FieldError>
       )}
@@ -115,6 +118,7 @@ function StatusList({
       label={`Status of ${what}`}
       value={now?.read === task ? now.status : status}
       options={itemStatuses}
+      ringOf={taskRing}
       save={async (value, seen) => {
         const result = await setTaskStatusAction({
           projectId,
@@ -150,6 +154,22 @@ const kindIcons = {
   mention: ChatCircleIcon,
   task: CheckSquareIcon,
 } as const satisfies Record<InboxKind, Icon>
+
+// What is known of the thing by the kind of its row. A comment has no state, and that of a
+// task is in the list that changes it.
+const kindStates = {
+  sent_back: <LookState kind="phase" is="sent_back" />,
+  open_for_change: <LookState kind="phase" is="open_for_change" />,
+  mark: <LookState kind="mark" is="to_check" />,
+  change_request: <LookState kind="change" is="waiting" />,
+  checked_mark: <LookState kind="mark" is="waiting" />,
+  phase: <LookState kind="phase" is="in_review" />,
+  thesis: <LookState kind="chapter_review" is="waiting" />,
+  test_plan: <LookState kind="test_plan" is="waiting" />,
+  minutes: <LookState kind="meeting_minutes" is="finalized" />,
+  mention: undefined,
+  task: undefined,
+} as const satisfies Record<InboxKind, ReactNode>
 
 // A comment that waits for an answer is lit, and what was written stands in a panel of its
 // own, as a comment does beside its row. Everything else is quiet.
@@ -188,6 +208,7 @@ function Row({
           )}
         </LookListName>
       }
+      state={<LookListState label="State">{kindStates[kind]}</LookListState>}
       facts={
         <>
           <LookListPair>
@@ -209,7 +230,7 @@ function Row({
                 <span
                   className={
                     due.isPassed
-                      ? "look-bad whitespace-nowrap"
+                      ? "look-ink-wrong whitespace-nowrap"
                       : "whitespace-nowrap"
                   }
                 >
@@ -238,7 +259,7 @@ function Row({
             />
           )}
           {action?.type === "status" && (
-            <div className="w-36 max-w-full">
+            <div className="w-44 max-w-full md:w-36">
               <StatusList
                 id={actionId(id)}
                 task={action}
@@ -326,10 +347,11 @@ export function InboxTable({
           label={TITLE}
           columns={{
             name: "What",
+            state: "State",
             facts: ["Project", "From", "Due", "Since"],
             action: "Action",
           }}
-          template="minmax(0, 1.5fr) minmax(0, 1fr) max-content minmax(min-content, auto)"
+          template="minmax(0, 1.5fr) minmax(0, 1fr) max-content max-content minmax(min-content, auto)"
         >
           {shown.map((row) => (
             <Row key={row.id} row={row} onLeave={() => leave(row.id)} />

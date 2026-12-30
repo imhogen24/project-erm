@@ -1,5 +1,5 @@
 import { LookCell, LookFrame } from "@/components/look/frame"
-import { LookButton } from "@/components/look/look-button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { LookLink } from "@/components/look/look-link"
 import { LookHeading, LookSection } from "@/components/look/section"
 import { ClosingFees } from "@/components/website/closing-fees"
@@ -62,10 +62,10 @@ export function PlansPage({ onSale = plansOnSale }: { onSale?: PlansOnSale }) {
         <h2 id="start-heading" className="look-closing">
           Start with a brief.
         </h2>
-        <div className="mt-10">
-          <LookButton asChild tone="first">
+        <div data-size="large" className="look-line mt-10">
+          <Button asChild>
             <LookLink href={START_HREF}>Start Project</LookLink>
-          </LookButton>
+          </Button>
         </div>
       </section>
     </WebsitePage>

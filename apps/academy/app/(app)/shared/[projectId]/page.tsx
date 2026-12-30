@@ -3,9 +3,9 @@ import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { Badge } from "@imhogen/ui/components/ui/badge"
+import { LookChip } from "@/components/look/panel"
 import { AppFrame } from "@/components/app-frame"
-import { StateRing } from "@/components/look/state"
+import { LookState, StateRing } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -15,7 +15,6 @@ import {
   LookListState,
 } from "@/components/look/list"
 import { LookDetail, LookDetails } from "@/components/look/details"
-import { StateChip } from "@/components/projects/state-chip"
 import { ThesisDownload } from "@/components/thesis/thesis-download"
 import { clientPhaseStateNames } from "@/lib/client-portal"
 import {
@@ -53,12 +52,12 @@ export default async function Page({
           )
         }
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 look-beside">
-            <Badge variant="secondary" className="whitespace-normal">
-              {project.route}
-            </Badge>
+          <div className="look-facts">
+            <LookChip>{project.route}</LookChip>
             <span className="tabular-nums">{project.code}</span>
-            {project.status && <StateChip state={project.status} />}
+            {project.status && (
+              <LookState kind="project" is={project.status} />
+            )}
             {project.status === "completed" && project.finishedOn && (
               <span className="whitespace-nowrap">
                 {shownDay(project.finishedOn)}

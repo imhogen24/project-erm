@@ -33,6 +33,8 @@ import { toolTitle } from "@/lib/tool-id"
 export type Missing = {
   what: string
   detail?: string
+  // Of screens nobody began, which say so in place of a detail.
+  isNotStarted?: boolean
   href: string
 }
 
@@ -74,12 +76,8 @@ const SUPERVISOR = "SUP"
 const isIncomplete = ({ state, wrong }: Screen) =>
   state === "notStarted" || wrong > 0
 
-// "1 answer missing: Design brief, Unit", with the name of the first one, or "Not started".
-function missingIn({ state, wrong, first }: Screen) {
-  if (state === "notStarted") {
-    return "Not started"
-  }
-
+// "1 answer missing: Design brief, Unit", with the name of the first one.
+function missingIn({ wrong, first }: Screen) {
   const count = `${wrong} ${wrong === 1 ? "answer" : "answers"} missing`
 
   if (!first) {
@@ -140,7 +138,9 @@ function screensOf(
   return [
     {
       what: isThesis ? first.name : toolTitle(first),
-      detail: missingIn(first),
+      ...(first.state === "notStarted"
+        ? { isNotStarted: true }
+        : { detail: missingIn(first) }),
       href: isThesis
         ? thesisPath(projectId)
         : missingAnswerPath(projectId, first.toolId, first.first?.place),
@@ -150,13 +150,14 @@ function screensOf(
       : [
           {
             what: counted(more.length, "more screen", "more screens"),
-            detail:
-              unstarted === more.length
-                ? "Not started"
-                : [
+            ...(unstarted === more.length
+              ? { isNotStarted: true }
+              : {
+                  detail: [
                     ...(unstarted > 0 ? [`${unstarted} not started`] : []),
                     `${counted(wrong, "answer", "answers")} missing`,
                   ].join(", "),
+                }),
             href: `#${SCREENS_ID}`,
           },
         ]),

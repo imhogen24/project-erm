@@ -3,7 +3,6 @@
 import { useId, useMemo, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
@@ -13,10 +12,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@imhogen/ui/components/ui/dialog"
-import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
-import { Input } from "@imhogen/ui/components/ui/input"
+import { FieldError } from "@imhogen/ui/components/ui/field"
 import { holdsEveryWord } from "@imhogen/ui/lib/search-options"
-import { cn } from "@imhogen/ui/lib/utils"
+import { LookSearchField } from "@/components/look/search-field"
+import { LookState } from "@/components/look/state"
 import { TickTiles } from "@/components/projects/tick-tiles"
 import {
   attachmentMessages,
@@ -24,9 +23,17 @@ import {
   pickKey,
   type EmailPick,
 } from "@/lib/project-emails/attachments"
-import type { AttachableGroup, AttachableOption } from "@/lib/project-emails/shown"
+import type {
+  AttachableGroup,
+  AttachableOption,
+} from "@/lib/project-emails/shown"
+import { wordOf } from "@/lib/states"
 
 export const ATTACH_PDFS_ID = "attach-email-pdfs"
+
+// What says more about it under its name: the screen or the day it is from, or its state.
+const detailOf = ({ detail, state }: AttachableOption) =>
+  detail ?? (state && wordOf("pdf", state))
 
 // Dialog that lists every PDF the person may attach to the draft, grouped by phase,
 // Thesis and Minutes, with a search box and tick tiles. Save hands the ticks to the draft
@@ -44,7 +51,6 @@ export function AttachPdfsDialog({
   const [search, setSearch] = useState("")
   const [picked, setPicked] = useState<string[]>([])
   const [error, setError] = useState<string>()
-  const searchId = useId()
   const formId = useId()
 
   const optionByKey = useMemo(() => {
@@ -69,7 +75,7 @@ export function AttachPdfsDialog({
         heading: group.heading,
         items: group.items.filter((item) =>
           holdsEveryWord(
-            [item.name, item.detail, group.heading].join(" "),
+            [item.name, detailOf(item), group.heading].join(" "),
             search
           )
         ),
@@ -82,11 +88,7 @@ export function AttachPdfsDialog({
 
     if (next) {
       setSearch("")
-      setPicked(
-        attached
-          .map(pickKey)
-          .filter((key) => optionByKey.has(key))
-      )
+      setPicked(attached.map(pickKey).filter((key) => optionByKey.has(key)))
       setError(undefined)
     }
   }
@@ -142,17 +144,13 @@ export function AttachPdfsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          id={ATTACH_PDFS_ID}
-          type="button"
-          variant="secondary"
-        >
+        <Button id={ATTACH_PDFS_ID} type="button" variant="secondary">
           Attach PDFs
         </Button>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="flex max-h-[calc(100svh-2rem)] flex-col sm:max-w-2xl"
+        className="flex flex-col sm:max-w-2xl"
       >
         <DialogHeader>
           <DialogTitle>Attach PDFs</DialogTitle>
@@ -166,29 +164,18 @@ export function AttachPdfsDialog({
           }}
           className="flex min-h-0 flex-1 flex-col gap-4"
         >
-          <Field>
-            <FieldLabel htmlFor={searchId} className="sr-only">
-              Search PDFs
-            </FieldLabel>
-            <Input
-              id={searchId}
-              type="search"
-              placeholder="Search PDFs"
-              value={search}
-              autoFocus
-              className={cn(controlClass, "text-foreground")}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </Field>
+          <LookSearchField
+            label="Search PDFs"
+            placeholder="Search PDFs"
+            value={search}
+            autoFocus
+            onChange={(event) => setSearch(event.target.value)}
+          />
           <div className="flex flex-col gap-1">
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="look-beside">
               {picked.length} of {MOST_EMAIL_PDFS} attached
             </p>
-            {error && (
-              <FieldError role="alert" className="text-sm">
-                {error}
-              </FieldError>
-            )}
+            {error && <FieldError role="alert">{error}</FieldError>}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1">
             {attachable.length === 0 ? (
@@ -209,10 +196,13 @@ export function AttachPdfsDialog({
                   key={group.heading}
                   label={group.heading}
                   stacksDetail
-                      tiles={group.items.map((item) => ({
+                  tiles={group.items.map((item) => ({
                     value: pickKey(item),
                     name: item.name,
-                    detail: item.detail,
+                    detail: detailOf(item),
+                    drawn: item.detail === undefined && item.state && (
+                      <LookState kind="pdf" is={item.state} />
+                    ),
                   }))}
                   value={group.items
                     .map(pickKey)

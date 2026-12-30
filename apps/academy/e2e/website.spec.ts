@@ -1214,11 +1214,14 @@ for (const width of [320, 360, 375, 768, 1440]) {
 
         const box = await option.boundingBox()
 
-        // Inside the track, with its edge of 3px still around the options.
-        expect(box!.x).toBeGreaterThanOrEqual(track!.x + 2.5)
+        // Inside the track, which it fills to take a press over its whole height. What is
+        // drawn of it ends 3px before the edge.
+        expect(box!.x).toBeGreaterThanOrEqual(track!.x - 0.5)
         expect(box!.x + box!.width).toBeLessThanOrEqual(
-          track!.x + track!.width - 2.5
+          track!.x + track!.width + 0.5
         )
+        await expect(option).toHaveCSS("border-top-width", "3px")
+        await expect(option).toHaveCSS("background-clip", "padding-box")
         expect(await sidewaysScroll(page)).toBe(0)
       }
     }

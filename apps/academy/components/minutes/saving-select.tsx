@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import type { Ring } from "@/lib/states"
+import { RingSign } from "@/components/look/state"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import type { PickResult } from "@/lib/final-minutes-actions"
 
@@ -20,6 +22,7 @@ export function SavingSelect<Option extends string>({
   label,
   value,
   options,
+  ringOf,
   save,
   onSaved,
 }: {
@@ -28,6 +31,8 @@ export function SavingSelect<Option extends string>({
   label?: string
   value: Option
   options: readonly Option[]
+  // Where the options are states, the ring of each.
+  ringOf?: (option: Option) => Ring
   save: (value: Option, seen: Option) => Promise<PickResult>
   onSaved: (value: Option) => void
 }) {
@@ -93,13 +98,14 @@ export function SavingSelect<Option extends string>({
         <SelectContent>
           {options.map((option) => (
             <SelectItem key={option} value={option}>
+              {ringOf && <RingSign ring={ringOf(option)} />}
               {option}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       {message && (
-        <FieldError id={errorId} role="alert" className="text-sm">
+        <FieldError id={errorId} role="alert">
           {message}
         </FieldError>
       )}

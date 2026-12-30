@@ -163,7 +163,7 @@ export const instructedLine: Sample = {
       loginAs: esiTetteh.email,
       path: `/projects/<the id of ${requestId}>/phases/03G`,
       expect:
-        'P7 Standard work, Open, PG-7, with three screens and Nothing missing. CHK-01 "5 of 5", CHK-02 "10 of 10, 45 min", CHK-03 "11 of 11, P5 limits 8 of 8", CHK-04 "6 of 6", CHK-05 "4 of 4" and CHK-06 "5 of 5", all Passed; REL-01 to REL-05 on Yes, and nobody signed. With PRM-03 removed CHK-03 says "Not used from P5: CTL-03." With SAF-02 on No CHK-04 says "Not verified: SAF-02." and CHK-06 "PPE and lock-out not verified: SOP-02." With the canvas emptied the phase cannot be submitted. As the sample is, Esi signs three times and submits, and the supervisor approves, which opens P8. Reset the database afterwards.',
+        'P7 Standard work, Open, PG-7, with three screens and Nothing missing. CHK-01 "5 of 5", CHK-02 "10 of 10, 45 min", CHK-03 "11 of 11, P5 limits 8 of 8", CHK-04 "6 of 6", CHK-05 "4 of 4" and CHK-06 "5 of 5", all Passed; REL-01 to REL-05 on Checked, and nobody signed. With PRM-03 removed CHK-03 says "Not used from P5: CTL-03." With SAF-02 on No CHK-04 says "Not verified: SAF-02." and CHK-06 "PPE and lock-out not verified: SOP-02." With the canvas emptied the phase cannot be submitted. As the sample is, Esi signs three times and submits, and the supervisor approves, which opens P8. Reset the database afterwards.',
     },
     {
       screen: "Standard work, as the supervisor (RDP-451)",

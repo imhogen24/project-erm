@@ -1,4 +1,4 @@
-import { LookButton } from "@/components/look/look-button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { LookLink } from "@/components/look/look-link"
 import { plans, type PlanKey } from "@/lib/plan-passes"
 import type { PlansOnSale } from "@/lib/plan-prices"
@@ -16,12 +16,16 @@ export function PlanButton({
   const isFree = plan === "academy_free"
 
   return (
-    <LookButton asChild tone={isFree ? "first" : "quiet"} className="w-full">
+    <Button
+      asChild
+      variant={isFree ? "default" : "secondary"}
+      className="w-full"
+    >
       <LookLink href={START_HREF}>
         {isFree || !onSale[plan]
           ? "Start Project"
           : `Choose ${plans[plan].name}`}
       </LookLink>
-    </LookButton>
+    </Button>
   )
 }

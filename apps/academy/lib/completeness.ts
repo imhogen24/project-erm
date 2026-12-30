@@ -6,7 +6,8 @@ export type MissingAnswer = {
   path: string
   // "-" for a screen nobody has started.
   answer: string
-  problem: string
+  // Left out for that one, which says its state instead.
+  problem?: string
 }
 
 export type WorthALook = {

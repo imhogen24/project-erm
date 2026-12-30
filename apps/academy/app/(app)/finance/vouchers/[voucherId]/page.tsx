@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookState } from "@/components/look/state"
 import { AppFrame } from "@/components/app-frame"
 import { HistoryBox } from "@/components/finance/history-box"
 import { LookBlock, LookNothing } from "@/components/look/block"
@@ -15,7 +16,6 @@ import {
 } from "@/components/look/list"
 import { VoucherCode } from "@/components/vouchers/voucher-code"
 import { VoucherButtons } from "@/components/vouchers/voucher-forms"
-import { VoucherStateChip } from "@/components/vouchers/voucher-state"
 import { paymentPath } from "@/lib/finance-payments"
 import { dayOf } from "@/lib/project-calendar"
 import { myContext, orNotFound } from "@/lib/projects"
@@ -47,12 +47,14 @@ export default async function Page({
         above={<BackLink href={VOUCHERS_PATH}>Vouchers</BackLink>}
         title={voucher.department}
         below={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <VoucherCode code={voucher.code} />
+          <div className="look-facts">
             {/* Takes the focus once the voucher is stopped. */}
-            <span id={VOUCHER_STATE_ID} tabIndex={-1} className="outline-none">
-              <VoucherStateChip state={voucher.state} />
-            </span>
+            <LookState
+              id={VOUCHER_STATE_ID}
+              kind="voucher"
+              is={voucher.state}
+            />
+            <VoucherCode code={voucher.code} />
           </div>
         }
         actions={

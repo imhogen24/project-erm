@@ -153,7 +153,12 @@ test("the supervisor opens only the thesis, whose page lists the test", async ({
   await page.goto(phase)
   await state(page, "Approved, thesis only")
   await expect(box(page, "Failed tests")).toContainText(WHY)
-  await expect(box(page, "Result")).toContainText("Blocked")
+  await expect(
+    box(page, "Result")
+      .locator(".look-state")
+      .filter({ hasText: "Blocked" })
+      .locator(".look-ring")
+  ).toHaveCount(1)
 
   await page.goto(`${project.path}/phases/02G`)
   await state(page, "Open")

@@ -8,30 +8,20 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
-import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { LookMark } from "@/components/look/mark"
-import { StateRing } from "@/components/look/state"
+import { LookState, RingSign } from "@/components/look/state"
 import { missingOf } from "@/components/phases/phase-boxes"
 import { Line } from "@/components/table-line"
 import Link from "next/link"
-import { phaseStateNames } from "@/lib/phase-state"
-import { workKindNames, type WorkRow, type WorkState } from "@/lib/project-work"
+import { shownStateOf } from "@/lib/states"
+import { workKindNames, type WorkRow } from "@/lib/project-work"
 
-// How far a row is, before its name: the ring of its phase, or a tick once it is done. A
-// screen is done as on the page of its phase: once nothing is missing in it.
-const WorkMark = ({ row: { state, progress } }: { row: WorkRow }) =>
-  state.of === "phase" ? (
-    <StateRing kind="phase" is={state.state} />
-  ) : (
-    <LookMark is={progress === "finished" ? "done" : "open"} />
-  )
-
-const stateText = (state: WorkState) =>
-  state.of === "phase"
-    ? phaseStateNames[state.state]
-    : state.of === "screen"
-      ? stateLabel(state.state)
-      : state.status
+// How far a row is, once for its ring and its word.
+const shownOf = ({ state }: WorkRow) =>
+  state.of === "task"
+    ? shownStateOf("task", state.status)
+    : state.of === "phase"
+      ? shownStateOf("phase", state.state)
+      : shownStateOf("screen", state.state)
 
 // Rows of work, the same in the list and in a cycle. Each leads to where it is done, from
 // anywhere on it, and one that has not opened is no link.
@@ -56,6 +46,7 @@ export function WorkTable({
       >
         {rows.map((row) => {
           const { name, path, kind, task, phase, who, missing } = row
+          const { ring, word } = shownOf(row)
 
           return (
             <LookListRow
@@ -64,7 +55,7 @@ export function WorkTable({
               isQuiet={!path}
               // The words of a task are a person's own.
               name={
-                <LookListName label="Work" lead={<WorkMark row={row} />}>
+                <LookListName label="Work" lead={<RingSign ring={ring} />}>
                   {path ? (
                     <Link
                       href={path}
@@ -84,7 +75,7 @@ export function WorkTable({
               }
               state={
                 <LookListState label="State">
-                  <span>{stateText(row.state)}</span>
+                  <span>{word}</span>
                 </LookListState>
               }
               facts={
@@ -93,7 +84,7 @@ export function WorkTable({
                     <span>{phase?.title ?? "Project setup"}</span>
                     {/* The row of the sign-off says it already. */}
                     {phase && kind !== "signOff" && (
-                      <span>{phaseStateNames[phase.state]}</span>
+                      <LookState kind="phase" is={phase.state} />
                     )}
                   </LookListFact>
                   <LookListFact label="Who">
@@ -104,7 +95,7 @@ export function WorkTable({
                     {missing && missing.state !== "notStarted" && (
                       <span
                         className={
-                          missing.wrong > 0 ? "text-foreground" : undefined
+                          missing.wrong > 0 ? "look-ink-full" : undefined
                         }
                       >
                         {missingOf(missing)} missing
@@ -116,7 +107,7 @@ export function WorkTable({
                       <span
                         className={
                           row.isLate
-                            ? "whitespace-nowrap text-destructive"
+                            ? "look-ink-wrong whitespace-nowrap"
                             : "whitespace-nowrap"
                         }
                       >

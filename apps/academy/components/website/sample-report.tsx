@@ -11,7 +11,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@imhogen/ui/components/ui/dialog"
-import { LookButton } from "@/components/look/look-button"
 import type { ReportPage } from "@/components/website/report-pages"
 
 // The sample report, one page at a time on a white sheet.
@@ -44,9 +43,7 @@ export function SampleReport({ pages }: { pages: ReportPage[] }) {
       }}
     >
       <DialogTrigger asChild>
-        <LookButton tone="first" aria-label="Preview a sample report">
-          Preview
-        </LookButton>
+        <Button aria-label="Preview a sample report">Preview</Button>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}

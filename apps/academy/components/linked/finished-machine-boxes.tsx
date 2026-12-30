@@ -66,8 +66,8 @@ function SizeTable({ size, planned }: Pick<FinishedView, "size" | "planned">) {
                     <span
                       className={
                         isOver
-                          ? "look-bad tabular-nums"
-                          : "text-foreground tabular-nums"
+                          ? "look-ink-wrong tabular-nums"
+                          : "look-ink-full tabular-nums"
                       }
                     >
                       {shown(now)}

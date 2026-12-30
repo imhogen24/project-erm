@@ -68,6 +68,7 @@ export type WaitingRequest = Seen & {
 
 export type DecidedRequest = Seen & {
   // "Confirmed", or for a replacement who was chosen, unless it was refused.
+  is: "confirmed" | "refused" | "replaced" | "not_replaced"
   result: string
   // Why, when it was refused.
   reason?: string
@@ -280,6 +281,7 @@ async function decidedOf(
 
   return rows.map(({ request, project, decider: by }) => ({
     ...seen(request, project),
+    is: request.status === "confirmed" ? "confirmed" : "refused",
     result: request.status === "confirmed" ? "Confirmed" : "Refused",
     reason: request.reason ?? undefined,
     // The database keeps the day with who decided, or neither.

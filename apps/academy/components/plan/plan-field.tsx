@@ -19,7 +19,7 @@ export function PlanField({
 }) {
   return (
     <FieldSet className="gap-2">
-      <FieldLegend className="text-sm">Plan</FieldLegend>
+      <FieldLegend>Plan</FieldLegend>
       <RadioGroup
         aria-label="Plan"
         value={value}
@@ -49,13 +49,10 @@ export function PlanField({
                 }
                 className="mt-0.5"
               />
-              <span className="flex min-w-0 flex-col gap-0.5 text-sm">
+              <span className="look-text-small flex min-w-0 flex-col gap-0.5">
                 <span className="font-medium">{plans[key].name}</span>
                 {key !== "academy_free" && (
-                  <span
-                    id={`plan-${key}-price`}
-                    className="text-muted-foreground"
-                  >
+                  <span id={`plan-${key}-price`} className="look-ink-quiet">
                     {pricesText(key)}
                   </span>
                 )}

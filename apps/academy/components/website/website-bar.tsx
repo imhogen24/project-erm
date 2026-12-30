@@ -1,7 +1,7 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 
-import { LookButton } from "@/components/look/look-button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { LookLink } from "@/components/look/look-link"
 import { NavMenu } from "@/components/nav-menu"
 import { authPage } from "@/lib/auth-page"
@@ -63,12 +63,12 @@ export function WebsiteBar({ current }: { current?: string }) {
               current={current}
               className="look-link look-small look-focus"
             />
-            <LookButton asChild tone="first" size="small">
+            <Button asChild>
               <LookLink href={START_HREF}>Start Project</LookLink>
-            </LookButton>
+            </Button>
           </nav>
-          <div className="flex items-center gap-2 lg:hidden">
-            <LookButton asChild tone="first" size="small">
+          <div className="flex items-center gap-[min(0.5rem,2vw)] lg:hidden">
+            <Button asChild>
               <LookLink href={START_HREF} aria-label="Start Project">
                 {/* The second word from 360px on, where both fit beside the logo. */}
                 <span>
@@ -76,7 +76,7 @@ export function WebsiteBar({ current }: { current?: string }) {
                   <span className="hidden @min-[19.5rem]:inline"> Project</span>
                 </span>
               </LookLink>
-            </LookButton>
+            </Button>
             <NavMenu>
               <BarLinks current={current} className={MENU_LINK} />
             </NavMenu>

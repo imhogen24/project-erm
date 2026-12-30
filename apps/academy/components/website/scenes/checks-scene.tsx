@@ -1,7 +1,7 @@
 import { CheckIcon } from "@phosphor-icons/react/ssr"
 
 import { LookPanel, LookRow } from "@/components/look/panel"
-import { LookRing } from "@/components/look/ring"
+import { StateRing } from "@/components/look/state"
 import { LookScene } from "@/components/look/scene"
 import { openChecks } from "@/lib/website-pictures"
 
@@ -63,7 +63,7 @@ export function ChecksScene() {
         ))}
         <LookPanel step={3} className="mt-2 w-76 p-4 sm:-ml-4">
           <p className="flex items-center gap-2.5 font-medium text-foreground">
-            <LookRing part={0} />
+            <StateRing kind="check" is="not_yet" />
             {open.check}
           </p>
           <p className="mt-1 pl-6 leading-5">

@@ -3,7 +3,7 @@ import { CheckIcon, CursorIcon } from "@phosphor-icons/react/ssr"
 import { cn } from "@imhogen/ui/lib/utils"
 import { LookFace } from "@/components/look/face"
 import { LookChip, LookPanel } from "@/components/look/panel"
-import { LookRing } from "@/components/look/ring"
+import { StateRing } from "@/components/look/state"
 import { LookScene } from "@/components/look/scene"
 import { DEMO_TRACK } from "@/lib/demo-project"
 import { phaseTitle, routes } from "@/lib/project-routes"
@@ -106,12 +106,12 @@ export function ApprovalScene() {
       </LookPanel>
       <Opened />
       <LookChip className="z-1 hidden bg-(--look-panel-2) lg:inline-flex">
-        <CheckIcon weight="bold" className="size-3 text-(--look-mark)" />
+        <CheckIcon weight="bold" className="look-icon text-(--look-mark)" />
         {supervisor.date}
       </LookChip>
       <Opened className="hidden lg:block" />
       <LookPanel className="w-full max-w-76 shrink-0 p-4 shadow-[0_0_5rem_0_var(--look-glow)] lg:w-48 xl:w-60">
-        <LookRing part={0.01} className="size-5" />
+        <StateRing kind="phase" is="open" />
         <p className="mt-5 text-[0.9375rem] font-medium text-foreground">
           {phaseTitle(second!)}
         </p>

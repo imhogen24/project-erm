@@ -1,6 +1,7 @@
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { LookState } from "@/components/look/state"
 import { KeptScreensBox } from "@/components/phases/version-boxes"
 import { clientPhaseSubtitle } from "@/lib/client-portal"
 import {
@@ -39,9 +40,10 @@ export default async function Page({
         }
         title={phase.name}
         below={
-          <p className="look-beside">
-            {clientPhaseSubtitle(phase)}
-          </p>
+          <div className="look-facts">
+            <LookState kind="phase" is={phase.state} />
+            <span>{clientPhaseSubtitle(phase)}</span>
+          </div>
         }
       >
         <div className="look-page look-phase-page">

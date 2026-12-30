@@ -16,7 +16,7 @@ export function Answer({
 }) {
   return (
     <LookDetail label={label}>
-      <span className="whitespace-pre-line text-foreground">{children}</span>
+      <span className="look-ink-full whitespace-pre-line">{children}</span>
     </LookDetail>
   )
 }

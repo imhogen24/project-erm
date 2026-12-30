@@ -60,7 +60,7 @@ const RowButton = (props: ComponentProps<typeof Button>) => (
     type="button"
     variant="secondary"
     size="icon"
-    className="tile-action size-12 shrink-0"
+    className="shrink-0"
     {...props}
   />
 )
@@ -190,8 +190,8 @@ function PicturesForm({
               data-row={index}
               className="flex min-w-0 flex-col gap-4 border-b p-4"
             >
-              <div className="flex min-h-12 items-center justify-between gap-3">
-                <h3 className="text-sm font-medium">Picture {index + 1}</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="look-label">Picture {index + 1}</h3>
                 <div className="flex gap-2">
                   {index > 0 && (
                     <RowButton
@@ -201,7 +201,7 @@ function PicturesForm({
                       data-up={index}
                       onClick={() => move(index, "up")}
                     >
-                      <ArrowUpIcon aria-hidden className="size-5" />
+                      <ArrowUpIcon aria-hidden />
                     </RowButton>
                   )}
                   {index < rows.fields.length - 1 && (
@@ -212,7 +212,7 @@ function PicturesForm({
                       data-down={index}
                       onClick={() => move(index, "down")}
                     >
-                      <ArrowDownIcon aria-hidden className="size-5" />
+                      <ArrowDownIcon aria-hidden />
                     </RowButton>
                   )}
                   <RowButton
@@ -221,7 +221,7 @@ function PicturesForm({
                     data-remove={index}
                     onClick={() => remove(index)}
                   >
-                    <TrashIcon aria-hidden className="size-5" />
+                    <TrashIcon aria-hidden />
                   </RowButton>
                 </div>
               </div>
@@ -246,7 +246,7 @@ function PicturesForm({
                           ref={field.ref}
                           onBlur={field.onBlur}
                           {...props}
-                          className="h-auto min-h-12 py-2 whitespace-normal"
+                          className="look-picked-picture"
                         >
                           <SelectValue placeholder="Choose" />
                         </SelectTrigger>
@@ -259,7 +259,7 @@ function PicturesForm({
                                   src={src}
                                   alt=""
                                   loading="lazy"
-                                  className="size-12 shrink-0 bg-white object-contain"
+                                  className="look-thumb"
                                 />
                                 <span className="min-w-0 [overflow-wrap:anywhere]">
                                   {name}
@@ -300,11 +300,7 @@ function PicturesForm({
             <PlusIcon aria-hidden />
             Add picture
           </Button>
-          {tooMany && (
-            <FieldError role="alert" className="text-sm">
-              {tooMany}
-            </FieldError>
-          )}
+          {tooMany && <FieldError role="alert">{tooMany}</FieldError>}
         </div>
         <p role="status" className="sr-only">
           {moved}

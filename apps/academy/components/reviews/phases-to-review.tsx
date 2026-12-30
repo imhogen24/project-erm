@@ -4,6 +4,8 @@ import type { ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { DecisionState } from "@/components/reviews/just-decided"
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -13,13 +15,10 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
-import { LookRing } from "@/components/look/ring"
 import { LookWait } from "@/components/look/wait"
 import { Line } from "@/components/table-line"
 import { WaitingPlansBox } from "@/components/test-plan/waiting-plans-box"
 import { WaitingThesesBox } from "@/components/thesis/waiting-theses-box"
-import { THESIS_ONLY } from "@/lib/phase-results"
-import { reviewDecisionNames } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath } from "@/lib/project-paths"
 import { phaseTitle, type Phase } from "@/lib/project-routes"
@@ -45,15 +44,21 @@ function ProjectName({ project }: Pick<WaitingReview, "project">) {
 
 function PhaseFact({
   phase,
+  state,
   children,
 }: {
   phase: Phase
+  // Why it is here, with its ring.
+  state: ReactNode
   children?: ReactNode
 }) {
   return (
     <LookListFact label="Phase">
       <span className="text-(--text-body)">{phaseTitle(phase)}</span>
-      <span>{phase.gate}</span>
+      <span className="look-together">
+        <span>{phase.gate}</span>
+        {state}
+      </span>
       {children}
     </LookListFact>
   )
@@ -134,7 +139,10 @@ function PhasesBlock({
               name={<ProjectName project={project} />}
               facts={
                 <>
-                  <PhaseFact phase={phase}>
+                  <PhaseFact
+                    phase={phase}
+                    state={<LookState kind="phase" is="in_review" />}
+                  >
                     {of.result && (
                       <span className="text-(--text-body)">{of.result}</span>
                     )}
@@ -149,7 +157,7 @@ function PhasesBlock({
                       <span
                         className={
                           isLate
-                            ? "look-bad whitespace-nowrap"
+                            ? "look-ink-wrong whitespace-nowrap"
                             : "whitespace-nowrap"
                         }
                       >
@@ -209,7 +217,10 @@ function ChangesBlock({
               name={<ProjectName project={project} />}
               facts={
                 <>
-                  <PhaseFact phase={phase} />
+                  <PhaseFact
+                    phase={phase}
+                    state={<LookState kind="change" is="waiting" />}
+                  />
                   <LookListFact label="What should change">
                     <Line typed className="line-clamp-3 text-(--text-body)">
                       {change.reason}
@@ -257,7 +268,10 @@ function MarksBlock({ marks, now }: { marks: WaitingMark[]; now: Date }) {
             name={<ProjectName project={project} />}
             facts={
               <>
-                <PhaseFact phase={phase} />
+                <PhaseFact
+                  phase={phase}
+                  state={<LookState kind="mark" is="waiting" />}
+                />
                 <LookListFact label="What changed">
                   {changes.map(({ screen, field, label }) => (
                     <Line key={`${screen.toolId} ${field}`}>
@@ -292,31 +306,6 @@ function MarksBlock({ marks, now }: { marks: WaitingMark[]; now: Date }) {
   )
 }
 
-const decisionNames = {
-  ...reviewDecisionNames,
-  thesis_only: THESIS_ONLY,
-  change_approved: "Change approved",
-  change_rejected: "Change rejected",
-} as const satisfies Record<DecidedReview["decision"], string>
-
-const TURNED_DOWN: readonly DecidedReview["decision"][] = [
-  "sent_back",
-  "change_rejected",
-]
-
-function Decision({ decision }: Pick<DecidedReview, "decision">) {
-  const isTurnedDown = TURNED_DOWN.includes(decision)
-
-  return (
-    <span className="flex items-center gap-2 whitespace-nowrap">
-      <LookRing part={isTurnedDown ? 0 : 1} className="opacity-70" />
-      <span className={isTurnedDown ? "look-bad" : undefined}>
-        {decisionNames[decision]}
-      </span>
-    </span>
-  )
-}
-
 function DecidedBlock({ reviews }: { reviews: DecidedReview[] }) {
   return (
     <LookBlock title="Decided" count={reviews.length || undefined} isQuiet>
@@ -339,7 +328,18 @@ function DecidedBlock({ reviews }: { reviews: DecidedReview[] }) {
               name={<ProjectName project={project} />}
               state={
                 <LookListState label="Decision">
-                  <Decision decision={decision} />
+                  <DecisionState
+                    projectId={project.id}
+                    workbook={phase.workbook}
+                    decision={decision}
+                    isNewest={
+                      reviews.find(
+                        (each) =>
+                          each.project.id === project.id &&
+                          each.phase.workbook === phase.workbook
+                      )?.id === id
+                    }
+                  />
                 </LookListState>
               }
               facts={

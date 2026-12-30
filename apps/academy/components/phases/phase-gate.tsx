@@ -42,8 +42,9 @@ function ChecksDial({ checks }: { checks: readonly Check[] }) {
 export function MissingRows({ rows }: { rows: readonly Missing[] }) {
   return (
     <ul>
-      {rows.map(({ what, detail, href }) => (
+      {rows.map(({ what, detail, isNotStarted, href }) => (
         <LookNextRow key={`${href} ${what}`} href={href} title={what}>
+          {isNotStarted && <LookState kind="screen" is="notStarted" />}
           {detail && <span>{detail}</span>}
         </LookNextRow>
       ))}

@@ -177,6 +177,13 @@ test("the leader writes an email, sees what is missing, sends it, and the others
   await expect(box(page, "Message")).toContainText("quote <b>two</b> shafts")
   await expect(page.locator("main textarea, main input")).toHaveCount(0)
 
+  await page.goto(emails)
+
+  const sent = box(page, "Sent").getByRole("row", { name: /drum shaft/ })
+
+  await expect(sent.locator(".look-state")).toHaveText("Sent")
+  await expect(sent.locator(".look-ring")).toHaveCount(1)
+
   // The supervisor hears of it and reads the addresses.
   await as(page, supervisor.email, draft)
   await expect(box(page, "Details")).toContainText("sales@boakye-metal.example")

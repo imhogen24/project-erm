@@ -2,7 +2,8 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import { tableOf, type GateCheck, type GateWork } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
-import { PLAN_COMPLETE, testPlanNames, testPlanProblems } from "@/lib/test-plan"
+import { wordOf } from "@/lib/states"
+import { PLAN_COMPLETE, testPlanProblems } from "@/lib/test-plan"
 import { DOE_PLAN } from "@/lib/tool-id"
 
 import { leastOf, rowStates } from "../settled-tables"
@@ -126,7 +127,7 @@ export const planApproved: GateCheck = {
   limits: [],
   needed: () => "Approved as the plan is now",
   run: ({ testPlan = "not_asked" }) => ({
-    found: testPlanNames[testPlan],
+    found: wordOf("test_plan", testPlan),
     ...(testPlan !== "approved" && { problem: testPlanProblems[testPlan] }),
   }),
 }

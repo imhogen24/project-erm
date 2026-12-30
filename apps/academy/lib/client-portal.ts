@@ -6,10 +6,7 @@ import type { ShownPhaseState } from "@/lib/phase-state"
 // The four states a client can see for a phase. Drafts, in review, sent back
 // and open for a change are never shown to a client.
 export type ClientPhaseState =
-  | "not_approved"
-  | "approved"
-  | "approved_thesis_only"
-  | "skipped"
+  "not_approved" | "approved" | "approved_thesis_only" | "skipped"
 
 export const clientPhaseStateNames = {
   not_approved: "Not approved yet",
@@ -86,22 +83,19 @@ export function clientProgress(
   }
 }
 
-// Under the title of the client's phase page:
-// "Approved, version 1, 11 Jan 2027, Dr. K. Mensah-Bonsu".
+// Beside the state under the title of the client's phase page:
+// "Version 1, 11 Jan 2027, Dr. K. Mensah-Bonsu".
 export function clientPhaseSubtitle({
-  state,
   version,
   approvedOn,
   approvedBy,
 }: {
-  state: "approved" | "approved_thesis_only"
   version: number
   approvedOn: string | null
   approvedBy: string | null
 }): string {
   return [
-    clientPhaseStateNames[state],
-    `version ${version}`,
+    `Version ${version}`,
     ...(approvedOn ? [shownDay(approvedOn)] : []),
     ...(approvedBy ? [approvedBy] : []),
   ].join(", ")

@@ -368,9 +368,13 @@ test("research goes from its last open points to a shared portfolio", async ({
   for (const id of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
     const release = rowOf(page, "Release list", id)
 
-    await release.getByRole("radio", { name: "Yes" }).click()
+    await release.getByRole("radio", { name: "Checked", exact: true }).click()
     await expect(
-      release.getByRole("radio", { name: "Yes", checked: true })
+      release.getByRole("radio", {
+        name: "Checked",
+        exact: true,
+        checked: true,
+      })
     ).toBeVisible()
   }
 
@@ -411,7 +415,7 @@ test("research goes from its last open points to a shared portfolio", async ({
     page.getByRole("heading", { name: "Practice payment" })
   ).toBeVisible()
   await practise(page, "Pay")
-  await expect(page.locator("main .status-chip").first()).toHaveText("Paid")
+  await expect(page.locator("main .look-state").first()).toHaveText("Paid")
 
   // The final approval.
   await lecturer.goto(phase)

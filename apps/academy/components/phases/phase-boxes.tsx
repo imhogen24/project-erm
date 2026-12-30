@@ -42,7 +42,7 @@ import {
   toolPath,
 } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
-import { wordOf, type StateOf } from "@/lib/states"
+import { signatureOf, wordOf } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
@@ -404,22 +404,14 @@ export function ReleaseBox({
             state: "Checked by the team",
             facts: ["ID", "Owner", "Status"],
           }}
-          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5rem max-content"
-          className="look-list-signs look-release"
+          template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5.5rem max-content"
+          className="look-release"
         >
           {releases.map(({ id, deliverable, owner, isChecked }) => (
             <LookListRow
               key={id}
               name={
-                <LookListName
-                  label="Deliverable"
-                  lead={
-                    <StateRing
-                      kind="release"
-                      is={isIssued ? "issued" : "pending"}
-                    />
-                  }
-                >
+                <LookListName label="Deliverable">
                   <span className="look-list-title">{deliverable}</span>
                 </LookListName>
               }
@@ -448,9 +440,10 @@ export function ReleaseBox({
                     <span>{owner}</span>
                   </LookListFact>
                   <LookListFact label="Status">
-                    <span>
-                      {wordOf("release", isIssued ? "issued" : "pending")}
-                    </span>
+                    <LookState
+                      kind="release"
+                      is={isIssued ? "issued" : "pending"}
+                    />
                   </LookListFact>
                 </>
               }
@@ -475,19 +468,13 @@ export type SignOff = {
   signAs?: Role
 }
 
-const signatures = {
-  Pending: "pending",
-  Approved: "approved",
-  "Revision Required": "revision",
-} as const satisfies Record<SignOff["decision"], StateOf<"signature">>
-
 // One the work outgrew has the ring of what must be done, and says both.
 function SignatureState({
   row: { decision, isChanged },
 }: {
   row: Pick<SignOff, "decision" | "isChanged">
 }) {
-  const is = signatures[decision]
+  const is = signatureOf(decision)
 
   return isChanged ? (
     <LookState kind="signature" is="changed">

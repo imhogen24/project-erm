@@ -162,6 +162,7 @@ type Decided = {
   project: { name: string; code: string }
   // Whom it was about.
   supervisor: { name: string; email: string; phone: string | null }
+  is: "replaced" | "not_replaced"
   result: string
   // Why it was refused.
   reason?: string
@@ -240,6 +241,7 @@ export async function decidedReplacements(
       email: request.supervisorEmail,
       phone: request.supervisorPhone,
     },
+    is: row.refusal ? "not_replaced" : "replaced",
     result: row.refusal ? "Not replaced" : `Replaced by ${row.chosen}`,
     reason: row.refusal ?? undefined,
     // The query left out a row without its day.

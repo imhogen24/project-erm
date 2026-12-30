@@ -113,13 +113,6 @@ export const asKind = {
   client: "a client",
 } as const satisfies Record<InvitationKind, string>
 
-export const statusNames = {
-  pending: "Pending",
-  accepted: "Accepted",
-  declined: "Declined",
-  withdrawn: "Withdrawn",
-} as const satisfies Record<InvitationStatus, string>
-
 // What the supervisor's dialog and box call the email and the title.
 export const supervisorLabels = (teamKind: TeamKind) =>
   teamKind === "university_course"

@@ -6,13 +6,13 @@ import { storedLinks } from "@imhogen/engine/files/files"
 import { and, desc, eq, inArray, ne } from "drizzle-orm"
 
 import { files, toolRecords } from "@/db/schema"
-import { minutesStateNames } from "@/lib/minutes/words"
 import { isApproved } from "@/lib/phase-state"
 import { phaseTreeOf } from "@/server/phases/phase-tree"
 import { pickKey } from "@/lib/project-emails/attachments"
 import type {
   AttachableGroup,
   AttachableOption,
+  PdfState,
 } from "@/lib/project-emails/shown"
 import {
   minutesPdfPath,
@@ -41,8 +41,12 @@ export type Attachable = {
   byKey: ReadonlyMap<string, AttachableEntry>
 }
 
-const recordStateText = (state: string): string =>
-  state === "locked" ? "Approved" : state === "submitted" ? "In review" : "Draft"
+const recordState = (state: string): PdfState =>
+  state === "locked"
+    ? "approved"
+    : state === "submitted"
+      ? "in_review"
+      : "draft"
 
 const uploadedPdfHref = (recordId: string, fileId: string) =>
   `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}`
@@ -145,15 +149,17 @@ export async function attachableFor(
 
     groups.push({
       heading,
-      items: entries.map(({ kind, targetId, name, detail, from, state, href }) => ({
-        kind,
-        targetId,
-        name,
-        detail,
-        from,
-        state,
-        href,
-      })),
+      items: entries.map(
+        ({ kind, targetId, name, detail, from, state, href }) => ({
+          kind,
+          targetId,
+          name,
+          detail,
+          from,
+          state,
+          href,
+        })
+      ),
     })
   }
 
@@ -180,15 +186,12 @@ export async function attachableFor(
       }
 
       const name = toolTitle({ toolId: tool.toolId, name: tool.name })
-      const state = recordStateText(record.state)
-
       screenEntries.push({
         kind: "screen",
         targetId: tool.toolId,
         name,
-        detail: state,
         from: heading,
-        state,
+        state: recordState(record.state),
         href: screenPdfPath({
           projectId,
           toolId: tool.toolId,
@@ -211,7 +214,6 @@ export async function attachableFor(
           name: fileName,
           detail: name,
           from: name,
-          state: "-",
           href: uploadedPdfHref(record.id, fileId),
         })
       }
@@ -231,16 +233,13 @@ export async function attachableFor(
     try {
       const thesis = await thesisIn({ ctx, input: { projectId } })
 
-      const state = isApproved(thesis.standing.state) ? "Approved" : "Draft"
-
       addGroup("Thesis", [
         {
           kind: "thesis",
           targetId: THESIS_TARGET_ID,
           name: "Thesis",
-          detail: state,
           from: phaseTitle(thesis.phase),
-          state,
+          state: isApproved(thesis.standing.state) ? "approved" : "draft",
           href: thesisPdfPath(projectId),
         },
       ])
@@ -266,7 +265,7 @@ export async function attachableFor(
         name,
         detail: row.date ? shownDay(row.date) : "-",
         from: "Minutes",
-        state: minutesStateNames[row.state],
+        state: row.state,
         href: minutesPdfPath(row.id),
       },
     ]

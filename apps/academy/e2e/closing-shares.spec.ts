@@ -18,7 +18,7 @@ import { makeThesis } from "./support/thesis"
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
 
-const chip = (page: Page) => page.locator("main .status-chip").first()
+const chip = (page: Page) => page.locator("main .look-state").first()
 
 const shares = (page: Page) => page.getByRole("region", { name: "Shares" })
 

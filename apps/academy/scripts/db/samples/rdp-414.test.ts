@@ -65,7 +65,7 @@ describe("IGA-2026-414, the cassava flour line", () => {
     })
   })
 
-  it("has P3 open with all seven checks passed, nothing missing and REL-01 to REL-04 on Yes, and nobody signed", async () => {
+  it("has P3 open with all seven checks passed, nothing missing and REL-01 to REL-04 on Checked, and nobody signed", async () => {
     const { id: projectId } = await one<{ id: string }>(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-414'"
     )

@@ -6,7 +6,6 @@ import {
   signIn,
 } from "./support/data"
 import { expectFits } from "./support/fits"
-import { showDay } from "./support/plans"
 import { expect, test, type Page } from "./support/test"
 
 const WIDE = { width: 1440, height: 900 }
@@ -22,326 +21,325 @@ const NAMES = ["Academy Free", "Capstone Pro", "Studio AI"]
 
 const section = (page: Page, name: string) => page.getByRole("region", { name })
 
-const fees = (page: Page) =>
-  page.getByRole("list", { name: "The closing fees" }).getByRole("listitem")
+const cellOf = (page: Page, name: string) =>
+  page
+    .locator(".look-cell")
+    .filter({ has: page.getByRole("heading", { name, exact: true }) })
 
-// Words in a picture that run past the edge of the picture, or of the paper or panel they
-// stand on. A picture cuts off what is too wide, so no test for sideways scroll sees it.
-const cutWords = (page: Page) =>
-  page.evaluate(() =>
-    [
-      ...document.querySelectorAll(
-        ".price, .free-scene, .notice, .look-scene:has(.notice)"
-      ),
-    ].flatMap((picture) => {
-      const texts = document.createTreeWalker(picture, NodeFilter.SHOW_TEXT)
-      const past = []
+const table = (page: Page) => page.getByRole("table", { name: "Plans" })
 
-      while (texts.nextNode()) {
-        const parent = texts.currentNode.parentElement!
-        const words = texts.currentNode.textContent!.trim()
+const lengths = (page: Page) =>
+  page.getByRole("radiogroup", { name: "How long a pass lasts" })
 
-        if (words === "" || !parent.checkVisibility()) {
-          continue
-        }
-
-        // Cut with an ellipsis on purpose.
-        if (getComputedStyle(parent).textOverflow === "ellipsis") {
-          continue
-        }
-
-        const range = document.createRange()
-
-        range.selectNodeContents(texts.currentNode)
-
-        const { left, right } = range.getBoundingClientRect()
-
-        const box = (
-          parent.closest(".price-part, .notice-strip, .notice-sheet") ?? picture
-        ).getBoundingClientRect()
-
-        const edge = Math.min(box.right, document.documentElement.clientWidth)
-
-        if (right > edge + 1 || left < Math.min(box.left, 0) - 1) {
-          past.push(`${words}: ${left} to ${right}, in ${box.left} to ${edge}`)
-        }
-      }
-
-      return past
-    })
-  )
-
-for (const viewport of [WIDE, PHONE]) {
-  test(`at ${viewport.width}px the first screen of /plans says what it costs, and when`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport)
-    await page.goto("/plans")
-
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Free until the last phase. Then GHS 200, once."
+// Words of a picture that run past its edge on either side. The picture cuts them off, so no
+// test for sideways scroll sees it.
+const cutWords = (page: Page, words: string) =>
+  page.evaluate((wanted) => {
+    const found = [...document.querySelectorAll(".look-scene *")].filter(
+      (each) =>
+        each.checkVisibility() &&
+        [...each.childNodes].some((node) => node.nodeType === Node.TEXT_NODE) &&
+        each.textContent.trim() === wanted
     )
 
-    for (const seen of [
-      page.getByRole("heading", { level: 1 }),
-      page
-        .getByRole("main")
-        .getByRole("link", { name: "Start Project" })
-        .first(),
-      page.getByText("GHS 200, once per project", { exact: true }),
-      ...(await page.locator(".price-figure").all()),
-    ]) {
-      await expect(seen).toBeInViewport({ ratio: 1 })
+    return {
+      count: found.length,
+      past: found.flatMap((each) => {
+        const range = document.createRange()
+
+        range.selectNodeContents(each)
+
+        const { left, right } = range.getBoundingClientRect()
+        const box = each.closest(".look-scene")!.getBoundingClientRect()
+        const end = Math.min(box.right, document.documentElement.clientWidth)
+
+        return right > end + 1 || left < Math.max(box.left, 0) - 1
+          ? [`${left} to ${right}, in ${box.left} to ${end}`]
+          : []
+      }),
     }
+  }, words)
 
-    await expect(page.locator(".price-figure")).toHaveText([
-      ...Array.from({ length: 6 }, () => "0"),
-      "200",
-    ])
-  })
-}
-
-test("no page names a plan that nobody can buy, or promises anything", async ({
-  page,
-}) => {
-  for (const path of ["/", "/plans"]) {
-    await page.goto(path)
-
-    const all = await page.locator("html").innerHTML()
-
-    // Also not in the title, the description or what the page sends to React.
-    expect(all).not.toMatch(/Capstone Pro|Studio AI/)
-    expect(all).not.toMatch(PROMISE)
-    await expect(page.getByRole("table")).toHaveCount(0)
-    await expect(page.getByText(/Compare (every|the)/)).toHaveCount(0)
-  }
-
-  const short = section(page, "Start for nothing.")
-
-  await page.goto("/")
-  await expect(short).toContainText("Free until the last phase.")
-  await expect(short).toContainText("One closing fee of GHS 200.")
-  await expect(
-    short.getByRole("link", { name: "Start Project" })
-  ).toHaveAttribute("href", START)
-  await short.getByRole("link", { name: "See the plans" }).click()
-  await expect(page).toHaveURL(/\/plans$/)
-})
-
-test("the three closing fees are there without opening anything, and follow the team", async ({
-  page,
-}) => {
-  await page.goto("/plans#closing-fee")
-
-  const heading = page.getByRole("heading", { name: "The closing fee." })
-  const bar = page.getByRole("banner")
-
-  await expect(heading).toBeInViewport({ ratio: 1 })
-  expect((await heading.boundingBox())!.y).toBeGreaterThan(
-    (await bar.boundingBox())!.height
-  )
-
-  await expect(fees(page)).toHaveCount(3)
-  await expect(fees(page).nth(0)).toContainText("4 students, GHS 50 each")
-  await expect(fees(page).nth(1)).toContainText(/GHS 320.*GHS 80 each/)
-  await expect(fees(page).nth(2)).toContainText(/GHS 150.*GHS 37\.50 each/)
-  await expect(
-    section(page, "The closing fee.").getByText(/split|Mobile Money|unlocks/)
-  ).toHaveCount(0)
-
-  const team = page.getByRole("radiogroup", { name: "Students in your team" })
-  const strips = page.locator(".notice-strip")
-
-  // By the keyboard, as anybody can.
-  await team.getByRole("radio", { name: "4" }).focus()
-  await page.keyboard.press("ArrowRight")
-  await expect(team.getByRole("radio", { name: "3" })).toBeFocused()
-  await page.keyboard.press("Space")
-  await expect(fees(page).nth(0)).toContainText(
-    "3 students, GHS 66.67 or GHS 66.66 each"
-  )
-  await expect(strips).toHaveText(["GHS 66.67", "GHS 66.67", "GHS 66.66"])
-
-  await team.getByRole("radio", { name: "2" }).click()
-  await expect(strips).toHaveText(["GHS 100", "GHS 100"])
-
-  // Pressed again, the chosen one stays.
-  await team.getByRole("radio", { name: "2" }).click()
-  await expect(team.getByRole("radio", { name: "2" })).toBeChecked()
-  await expect(fees(page).nth(2)).toContainText("2 students, GHS 75 each")
-})
-
-test("without JavaScript the fees stand on a team of four, and the comparison opens", async ({
-  browser,
-}) => {
-  const context = await browser.newContext({ javaScriptEnabled: false })
-  const page = await context.newPage()
-
-  // Not through page.goto, which waits for hydration, and that never comes here.
-  await page.mainFrame().goto("/plans")
-  await expect(fees(page).nth(0)).toContainText("4 students, GHS 50 each")
-
-  await showDay(page, "both")
-
-  const table = page.getByRole("table", { name: "Plans" })
-
-  await expect(table).toBeHidden()
-  await page.locator("summary").click()
-  await expect(table).toBeVisible()
-  await context.close()
-})
-
-for (const [part, name] of [
-  ["page", "/plans"],
-  ["section", "the landing page"],
-] as const) {
-  test(`with both plans on sale, the three stand side by side on ${name}, and under each other on a phone`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(WIDE)
-    await page.goto("/plans")
-    await showDay(page, "both", part)
-
-    const placesOf = () =>
-      Promise.all(
-        NAMES.map(
-          async (plan) =>
-            (await page
-              .getByRole("heading", { name: plan, level: 3 })
-              .boundingBox())!
-        )
-      )
-
-    const [free, pro, studio] = await placesOf()
-
-    expect(new Set([free!.y, pro!.y, studio!.y]).size).toBe(1)
-    expect(pro!.x).toBeGreaterThan(free!.x + 300)
-    expect(studio!.x).toBeGreaterThan(pro!.x + 300)
-
-    for (const button of ["Choose Pro, Capstone Pro", "Choose AI, Studio AI"]) {
-      await expect(
-        page.getByRole("link", { name: button, exact: true })
-      ).toHaveAttribute("href", START)
-    }
-
-    await page.setViewportSize(PHONE)
-
-    const [first, second, third] = await placesOf()
-
-    expect(new Set([first!.x, second!.x, third!.x]).size).toBe(1)
-    expect(second!.y).toBeGreaterThan(first!.y + 200)
-    expect(third!.y).toBeGreaterThan(second!.y + 200)
-    await expectFits(page)
-  })
-}
-
-test("the comparison is closed at first, opens by the keyboard, and has a column for each plan sold", async ({
+test("at 1440 by 900 the names, prices and buttons of all three plans are on the first screen", async ({
   page,
 }) => {
   await page.setViewportSize(WIDE)
   await page.goto("/plans")
 
-  for (const [day, plans] of [
-    ["one", NAMES.slice(0, 2)],
-    ["both", NAMES],
-  ] as const) {
-    await showDay(page, day)
+  const tops: number[] = []
 
-    const table = page.getByRole("table", { name: "Plans" })
+  for (const name of NAMES) {
+    const cell = cellOf(page, name)
+    const button = cell.getByRole("link", { name: "Start Project" })
 
-    await expect(table).toBeHidden()
-    await page.locator("summary").focus()
-    await page.keyboard.press("Enter")
-    await expect(table).toBeVisible()
-    await expect(table.getByRole("columnheader")).toHaveText(["Plan", ...plans])
+    await expect(
+      cell.getByRole("heading", { name, exact: true })
+    ).toBeInViewport({
+      ratio: 1,
+    })
+    await expect(cell.locator(".plan-price")).toBeInViewport({ ratio: 1 })
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await expect(button).toHaveAttribute("href", START)
+    tops.push((await button.boundingBox())!.y)
+  }
 
-    // Each column has its share of the frame.
-    const widths = await table
-      .getByRole("columnheader")
-      .evaluateAll((heads) =>
-        heads.slice(1).map((head) => Math.round(head.clientWidth))
-      )
+  expect(new Set(tops).size).toBe(1)
+})
 
-    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
-    await expect(table).not.toContainText(/AI helpers|AI suggestions/)
-    expect(await sidewaysScroll(page)).toBe(0)
+test("the switch changes the two prices in place, by the keyboard too, and says them", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+  await page.goto("/plans")
+
+  const prices = page.locator(".plan-price")
+  const long = lengths(page).getByRole("radio", { name: /32 weeks/ })
+  const short = lengths(page).getByRole("radio", { name: "16 weeks" })
+
+  await expect(long).toBeChecked()
+  await expect(long).toHaveText(/saves 12\.5%/)
+  await expect(prices).toHaveText(["Free", "GHS 700", "GHS 1,400"])
+
+  const said = page.getByRole("main").getByRole("status")
+
+  await expect(said).toBeEmpty()
+
+  const placesOf = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          "main h1, main h2, main a, main li, main .segmented-item"
+        ),
+      ].map((each) => {
+        const { x, y, width } = each.getBoundingClientRect()
+
+        return [x, y, width].map(Math.round).join(" ")
+      })
+    )
+
+  const before = await placesOf()
+
+  await long.focus()
+  await page.keyboard.press("ArrowLeft")
+  await expect(short).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(prices).toHaveText(["Free", "GHS 400", "GHS 800"])
+  await expect(said).toHaveText(
+    "Capstone Pro, GHS 400 for 16 weeks. Studio AI, GHS 800 for 16 weeks."
+  )
+  expect(await placesOf()).toEqual(before)
+
+  // Pressed again, the chosen one stays.
+  await short.click()
+  await expect(short).toBeChecked()
+  await long.click()
+  await expect(prices).toHaveText(["Free", "GHS 700", "GHS 1,400"])
+})
+
+test("no page promises anything or shows the word Yes, and the landing page leads to /plans", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+
+  for (const path of ["/", "/plans"]) {
+    await page.goto(path)
+    expect(await page.locator("html").innerHTML()).not.toMatch(PROMISE)
+  }
+
+  // The word is there for a screen reader alone, in a box of one pixel.
+  for (const yes of await page.getByText("Yes", { exact: true }).all()) {
+    expect((await yes.boundingBox())!.width).toBeLessThanOrEqual(1)
+  }
+
+  await page.goto("/")
+
+  const plans = section(page, "Start free.")
+
+  for (const price of ["GHS 400", "GHS 700", "GHS 800", "GHS 1,400"]) {
+    await expect(plans).toContainText(price)
+  }
+
+  await plans.getByRole("link", { name: "Compare the plans" }).click()
+  await expect(page).toHaveURL(/\/plans$/)
+})
+
+test("the comparison is open, and the names of the plans stay in view", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+  await page.goto("/plans")
+  await expect(table(page).getByRole("columnheader")).toHaveText([
+    "Plan",
+    ...NAMES,
+  ])
+  await expect(table(page).getByRole("rowgroup")).toHaveCount(5)
+
+  const last = table(page).getByRole("rowheader", { name: "Client portal" })
+
+  await last.evaluate((row) => row.scrollIntoView({ block: "center" }))
+
+  const bar = (await page.getByRole("banner").boundingBox())!
+
+  for (const name of NAMES) {
+    const head = table(page).getByRole("columnheader", { name })
+
+    await expect(head).toBeInViewport({ ratio: 1 })
+    expect((await head.boundingBox())!.y).toBeGreaterThanOrEqual(
+      bar.y + bar.height - 1
+    )
   }
 })
 
-test("on a phone the open comparison shows one plan at a time, and stays open", async ({
+test("on a phone the plans stand under each other, and one is compared at a time", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE)
-  await page.goto("/plans")
-  await showDay(page, "both")
-  await page.locator("summary").click()
 
-  const table = page.getByRole("table", { name: "Plans" })
+  for (const path of ["/", "/plans"]) {
+    await page.goto(path)
+
+    const places = await Promise.all(
+      NAMES.map(async (name) => (await cellOf(page, name).boundingBox())!)
+    )
+
+    expect(new Set(places.map(({ x }) => x)).size, path).toBe(1)
+    expect(places[1]!.y).toBeGreaterThan(places[0]!.y + 200)
+    expect(places[2]!.y).toBeGreaterThan(places[1]!.y + 200)
+  }
+
   const choice = page.getByRole("radiogroup", { name: "Plan to show" })
+  const free = table(page).getByText("One team, one project")
+  const studio = table(page).getByText("Departments and organisations")
 
-  // Nothing lies over them: a click that something else takes fails here.
-  await choice.getByRole("radio", { name: "Pro" }).click()
-  await table.getByText("One team, one project").click()
-  await expect(table).toBeVisible()
-  await expect(
-    table.getByRole("columnheader", { name: "Academy Free" })
-  ).toBeVisible()
-  await expect(table.getByText("Departments and organisations")).toBeHidden()
+  await expect(free).toBeVisible()
+  await expect(studio).toBeHidden()
+  await choice.getByRole("radio", { name: "Studio AI" }).click()
+  await expect(studio).toBeVisible()
+  await expect(free).toBeHidden()
+
+  // Still at hand at the last row.
+  await table(page)
+    .getByText("AI suggestions from minutes")
+    .last()
+    .evaluate((row) => row.scrollIntoView({ block: "center" }))
+  await expect(choice).toBeInViewport({ ratio: 1 })
 })
 
-test("no word leaves its picture or its box at any width", async ({ page }) => {
+test("/plans#closing-fee stands clear of the bar, with the three fees", async ({
+  page,
+}) => {
+  await page.goto("/plans#closing-fee")
+
+  const heading = page.getByRole("heading", { name: "The closing fee." })
+
+  const fees = page
+    .getByRole("list", { name: "The closing fees" })
+    .getByRole("listitem")
+
+  await expect(heading).toBeInViewport({ ratio: 1 })
+  expect((await heading.boundingBox())!.y).toBeGreaterThan(
+    (await page.getByRole("banner").boundingBox())!.height
+  )
+  await expect(fees).toHaveCount(3)
+  await expect(fees.nth(0)).toContainText(/GHS 200.*GHS 50 for each/)
+  await expect(fees.nth(1)).toContainText(/GHS 320.*GHS 80 for each/)
+  await expect(fees.nth(2)).toContainText(/GHS 150.*GHS 37\.50 for each/)
+})
+
+test("nothing scrolls sideways and no word leaves its box at any width", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
 
   for (const path of ["/plans", "/"]) {
     await page.goto(path)
+    await expectFits(page)
+  }
+})
 
-    for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 })
-      expect(await cutWords(page), `${path} at ${width}px`).toEqual([])
+test("on a phone two scenes of the landing page keep their words inside the picture", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/")
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+
+    for (const words of ["Timed batch weigh test", "At most 1200 mm"]) {
+      const { count, past } = await cutWords(page, words)
+
+      expect(count, words).toBeGreaterThan(0)
+      expect(past, `${words} at ${width}px`).toEqual([])
     }
   }
-
-  await page.goto("/plans")
-  await expectFits(page)
 })
 
-test("the light goes along the line once, and stands still for who asks", async ({
+test("on a touch screen the white button of the sample project's bar is 32px in a room of 44px", async ({
   browser,
 }) => {
-  const movesFor = async (reducedMotion: "reduce" | "no-preference") => {
-    const context = await browser.newContext({ reducedMotion })
-    const page = await context.newPage()
+  const context = await browser.newContext({
+    viewport: PHONE,
+    hasTouch: true,
+    isMobile: true,
+  })
 
-    await page.goto("/plans")
+  const page = await context.newPage()
 
-    const moves = await page.evaluate(() =>
-      document
-        .querySelector(".price")!
-        .getAnimations({ subtree: true })
-        .map((each) => each.effect!.getComputedTiming().iterations)
-    )
+  await page.goto("/demo")
 
-    await context.close()
+  const button = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Start Project" })
 
-    return moves
-  }
+  expect((await button.boundingBox())!.height).toBe(44)
+  expect(
+    await button.evaluate((each) => {
+      const { backgroundClip, borderTopWidth, borderBottomWidth } =
+        getComputedStyle(each)
 
-  expect(await movesFor("reduce")).toEqual([])
-  expect(new Set(await movesFor("no-preference"))).toEqual(new Set([1]))
+      return backgroundClip === "padding-box"
+        ? each.getBoundingClientRect().height -
+            parseFloat(borderTopWidth) -
+            parseFloat(borderBottomWidth)
+        : undefined
+    })
+  ).toBe(32)
+  await context.close()
 })
 
-test("a workspace on Capstone Pro compares its plan, and says nothing of a promise", async ({
+test("on a phone a workspace on Capstone Pro switches between its plans", async ({
   page,
 }) => {
   const { id, email } = await makePerson("Akua Sarpong")
   const workspace = await makeWorkspace(id, "Solar Dryer Team")
 
   await putOnPlan(workspace.id, "capstone_pro")
+  await page.setViewportSize(PHONE)
   await signIn(page, email)
   await page.goto(`${workspace.path}/plan`)
-  await expect(
-    page.getByRole("columnheader", { name: "Capstone Pro" })
-  ).toContainText("Your plan")
+
+  const choice = page.getByRole("radiogroup", { name: "Plan to show" })
+
+  const column = (name: string) =>
+    table(page).getByRole("columnheader", {
+      name,
+      exact: true,
+      includeHidden: true,
+    })
+
+  await expect(column("Capstone Pro")).toBeVisible()
+  await expect(column("Capstone Pro")).toContainText("Your plan")
+  await expect(column("Academy Free")).toBeHidden()
+
+  await choice.getByRole("radio", { name: "Free" }).click()
+  await expect(column("Academy Free")).toBeVisible()
+  await expect(column("Capstone Pro")).toBeHidden()
+
+  await choice.getByRole("radio", { name: "Pro" }).click()
+  await expect(column("Capstone Pro")).toBeVisible()
+  await expect(column("Academy Free")).toBeHidden()
+
   await expect(page.getByRole("main")).not.toContainText(PROMISE)
-  await expect(page.getByRole("main")).not.toContainText(/AI helpers/)
+  expect(await sidewaysScroll(page)).toBe(0)
 })

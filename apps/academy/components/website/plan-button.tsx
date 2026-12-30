@@ -1,30 +1,27 @@
-import type { ComponentProps } from "react"
-
 import { LookButton } from "@/components/look/look-button"
 import { LookLink } from "@/components/look/look-link"
 import { plans, type PlanKey } from "@/lib/plan-passes"
+import type { PlansOnSale } from "@/lib/plan-prices"
 import { START_HREF } from "@/lib/website"
 
-// The way to a plan that can be had now: signing up. The plan itself is picked there. A paid
-// one is named by its one word, and in full for a screen reader.
+// The one button of a plan. It leads to signing up, where every project starts on Academy
+// Free, and names the plan only once that one can be bought. Academy Free's is the white one.
 export function PlanButton({
   plan,
-  tone,
-  size,
+  onSale,
 }: {
   plan: PlanKey
-} & Pick<ComponentProps<typeof LookButton>, "tone" | "size">) {
-  const { name, shortName } = plans[plan]
+  onSale: PlansOnSale
+}) {
+  const isFree = plan === "academy_free"
 
   return (
-    <LookButton asChild tone={tone} size={size}>
-      {plan === "academy_free" ? (
-        <LookLink href={START_HREF}>Start Project</LookLink>
-      ) : (
-        <LookLink href={START_HREF} aria-label={`Choose ${shortName}, ${name}`}>
-          Choose {shortName}
-        </LookLink>
-      )}
+    <LookButton asChild tone={isFree ? "first" : "quiet"} className="w-full">
+      <LookLink href={START_HREF}>
+        {isFree || !onSale[plan]
+          ? "Start Project"
+          : `Choose ${plans[plan].name}`}
+      </LookLink>
     </LookButton>
   )
 }

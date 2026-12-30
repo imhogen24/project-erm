@@ -29,6 +29,7 @@ import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
 import { DraftWithAi } from "@/components/thesis/draft-with-ai"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
+import { ShowMissing } from "@/components/tools/show-missing"
 import { VersionNote } from "@/components/tools/version-note"
 import {
   projectPath,
@@ -56,6 +57,7 @@ import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 import "@/lib/tools"
 import { screenAiRights } from "@/server/ai-check/access"
 import { readScreenAi } from "@/server/ai-check/read-box"
+import { readMissingAnswer } from "@/server/phases/missing-answer"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
@@ -84,6 +86,7 @@ async function Screen({
   now,
   values,
   seesAi,
+  missingAt,
 }: {
   entered: EnteredProject
   toolId: string
@@ -91,6 +94,8 @@ async function Screen({
   now: Shown["screen"]
   values: JsonObject
   seesAi: boolean
+  // The answer the screen was opened for, as its address has it.
+  missingAt?: string
 }) {
   const { project } = entered
   const projectId = project.id
@@ -99,7 +104,7 @@ async function Screen({
   const ctx = await myContext()
   const isPhaseOpen = isOpenPhase(shown.standing.state)
 
-  const [threads, noComment, others, sentBack, marks, limitations] =
+  const [threads, noComment, others, sentBack, marks, limitations, missing] =
     await Promise.all([
       record && listComments({ ctx, input: { recordId: record.id } }),
       whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
@@ -114,6 +119,18 @@ async function Screen({
         toolId,
       }),
       isMarked(toolId, "L") ? limitationsOf(ctx.database, project) : undefined,
+      missingAt === undefined
+        ? undefined
+        : readMissingAnswer({
+            ctx,
+            input: {
+              projectId,
+              track: project.serviceTrack,
+              phase,
+              toolId,
+              place: missingAt,
+            },
+          }),
     ])
 
   const review = isChapter(toolId)
@@ -182,6 +199,7 @@ async function Screen({
           // The supervisor's words when they sent the whole phase back.
           sentBack={sentBack || undefined}
           openForChange={shown.standing.changeReason}
+          missing={missing}
           notes={
             <>
               {marks.map((mark) => (
@@ -222,6 +240,7 @@ async function Screen({
         ) : (
           sheetContent
         )}
+        {missing && <ShowMissing {...missing} />}
         {limitations && (
           <ThesisLimitations projectId={projectId} limitations={limitations} />
         )}
@@ -234,19 +253,23 @@ async function Screen({
 // One screen of a phase, whichever it is: its state and document control, its
 // fields, and the comments on it. A whole phase is submitted and approved, never
 // one screen, so there is no such button here. With `?version=1` it is the screen as it
-// was in that earlier version of its phase, only to read.
+// was in that earlier version of its phase, only to read. With `?missing=` it opens at that
+// answer (missingAnswerPath).
 export default async function Page({
   params,
   searchParams,
 }: {
   params: Promise<{ projectId: string; toolId: string }>
-  searchParams: Promise<{ version?: string | string[] }>
+  searchParams: Promise<{
+    version?: string | string[]
+    missing?: string | string[]
+  }>
 }) {
   const { projectId, toolId } = await params
   const opened = await enterProject(projectId)
   const { project } = opened
   const ctx = await myContext()
-  const { version } = await searchParams
+  const { version, missing } = await searchParams
 
   const shown = await orNotFound(
     readShownScreen({
@@ -401,6 +424,7 @@ export default async function Page({
             now: shown.screen,
             values: values,
             seesAi: screenAi.maySee,
+            missingAt: missing && [missing].flat().join(),
           })}
         />
       </ToolSheet>

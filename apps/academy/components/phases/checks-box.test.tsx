@@ -26,6 +26,10 @@ describe("the checks of a phase", () => {
     expect(drawn(true)).toContain("Failed")
   })
 
+  it("keep each ID an element of its own, apart from the name of its column", () => {
+    expect(drawn(true)).toContain(">CHK-01<")
+  })
+
   it('show "-" under Found and Result when nothing was checked, with the screen still a link', () => {
     const html = drawn(false)
 

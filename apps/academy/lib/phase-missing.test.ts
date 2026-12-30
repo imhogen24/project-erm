@@ -46,13 +46,14 @@ describe("why Submit for review is off", () => {
     expect(missing({})).toEqual([])
   })
 
-  it("names the first screen with answers missing and counts the others", () => {
+  it("names the first screen with answers missing, leads to the first of them, and counts the others", () => {
     const [screen] = done.screens
+    const first = { place: "functions.3.unit", name: "Functions, F-04, Unit" }
 
     expect(
       missing({
         screens: [
-          { ...screen!, wrong: 1 },
+          { ...screen!, wrong: 1, first },
           { ...screen!, toolId: "02B-P2.2", state: "notStarted" },
           { ...screen!, toolId: "02B-P2.3", wrong: 2 },
         ],
@@ -60,13 +61,20 @@ describe("why Submit for review is off", () => {
     ).toEqual([
       {
         what: "P2.1 Functions",
-        detail: "1 answer missing",
-        href: "/projects/p/tools/02B-P2.1",
+        detail: "1 answer missing: Functions, F-04, Unit",
+        href: "/projects/p/tools/02B-P2.1?missing=functions.3.unit",
       },
       {
         what: "2 more screens",
         detail: "1 not started, 2 answers missing",
         href: "#screens",
+      },
+    ])
+    expect(missing({ screens: [{ ...screen!, wrong: 5, first }] })).toEqual([
+      {
+        what: "P2.1 Functions",
+        detail: "5 answers missing, the first is Functions, F-04, Unit",
+        href: "/projects/p/tools/02B-P2.1?missing=functions.3.unit",
       },
     ])
   })

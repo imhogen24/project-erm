@@ -175,7 +175,7 @@ export function MarksBox({
           const isMine = toCheck.includes(mark) || toSettle.includes(mark)
 
           return (
-            <LookEntry key={mark.id}>
+            <LookEntry key={mark.id} className="look-point">
               <ChangedInCell projectId={projectId} mark={mark} />
               <WhatChangedCell projectId={projectId} mark={mark} />
               <LookCell
@@ -252,7 +252,7 @@ export function SettledMarksBox({
             <ChangedInCell projectId={projectId} mark={mark} />
             <WhatChangedCell projectId={projectId} mark={mark} />
             <AnswerCell mark={mark} />
-            <LookCell part="state" label="Closed">
+            <LookCell part="text" label="Closed">
               {mark.closed && (
                 <>
                   <span className="text-foreground">

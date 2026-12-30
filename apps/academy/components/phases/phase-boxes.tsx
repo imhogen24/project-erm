@@ -27,13 +27,19 @@ import {
   SIGN_OFF_ID,
   signButtonId,
 } from "@/lib/phase-page"
+import type { FirstMissing } from "@/lib/phase-missing"
 import {
   decisionName,
   putBackName,
   type ReviewDecision,
 } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
-import { keptToolPath, thesisPath, toolPath } from "@/lib/project-paths"
+import {
+  keptToolPath,
+  missingAnswerPath,
+  thesisPath,
+  toolPath,
+} from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
@@ -129,7 +135,14 @@ export function ScreensBox({
   replaced,
 }: {
   projectId: string
-  screens: { toolId: string; name: string; state: ToolState; wrong: number }[]
+  // `first` for whoever may open the answer that is missing.
+  screens: {
+    toolId: string
+    name: string
+    state: ToolState
+    wrong: number
+    first?: FirstMissing
+  }[]
   // Said while the phase has no screens built.
   noScreens?: string
   isOpened: boolean
@@ -182,14 +195,26 @@ export function ScreensBox({
                   part="act"
                   label="What is missing"
                   className={cn(
-                    "look-screen-missing",
+                    "look-screen-missing look-links",
                     // Said once: its state has the same words.
                     screen.state === "notStarted" && "look-said"
                   )}
                 >
-                  <span className={isWhole ? undefined : "text-foreground"}>
-                    <span>{missingOf(screen)}</span> missing
-                  </span>
+                  {isOpened && screen.first ? (
+                    <Link
+                      href={missingAnswerPath(
+                        projectId,
+                        screen.toolId,
+                        screen.first.place
+                      )}
+                    >
+                      <span>{missingOf(screen)}</span> missing
+                    </Link>
+                  ) : (
+                    <span className={isWhole ? undefined : "text-foreground"}>
+                      <span>{missingOf(screen)}</span> missing
+                    </span>
+                  )}
                 </LookCell>
                 {changedSince && (
                   <LookCell

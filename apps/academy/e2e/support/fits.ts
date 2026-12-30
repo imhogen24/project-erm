@@ -53,25 +53,25 @@ const wordsPastTheirBox = (page: Page) =>
         box = box.parentElement
       }
 
-      const range = document.createRange()
+      // Where a person's own line breaks are kept, the space at the end of a line hangs over
+      // its box, and nobody sees it. So each word is measured, and no space.
+      const rights = [...text.textContent.matchAll(/\S+/g)].flatMap((word) => {
+        const range = document.createRange()
 
-      range.selectNodeContents(text)
+        range.setStart(text, word.index)
+        range.setEnd(text, word.index + word[0].length)
+
+        return [...range.getClientRects()].map((line) => line.right)
+      })
 
       const edge = Math.min(
         box.getBoundingClientRect().right,
         document.documentElement.clientWidth
       )
 
-      const right = Math.max(
-        ...[...range.getClientRects()].map((line) => line.right)
-      )
+      const right = Math.max(...rights)
 
-      // Where a person's own line breaks are kept, the space at the end of a line hangs
-      // over its box, and nobody sees it.
-      const hangs =
-        getComputedStyle(parent).whiteSpaceCollapse === "preserve" ? 5 : 0
-
-      if (right > edge + 1 + hangs) {
+      if (right > edge + 1) {
         past.push(`${text.textContent.trim()} by ${Math.round(right - edge)}px`)
       }
     }
@@ -87,4 +87,56 @@ export async function expectFits(page: Page, widths = WIDTHS) {
     expect(await sidewaysScroll(page), `sideways at ${width}px`).toBe(0)
     expect(await wordsPastTheirBox(page), `words at ${width}px`).toEqual([])
   }
+}
+
+// The tables of a record on a phone (docs/UI_CONTEXT/_.md, "A table to type in on a phone"):
+// one of five columns or more stays a table that scrolls in its own box, with its names and
+// its first column in view, a shorter one is cards, and the page never scrolls sideways.
+export async function expectTablesFitPhone(page: Page) {
+  await expect(page.locator('[data-slot="table-editor"]').first()).toBeVisible()
+
+  const wrong = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-slot="table-editor"]')]
+      .filter((editor) => editor.checkVisibility())
+      .flatMap((editor) => {
+        const table = editor.querySelector('[role="table"]')
+        const name = table?.getAttribute("aria-label") ?? "A table"
+        const head = table?.querySelector('[role="columnheader"]')
+        const frame = editor.closest('[data-slot="table-frame"]')
+
+        if (!table || !head) {
+          return []
+        }
+
+        const columns = head.parentElement!.children.length
+        const isShown = head.checkVisibility()
+
+        if (editor.hasAttribute("data-cards") || columns < 5) {
+          return frame || isShown ? [`${name} is no list of cards`] : []
+        }
+
+        if (!frame || !isShown) {
+          return [`${name} with ${columns} columns is no table`]
+        }
+
+        frame.scrollLeft = frame.scrollWidth
+
+        const box = frame.getBoundingClientRect()
+        const first = head.getBoundingClientRect()
+
+        const isKept =
+          first.left >= box.left - 1 && first.right <= box.left + box.width / 2
+
+        const moved = frame.scrollLeft
+
+        frame.scrollLeft = 0
+
+        return isKept && moved > 0
+          ? []
+          : [`${name} does not scroll beside its first column`]
+      })
+  )
+
+  expect(wrong).toEqual([])
+  expect(await sidewaysScroll(page)).toBe(0)
 }

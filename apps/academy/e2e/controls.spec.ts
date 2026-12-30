@@ -5,10 +5,10 @@ import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   makeApprovedLine,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
 
 const VARIABLES = "Critical process variables & operating / alarm / trip limits"
@@ -189,7 +189,7 @@ test("the supervisor types nothing, and comments on a row of each table", async 
   expect(pdf.headers()["content-type"]).toContain("application/pdf")
 })
 
-test("on a phone each row is a card and nothing scrolls sideways", async ({
+test("on a phone the tables scroll in their own box, and the page never sideways", async ({
   page,
 }) => {
   const { leader, screen } = await makeControlledLine()
@@ -203,7 +203,6 @@ test("on a phone each row is a card and nothing scrolls sideways", async ({
     await expect(
       page.locator("main").getByText("CTL-05", { exact: true }).first()
     ).toBeVisible()
-    await expect(page.getByRole("columnheader").first()).toBeHidden()
-    expect(await sidewaysScroll(page)).toBe(0)
+    await expectTablesFitPhone(page)
   }
 })

@@ -5,10 +5,10 @@ import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   makeApprovedLine,
   recordOf,
-  sidewaysScroll,
   signIn,
   withDatabase,
 } from "./support/data"
+import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -338,7 +338,7 @@ test("a row is removed and added with the keyboard, with a new ID", async ({
   await expect(shown(page, "Tags on a P&ID")).toHaveText("15 of 15")
 })
 
-test("on a phone each row is a card and nothing scrolls sideways", async ({
+test("on a phone the tables scroll in their own box, and the page never sideways", async ({
   page,
 }) => {
   const { leader, screen } = await makeInstrumentedLine()
@@ -352,7 +352,6 @@ test("on a phone each row is a card and nothing scrolls sideways", async ({
     await expect(
       page.locator("main").getByText("INS-08", { exact: true }).first()
     ).toBeVisible()
-    await expect(page.getByRole("columnheader").first()).toBeHidden()
-    expect(await sidewaysScroll(page)).toBe(0)
+    await expectTablesFitPhone(page)
   }
 })

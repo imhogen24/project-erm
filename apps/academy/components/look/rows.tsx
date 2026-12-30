@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Children, isValidElement, type ReactNode } from "react"
 
 import { cn } from "@imhogen/ui/lib/utils"
 
@@ -144,8 +144,12 @@ export function LookEntry({
   )
 }
 
+const isOnlyWords = (children: ReactNode) =>
+  !Children.toArray(children).some((each) => isValidElement(each))
+
 // A cell of an entry. Its column's name is read out, and shown where the answer alone
-// would not say what it is.
+// would not say what it is. Words alone get an element of their own, so that they are never
+// one text with the column's name.
 export function LookCell({
   part,
   label,
@@ -167,7 +171,7 @@ export function LookCell({
       className={cn("look-cell-of", className)}
     >
       <span className={showsLabel ? "look-label" : "sr-only"}>{label}</span>
-      {children}
+      {isOnlyWords(children) ? <span>{children}</span> : children}
     </div>
   )
 }

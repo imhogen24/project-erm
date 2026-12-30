@@ -154,6 +154,9 @@ type Props = {
   ) => void
   // Called once autosave finishes with the record's latest ID and timestamp.
   onSaved?: (record: { recordId: string; updatedAt: string }) => void
+  // An answer the page was opened for, such as from a list of what is missing. It is marked
+  // as a refused step marks it, until it is changed.
+  missing?: FieldError
   // While something beside the form runs that replaces what it shows, such as accepting a
   // suggestion, nothing can be typed or pressed in it: that would be lost.
   working?: boolean
@@ -212,6 +215,30 @@ function rowText(values: FormValues, cell: RowSignature, column: string) {
   return cellText.parse(tableRows.parse(values[cell.field])[cell.row]?.[column])
 }
 
+// What stands where an error is, as text, so that two of them compare. A grid's cell has no
+// key of its own in its row, so there it is the whole row.
+function answerAt(
+  tool: ToolDefinition,
+  values: FormValues,
+  { field, row, column }: FieldError
+) {
+  const held = values[field]
+
+  if (row === undefined) {
+    return JSON.stringify(held ?? "")
+  }
+
+  const table = tool.fields.find((each) => each.key === field)
+  const cells = tableRows.parse(held)[row]
+
+  const isCell =
+    table?.type === "table" && table.columns.some(({ key }) => key === column)
+
+  return JSON.stringify(
+    (isCell && column !== undefined ? cells?.[column] : cells) ?? ""
+  )
+}
+
 // The buttons of the record screen and what they say back. The server decides
 // everything; this only sends, shows what came back, and keeps what was typed
 // when a save is refused.
@@ -245,11 +272,13 @@ export function RecordForm({
   conceptOptions,
   onValuesChange,
   onSaved,
+  missing,
   working = false,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
+  const [isAnswered, setIsAnswered] = useState(false)
 
   // The signature being given on site, its pad open, such as D11.1's
   // driver's, or a row's, such as a D11.3 operator's (`cell`), and the name
@@ -444,6 +473,12 @@ export function RecordForm({
 
   const recordId = sheet.recordId
 
+  // What a step found wrong says more than what the page was opened for.
+  const errors =
+    sheet.errors.length === 0 && missing && !isAnswered
+      ? [missing]
+      : sheet.errors
+
   return (
     <RecordUploads.Provider
       value={canWrite ? { projectId, toolId: tool.id } : null}
@@ -456,7 +491,7 @@ export function RecordForm({
           tool={tool}
           values={values}
           fills={fills}
-          errors={sheet.errors}
+          errors={errors}
           given={sheet.given}
           readOnly={!canWrite}
           pending={pending || working}
@@ -593,6 +628,13 @@ export function RecordForm({
           onSave={(held) => {
             if (decides) {
               setDecision(held[decides.field])
+            }
+
+            if (
+              missing &&
+              answerAt(tool, held, missing) !== answerAt(tool, values, missing)
+            ) {
+              setIsAnswered(true)
             }
 
             typed.current = sendable(tool, held)

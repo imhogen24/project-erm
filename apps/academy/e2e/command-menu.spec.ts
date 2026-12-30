@@ -222,23 +222,31 @@ test("minutes open over the page, and an observer is never sent a draft", async 
 
   const context = await browser.newContext()
   const other = await context.newPage()
-  const sent: Promise<string>[] = []
+  const sent: string[] = []
 
   await other.goto("/sign-in")
   await fillSignIn(other, observer.email, PASSWORD)
   await expect(opener(other)).toBeVisible({ timeout: 30_000 })
   await other.goto(project.path)
-  other.on("response", (response) => {
-    if (response.request().method() === "POST") {
-      sent.push(response.text().catch(() => ""))
+  // Read on its way: the browser at times forgets the body of an answer that was streamed.
+  await other.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") {
+      return route.fallback()
     }
+
+    const response = await route.fetch()
+    const body = await response.text()
+
+    sent.push(body)
+
+    return route.fulfill({ response, body })
   })
   await openMenu(other)
   await other.keyboard.type("bearing")
   await expect(row(other, /^Bearing Review, Finalized/)).toHaveCount(1)
   await expect(row(other, /Bearing Talk/)).toHaveCount(0)
 
-  const answers = (await Promise.all(sent)).join("\n")
+  const answers = sent.join("\n")
 
   expect(answers).toContain("Bearing Review")
   expect(answers).not.toContain("Bearing Talk")

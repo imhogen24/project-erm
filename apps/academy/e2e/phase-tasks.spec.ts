@@ -18,6 +18,7 @@ import {
   type Person,
 } from "./support/data"
 import { expectFits } from "./support/fits"
+import { watchChoice, whileStreamWaits } from "./support/slow"
 import { expect, test, type Locator, type Page } from "./support/test"
 import { tableOf } from "@/lib/gate"
 import { MASTER_SPEC } from "@/lib/tool-id"
@@ -97,16 +98,25 @@ for (const viewport of sizes) {
       const first = missing.getByRole("link").first()
 
       await expect(first).toContainText("P1.6 Master Design Spec")
-      await expect(first).toContainText("1 answer missing")
+      await expect(first).toContainText(
+        "1 answer missing: Master design specification, DS-004, Unit"
+      )
       await expect(first).toBeInViewport({ ratio: 1 })
       await expect(button(page, "Submit for review")).toBeDisabled()
       expect(await whiteButtons(page)).toBe(0)
       await first.click()
       await expect(heading(page, "P1.6 Master Design Spec")).toBeVisible(SLOW)
 
+      // The one tap ends at the answer: in view, marked, and ready to be typed in.
       const unit = page.getByLabel("Unit, row 4", { exact: true })
 
-      await unit.fill("mm")
+      await expect(unit).toBeFocused()
+      await expect(unit).toBeInViewport({ ratio: 1 })
+      await expect(unit).toHaveAttribute("aria-invalid", "true")
+      await expect(unit).toHaveAccessibleDescription("Required")
+      await page.keyboard.type("mm")
+      await expect(unit).toHaveValue("mm")
+      await expect(unit).not.toHaveAttribute("aria-invalid", "true")
       await expect(page.getByText("✓ Saved")).toBeInViewport()
 
       await page.goto(`${project.path}/phases/02A`)
@@ -176,6 +186,36 @@ for (const viewport of sizes) {
         await release.getByRole("radio", { name: "Yes" }).click()
         await expect(says).toHaveCount(0)
       }
+    })
+
+    test("a tick of the release list stays while the page is read again", async ({
+      page,
+    }) => {
+      const { project, leader } = await makeCompletePhase()
+
+      await openPhase(page, leader, project)
+
+      const release = page
+        .getByRole("table", { name: "Release list" })
+        .getByRole("row")
+        .filter({ hasText: "REL-01" })
+
+      const answers = await watchChoice(page, /REL-01/)
+
+      await whileStreamWaits(async () => {
+        const saved = page.waitForResponse(
+          (response) => response.request().method() === "POST"
+        )
+
+        await release.getByRole("radio", { name: "No" }).click()
+        // The answer to the save has begun, and the new page is not in it yet.
+        await saved
+        await page.waitForTimeout(500)
+        await expect(release.getByRole("radio", { name: "No" })).toBeChecked()
+      })
+
+      await expect(page.getByText("1 document is not ticked")).toHaveCount(1)
+      expect(await answers()).toEqual(["Yes", "No"])
     })
 
     test("missing review minutes turn off Approve and nothing else, with the reason beside it", async ({

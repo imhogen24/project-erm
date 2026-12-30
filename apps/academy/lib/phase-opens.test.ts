@@ -87,10 +87,16 @@ describe("why a phase is not open", () => {
     )
   })
 
-  it("waits for the phase that is next, not the one just before it", () => {
-    expect(why(5, opened(["approved", "open"])).opens).toMatch(
-      /^Opens when P\d is approved$/
-    )
+  it("names the phase before it also while that one is not open, and says so", () => {
+    const { opens, steps } = why(5, opened(["approved", "open"]))
+
+    expect(opens).toBe("Opens when P4 is approved")
+    expect(steps).toEqual([
+      expect.objectContaining({
+        href: expect.stringContaining(phases[3]!.workbook),
+        state: "not_open",
+      }),
+    ])
   })
 
   it("never names a skipped phase", () => {

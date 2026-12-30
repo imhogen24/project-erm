@@ -1,5 +1,5 @@
 import Link from "next/link"
-import type { ComponentProps } from "react"
+import { cache } from "react"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
@@ -21,124 +21,125 @@ import {
   firstOf,
   nothingChosen,
   readWorkChoices,
+  type WorkChoices,
 } from "@/lib/work-choices"
+import { mayHaveWork } from "@/server/projects/project-people"
 import { readProjectWork } from "@/server/work/read-work"
 
-function Sheet({
-  projectId,
-  ...sheet
-}: { projectId: string } & Pick<
-  ComponentProps<typeof PageSheet>,
-  "below" | "toolbar" | "children"
->) {
+type Query = Record<string, string | string[] | undefined>
+
+type Read = { projectId: string }
+
+// Counts and list are streamed apart, and read once.
+const readWork = cache(async (projectId: string) =>
+  orNotFound(readProjectWork({ ctx: await myContext(), input: { projectId } }))
+)
+
+async function WorkCount({ projectId }: Read) {
+  const { toDo, finished } = countWork((await readWork(projectId)).rows)
+
   return (
-    <PageSheet
-      above={
-        <BackLink href={projectPath(projectId)} className="xl:hidden">
-          Overview
-        </BackLink>
+    <p className="text-sm text-muted-foreground">
+      {toDo} to do, {finished} finished
+    </p>
+  )
+}
+
+async function WorkShown({
+  projectId,
+  choices,
+  cycle,
+}: Read & { choices: WorkChoices; cycle?: string }) {
+  const { rows, semester, today } = await readWork(projectId)
+
+  if (choices.view === "List") {
+    const shown = chosenWork(rows, choices)
+
+    return shown.length === 0 ? (
+      <EmptyState
+        title={nothingChosen(choices)}
+        drawing={choices.whose === "Mine" ? "bracket" : "flange"}
+      />
+    ) : (
+      <WorkTable title="Work" rows={shown} />
+    )
+  }
+
+  return semester ? (
+    <CycleBoxes
+      projectId={projectId}
+      rows={rows}
+      semester={semester}
+      today={today}
+      asked={cycle}
+    />
+  ) : (
+    <EmptyState
+      title="The calendar is not agreed yet"
+      drawing="gear"
+      action={
+        <Button asChild>
+          <Link href={calendarPath(projectId)}>Open calendar</Link>
+        </Button>
       }
-      title="Work"
-      {...sheet}
     />
   )
 }
 
 // All the work of a project in one place, for everyone on it: as a list, or by the
 // two-week cycles of its agreed calendar. It only reads. Each row leads to where the
-// work is done.
-async function AllWork({
-  projectId,
-  query,
-}: {
-  projectId: string
-  query: Record<string, string | string[] | undefined>
-}) {
-  const { rows, semester, today, mayHaveWork } = await orNotFound(
-    readProjectWork({ ctx: await myContext(), input: { projectId } })
-  )
-
-  const asked = readWorkChoices(query)
-
-  // Someone who can have no work of their own has no choice of Mine.
-  const choices = mayHaveWork ? asked : { ...asked, whose: "Everyone" as const }
-  const shown = chosenWork(rows, choices)
-  const { toDo, finished } = countWork(rows)
-
-  return (
-    <Sheet
-      projectId={projectId}
-      below={
-        <p className="text-sm text-muted-foreground">
-          {toDo} to do, {finished} finished
-        </p>
-      }
-      toolbar={
-        <WorkToolbar
-          projectId={projectId}
-          choices={choices}
-          asksWhose={mayHaveWork}
-        />
-      }
-    >
-      <div className="look-phase-page">
-        {choices.view === "List" ? (
-          shown.length === 0 ? (
-            <EmptyState
-              title={nothingChosen(choices)}
-              drawing={choices.whose === "Mine" ? "bracket" : "flange"}
-            />
-          ) : (
-            <WorkTable title="Work" rows={shown} />
-          )
-        ) : semester ? (
-          <CycleBoxes
-            projectId={projectId}
-            rows={rows}
-            semester={semester}
-            today={today}
-            asked={firstOf(query.cycle)}
-          />
-        ) : (
-          <EmptyState
-            title="The calendar is not agreed yet"
-            drawing="gear"
-            action={
-              <Button asChild>
-                <Link href={calendarPath(projectId)}>Open calendar</Link>
-              </Button>
-            }
-          />
-        )}
-      </div>
-    </Sheet>
-  )
-}
-
+// work is done. The choices come with the frame, not with the list: the address and the
+// person's roles are enough for them, and a picked one holds until its list is there.
 export default async function Page({
   params,
   searchParams,
 }: {
   params: Promise<{ projectId: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<Query>
 }) {
   const { projectId } = await params
   const opened = await enterProject(projectId)
+  const query = await searchParams
+  const asked = readWorkChoices(query)
+  const asksWhose = mayHaveWork(opened.roles)
+
+  // Someone who can have no work of their own has no choice of Mine.
+  const choices = asksWhose ? asked : { ...asked, whose: "Everyone" as const }
 
   return (
     <AppFrame project={opened} current={workPath(projectId)}>
-      <LookStreamed
-        skeleton={
-          <Sheet
-            projectId={projectId}
-            below={<LookBar className="my-1 w-40" />}
-            toolbar={<LookBar className="h-9 w-40 rounded-full" />}
-          >
-            <ListSkeleton />
-          </Sheet>
+      <PageSheet
+        above={
+          <BackLink href={projectPath(projectId)} className="xl:hidden">
+            Overview
+          </BackLink>
         }
-        content={AllWork({ projectId, query: await searchParams })}
-      />
+        title="Work"
+        below={
+          <LookStreamed
+            skeleton={<LookBar className="my-1 w-40" />}
+            content={WorkCount({ projectId })}
+          />
+        }
+        toolbar={
+          <WorkToolbar
+            projectId={projectId}
+            choices={choices}
+            asksWhose={asksWhose}
+          />
+        }
+      >
+        <div className="look-phase-page">
+          <LookStreamed
+            skeleton={<ListSkeleton />}
+            content={WorkShown({
+              projectId,
+              choices,
+              cycle: firstOf(query.cycle),
+            })}
+          />
+        </div>
+      </PageSheet>
     </AppFrame>
   )
 }

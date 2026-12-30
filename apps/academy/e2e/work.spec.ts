@@ -7,6 +7,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeMinutes } from "./support/final-minutes"
+import { watchChoice, whileStreamWaits } from "./support/slow"
 import { expect, test, type Page } from "./support/test"
 
 const choice = (page: Page, group: string, name: string) =>
@@ -57,6 +58,36 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
   await page.goto(`${project.path}/work`)
   await expect(work(page, "P1.1 Design Brief")).toContainText("1 answer")
   await expect(page.getByText("2 to do, 7 finished")).toBeVisible()
+})
+
+test("a picked choice holds while its list is still being read, and the next one adds to it", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader } = await makeCompletePhase()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/work`)
+  await expect(work(page, SIGN_OFF)).toBeVisible()
+
+  const show = await watchChoice(page, "Show")
+  const whose = await watchChoice(page, "Whose")
+
+  await whileStreamWaits(async () => {
+    await choice(page, "Show", "All").click()
+    // The page answers, and its list is not there yet.
+    await expect(page).toHaveURL(/\/work\?show=all$/)
+    await choice(page, "Whose", "Mine").click()
+    await expect(page).toHaveURL(/\/work\?show=all&whose=mine$/)
+    await expect(choice(page, "Show", "All")).toBeChecked()
+    await expect(choice(page, "Whose", "Mine")).toBeChecked()
+  })
+
+  await expect(work(page, "P1.1 Design Brief")).toBeVisible()
+  await expect(page).toHaveURL(/\/work\?show=all&whose=mine$/)
+  expect(await show()).toEqual(["To do", "All"])
+  expect(await whose()).toEqual(["Everyone", "Mine"])
 })
 
 test("a cycle is picked and kept, and the current one is marked", async ({

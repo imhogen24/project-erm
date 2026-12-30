@@ -19,10 +19,10 @@ import {
 import {
   closingFeePath,
   minutesPath,
+  missingAnswerPath,
   phasePath,
   teamPath,
   thesisPath,
-  toolPath,
 } from "@/lib/project-paths"
 import { toolTitle } from "@/lib/tool-id"
 
@@ -36,11 +36,16 @@ export type Missing = {
   href: string
 }
 
+// An answer that is missing on a screen: where it stands there (answerPlace) and what it is
+// called, such as "Master design specification, DS-004, Unit".
+export type FirstMissing = { place: string; name: string }
+
 type Screen = {
   toolId: string
   name: string
   state: ToolState
   wrong: number
+  first?: FirstMissing
 }
 
 type Row = {
@@ -69,11 +74,22 @@ const SUPERVISOR = "SUP"
 const isIncomplete = ({ state, wrong }: Screen) =>
   state === "notStarted" || wrong > 0
 
-// "1 answer missing", or "Not started".
-const missingIn = ({ state, wrong }: Screen) =>
-  state === "notStarted"
-    ? "Not started"
-    : `${wrong} ${wrong === 1 ? "answer" : "answers"} missing`
+// "1 answer missing: Design brief, Unit", with the name of the first one, or "Not started".
+function missingIn({ state, wrong, first }: Screen) {
+  if (state === "notStarted") {
+    return "Not started"
+  }
+
+  const count = `${wrong} ${wrong === 1 ? "answer" : "answers"} missing`
+
+  if (!first) {
+    return count
+  }
+
+  return wrong === 1
+    ? `${count}: ${first.name}`
+    : `${count}, the first is ${first.name}`
+}
 
 const counted = (count: number, one: string, more: string) =>
   `${count} ${count === 1 ? one : more}`
@@ -101,8 +117,8 @@ export const holdsOf = (
     return { what: why, href: `${page}${part}` }
   })
 
-// The first screen with something missing by its name, as that is where a team goes on,
-// and how many more there are.
+// The first screen with something missing by its name, as that is where a team goes on, led
+// to at its first missing answer, and how many more there are.
 function screensOf(
   { projectId }: OfPhase,
   { screens, noScreens }: Pick<PhaseWorkShown, "screens" | "noScreens">
@@ -127,7 +143,7 @@ function screensOf(
       detail: missingIn(first),
       href: isThesis
         ? thesisPath(projectId)
-        : toolPath(projectId, first.toolId),
+        : missingAnswerPath(projectId, first.toolId, first.first?.place),
     },
     ...(more.length === 0
       ? []

@@ -51,7 +51,10 @@ async function missing() {
 }
 
 const REASONS = [
-  ["P1.6 Master Design Spec", "1 answer missing"],
+  [
+    "P1.6 Master Design Spec",
+    "1 answer missing: Master design specification, DS-004, Unit",
+  ],
   ["1 check fails", "G-1.3 Zero TBD / missing values in the specification"],
   ["1 document is not ticked", "REL-03"],
   [

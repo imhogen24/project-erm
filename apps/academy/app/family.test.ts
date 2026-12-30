@@ -227,8 +227,18 @@ function namesOf(all: readonly { name: string; value: string }[]) {
   return given
 }
 
-const allDeclarations = sheets.flatMap((sheet) =>
-  declarationsOf(readFileSync(sheet, "utf8"))
+// What a sheet gives to the app. A scene of the landing page (DIFFERS) keeps the names it gives
+// under a class of its own, such as `.phases`: the same name in the app is another one. What
+// it gives to the whole page, or to a part others take over (`.look-…`), counts.
+const givenByA = (file: string, sheet: string) =>
+  declarationsOf(sheet).filter(
+    ({ selector }) =>
+      !Object.keys(DIFFERS).some((place) => isUnder(file, place)) ||
+      /:root|\.dark\b|\.look\b/.test(selector)
+  )
+
+const allDeclarations = sheets.flatMap((file) =>
+  givenByA(file, readFileSync(file, "utf8"))
 )
 
 const known = new Set([
@@ -318,6 +328,32 @@ describe("the stylesheets", () => {
     expect(wrongInSheet(".look-bar { --look-control-small: 2.1rem; }")).toEqual(
       [".look-bar: --look-control-small is given 2.1rem outside the scale"]
     )
+  })
+})
+
+describe("the names a sheet gives", () => {
+  const names = (file: string, sheet: string) =>
+    givenByA(file, sheet).map(({ name }) => name)
+
+  const sheet = `
+    @media (min-width: 40rem) { .phases { --step: 60svh; } }
+    @media (min-width: 40rem) { :root { --everywhere: 3rem; } }
+    .look-panel { --shared: 2rem; }
+  `
+
+  it("stay in the scene of the landing page that gives them to itself", () => {
+    expect(names("app/showpiece.css", sheet)).toEqual([
+      "--everywhere",
+      "--shared",
+    ])
+  })
+
+  it("all count in a sheet of the app", () => {
+    expect(names("app/look-lists.css", sheet)).toEqual([
+      "--step",
+      "--everywhere",
+      "--shared",
+    ])
   })
 })
 

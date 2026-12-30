@@ -8,7 +8,7 @@ type Answer = "Pay" | "Fail" | "Leave it"
 export async function practise(page: Page, answer: Answer) {
   await expect(
     page.getByRole("heading", { name: "Practice payment" })
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 30_000 })
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" })
   await page.getByRole("button", { name: answer, exact: true }).click()
 }

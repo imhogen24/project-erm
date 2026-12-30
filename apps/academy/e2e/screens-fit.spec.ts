@@ -377,16 +377,18 @@ test("the line under the figures of one payment has as much space over it as und
     await expect(payment.getByText("Received")).toBeVisible()
 
     // The facts under the figures begin with the line.
-    const { over, under } = await payment.evaluate((part) => {
+    const { over, under, border } = await payment.evaluate((part) => {
       const [figures, facts] = part.querySelectorAll(".look-details")
       const line = facts!.getBoundingClientRect().top
 
       return {
         over: line - figures!.lastElementChild!.getBoundingClientRect().bottom,
         under: facts!.firstElementChild!.getBoundingClientRect().top - line,
+        border: getComputedStyle(facts!).borderTopWidth,
       }
     })
 
+    expect(border).toBe("1px")
     expect(over).toBeGreaterThan(8)
     expect(Math.abs(over - under)).toBeLessThanOrEqual(4)
   }

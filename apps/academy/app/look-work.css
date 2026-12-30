@@ -213,6 +213,11 @@
   gap: 1rem 1.5rem;
 }
 
+/* The facts about such sums start after a line. */
+.look-block > .look-figures + .look-details {
+  border-top: 1px solid var(--look-hair);
+}
+
 .look-figures .look-detail-says {
   color: var(--foreground);
   font-size: var(--look-text-strong);

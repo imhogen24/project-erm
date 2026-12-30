@@ -16,3 +16,17 @@ it("says how to see the website light: the class is on two elements", () => {
     'taking the class "dark" off both `<html>` and the page\'s outer element, `.look`'
   )
 })
+
+// One entry is one screen at one address: the browser test of every screen opens each path as
+// it stands, with the one id it names filled in.
+it("every preview has one address", () => {
+  const notOne = previews
+    .filter(({ path }) => {
+      const filled = path.replace(/<the id of [^>]+>/, "id")
+
+      return !filled.startsWith("/") || /[\s<>]/.test(filled)
+    })
+    .map(({ screen, path }) => `${screen}: ${path}`)
+
+  expect(notOne).toEqual([])
+})

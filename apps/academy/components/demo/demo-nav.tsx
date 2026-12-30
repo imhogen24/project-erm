@@ -2,6 +2,7 @@ import { SquaresFourIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { LookMenuScroll } from "@/components/look/menu-scroll"
 import { LookPhaseTree } from "@/components/look/phase-tree"
 import { demoPhaseTree, DEMO_TITLE, DEMO_TRACK } from "@/lib/demo-project"
 import { DEMO_PATH } from "@/lib/project-paths"
@@ -14,7 +15,7 @@ export function DemoNav({ current }: { current?: string }) {
   const phases = demoPhaseTree()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <LookMenuScroll>
       <div className="nav-section py-0">
         <Link href={DEMO_PATH} title={DEMO_TITLE} className="project-card">
           <span className="option-mark">{routes[DEMO_TRACK].mark}</span>
@@ -39,6 +40,6 @@ export function DemoNav({ current }: { current?: string }) {
           empty="Not open yet"
         />
       </div>
-    </div>
+    </LookMenuScroll>
   )
 }

@@ -4,23 +4,40 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { expect, test } from "vitest"
 
 import { LatePart } from "@/components/look/late-part"
-import { LookPart } from "@/components/look/part"
+import { partOf } from "@/components/look/part"
 
 const isLate = (part: ReactNode) =>
   isValidElement<{ isLate: boolean }>(part) && part.props.isLate
 
 test("a part that is read at once is sent with the page, and one that is not comes later", async () => {
-  const quick = await LookPart({ read: async () => "Rows" })
-  const slow = await LookPart({ read: () => new Promise(() => {}) })
+  const quick = await partOf({ isByApp: true, read: async () => "Rows" })
+
+  const slow = await partOf({
+    isByApp: true,
+    read: () => new Promise(() => {}),
+  })
 
   expect(isLate(quick)).toBe(false)
   expect(isLate(slow)).toBe(true)
   expect(renderToStaticMarkup(quick)).toBe("Rows")
 })
 
+test("a page the browser loads waits for its slow part, so it is sent whole", async () => {
+  const slow = await partOf({
+    isByApp: false,
+    read: () => new Promise((resolve) => setTimeout(resolve, 200, "Rows")),
+  })
+
+  expect(isLate(slow)).toBe(false)
+  expect(renderToStaticMarkup(slow)).toBe("Rows")
+})
+
 test("what may not be read is refused with the page", async () => {
   await expect(
-    LookPart({ read: () => Promise.reject(new Error("Not found")) })
+    partOf({
+      isByApp: true,
+      read: () => Promise.reject(new Error("Not found")),
+    })
   ).rejects.toThrow("Not found")
 })
 

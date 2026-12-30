@@ -26,7 +26,7 @@ type Payload = JsonObject | undefined
 const idOf = (row: JsonObject) => textOf(row.id) ?? ""
 
 // Whether a safety system of its own takes part, not the ordinary controls alone.
-function hasSis(row: JsonObject): boolean {
+export function hasSis(row: JsonObject): boolean {
   const layer = textOf(row.layer)
 
   return layer !== undefined && layer !== BPCS

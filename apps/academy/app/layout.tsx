@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { HydrationMark } from "@imhogen/ui/components/hydration-mark"
+import { WholePage } from "@imhogen/ui/components/whole-page"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AcademyTheme, FirstLook } from "@/components/academy-theme"
 
@@ -36,8 +37,10 @@ export default function RootLayout({
         <FirstLook />
       </head>
       <body>
-        <AcademyTheme>{children}</AcademyTheme>
-        <HydrationMark />
+        <WholePage>
+          <AcademyTheme>{children}</AcademyTheme>
+          <HydrationMark />
+        </WholePage>
       </body>
     </html>
   )

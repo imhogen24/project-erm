@@ -324,11 +324,17 @@ export const draftedChaptersSample: Sample = {
         'Top bar has Draft with AI beside Import data; its dialog says "The approved work of P6 Prototype and tests is sent to Anthropic, an AI service." Above the sheet is "AI suggestions, 2": New section "Tests against the specification" with two paragraphs ending in (P6.3 TST-01; P1.6 DS-022) and (P6.3 TST-02; P1.6 DS-001) and pick P6.3 tests; and Text for a section "Emergency stop" with its paragraph ending in (P6.3 TST-04; P1.6 DS-010). Opening Sources shows each row\'s content and links to its screen. Accept on the first adds the section with its pick at once; Accept on the second fills Emergency stop without adding a row; typing afterwards saves; Export PDF prints both sections and the tests table (neither before accepting). CH-07 shows "Drafted with AI: 1 section" in Review; CH-06 shows no such item. On CH-09, Draft with AI gives two practice sections; rejecting both and asking again says "Nothing to add." CH-01 and CH-10 have no Draft with AI button. Check light, dark, keyboard alone and 375px. Reset the database afterwards.',
     },
     {
-      screen: "Drafted sections and Review as supervisor (RDP-497)",
+      screen: "Drafted sections as supervisor (RDP-497)",
       loginAs: mensahBonsu.email,
       path: ch08Path,
       expect:
-        `On CH-08, "AI suggestions, 2" shows without Accept or Reject, and there is no Draft with AI button. On ${ch07Path}, Review shows "Drafted with AI: 1 section".`,
+        '"AI suggestions, 2" shows without Accept or Reject, and there is no Draft with AI button.',
+    },
+    {
+      screen: "Review of a drafted chapter as supervisor (RDP-497)",
+      loginAs: mensahBonsu.email,
+      path: ch07Path,
+      expect: 'Review shows "Drafted with AI: 1 section".',
     },
   ],
 }

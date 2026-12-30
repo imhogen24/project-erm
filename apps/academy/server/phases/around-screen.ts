@@ -79,10 +79,15 @@ export async function aroundScreen(
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 
+  const line = peakLineOf(toolId)
+    ? await approvedLine(database, projectId)
+    : undefined
+
   return {
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
-    ...(peakLineOf(toolId) && {
-      peak: peakText((await approvedLine(database, projectId))?.seasonal.peak),
+    ...(peakLineOf(toolId) && { peak: peakText(line?.seasonal.peak) }),
+    ...(line && {
+      balance: { streams: line.streams, units: line.energy.units },
     }),
     ...(showsApprovedFigures(toolId) && {
       approved: await approvedFigures(database, projectId),

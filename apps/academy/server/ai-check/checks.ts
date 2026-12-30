@@ -11,6 +11,7 @@ import type { AiSuggestion } from "@/db/schema"
 import {
   heldTexts,
   itemRowKey,
+  linkedCellOf,
   secondRowKey,
   textsHeld,
   type AppFinding,
@@ -143,7 +144,10 @@ function rowsByKey(
   )
 }
 
-export function targetRowIdsOf(sources: readonly RowLinkSource[], sent: SentAnswers) {
+export function targetRowIdsOf(
+  sources: readonly RowLinkSource[],
+  sent: SentAnswers
+) {
   const ids = new Set<string>()
   let multiple = false
 
@@ -197,7 +201,7 @@ function inOneOrder(suggestion: Comparable): Comparable {
   const item = itemRowKey("")
 
   const turned = (key: string) => {
-    if (key.startsWith(item)) {
+    if (key.startsWith(item) || linkedCellOf(key)) {
       return key
     }
 

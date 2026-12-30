@@ -932,7 +932,13 @@ describe("skipping set-up, proxy rules and startPathOf", () => {
     }
 
     // Signed-in client opening /sign-up, /sign-in or /verify-email without a token goes to /.
-    for (const path of ["/sign-up", "/sign-in", "/verify-email"]) {
+    for (const path of [
+      "/sign-up",
+      "/sign-in",
+      "/verify-email",
+      "/forgot-password",
+      "/reset-password",
+    ]) {
       expect(await proxyRedirect(path, cookie)).toBe("/")
     }
 

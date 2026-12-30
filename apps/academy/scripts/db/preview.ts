@@ -91,6 +91,25 @@ const screens: Preview[] = [
       'The address the link went to beside the machine with its drums on, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
+    screen: "Forgot your password? (RDP-500)",
+    path: "/forgot-password",
+    expect:
+      'Email and Send the link, beside the finished machine, from "Forgot your password?" on Sign in. The empty form says "Enter your email." Any address opens Check your email. Send it with ' +
+      `${KWAKU} and with an address that has no account: the words are the same. A fourth email to one address within 30 minutes is not sent, and nothing says so.`,
+  },
+  {
+    screen: "Check your email, after a forgotten password (RDP-500)",
+    path: "/forgot-password?email=ama@university.example",
+    expect:
+      '"If ama@university.example has an account, we sent it a link. The link works once, for 30 minutes.", with Ask for another link and Back to sign in. Opening this address sends nothing.',
+  },
+  {
+    screen: "Choose a new password (RDP-500)",
+    path: "/reset-password?token=old",
+    expect:
+      'This link no longer works, with Ask for a new link and Back to sign in, as for a link that is too old or used, and for no token. To follow a real link, ask for one with an email you can open on a server that has a Resend key: it opens Choose a new password with "For" and the address, and one field, and Save and sign in opens your projects. Every other device is then signed out.',
+  },
+  {
     screen: "The family: every part of Academy (RDP-501)",
     path: "/design",
     expect:

@@ -1,6 +1,8 @@
 import {
   itemRowKey,
+  linkedCellKey,
   secondRowKey,
+  type LinkedCell,
   type SentGrid,
   type SentGridRow,
   type SentScreenData,
@@ -162,6 +164,22 @@ export function placedInGrid(
   }
 }
 
+// What the row that a cell of this one picks on another screen had when it was read.
+const heldElsewhere = (
+  linked: readonly LinkedCell[],
+  row: { cells: Readonly<Record<string, string>> } | undefined,
+  { material }: InternalContext
+): SuggestedCells =>
+  Object.fromEntries(
+    linked.flatMap((to) => {
+      const picked = material.sent.otherScreens[to.toolId]?.tables[
+        to.table
+      ]?.find(({ key }) => key === row?.cells[to.cell])
+
+      return picked ? [[linkedCellKey(to), picked.cells[to.column] ?? ""]] : []
+    })
+  )
+
 // The same for a note at a cell of a table: what it rests on beside its own cell.
 export function withFurtherCells(
   placed: Placed,
@@ -169,7 +187,10 @@ export function withFurtherCells(
   context: InternalContext
 ): Placed | undefined {
   const { tableKey, rowId, mode } = placed
-  const further = context.rule.restsOn?.[raw.kind]?.row ?? []
+
+  const { row: further = [], linked = [] } =
+    context.rule.restsOn?.[raw.kind] ?? {}
+
   const isElsewhere = (raw.secondTable?.trim() || tableKey) !== tableKey
 
   if (rowId === null) {
@@ -186,7 +207,10 @@ export function withFurtherCells(
     return undefined
   }
 
-  if (mode !== "note" || (further.length === 0 && !second)) {
+  if (
+    mode !== "note" ||
+    (further.length === 0 && linked.length === 0 && !second)
+  ) {
     return placed
   }
 
@@ -203,6 +227,7 @@ export function withFurtherCells(
     held: {
       ...placed.held,
       ...heldOf(further, asItIs, (key) => row?.cells[key] ?? ""),
+      ...heldElsewhere(linked, row, context),
       ...(second &&
         heldOf(
           context.rule.restsOn?.[raw.kind]?.second ?? [],

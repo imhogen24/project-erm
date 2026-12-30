@@ -7,7 +7,12 @@ import {
 import type { Database } from "@/db"
 import { env } from "@/env"
 import { personaFrom } from "@/lib/account-details"
-import { pathAs, WELCOME_PATH } from "@/lib/auth-page"
+import {
+  FORGOT_PASSWORD_PATH,
+  pathAs,
+  RESET_PASSWORD_PATH,
+  WELCOME_PATH,
+} from "@/lib/auth-page"
 import {
   INVITATIONS_PATH,
   PAYMENT_MESSAGES_PATH,
@@ -22,7 +27,7 @@ import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
-// session yet. The public website at / and /plans, and the demo at /demo and under /demo/, are
+// session yet, and so does whoever forgot the password and chooses a new one. The public website at / and /plans, and the demo at /demo and under /demo/, are
 // open to everyone, and so is the family of parts at /design, which nothing links to; the page at / sends on whoever has a session. So is what is
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
@@ -36,6 +41,8 @@ const open: OpenAddresses = {
     PLANS_PATH,
     "/sign-up",
     "/verify-email",
+    FORGOT_PASSWORD_PATH,
+    RESET_PASSWORD_PATH,
     "/api/inngest",
     "/api/uploadthing",
     PAYMENT_MESSAGES_PATH,
@@ -46,7 +53,7 @@ const open: OpenAddresses = {
 }
 
 // Until a person has set up their account, every page sends them to the form.
-// A confirm link stays open to them: it may be for another account. So does a portfolio
+// A confirm link and a reset link stay open to them: it may be for another account. So does a portfolio
 // page, which is for anyone who has its link, and the page of the family of parts.
 export function createProxy(auth: Auth, database: Database) {
   return createSharedProxy(auth, {
@@ -60,7 +67,8 @@ export function createProxy(auth: Auth, database: Database) {
         pathname === WELCOME_PATH ||
         pathname === DESIGN_PATH ||
         pathname.startsWith(PUBLIC_PORTFOLIOS) ||
-        (pathname === "/verify-email" && searchParams.has("token"))
+        ((pathname === "/verify-email" || pathname === RESET_PASSWORD_PATH) &&
+          searchParams.has("token"))
 
       if (isFree || (await isSetUp({ ctx: { database, actor: user.id } }))) {
         return undefined
@@ -70,7 +78,9 @@ export function createProxy(auth: Auth, database: Database) {
         if (
           pathname === "/sign-up" ||
           pathname === "/sign-in" ||
-          pathname === "/verify-email"
+          pathname === "/verify-email" ||
+          pathname === FORGOT_PASSWORD_PATH ||
+          pathname === RESET_PASSWORD_PATH
         ) {
           return "/"
         }

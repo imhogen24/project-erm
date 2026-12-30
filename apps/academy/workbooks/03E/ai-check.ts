@@ -81,10 +81,17 @@ function instrumentWarnings({
 }
 
 // The second digit of an IP rating is how well water is kept out. Of several ratings the
-// lowest counts, and an X stands for one that was not tested.
+// lowest counts, also when only its digits follow a slash (IP65/54), and an X stands for
+// one that was not tested.
 function waterDigitOf(rating: string): number | undefined {
-  const digits = [...rating.matchAll(/IP[\s-]*[\dX]([\dX])/gi)].map(
-    ([, water]) => Number(water) || 0
+  const digits = [
+    ...rating.matchAll(
+      /IP[\s-]*[\dX][\dX](?:\s*\/\s*[\dX][\dX][A-DHKMSW]?\b)*/gi
+    ),
+  ].flatMap(([ratings]) =>
+    ratings
+      .split("/")
+      .map((each) => Number(/[\dX]([\dX])[A-Z]?\s*$/i.exec(each)?.[1]) || 0)
   )
 
   return digits.length === 0 ? undefined : Math.min(...digits)
@@ -153,7 +160,7 @@ const instrumentsAiCheck: ScreenAiCheck = {
 - ${TAG_LETTERS_DO_NOT_FIT} (on ${INSTRUMENTS}, cell tag): flag a tag whose first letter, as ISA-5.1 reads it, stands for another quantity than the instrument measures.
 - For ${TAG_DOES_NOT_MATCH} warnings in <warnings>, say where each tag must be added or corrected.`,
   sentText:
-    "The instruments, sheets and channels, without the drawings, and the names of the machines, limits, interlocks, hazards and safety layers they belong to are sent to Anthropic, an AI service.",
+    "The instruments, sheets and channels, without the drawings, are sent to Anthropic, an AI service, with the names of the machines and limits they belong to, the interlocks with their conditions and actions, the hazards with their causes and safeguards, and the safety layers with their methods.",
   warnings: { find: instrumentWarnings },
   checkSuggestion(suggestion, { sent }) {
     if (suggestion.kind === NOT_TIGHT_ENOUGH) {
@@ -290,7 +297,7 @@ const hazopAiCheck: ScreenAiCheck = {
 - ${DOES_NOT_STOP_CAUSE} (on ${HAZARDS}, cell safeguard): flag a safeguard that has nothing to do with the cause of its row.
 - For ${HAZARD_NOT_CLOSED} warnings in <warnings>, say what to check on the P&ID before the row is closed.`,
   sentText:
-    "The hazards with their risks, and the names of the machines, limits, interlocks and instruments they belong to are sent to Anthropic, an AI service.",
+    "The hazards with their causes, safeguards and risks are sent to Anthropic, an AI service, with the names of the machines and instruments they belong to, the limits with their actions, and the interlocks with their conditions and actions.",
   warnings: { find: hazopWarnings },
   checkSuggestion(suggestion, { sent }) {
     if (!isOnCell(suggestion, HAZARDS, "safeguard")) {

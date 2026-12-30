@@ -158,6 +158,14 @@ const readingWarnings = ({ values }: ScreenAnswers): ScreenWarning[] =>
         ]
   )
 
+// The range, and what it measures, are in the name on Instrument & Cal Log.
+const instrumentName = {
+  cell: "instrument",
+  toolId: INSTRUMENT_LOG,
+  table: INSTRUMENTS,
+  column: "name",
+}
+
 const readingsAiCheck: ScreenAiCheck = {
   toolId: FIELD_LOG,
   tables: {
@@ -182,8 +190,8 @@ const readingsAiCheck: ScreenAiCheck = {
   ],
   kinds: [OUTSIDE_RANGE, OTHER_QUANTITY],
   restsOn: {
-    [OUTSIDE_RANGE]: { row: ["instrument", "unit"] },
-    [OTHER_QUANTITY]: { row: ["parameter", "unit"] },
+    [OUTSIDE_RANGE]: { row: ["instrument", "unit"], linked: [instrumentName] },
+    [OTHER_QUANTITY]: { row: ["parameter", "unit"], linked: [instrumentName] },
   },
   refusedWords: NEVER_SAFE,
   instructions: `Review the readings of a field study against the instruments in context. Write notes only; never propose a reading, a result or any other cell change. Never state that anything is safe.

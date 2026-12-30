@@ -44,7 +44,7 @@ export const isOnCell = (
 
 // The row a suggestion is about, as it was sent.
 export const sentRowOf = (
-  { tableKey, rowId }: CandidateSuggestion,
+  { tableKey, rowId }: Pick<CandidateSuggestion, "tableKey" | "rowId">,
   { screen }: SentAnswers
 ): SentRow | undefined =>
   (screen.tables[tableKey] ?? []).find(({ key }) => key === rowId)

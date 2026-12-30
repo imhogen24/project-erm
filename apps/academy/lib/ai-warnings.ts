@@ -281,7 +281,7 @@ export function reconcileScreenAi({
     const row = place.type === "rowCell" ? rowAt(place) : values
     const secondRow = second && rowAt(second)
 
-    if (isNoteActive(entry, row, secondRow)) {
+    if (isNoteActive(entry, row, secondRow, around.records)) {
       others.push({ ...shared, entryKind: "note", ...shownItems(entry, row) })
     }
   }

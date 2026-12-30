@@ -1,3 +1,5 @@
+import { picksOf } from "@imhogen/engine/fields/multi-pick"
+
 import type {
   AnsweredSuggestion,
   CheckKind,
@@ -8,6 +10,7 @@ import type {
   WorkbookAiCheck,
 } from "@/lib/ai-check"
 import { NEVER_SAFE, sentRowOf, workedColumns } from "@/lib/ai-rule-parts"
+import { textOf } from "@/lib/cell-values"
 import { tableOf } from "@/lib/gate"
 import { inUnit, targetText } from "@/lib/spec-targets"
 import { isRowStarted } from "@/lib/started-rows"
@@ -121,6 +124,16 @@ const proofAiCheck: ScreenAiCheck = {
 const lowerFirst = (words: string) =>
   `${words.charAt(0).toLowerCase()}${words.slice(1)}`
 
+// How the ID of an inspection on P7.3 begins.
+const INSPECTION = "INSP-"
+
+// Whether a wrong word about an issue could hurt somebody: it is Critical, nobody said yet
+// how bad it is, or it names an inspection, also one that is no longer on P7.3.
+const mayHurt = ({ impact = "", links }: { impact?: string; links?: string }) =>
+  impact === "" ||
+  impact === CRITICAL ||
+  picksOf(links).some((id) => id.startsWith(INSPECTION))
+
 // By the results that CHK-08 counts, and the issues that CHK-09 does.
 function trialWarnings({ values, around }: ScreenAnswers): ScreenWarning[] {
   const records = { ...around.records, [TRIAL_LOG]: values }
@@ -153,7 +166,7 @@ function trialWarnings({ values, around }: ScreenAnswers): ScreenWarning[] {
   )
 
   const open = pocIssuesOf(records).flatMap(
-    ({ id, impact, namesInspection, isClosed }, index): ScreenWarning[] =>
+    ({ id, isClosed }, index): ScreenWarning[] =>
       id === "" || isClosed || !isRowStarted(issuesTable, issueRows[index]!)
         ? []
         : [
@@ -167,7 +180,10 @@ function trialWarnings({ values, around }: ScreenAnswers): ScreenWarning[] {
               },
               key: id,
               sentence: `${id} is open.`,
-              ...((impact === CRITICAL || namesInspection) && NO_AI),
+              ...(mayHurt({
+                impact: textOf(issueRows[index]!.impact),
+                links: textOf(issueRows[index]!.links),
+              }) && NO_AI),
             },
           ]
   )
@@ -224,6 +240,12 @@ const trialsAiCheck: ScreenAiCheck = {
   kinds: [DOES_NOT_FIX_CAUSE],
   restsOn: { [DOES_NOT_FIX_CAUSE]: { row: ["links", "observed"] } },
   refusedWords: NEVER_SAFE,
+  // Its Why could say what to do instead, beside the app's own words on switching off.
+  refusesWhy: (_, at, sent) => {
+    const issue = sentRowOf(at, sent)
+
+    return issue !== undefined && mayHurt(issue.cells)
+  },
   instructions: `Review the trials of a small test rig and its technical issues. Write notes only; never propose a reading, a result, a status or any other cell change. Never state that anything is safe.
 - ${DOES_NOT_FIX_CAUSE} (on ${issuesTable.key}, cell modification): the Corrective Modification has nothing to do with the Observed Issue / Deviation of its row. Quote the modification.
 - For ${TRIAL_FAILED} warnings in <warnings>, advise where to look for the cause, from the scenario of that trial, its other readings and the issues. Never say what a reading should be.

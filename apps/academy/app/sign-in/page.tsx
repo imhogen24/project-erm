@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { SignInForm } from "@imhogen/ui/components/sign-in-form"
 import { LookEntrance } from "@/components/look/entrance"
-import { EXAMPLE_EMAIL } from "@/lib/auth-page"
+import { EXAMPLE_EMAIL, FORGOT_PASSWORD_PATH } from "@/lib/auth-page"
 
 export default function Page() {
   return (
@@ -15,7 +15,10 @@ export default function Page() {
         </>
       }
     >
-      <SignInForm exampleEmail={EXAMPLE_EMAIL} />
+      <SignInForm
+        exampleEmail={EXAMPLE_EMAIL}
+        forgotPasswordPath={FORGOT_PASSWORD_PATH}
+      />
     </LookEntrance>
   )
 }

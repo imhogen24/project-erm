@@ -11,7 +11,7 @@ export const SlidesDownload = ({ projectId }: { projectId: string }) => (
   <ThesisDownload
     href={slidesPdfPath(projectId)}
     label="Download slides"
-    className="h-10 px-4 @2xl:self-start"
+    className="@2xl:self-start"
     before={async () =>
       (await saveAll()) ? undefined : sourcedSuggestionMessages.notSaved
     }

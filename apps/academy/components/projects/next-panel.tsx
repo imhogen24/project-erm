@@ -1,13 +1,11 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr"
-import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { cn } from "@imhogen/ui/lib/utils"
 import { LookDial, type DialPart } from "@/components/look/dial"
-import { LookPanel } from "@/components/look/panel"
-import { PhaseRing } from "@/components/look/phase-ring"
-import { LookRing } from "@/components/look/ring"
+import { LookDialPanel } from "@/components/look/dial-panel"
+import { LookNextRow } from "@/components/look/next-row"
+import { LookState } from "@/components/look/state"
 import { isPassed, type InboxRow } from "@/lib/inbox"
 import {
   canAct,
@@ -15,14 +13,13 @@ import {
   type ProjectStep,
   type StepReader,
 } from "@/lib/next-step"
-import { phaseStateNames } from "@/lib/phase-state"
 import { INBOX_PATH } from "@/lib/project-paths"
+import { wordOf } from "@/lib/states"
 
 // As many as fit beside the dial. The Inbox has them all.
 const MOST = 3
 
-// The dial of a project beside what is said about it: the one panel of a page that lies
-// over the others, on the page's only glow.
+// The dial of a project beside what is said about it.
 export function DialPanel({
   title,
   parts,
@@ -38,80 +35,34 @@ export function DialPanel({
   children: ReactNode
 }) {
   return (
-    <LookPanel
-      step={3}
-      role="region"
-      aria-label={title}
-      className="look-next @container"
+    <LookDialPanel
+      label={title}
+      headline={title}
+      dial={
+        <LookDial parts={parts} size="large">
+          <strong>{count}</strong>
+          <span>{counted}</span>
+        </LookDial>
+      }
     >
-      <div className="flex flex-col gap-4 p-4 @2xl:flex-row @2xl:items-center @2xl:gap-8 @2xl:p-6">
-        <div className="flex items-center gap-4">
-          <LookDial parts={parts} size="large" className="@2xl:w-32">
-            <strong>{count}</strong>
-            <span>{counted}</span>
-          </LookDial>
-          <h2 className="text-base font-medium @2xl:hidden">{title}</h2>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2
-            aria-hidden
-            className="mb-1 hidden text-sm font-normal text-muted-foreground @2xl:block"
-          >
-            {title}
-          </h2>
-          {children}
-        </div>
-      </div>
-    </LookPanel>
+      {children}
+    </LookDialPanel>
   )
 }
 
-function Row({
-  href,
-  title,
-  isFirst,
-  opens,
-  isMain,
-  mark,
-  children,
+// Whom a step waits for, after the state of its phase.
+export const StepWords = ({
+  step: { state, says },
 }: {
-  href: string
-  title: string
-  isFirst: boolean
-  // What the button says. Without one a caret stands there.
-  opens?: string
-  isMain: boolean
-  mark?: ReactNode
-  children?: ReactNode
-}) {
-  return (
-    <li className="look-next-row">
-      <Link href={href} className="look-next-link">
-        {mark}
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span
-            className={cn(
-              "[overflow-wrap:anywhere] text-foreground",
-              isFirst
-                ? "text-[1.0625rem] leading-6 font-medium tracking-[-0.01em]"
-                : "text-sm"
-            )}
-          >
-            {title}
-          </span>
-          {children}
-        </span>
-        {opens ? (
-          <span aria-hidden data-main={isMain} className="look-pill">
-            {opens}
-          </span>
-        ) : (
-          <CaretRightIcon aria-hidden className="size-4 shrink-0" />
-        )}
-      </Link>
-    </li>
+  step: Pick<ProjectStep, "state" | "says">
+}) =>
+  state ? (
+    <LookState kind="phase" is={state}>
+      {[wordOf("phase", state), says].filter(Boolean).join(". ")}
+    </LookState>
+  ) : (
+    <span>{says}</span>
   )
-}
 
 // What is next on a project: first what waits for this person, as their Inbox has it, then
 // what the project itself waits on, and for whom.
@@ -148,11 +99,10 @@ export function NextPanel({
     >
       <ul>
         {shown.map((row, index) => (
-          <Row
+          <LookNextRow
             key={row.id}
             href={row.path}
             title={row.what}
-            isFirst={index === 0}
             opens={index === 0 ? openNames[row.kind] : undefined}
             isMain
           >
@@ -165,49 +115,33 @@ export function NextPanel({
               <span
                 className={cn(
                   "tabular-nums",
-                  isPassed(row, today) && "text-destructive"
+                  isPassed(row, today) && "look-ink-wrong"
                 )}
               >
                 Due {shownDay(row.due)}
                 {isPassed(row, today) && ", passed"}
               </span>
             )}
-          </Row>
+          </LookNextRow>
         ))}
         {more > 0 && (
-          <li className="look-next-row">
-            <Link href={INBOX_PATH} className="look-next-link">
-              <span className="flex-1">{more} more in Inbox</span>
-              <CaretRightIcon aria-hidden className="size-4 shrink-0" />
-            </Link>
-          </li>
+          <LookNextRow href={INBOX_PATH} title={`${more} more in Inbox`} />
         )}
         {step && !isSaid && (
-          <Row
+          <LookNextRow
             href={step.href}
             title={step.title}
-            isFirst={shown.length === 0}
             opens={
-              shown.length === 0
-                ? step.state
+              shown.length > 0
+                ? undefined
+                : step.state
                   ? "Open phase"
                   : `Open ${step.title}`
-                : undefined
             }
             isMain={canAct(step.actor, reader)}
-            mark={
-              shown.length === 0 ? undefined : step.state ? (
-                <PhaseRing state={step.state} className="mt-0.5 self-start" />
-              ) : (
-                <LookRing part={0} className="mt-0.5 self-start" />
-              )
-            }
           >
-            <span>
-              {step.state && `${phaseStateNames[step.state]}. `}
-              {step.says}
-            </span>
-          </Row>
+            <StepWords step={step} />
+          </LookNextRow>
         )}
       </ul>
     </DialPanel>

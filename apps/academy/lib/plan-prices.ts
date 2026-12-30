@@ -24,10 +24,34 @@ export const planPrices: Record<PaidPlan, Record<PassLength, number>> = {
 
 export type PlansOnSale = Record<PaidPlan, boolean>
 
-// Whether the live app sells a plan. It is also what takes the mark "Coming soon" off the
-// public website. What must be true before one is set to true is in docs/DEPLOYMENT/_.md,
-// "Putting a plan on sale".
+// Whether the live app sells a plan. The public website always shows all three, and a plan's
+// button says "Choose Capstone Pro" once it is on sale. What must be true before one is set
+// to true is in docs/DEPLOYMENT/_.md, "Putting a plan on sale".
 export const plansOnSale: PlansOnSale = {
   capstone_pro: false,
   studio_ai: false,
 }
+
+// How much less a week costs with the longest pass than with the shortest, in percent, and
+// whether it is the same for every plan. Nothing when a plan saves nothing. Takes the
+// prices, so a test can change them.
+export function longPassSaving(prices: typeof planPrices = planPrices) {
+  const savings = paidPlans.map(
+    (plan) => 100 * (1 - (prices[plan][32] * 16) / (prices[plan][16] * 32))
+  )
+
+  const most = Math.max(...savings)
+
+  return Math.min(...savings) > 0
+    ? // Never more than it is.
+      {
+        percent: Math.floor(most * 10 + 1e-6) / 10,
+        isForAll: savings.every((each) => Math.abs(each - most) < 1e-6),
+      }
+    : undefined
+}
+
+// The length a visitor sees first: the long one, where it costs less a week.
+export const firstLength = (
+  prices: typeof planPrices = planPrices
+): PassLength => (longPassSaving(prices) ? 32 : 16)

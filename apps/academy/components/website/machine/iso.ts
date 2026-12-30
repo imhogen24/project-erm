@@ -31,11 +31,6 @@ const at = (point: Point) => {
 export const outline = (points: readonly Point[], isOpen = false) =>
   `M${points.map(at).join("L")}${isOpen ? "" : "Z"}`
 
-export const line = (...points: Point[]): Surface => ({
-  d: outline(points, true),
-  isLine: true,
-})
-
 const minus = (a: Point, b: Point): Point => [
   a[0] - b[0],
   a[1] - b[1],
@@ -231,29 +226,4 @@ export function cylinder(
     },
     { d: circle(axis, end, radius), tone: capTone[axis] },
   ]
-}
-
-// Lines that cut a face with four corners into small cells, as a simulation does.
-export function mesh(
-  [a, b, c, d]: readonly [Point, Point, Point, Point],
-  columns: number,
-  rows: number
-): string {
-  const mix = (from: Point, to: Point, part: number): Point => [
-    from[0] + (to[0] - from[0]) * part,
-    from[1] + (to[1] - from[1]) * part,
-    from[2] + (to[2] - from[2]) * part,
-  ]
-
-  const cuts = (count: number) =>
-    Array.from({ length: count - 1 }, (_, index) => (index + 1) / count)
-
-  return [
-    ...cuts(columns).map((part) =>
-      outline([mix(a, b, part), mix(d, c, part)], true)
-    ),
-    ...cuts(rows).map((part) =>
-      outline([mix(a, d, part), mix(b, c, part)], true)
-    ),
-  ].join("")
 }

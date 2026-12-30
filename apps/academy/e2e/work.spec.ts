@@ -199,6 +199,11 @@ test("at 1280px with only tasks, the Work column stays wide enough that ordinary
   const box = await cell.boundingBox()
 
   expect(box!.width).toBeGreaterThanOrEqual(220)
+
+  // The name of the phase has one line and its state the next, so a row stays low.
+  const phase = work(page, "ACT-01").getByRole("cell").filter({ hasText: "P1" })
+
+  expect((await phase.first().boundingBox())!.height).toBeLessThan(45)
   await expect(
     work(page, "ACT-01").getByRole("cell").filter({ hasText: "Due" })
   ).toBeInViewport({ ratio: 1 })

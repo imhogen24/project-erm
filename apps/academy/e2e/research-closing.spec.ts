@@ -27,6 +27,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 test.describe.configure({ timeout: 240_000 })
@@ -409,7 +410,7 @@ test("research goes from its last open points to a shared portfolio", async ({
   await expect(
     page.getByRole("heading", { name: "Practice payment" })
   ).toBeVisible()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(page.locator("main .status-chip").first()).toHaveText("Paid")
 
   // The final approval.

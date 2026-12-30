@@ -36,6 +36,7 @@ import { emailsLink } from "@/lib/project-emails/link"
 import { requireSession } from "@/lib/session"
 import { loadPhaseTree } from "@/lib/phase-tree"
 import { backPathOf, homePathOf } from "@/lib/start-path"
+import { teamsPath } from "@/lib/team-overview"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
 // What every signed-in page sits in: the sidebar on a wide screen, the top bar
@@ -140,6 +141,11 @@ export async function AppFrame({
               {
                 href: newProjectPath(entered.workspace.id),
                 label: "Start new project",
+              },
+              // Without a link for whoever's plan does not have it.
+              {
+                href: teamsPath(entered.workspace.id),
+                label: "Team overview",
               },
             ]
           : []),

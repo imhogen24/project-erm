@@ -24,11 +24,7 @@ export function LookDock({
     <div role={label && "region"} aria-label={label} className="look-dock">
       <div className={says || message || refusal ? "min-w-0" : "sr-only"}>
         {says}
-        {refusal && (
-          <FieldError role="alert" className="text-sm">
-            {refusal}
-          </FieldError>
-        )}
+        {refusal && <FieldError role="alert">{refusal}</FieldError>}
         <p role="status">{message}</p>
       </div>
       <div className="look-dock-buttons">{children}</div>

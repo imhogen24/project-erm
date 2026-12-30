@@ -8,13 +8,13 @@ export function LookFaces({ names }: { names: readonly string[] }) {
   const more = names.length - MOST
 
   return names.length === 0 ? null : (
-    <span className="flex items-center -space-x-1.5 pl-1">
+    <span className="look-faces">
       <span className="sr-only">Team: {names.join(", ")}</span>
       {names.slice(0, MOST).map((name, index) => (
-        <LookFace key={index} name={name} title={name} className="size-6" />
+        <LookFace key={index} name={name} title={name} />
       ))}
       {more > 0 && (
-        <span aria-hidden className="pl-3">
+        <span aria-hidden className="look-number ps-3">
           +{more}
         </span>
       )}

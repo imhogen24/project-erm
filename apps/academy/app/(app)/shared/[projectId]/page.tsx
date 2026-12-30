@@ -5,7 +5,7 @@ import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { AppFrame } from "@/components/app-frame"
-import { PhaseRing } from "@/components/look/phase-ring"
+import { StateRing } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -53,7 +53,7 @@ export default async function Page({
           )
         }
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 look-beside">
             <Badge variant="secondary" className="whitespace-normal">
               {project.route}
             </Badge>
@@ -102,8 +102,9 @@ export default async function Page({
                     <LookListName
                       label="Phase"
                       lead={
-                        <PhaseRing
-                          state={
+                        <StateRing
+                          kind="phase"
+                          is={
                             phase.state === "not_approved"
                               ? "not_open"
                               : phase.state

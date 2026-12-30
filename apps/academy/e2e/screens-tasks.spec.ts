@@ -15,6 +15,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 
@@ -74,6 +75,8 @@ async function pickDay(page: Page, field: ReturnType<Page["locator"]>) {
   await calendar.getByRole("combobox").first().selectOption({ label: "Mar" })
   await calendar.getByRole("button", { name: /March 16th/ }).click()
   await expect(field).toContainText(`16 Mar ${NEXT_YEAR}`)
+  // While it fades out it is a dialog too, beside the one it was opened from.
+  await expect(calendar).toBeHidden()
 }
 
 for (const viewport of sizes) {
@@ -88,7 +91,7 @@ for (const viewport of sizes) {
       const email = newEmail()
 
       await page.goto("/")
-      await page.getByRole("link", { name: "Start free" }).first().click()
+      await page.getByRole("link", { name: "Start Project" }).first().click()
       await expect(heading(page, "Create your account")).toBeVisible({
         timeout: 30_000,
       })
@@ -229,10 +232,7 @@ for (const viewport of sizes) {
 
       await expect(pay).toBeInViewport({ ratio: 1 })
       await pay.click()
-      await expect(heading(page, "Practice payment")).toBeVisible({
-        timeout: 30_000,
-      })
-      await page.getByRole("button", { name: "Pay", exact: true }).click()
+      await practise(page, "Pay")
       await expect(heading(page, "Closing fee")).toBeVisible({
         timeout: 30_000,
       })

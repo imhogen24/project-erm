@@ -79,6 +79,22 @@ test("the leader plans a meeting, changes it and confirms it, and the others rea
     await expect(field(page, name)).toHaveAttribute("aria-invalid", "true")
   }
 
+  // The date is marked with the same red edge as the other empty fields, once the edges
+  // have come to their colour. The title has the focus, which adds to its own.
+  const edgeOf = (name: string) =>
+    field(page, name).evaluate((input) => getComputedStyle(input).borderColor)
+
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .flatMap((moving) =>
+          moving instanceof CSSTransition ? [moving.finished] : []
+        )
+    )
+  )
+  expect(await edgeOf("Date")).toBe(await edgeOf("Link"))
+
   await expect(field(page, "Title")).toBeFocused()
 
   await field(page, "Title").fill("P1 specification review")

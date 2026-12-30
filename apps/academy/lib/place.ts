@@ -5,10 +5,12 @@ import type { ShownPhaseState } from "@/lib/phase-state"
 // and the phase that page belongs to.
 export type Place = {
   phase?: {
+    // "P1 Brief and specifications", as its number and its name.
     title: string
+    code: string
+    name: string
     href: string
     state: ShownPhaseState
-    stateName: string
   }
   page: { href: string; label: string }
 }
@@ -43,9 +45,10 @@ export function placeOf(
       return {
         phase: {
           title: phase.title,
+          code: phase.title.slice(0, -phase.label.length).trim(),
+          name: phase.label,
           href: phase.page.href,
           state: phase.state,
-          stateName: phase.stateName,
         },
         page: { href: page.href, label: page.label },
       }

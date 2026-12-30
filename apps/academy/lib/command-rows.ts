@@ -24,15 +24,23 @@ import {
   standards,
   type Standard,
 } from "@/lib/standards"
+import { states, type Ring } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 // What the command menu offers: the groups and rows of a search, worked out from what
 // AppFrame read for the sidebar and what the server gave as the menu opened. How to add
 // a group is in docs/ACADEMY_STUDIOS.
 
-type Page = { href: string; label: string; detail?: string }
+type Page = {
+  href: string
+  label: string
+  detail?: string
+  ring?: Ring
+}
 
-type Screen = { toolId: string; name: string; isOpen: boolean }
+type Screen = { toolId: string; name: string; isOpen: boolean; state: Shown }
+
+type Shown = { ring: Ring; word: string }
 
 type CommandPhase = {
   id: string
@@ -41,8 +49,7 @@ type CommandPhase = {
   // "Brief and specifications".
   name: string
   page?: Page
-  // What its screens say while they cannot open.
-  shut: string
+  state: Shown
   screens: Screen[]
 }
 
@@ -79,7 +86,11 @@ export type CommandAction =
   | { kind: "minutes"; id?: string }
   | { kind: "standards"; key?: string }
 
-export type AcademyRow = CommandRow & { action: CommandAction }
+export type AcademyRow = CommandRow & {
+  action: CommandAction
+  // Where a phase or a screen stands. Its word is the end of `detail`.
+  ring?: Ring
+}
 
 export function commandSourceOf({
   links,
@@ -129,7 +140,7 @@ export function commandSourceOf({
           ),
         ],
         phases: inside.phases.workbooks.map(
-          ({ id, label, page, shut = "Not open yet", tools }) => {
+          ({ id, label, page, state, tools }) => {
             const phase = routes[inside.project.serviceTrack].phases.find(
               ({ workbook }) => workbook === id
             )
@@ -139,11 +150,15 @@ export function commandSourceOf({
               title: phase ? phaseTitle(phase) : label,
               name: label,
               page,
-              shut,
-              screens: tools.map(({ toolId, name, open }) => ({
+              state: states.phase[state],
+              screens: tools.map(({ toolId, name, open, state: own }) => ({
                 toolId,
                 name,
                 isOpen: open,
+                // One that cannot open says why, and nothing of its own.
+                state: open
+                  ? states.screen[own]
+                  : states.phase[state === "skipped" ? "skipped" : "not_open"],
               })),
             }
           }
@@ -200,10 +215,11 @@ function downloads(
   ]
 }
 
-const pageEntry = ({ href, label, detail }: Page): Entry => ({
+const pageEntry = ({ href, label, detail, ring }: Page): Entry => ({
   id: `page:${label}:${href}`,
   name: label,
   detail,
+  ring,
   action: { kind: "page", href },
 })
 
@@ -245,8 +261,17 @@ function allGroups(
       search !== "" || (isOpen && phase.id === project?.newest)
   )
 
-  const phasePages = phases.flatMap(({ title, page }) =>
-    page ? [{ href: page.href, label: title, detail: page.label }] : []
+  const phasePages = phases.flatMap(({ title, page, state }) =>
+    page
+      ? [
+          {
+            href: page.href,
+            label: title,
+            detail: together(page.label, state.word),
+            ring: state.ring,
+          },
+        ]
+      : []
   )
 
   return [
@@ -285,10 +310,11 @@ function allGroups(
     {
       heading: "Screens",
       rows: project
-        ? shown.map(({ toolId, title, isOpen, phase }) => ({
+        ? shown.map(({ toolId, title, isOpen, state, phase }) => ({
             id: `screen:${toolId}`,
             name: title,
-            detail: together(phase.name, !isOpen && phase.shut),
+            detail: together(phase.name, state.word),
+            ring: state.ring,
             isOff: !isOpen,
             code: shownToolId(toolId),
             words: toolId,

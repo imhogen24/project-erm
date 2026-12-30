@@ -21,7 +21,7 @@ import { withLimitedRows } from "@/lib/limited-rows"
 import { screensRead, type Around } from "@/lib/live-values"
 import { checksOf } from "@/lib/phase-checks"
 import { phaseSigners, signerTitle } from "@/lib/phase-signers"
-import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
+import type { ShownPhaseState } from "@/lib/phase-state"
 import type { PhaseTree } from "@/lib/phase-tree"
 import { academicLevelNames } from "@/lib/project-fields"
 import {
@@ -463,7 +463,6 @@ export function demoPhaseTree(): PhaseTree {
         label: name,
         title: phaseTitle(phase),
         state,
-        stateName: phaseStateNames[state],
         page: opened
           ? {
               href: phasePath(DEMO_PROJECT_ID, workbook),

@@ -133,8 +133,8 @@ export default async function Page({ params }: Props) {
                         </LookListName>
                       }
                       state={
-                        <LookListState label="Result">
-                          <span className="flex flex-wrap justify-end gap-x-4 text-end">
+                        <LookListState label="Result" isLong>
+                          <span className="flex flex-wrap gap-x-4">
                             {result ? shownResultNames[result] : "-"}
                             {day && (
                               <span className="whitespace-nowrap tabular-nums">

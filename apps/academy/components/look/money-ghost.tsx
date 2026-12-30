@@ -13,7 +13,7 @@ export const LookMoneyGhost = () => (
         </div>
         <div className="look-money-words">
           <LookGhost className="w-20" />
-          <LookGhost className="h-9 w-32" />
+          <LookGhost className="look-ghost-button w-32" />
           <LookGhost className="w-40" />
         </div>
       </div>

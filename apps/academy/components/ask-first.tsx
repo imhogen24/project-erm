@@ -162,7 +162,7 @@ export function AskFirst({
           )}
         </AlertDialogHeader>
         {message && (
-          <FieldError role="alert" className="text-sm">
+          <FieldError role="alert">
             {message}
           </FieldError>
         )}

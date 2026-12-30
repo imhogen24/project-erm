@@ -31,6 +31,9 @@ export type CommandRow = {
   detail?: string
   // Shown greyed, and never picked.
   isOff?: boolean
+  // A sign before the name, such as that of its state. It is not read out, so `detail` says
+  // the same in words.
+  sign?: ReactNode
 }
 
 export type CommandRows<Row extends CommandRow> = {
@@ -305,6 +308,15 @@ function CommandBox<Row extends CommandRow>({
                 onSelect={() => onPick(row)}
                 className="min-h-11 rounded-[calc(var(--radius-control)-0.25rem)]! px-3 py-1.5 text-sm data-selected:bg-[var(--surface-chosen)] [&>svg]:hidden"
               >
+                {row.sign && (
+                  <span
+                    aria-hidden
+                    data-slot="command-sign"
+                    className="flex h-lh shrink-0 items-center self-start"
+                  >
+                    {row.sign}
+                  </span>
+                )}
                 <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
                   {row.name}
                   {row.detail && (

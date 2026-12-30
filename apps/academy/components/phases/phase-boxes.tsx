@@ -2,10 +2,8 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import Link from "next/link"
 
-import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { cn } from "@imhogen/ui/lib/utils"
 import { LookFace } from "@/components/look/face"
-import { LookMark } from "@/components/look/mark"
+import { LookState, RingSign, StateRing } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -19,6 +17,7 @@ import {
 import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
+import { screensOfCheck, type StatedCheck } from "@/lib/check-state"
 import { THESIS_PAGE } from "@/lib/gate"
 import {
   CHECKS_ID,
@@ -43,13 +42,14 @@ import {
   toolPath,
 } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
+import { wordOf, type StateOf } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
 // The lists of a phase's page. Each has the same rows for everyone; only the controls
-// differ. How a row stands is a mark before it and a word at its end, and what is wrong
-// is in ink while everything in order steps back.
+// differ. How a row stands is the ring before it and its word at the end, and what is
+// missing or wrong is said in words, in ink, while everything in order steps back.
 
 type OfPhase = { projectId: string; workbook: string }
 
@@ -188,7 +188,7 @@ export function ScreensBox({
                 name={
                   <LookListName
                     label="Screen"
-                    lead={<LookMark is={isWhole ? "done" : "open"} />}
+                    lead={<StateRing kind="screen" is={screen.state} />}
                   >
                     <ScreenRowName
                       screen={screen}
@@ -202,7 +202,7 @@ export function ScreensBox({
                 }
                 state={
                   <LookListState label="State">
-                    {stateLabel(screen.state)}
+                    {wordOf("screen", screen.state)}
                   </LookListState>
                 }
                 facts={
@@ -222,9 +222,8 @@ export function ScreensBox({
                           <span>{missingOf(screen)}</span> missing
                         </Link>
                       ) : (
-                        <span
-                          className={isWhole ? undefined : "text-foreground"}
-                        >
+                        // One with nothing missing says so only to a screen reader.
+                        <span className={isWhole ? "sr-only" : "look-ink-full"}>
                           <span>{missingOf(screen)}</span> missing
                         </span>
                       ))}
@@ -263,49 +262,21 @@ export function ChecksBox({
   projectId,
   checks,
   isOpened,
-  wasChecked = isOpened,
-  unstarted,
   version,
 }: {
   projectId: string
-  checks: readonly ShownCheck[]
+  checks: readonly StatedCheck<ShownCheck>[]
   isOpened: boolean
-  // Nothing was checked yet in a phase that is not open, nor in one that was
-  // approved without being submitted.
-  wasChecked?: boolean
-  // The screens nobody has started. A check that waits for them alone has nothing wrong
-  // yet, so it is not red.
-  unstarted?: ReadonlySet<string>
   // The earlier version these are of, on that version's page.
   version?: number
 }) {
-  const failed = wasChecked
-    ? checks.filter(({ problem }) => problem !== undefined)
-    : []
+  const failed = checks.filter(
+    ({ is, problem }) => is !== "unchecked" && problem !== undefined
+  )
 
-  const isWaiting = ({
-    screen,
-    alsoScreen,
-    alsoScreens = alsoScreen ? [alsoScreen] : [],
-  }: ShownCheck) =>
-    [screen, ...alsoScreens].every(({ toolId }) => unstarted?.has(toolId))
-
-  const isAnyRed = failed.some((each) => !isWaiting(each))
-
-  const row = (each: ShownCheck) => {
-    const {
-      id,
-      check,
-      found,
-      needed,
-      screen,
-      alsoScreen,
-      alsoScreens = alsoScreen ? [alsoScreen] : [],
-      problem,
-      note,
-    } = each
-
-    const isRed = problem !== undefined && !isWaiting(each)
+  const row = (each: StatedCheck<ShownCheck>) => {
+    const { id, check, found, needed, problem, note, is, isWaiting } = each
+    const wasChecked = is !== "unchecked"
 
     return (
       <LookListRow
@@ -313,34 +284,13 @@ export function ChecksBox({
         id={checkRowId(id)}
         isQuiet={!wasChecked}
         name={
-          <LookListName
-            label="Check"
-            lead={
-              <LookMark
-                is={
-                  isRed && wasChecked
-                    ? "failed"
-                    : problem || !wasChecked
-                      ? "open"
-                      : "done"
-                }
-              />
-            }
-          >
+          <LookListName label="Check" lead={<StateRing kind="check" is={is} />}>
             <span className="look-list-title">{check}</span>
           </LookListName>
         }
         state={
           <LookListState label="Result">
-            {!wasChecked ? (
-              <span>-</span>
-            ) : problem ? (
-              <span className={isRed ? "text-destructive" : undefined}>
-                Failed
-              </span>
-            ) : (
-              <span>Passed</span>
-            )}
+            <span>{wordOf("check", is)}</span>
           </LookListState>
         }
         facts={
@@ -355,11 +305,11 @@ export function ChecksBox({
               <span>{needed}</span>
             </LookListFact>
             <LookListFact label="Screen">
-              {[screen, ...alsoScreens].map((each) => (
+              {screensOfCheck(each).map((screen) => (
                 <ScreenName
-                  key={each.toolId}
+                  key={screen.toolId}
                   projectId={projectId}
-                  screen={each}
+                  screen={screen}
                   isOpened={isOpened}
                   version={version}
                 />
@@ -371,7 +321,13 @@ export function ChecksBox({
           wasChecked &&
           (problem ?? note) && (
             <LookListText label="Why">
-              <span className={isRed ? "text-foreground" : undefined}>
+              <span
+                className={
+                  problem !== undefined && !isWaiting
+                    ? "look-ink-full"
+                    : undefined
+                }
+              >
                 {problem ?? note}
               </span>
             </LookListText>
@@ -388,11 +344,7 @@ export function ChecksBox({
       count={checks.length || undefined}
       end={
         failed.length > 0 && (
-          <span
-            className={cn("look-block-note", isAnyRed && "text-destructive")}
-          >
-            {failed.length} failed
-          </span>
+          <span className="look-block-note">{failed.length} failed</span>
         )
       }
     >
@@ -453,13 +405,21 @@ export function ReleaseBox({
             facts: ["ID", "Owner", "Status"],
           }}
           template="minmax(0, 1fr) 5rem minmax(0, 10rem) 5rem max-content"
-          className="look-release"
+          className="look-list-signs look-release"
         >
           {releases.map(({ id, deliverable, owner, isChecked }) => (
             <LookListRow
               key={id}
               name={
-                <LookListName label="Deliverable">
+                <LookListName
+                  label="Deliverable"
+                  lead={
+                    <StateRing
+                      kind="release"
+                      is={isIssued ? "issued" : "pending"}
+                    />
+                  }
+                >
                   <span className="look-list-title">{deliverable}</span>
                 </LookListName>
               }
@@ -488,7 +448,9 @@ export function ReleaseBox({
                     <span>{owner}</span>
                   </LookListFact>
                   <LookListFact label="Status">
-                    <span>{isIssued ? "Issued" : "Pending"}</span>
+                    <span>
+                      {wordOf("release", isIssued ? "issued" : "pending")}
+                    </span>
                   </LookListFact>
                 </>
               }
@@ -511,6 +473,32 @@ export type SignOff = {
   comment?: string
   problem?: string
   signAs?: Role
+}
+
+const signatures = {
+  Pending: "pending",
+  Approved: "approved",
+  "Revision Required": "revision",
+} as const satisfies Record<SignOff["decision"], StateOf<"signature">>
+
+// One the work outgrew has the ring of what must be done, and says both.
+function SignatureState({
+  row: { decision, isChanged },
+}: {
+  row: Pick<SignOff, "decision" | "isChanged">
+}) {
+  const is = signatures[decision]
+
+  return isChanged ? (
+    <LookState kind="signature" is="changed">
+      <span className="block">{wordOf("signature", is)}</span>
+      <span className="look-ink-full block">
+        {wordOf("signature", "changed")}
+      </span>
+    </LookState>
+  ) : (
+    <LookState kind="signature" is={is} />
+  )
 }
 
 export function SignOffBox({
@@ -575,8 +563,11 @@ export function SignOffBox({
                 lead={
                   row.names[0] ? (
                     <LookFace name={row.names[0]} size="large" />
+                  ) : row.isChanged ? (
+                    // Its state has the ring of the row, so the place stays empty.
+                    <span />
                   ) : (
-                    <span className="look-nobody" />
+                    <RingSign ring="nobody" className="look-ring-seat" />
                   )
                 }
               >
@@ -587,22 +578,16 @@ export function SignOffBox({
                   </span>
                 ))}
                 {row.problem && (
-                  <span className="text-foreground">{row.problem}</span>
+                  <span className="look-ink-full">{row.problem}</span>
                 )}
               </LookListName>
             }
             state={
               <LookListState label="Decision">
-                <span
-                  className={cn(
-                    row.decision === "Revision Required" && "text-destructive",
-                    row.decision === "Approved" && "text-foreground"
-                  )}
-                >
-                  {row.decision}
-                </span>
-                {row.isChanged && (
-                  <span className="text-destructive">Changed since signed</span>
+                {row.names.length === 0 && !row.isChanged ? (
+                  <span>{row.decision}</span>
+                ) : (
+                  <SignatureState row={row} />
                 )}
               </LookListState>
             }
@@ -679,22 +664,20 @@ export function ReviewsBox({
           texts: ["Comment"],
         }}
         template="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"
+        className="look-list-signs"
       >
         {reviews.map((review) => (
           <LookListRow
             key={review.id}
             name={
-              <LookListName label="Decision">
+              <LookListName
+                label="Decision"
+                lead={<StateRing kind="review" is={review.decision} />}
+              >
                 <span className="look-list-title">
-                  <span
-                    className={cn(
-                      review.decision === "sent_back" && "text-destructive"
-                    )}
-                  >
-                    {review.decision === "put_back"
-                      ? putBackName(review.putBackVersion ?? 1)
-                      : decisionName(review.decision, review.isThesisOnly)}
-                  </span>
+                  {review.decision === "put_back"
+                    ? putBackName(review.putBackVersion ?? 1)
+                    : decisionName(review.decision, review.isThesisOnly)}
                 </span>
               </LookListName>
             }

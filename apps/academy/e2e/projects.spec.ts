@@ -168,7 +168,7 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(page.getByRole("radio", { name })).toBeEnabled()
   }
 
-  await expect(page.getByText("Not available yet")).toHaveCount(0)
+  await expect(page.getByText("Choose one of the routes shown.")).toHaveCount(0)
 
   // A new line is open, with or without research first.
   await page.getByRole("radio", { name: /^New processing line/ }).click()
@@ -394,13 +394,15 @@ test("a calendar goes from the leader to the supervisor and back, until the proj
   // "✓ Saved" never stands beside buttons that are off: until the page has what was saved,
   // the button that was pressed says that it works.
   await page.evaluate(() => {
-    new MutationObserver(() => {
+    new MutationObserver((_, observer) => {
       const dock = document.querySelector(".look-dock")
 
       if (
         dock?.textContent?.includes("Saved") &&
         dock.querySelector("button:disabled")
       ) {
+        // Marking the page is a change too, and would call this again without end.
+        observer.disconnect()
         document.body.dataset.savedTooSoon = "true"
       }
     }).observe(document.body, {

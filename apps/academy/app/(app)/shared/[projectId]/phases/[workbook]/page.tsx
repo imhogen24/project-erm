@@ -39,7 +39,7 @@ export default async function Page({
         }
         title={phase.name}
         below={
-          <p className="text-sm text-muted-foreground">
+          <p className="look-beside">
             {clientPhaseSubtitle(phase)}
           </p>
         }

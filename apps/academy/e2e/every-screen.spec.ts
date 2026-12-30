@@ -1,18 +1,9 @@
-import { and, asc, eq } from "drizzle-orm"
-
-import { departments } from "@/db/person-lists"
-import {
-  people,
-  personProjectRoles,
-  projects,
-  supervisorGroups,
-  workspaces,
-} from "@/db/schema"
 import { previews } from "@/scripts/db/preview"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
+import { addressOf } from "./support/addresses"
 import { controlsOutOfPlace } from "./support/controls"
-import { fillSignIn, withDatabase } from "./support/data"
+import { fillSignIn } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
 // Every screen of scripts/db/preview.ts on a phone, each as the person named there. A shared
@@ -37,8 +28,6 @@ const isMissing = (email: string, path: string) =>
       loginAs === email && at === path && /^"?Page not found/.test(says)
   )
 
-const HOLE = /<the id of ([^>]+?)(?:, from [^>]*)?>/
-
 // The paths of each person, each once. "" is someone who is signed out.
 const pathsOf = new Map<string, string[]>()
 
@@ -52,77 +41,6 @@ for (const { loginAs = "", path } of previews) {
   pathsOf.set(loginAs, paths)
 }
 
-// A path of preview.ts with the id it names: a workspace by its name, a department by its
-// subject, a project by its ID or its title. Of two projects with one title it is the one
-// this person is on.
-async function addressOf(path: string, email: string) {
-  const named = HOLE.exec(path)?.[1]
-
-  if (!named) {
-    return path
-  }
-
-  const id = await withDatabase(async (database) => {
-    if (path.startsWith("/w/")) {
-      const [workspace] = await database
-        .select({ id: workspaces.id })
-        .from(workspaces)
-        .where(eq(workspaces.name, named))
-        .orderBy(asc(workspaces.createdAt))
-
-      return workspace?.id
-    }
-
-    if (path.startsWith("/groups/")) {
-      const [group] = await database
-        .select({ id: supervisorGroups.id })
-        .from(supervisorGroups)
-        .where(
-          eq(
-            supervisorGroups.department,
-            departments.find((each) => each === named) ?? "Other"
-          )
-        )
-        .orderBy(asc(supervisorGroups.createdAt))
-
-      return group?.id
-    }
-
-    if (named.startsWith("IGA-")) {
-      const [project] = await database
-        .select({ id: projects.id })
-        .from(projects)
-        .where(eq(projects.requestId, named))
-
-      return project?.id
-    }
-
-    const [theirs] = await database
-      .select({ id: projects.id })
-      .from(projects)
-      .innerJoin(
-        personProjectRoles,
-        eq(personProjectRoles.projectId, projects.id)
-      )
-      .innerJoin(people, eq(people.id, personProjectRoles.personId))
-      .where(and(eq(projects.name, named), eq(people.email, email)))
-
-    const [any] = await database
-      .select({ id: projects.id })
-      .from(projects)
-      .where(eq(projects.name, named))
-      .orderBy(asc(projects.createdAt))
-
-    return (theirs ?? any)?.id
-  })
-
-  if (!id) {
-    throw new Error(`Nothing is called "${named}", which ${path} names.`)
-  }
-
-  return path.replace(HOLE, id)
-}
-
 // How far the page scrolls sideways, and what is wrong in its tables: a state chip or a
 // button that is wider than its words, and a chip, a button or words that run past the cell
 // they stand in. A chip or a button with words on two lines needs all the room there is, and
@@ -133,7 +51,7 @@ const measured = (page: Page) =>
     const wrong = new Set<string>()
 
     const parts = document.querySelectorAll<HTMLElement>(
-      '[role="cell"] :is(.status-chip, .result-chip, .state-badge, [data-slot="badge"], [data-slot="button"], button:not([role])):not(.date-trigger)'
+      '[role="cell"] :is(.look-chip, .look-state, .status-chip, .result-chip, .state-badge, [data-slot="badge"], [data-slot="button"], button:not([role])):not(.date-trigger)'
     )
 
     for (const part of parts) {

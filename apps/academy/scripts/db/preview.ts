@@ -63,13 +63,13 @@ const screens: Preview[] = [
     screen: "Public website (RDP-477)",
     path: "/",
     expect:
-      'Signed out, a dark page whatever the device prefers, with white main buttons: "Your final-year engineering project, from first brief to thesis" beside the sample project\'s machine, which stands on a window of the app and out of it. The supervisor asks on DS-014 if it fits through a workshop door, Abena\'s answer is typed, and the hopper lifts off. Then One phase at a time (one project drawn at its seven phases, the first gate orange, and the routes with 7, 5, 6 and 8 phases on one scale), Decide with numbers (three concepts, 4.79 first, beside a requirement with its list open), Supervisors never pay (a dial with 6 of 7 checks, a comment being written, whose arrow opens the panel of DS-014, and three signatures that lead to Approve and P2), Hand in a thesis on a light surface, whose Preview a sample report has four pages, Start free with the three plans, and Start with a brief. At the end is the footer, the same on /plans: the round orange mark with its three sails, alone at the left, and four columns of links, Academy, Get started, IMHOGEN and Follow us, on a phone two beside each other under the mark. The mark leads to the top of this page. "Coming soon" is on Capstone Pro and Studio AI. The key T changes nothing here. Click Routes twice, open Plans and press Back: the landing page stands at One phase at a time again. Signed in, the same address leads to your workspace. Check the keyboard alone, less motion, 375px, and the light page by taking the class "dark" off both `<html>` and the page\'s outer element, `.look`.',
+      'Signed out, a dark page whatever the device prefers, with white main buttons: "Your final-year engineering project, from first brief to thesis" beside the sample project\'s machine, like the photo of a finished product, which stands on a window of the app and out of it. The supervisor asks on DS-014 if it fits through a workshop door, Abena\'s answer is typed, and "800 mm" lights up beside the machine. Then One phase at a time: the page moves and a round plate stays, and the machine on it goes from a space of light through clay, glass, heat and its loose parts to the machine at work and the bound thesis, never two large at once. With each step a light runs around the plate and a name at the left gets its tick (on a phone P1 to P7 at the foot). Press a name to go to it. With less motion, or without JavaScript, the seven stand under each other. Then Which route is yours? with four rows of 7, 5, 6 and 8 phases: press one, and its phases open with their own numbers. Then Decide with numbers (three concepts, 4.79 first, beside a requirement with its list open), Supervisors never pay (a dial with 6 of 7 checks, a comment being written, whose arrow opens the panel of DS-014, and three signatures that lead to Approve and P2), Hand in a thesis on a light surface, whose Preview has four pages, Start free (the three plans in one frame, each with who it is for, its prices for 32 and 16 weeks, five lines with a tick and Start Project, and a row that leads to /plans), and Start with a brief. At the end is the footer, the same on /plans: the small round orange mark with its three sails, alone at the left, and four columns of links, Academy, Get started, IMHOGEN and Follow us, on a phone two beside each other under the mark. The mark leads to the top of this page. The key T changes nothing here. Click Routes twice, open Plans and press Back: the landing page stands at Which route is yours? again. Signed in, the same address leads to your workspace. Check the keyboard alone, less motion, 375px, and the light page by taking the class "dark" off both `<html>` and the page\'s outer element, `.look`.',
   },
   {
-    screen: "Plans and prices (RDP-477)",
+    screen: "Plans and prices (RDP-505)",
     path: "/plans",
     expect:
-      'The same dark look, signed in or out: "Compare the plans." over every row of Academy Free, Capstone Pro and Studio AI, with Start free and the marks "Coming soon", then The closing fee as three amounts side by side (GHS 200, 320 and 150) with two lines under them. Routes and Supervisors in the top bar lead to those sections of the landing page. At 375px one plan shows at a time.',
+      'The same dark look, signed in or out: "Plans." and "Every project starts on Academy Free." with the switch 16 weeks or 32 weeks, on 32 at first with what it saves. Under it Academy Free, Capstone Pro and Studio AI side by side, each with one Start Project, white for Academy Free alone; the switch changes the two prices and nothing else. Then Compare the plans, open, in five groups, where a tick or a short line stands alone and the names of the plans stay in view; then The closing fee (`/plans#closing-fee`) in three cells, GHS 200, 320 and 150, and one last button. On a phone the plans stand under each other, and the comparison shows the one picked over it. Routes and Supervisors in the top bar lead to those sections of the landing page.',
   },
   {
     screen: "Sign in (RDP-364)",
@@ -91,10 +91,16 @@ const screens: Preview[] = [
       'The address the link went to beside the machine with its drums on, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
+    screen: "The family: every part of Academy (RDP-501)",
+    path: "/design",
+    expect:
+      "One phase of the sample project with its ring as large as a poster, and the same ring in the menu, the bar, the head, the dial, the search and a row. Submit for review, Send back and Approve change all of them at once. Under it the ten rings with every state, the scale, the colours, and every control, row, panel and message as the real part. Light turns all of it, and On a phone shows the page in a window of 390px. It opens for everyone who knows the address, signed in or not. No page leads to it, and its head says noindex.",
+  },
+  {
     screen: "Public demo overview (RDP-407)",
     path: "/demo",
     expect:
-      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (a dial with 1 of 7 approved, Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved with a full ring, P2 Open with a partly filled one, P3–P7 Not open yet and empty, the same in the sidebar). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its foot are Start a design project (to /sign-up?as=student) and Sign in. At 375px the top bar has the logo, Menu (with both links at its foot) and Start. Check light, dark and 375px.',
+      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (a dial with 1 of 7 approved, Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved with a full ring, P2 Open with a partly filled one, P3–P7 Not open yet and empty, the same in the sidebar). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its head is the small round mark, alone, and at its foot are Start Project (to /sign-up?as=student) and Sign in. At 375px the top bar has the round mark, Menu (with both links at its foot) and Start Project. Check light, dark and 375px.',
   },
   {
     screen: "Public demo phases (RDP-407)",
@@ -113,7 +119,7 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its row on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; Search; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Dark for whoever never chose a look, also on a light device. Below 1280px a top bar holds the logo, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its row on the right. In the sidebar, from the top: the small round mark, the bell and the button that closes it; Search; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Dark for whoever never chose a look, also on a light device. Below 1280px a top bar holds the small round mark, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",
@@ -266,7 +272,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in orange, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -391,7 +397,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/",
     expect:
-      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in ink and the open one in orange. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
+      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in full orange and the open one half as strong. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
   },
   {
     screen: "A table on a phone (RDP-479)",

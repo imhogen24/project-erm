@@ -69,17 +69,13 @@ export function ReleaseChoice({
         <SegmentedChoice
           label={`Checked by the team, ${item} ${deliverable}, required`}
           value={shown ? YES : NO}
-          choices={[{ value: YES, tone: "good" }, { value: NO }]}
+          choices={[{ value: YES }, { value: NO }]}
           onChange={(answer) => void pick(answer)}
         />
       ) : (
         <Line>{isChecked ? YES : NO}</Line>
       )}
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

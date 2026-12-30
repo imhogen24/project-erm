@@ -233,6 +233,18 @@ test("forty meetings, emails, standards and minutes with very long names fit eve
   await expectPanelFits(page, "Meeting minutes")
   await minutes.getByRole("radio", { name: "Tasks" }).click()
   await expect(minutes.getByRole("region", { name: "Totals" })).toBeVisible()
+
+  // What must be done has more room than who does it.
+  const widths = await minutes
+    .getByRole("table", { name: "Tasks" })
+    .getByRole("row")
+    .nth(1)
+    .getByRole("cell")
+    .evaluateAll((cells) =>
+      cells.map((cell) => cell.getBoundingClientRect().width)
+    )
+
+  expect(widths[0]).toBeGreaterThan(widths[1]!)
   await expectPanelFits(page, "Meeting minutes")
   await minutes.getByRole("radio", { name: "Minutes" }).click()
   await minutes.getByRole("button", { name: UNBROKEN }).click()
@@ -340,4 +352,44 @@ test("a finished project's public page and Page not found fit every width", asyn
   await page.goto("/p/nothing")
   await expect(heading(page, "Page not found")).toBeVisible()
   await expectFits(page)
+})
+
+test("the line under the figures of one payment has as much space over it as under it", async ({
+  page,
+}) => {
+  const [found] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-447"))
+  )
+
+  await page.goto("/sign-in")
+  await fillSignIn(page, "finance@imhogen.example", "password")
+  await expect(page).toHaveURL(/\/finance\//, { timeout: 30_000 })
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/finance/payments/${found!.id}`)
+
+    const payment = page.getByRole("region", { name: "Payment", exact: true })
+
+    await expect(payment.getByText("Received")).toBeVisible()
+
+    // The facts under the figures begin with the line.
+    const { over, under, border } = await payment.evaluate((part) => {
+      const [figures, facts] = part.querySelectorAll(".look-details")
+      const line = facts!.getBoundingClientRect().top
+
+      return {
+        over: line - figures!.lastElementChild!.getBoundingClientRect().bottom,
+        under: facts!.firstElementChild!.getBoundingClientRect().top - line,
+        border: getComputedStyle(facts!).borderTopWidth,
+      }
+    })
+
+    expect(border).toBe("1px")
+    expect(over).toBeGreaterThan(8)
+    expect(Math.abs(over - under)).toBeLessThanOrEqual(4)
+  }
 })

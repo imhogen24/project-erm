@@ -6,7 +6,7 @@ export function PhaseSkeleton() {
     <LookLoading>
       <div
         aria-hidden
-        className="look-panel look-next look-gate-panel h-56"
+        className="look-panel look-next look-gate-panel look-gate-ghost"
         data-step="3"
       />
       <div className="look-columns">
@@ -34,7 +34,7 @@ export function ScreenSkeleton() {
       {[0, 1, 2, 3].map((index) => (
         <div key={index} aria-hidden className="flex flex-col gap-2">
           <LookGhost className="w-32" />
-          <LookGhost className="h-9 w-full" />
+          <LookGhost className="look-ghost-button w-full" />
         </div>
       ))}
     </LookLoading>

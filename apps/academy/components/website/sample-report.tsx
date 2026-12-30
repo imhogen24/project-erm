@@ -44,7 +44,9 @@ export function SampleReport({ pages }: { pages: ReportPage[] }) {
       }}
     >
       <DialogTrigger asChild>
-        <LookButton tone="first">Preview a sample report</LookButton>
+        <LookButton tone="first" aria-label="Preview a sample report">
+          Preview
+        </LookButton>
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}

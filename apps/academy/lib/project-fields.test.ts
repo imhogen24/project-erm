@@ -7,6 +7,8 @@ import {
   emptyProjectForm,
   isOutputOpen,
   isResearchFirstOpen,
+  outputChoices,
+  researchFirstChoices,
   projectFields,
   type ProjectForm,
   type ProjectRules,
@@ -105,7 +107,7 @@ describe("the project form", () => {
   })
 
   it("refuses a route that is not open, unless it is the project's own", () => {
-    const closed = "This route is not available yet."
+    const closed = "Choose one of the routes shown."
     const withoutNewLine = { open: ["AC-PD", "AC-PR-A", "AC-RD"] as const }
 
     expect(wrong({ output: "new_line" }, withoutNewLine)).toEqual({
@@ -182,6 +184,32 @@ describe("the answers that can be picked", () => {
     ])
     expect(isResearchFirstOpen("yes", "machine", open)).toBe(false)
     expect(isResearchFirstOpen("no", "machine", open)).toBe(true)
+  })
+
+  it("are the only ones the form offers", () => {
+    const valuesOf = (choices: { value: string }[]) =>
+      choices.map(({ value }) => value)
+
+    const open = { open: ["AC-PD", "AC-PR-A"] as const }
+
+    expect(valuesOf(outputChoices({}))).toHaveLength(outputs.length)
+    expect(valuesOf(outputChoices(open)).toSorted()).toEqual([
+      "existing_process",
+      "machine",
+    ])
+    expect(researchFirstChoices("machine", open)).toEqual([
+      { value: "no", label: "No" },
+    ])
+
+    // The project's own stays.
+    expect(
+      valuesOf(
+        outputChoices({
+          ...open,
+          saved: { track: "AC-PR-B", defenceDate: "2027-06-30" },
+        })
+      )
+    ).toContain("new_line")
   })
 
   it("are all of them now that every route is open", () => {

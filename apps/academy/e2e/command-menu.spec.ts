@@ -447,6 +447,8 @@ test("a pick list with a search box gives way to it too", async ({ page }) => {
   await expect(field).not.toBeFocused()
   await expect(page.getByRole("listbox")).toBeVisible()
   await openMenu(page)
+  // The list is still fading out for a moment, and would take the key.
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("listbox")).toHaveCount(0)
   await expect(field).toBeFocused()

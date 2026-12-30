@@ -5,26 +5,14 @@ export type DialPart = "done" | "open" | "waiting" | "failed"
 
 const RADIUS = 46
 
-const waiting = "var(--look-line-strong)"
-
-const failed = "var(--destructive)"
-
+// The same in every size: what is done is lit, as in a ring, and what people work on now is
+// the same light, fainter.
 const colours = {
-  large: {
-    done: "var(--look-mark)",
-    open: "color-mix(in oklab, var(--look-mark) 48%, transparent)",
-    waiting,
-    failed,
-  },
-  // In a list every row has one, so what is approved is in ink there and the light is only
-  // where people work now.
-  small: {
-    done: "color-mix(in oklab, var(--foreground) 72%, transparent)",
-    open: "var(--look-mark)",
-    waiting,
-    failed,
-  },
-} satisfies Record<string, Record<DialPart, string>>
+  done: "var(--look-mark)",
+  open: "color-mix(in oklab, var(--look-mark) 48%, transparent)",
+  waiting: "var(--look-line-strong)",
+  failed: "var(--destructive)",
+} satisfies Record<DialPart, string>
 
 // A project's road as a dial, with one arc for each phase of it, or for each part of its
 // set-up: lit once it is done and where people work, faint before that. The large one
@@ -55,7 +43,7 @@ export function LookDial({
             key={index}
             r={RADIUS}
             pathLength="1"
-            stroke={colours[size][state]}
+            stroke={colours[state]}
             strokeDasharray={`${part - gap} 1`}
             transform={`rotate(${-90 + (index * part + gap / 2) * 360})`}
           />

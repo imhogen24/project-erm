@@ -11,11 +11,11 @@ import {
   LookListState,
 } from "@/components/look/list"
 import { ScreenRowName } from "@/components/phases/phase-boxes"
-import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { LookMark } from "@/components/look/mark"
+import { StateRing } from "@/components/look/state"
 import { THESIS_ONLY } from "@/lib/phase-results"
 import { dayOf } from "@/lib/project-calendar"
 import { keptToolPath, versionPath } from "@/lib/project-paths"
+import { wordOf } from "@/lib/states"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -76,7 +76,7 @@ export function EarlierVersionsBox({
               <LookListAction label="Open">
                 <Link
                   href={versionPath(projectId, workbook, number)}
-                  className="stretched-link text-foreground"
+                  className="stretched-link"
                 >
                   Open version {number}
                 </Link>
@@ -90,8 +90,8 @@ export function EarlierVersionsBox({
 }
 
 // The screens of an approved phase or earlier version. With `hrefOf`, links go
-// to that address instead of the team's earlier-version screen; with `isApproved`, rows
-// show the screen alone, as every one of them is approved (for the client's phase page).
+// to that address instead of the team's earlier-version screen; with `isApproved`, every
+// screen says it is approved (for the client's phase page), and else that it is locked.
 export function KeptScreensBox({
   projectId,
   version,
@@ -105,6 +105,8 @@ export function KeptScreensBox({
   hrefOf?: (toolId: string) => string
   isApproved?: boolean
 }) {
+  const is = isApproved ? "approved" : "locked"
+
   const addressOf = (toolId: string) =>
     hrefOf ? hrefOf(toolId) : keptToolPath(projectId!, toolId, version!)
 
@@ -112,8 +114,8 @@ export function KeptScreensBox({
     <LookBlock title="Screens" count={screens.length}>
       <LookList
         label="Screens"
-        columns={{ name: "Screen", state: isApproved ? undefined : "State" }}
-        template={`minmax(0, 1fr)${isApproved ? "" : " max-content"}`}
+        columns={{ name: "Screen", state: "State" }}
+        template="minmax(0, 1fr) max-content"
         className="look-list-signs"
       >
         {screens.map((screen) => (
@@ -121,7 +123,10 @@ export function KeptScreensBox({
             key={screen.toolId}
             opens
             name={
-              <LookListName label="Screen" lead={<LookMark is="done" />}>
+              <LookListName
+                label="Screen"
+                lead={<StateRing kind="screen" is={is} />}
+              >
                 <ScreenRowName
                   screen={screen}
                   href={addressOf(screen.toolId)}
@@ -129,11 +134,9 @@ export function KeptScreensBox({
               </LookListName>
             }
             state={
-              !isApproved && (
-                <LookListState label="State">
-                  {stateLabel("locked")}
-                </LookListState>
-              )
+              <LookListState label="State">
+                {wordOf("screen", is)}
+              </LookListState>
             }
           />
         ))}

@@ -197,7 +197,9 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   await expect(row(theirs, "Sign-off", "Approved")).toHaveCount(0)
 
   await theirs.goto(`${project.path}/tools/02A-P1.6`)
-  await expect(theirs.getByText("Open for a change")).toBeVisible()
+  await expect(
+    theirs.getByRole("main").getByText("Open for a change")
+  ).toBeVisible()
   await expect(theirs.getByText(REASON)).toBeVisible()
   await theirs.getByLabel("Target Value, row 14", { exact: true }).fill("1000")
   await expect(theirs.getByText("✓ Saved")).toBeVisible()

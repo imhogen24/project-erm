@@ -49,12 +49,14 @@ export function PhasesScene() {
             {phases.map(({ number, name, has, shows }, index) => (
               <li key={number} className="phase" style={at(index)}>
                 {index > 0 && <Gate className="phase-gate" />}
-                <MachinePicture
-                  name={`p${number}`}
-                  shows={shows}
-                  sizes="(min-width: 1024px) 54vw, 96vw"
-                  className="phase-picture"
-                />
+                <div className="phase-near">
+                  <MachinePicture
+                    name={`p${number}`}
+                    shows={shows}
+                    sizes="(min-width: 1024px) 54vw, 96vw"
+                    className="phase-picture"
+                  />
+                </div>
                 <div className="phase-words">
                   <PhaseLink
                     href={`#${placeOf(number)}`}

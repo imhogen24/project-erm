@@ -2,7 +2,9 @@
 # Makes the pictures of the landing page again: apps/academy/scripts/machine/make.sh [scene…]
 # Scenes: opening, p1 to p7. Without one, all of them. Needs Blender (`render-3d`), `magick`
 # and `avifenc`. `make.sh row` puts the seven beside each other at 200px, in
-# /tmp/machine/row.png, to see that nobody can mix up two. ROUGH=1 makes quick small ones in /tmp/machine and changes no file of the app.
+# /tmp/machine/row.png, to see that nobody can mix up two. ROUGH=1 makes quick small ones in
+# /tmp/machine and changes no file of the app. KEEP=1 makes the files again from the renders
+# that are in /tmp/machine.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -22,9 +24,10 @@ render() { # scene width samples
   render-3d "$here/render.py" "$1" "$big/$1.png" "$2" "$3" | grep -E "RENDERED|Error"
 }
 
-# The cover of the thesis shows the machine, so that picture comes first.
+# The cover of the thesis shows the machine, so that picture comes first, and is made again
+# with every p7: one from before would show the machine as it was then.
 export COVER="$big/cover.png"
-if [[ " ${scenes[*]} " == *" p7 "* && ! -f $COVER ]]; then
+if [[ " ${scenes[*]} " == *" p7 "* && ! ( ${KEEP:-} && -f $COVER ) ]]; then
   render cover 1000 96
 fi
 

@@ -33,7 +33,8 @@ def light(place, to, size, power, colour=(1, 1, 1), spread=180):
 
 # The camera of every picture: far away with a long lens, as a product is photographed.
 # x runs down to the right and y down to the left, as on the drawings of the machine.
-def camera(target, wide, turn=50, rise=24, far=900):
+# `lower` moves what is seen down by a part of its width, and bends nothing.
+def camera(target, wide, turn=50, rise=24, far=900, lower=0.0):
     c = bpy.data.cameras.new("camera")
     o = bpy.data.objects.new("camera", c)
     S = bpy.context.scene
@@ -44,6 +45,7 @@ def camera(target, wide, turn=50, rise=24, far=900):
     o.rotation_euler = (-way).to_track_quat("-Z", "Y").to_euler()
     c.sensor_width = 36
     c.lens = 36 * far / wide
+    c.shift_y = -lower
     c.clip_end = 9000
     S.camera = o
 
@@ -95,7 +97,9 @@ def stage(m, key=1.0, warm=1.0):
     light((-300, -330, 260), MIDDLE, (300, 60), 90 * key)
     light((330, -190, -60), (90, 40, 50), (70, 160), 15 * warm, ORANGE)
     light((320, 160, 60), (100, 50, 40), (24, 160), 9 * warm, ORANGE)
-    camera((60, 40, 60), 194)
+    # As near as leaves 1% of the picture free over the hopper of p5, which floats highest,
+    # and under the front edge of the plate. The rim in app/showpiece.css follows from it.
+    camera((60, 40, 60), 196, lower=0.0118)
 
     return 1
 

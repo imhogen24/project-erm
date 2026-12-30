@@ -1111,6 +1111,38 @@ test("without JavaScript the text and the links are there, and nothing moves for
   await still.close()
 })
 
+test("light runs along the line the supervisor has opened, and not for who asks for less movement", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+  await page.goto("/")
+
+  const lights = page.locator(".passes")
+
+  await expect(lights).toHaveCount(2)
+
+  for (const light of await lights.all()) {
+    await expect(light).toHaveCSS("display", "block")
+
+    // A name alone is not enough: its keyframes can be gone.
+    expect(
+      await light.evaluate((each) =>
+        each
+          .getAnimations()
+          .map((moving) =>
+            moving instanceof CSSAnimation ? moving.animationName : ""
+          )
+      )
+    ).toEqual(["passes"])
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+
+  for (const light of await lights.all()) {
+    await expect(light).toBeHidden()
+  }
+})
+
 test("the sample report turns page by page with the keyboard, and gives the focus back", async ({
   page,
 }) => {

@@ -83,40 +83,175 @@ for (const viewport of [
   })
 }
 
-test("a picture of a phase is fetched when somebody comes near it, and never all at once", async ({
-  page,
-}) => {
-  const fetched = new Set<string>()
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+]) {
+  test(`at ${viewport.width}px the machine stands in the middle between the heading and its name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.goto("/")
 
-  page.on("request", (request) => {
-    const name = request.url().match(/\/machine\/(\w+)-/)?.[1]
+    // Not P5, whose parts float higher, and not the box and the book of P1 and P7.
+    for (const index of [1, 2, 3, 5]) {
+      const name = NAMES[index]!
 
-    if (name) {
-      fetched.add(name)
+      await phases(page).getByRole("link", { name }).click()
+      await expect.poll(() => largeOnes(page)).toEqual([index + 1])
+
+      const heading = await page.locator("#phases-heading").boundingBox()
+      const picture = await phases(page).locator("img").nth(index).boundingBox()
+
+      const words = await phases(page)
+        .getByText(name, { exact: true })
+        .boundingBox()
+
+      // The machine begins 14% under the top of its picture and ends 1% over its foot.
+      const over =
+        picture!.y + picture!.height * 0.14 - (heading!.y + heading!.height)
+
+      const under = words!.y - (picture!.y + picture!.height * 0.99)
+
+      expect(Math.abs(over - under), `${name}: ${over}, ${under}`).toBeLessThan(
+        45
+      )
     }
   })
+}
 
+test("whoever scrolls on steadily sees each phase whole, and never an empty plate for long", async ({
+  page,
+}) => {
   await page.setViewportSize(WIDE)
   await page.goto("/")
-  await page.waitForLoadState("networkidle")
-  await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }))
-  await page.waitForTimeout(500)
-  expect([...fetched]).toEqual(["opening"])
+  await page.evaluate(() =>
+    document.getElementById("phases")!.scrollIntoView({ behavior: "instant" })
+  )
+  await expect.poll(() => largeOnes(page)).toEqual([1])
 
-  // The first, and the one after it, so that it is there in time.
-  await page.evaluate(() => document.getElementById("phases")!.scrollIntoView())
-  await expect
-    .poll(() => [...fetched].toSorted())
-    .toEqual(["opening", "p1", "p2"])
-  await page.waitForTimeout(500)
-  expect(fetched.size).toBe(3)
+  // How strong the seven are, in every frame from now on.
+  const frames = await page.evaluateHandle(() => {
+    const pictures = [...document.querySelectorAll("#phases img")]
+    const seen: number[][] = []
 
-  // Whoever goes straight to the last one pays for no other on the way.
-  await phases(page).getByRole("link", { name: "Thesis and closing" }).click()
-  await expect.poll(() => fetched.has("p7")).toBe(true)
-  await page.waitForTimeout(500)
-  expect([...fetched].toSorted()).toEqual(["opening", "p1", "p2", "p6", "p7"])
+    const look = () => {
+      seen.push(
+        pictures.map((picture) => Number(getComputedStyle(picture).opacity))
+      )
+      requestAnimationFrame(look)
+    }
+
+    look()
+
+    return seen
+  })
+
+  await page.mouse.move(WIDE.width / 2, WIDE.height / 2)
+
+  for (let turn = 0; turn < 34; turn += 1) {
+    await page.mouse.wheel(0, 100)
+    await page.waitForTimeout(100)
+  }
+
+  await expect.poll(() => largeOnes(page)).toEqual([7])
+
+  const seen = await frames.jsonValue()
+
+  expect(
+    NAMES.map((_, index) => Math.max(...seen.map((frame) => frame[index]!)))
+  ).toEqual([1, 1, 1, 1, 1, 1, 1])
+
+  // One gives way to the next at a half, so only a frame or two of each change are weak.
+  expect(
+    seen.filter((frame) => Math.max(...frame) < 0.5).length / seen.length
+  ).toBeLessThan(0.1)
 })
+
+test("nothing in a picture of a phase is cut off by its edge", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  for (const index of NAMES.keys()) {
+    const solid = await page.evaluate(
+      async (address) => {
+        const picture = new Image()
+
+        picture.src = address
+        await picture.decode()
+
+        const { naturalWidth: width, naturalHeight: height } = picture
+
+        const pen = Object.assign(document.createElement("canvas"), {
+          width,
+          height,
+        }).getContext("2d")!
+
+        pen.drawImage(picture, 0, 0)
+
+        const inEdge = (x: number, y: number, w: number, h: number) =>
+          pen
+            .getImageData(x, y, w, h)
+            .data.filter((value, at) => at % 4 === 3 && value > 8).length
+
+        return {
+          top: inEdge(0, 0, width, 1),
+          bottom: inEdge(0, height - 1, width, 1),
+          left: inEdge(0, 0, 1, height),
+          right: inEdge(width - 1, 0, 1, height),
+        }
+      },
+      `/machine/p${index + 1}-1520.avif`
+    )
+
+    expect(solid, `P${index + 1}`).toEqual({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+    })
+  }
+})
+
+for (const viewport of [WIDE, { width: 390, height: 844 }]) {
+  test(`at ${viewport.width}px a picture of a phase is fetched when somebody comes near it, and never all at once`, async ({
+    page,
+  }) => {
+    const fetched = new Set<string>()
+
+    page.on("request", (request) => {
+      const name = request.url().match(/\/machine\/(\w+)-/)?.[1]
+
+      if (name) {
+        fetched.add(name)
+      }
+    })
+
+    await page.setViewportSize(viewport)
+    await page.goto("/")
+    await page.waitForLoadState("networkidle")
+    await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }))
+    await page.waitForTimeout(500)
+    expect([...fetched]).toEqual(["opening"])
+
+    // The first, and the one after it, so that it is there in time.
+    await page.evaluate(() =>
+      document.getElementById("phases")!.scrollIntoView()
+    )
+    await expect
+      .poll(() => [...fetched].toSorted())
+      .toEqual(["opening", "p1", "p2"])
+    await page.waitForTimeout(500)
+    expect(fetched.size).toBe(3)
+
+    // Whoever goes straight to the last one pays for no other on the way.
+    await phases(page).getByRole("link", { name: "Thesis and closing" }).click()
+    await expect.poll(() => fetched.has("p7")).toBe(true)
+    await page.waitForTimeout(500)
+    expect([...fetched].toSorted()).toEqual(["opening", "p1", "p2", "p6", "p7"])
+  })
+}
 
 for (const viewport of [WIDE, { width: 320, height: 640 }]) {
   test(`at ${viewport.width}px each name leads to its phase, with the keyboard too`, async ({
@@ -168,15 +303,16 @@ for (const viewport of [
       await phases(page).getByRole("link", { name }).click()
       await expect.poll(() => largeOnes(page)).toEqual([index + 1])
       // Until every change has come to its end.
-      await page.evaluate(() =>
-        Promise.all(
-          document
-            .getAnimations()
-            .flatMap((moving) =>
-              moving instanceof CSSTransition ? [moving.finished] : []
-            )
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((moving) => moving instanceof CSSTransition).length
+          )
         )
-      )
+        .toBe(0)
 
       const clashes = await page.locator("#phases").evaluate((scene) => {
         const boxes = [
@@ -285,6 +421,71 @@ for (const [how, options] of [
       await context.close()
     })
   }
+}
+
+test("on a phone with less movement asked for, the opening asks for no more than the first two phases", async ({
+  page,
+}) => {
+  const fetched = new Set<string>()
+
+  page.on("request", (request) => {
+    const name = request.url().match(/\/machine\/(p\d)-/)?.[1]
+
+    if (name) {
+      fetched.add(name)
+    }
+  })
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  await page.waitForLoadState("networkidle")
+  await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }))
+  await page.waitForTimeout(500)
+
+  // How far ahead the browser looks is its own choice, about a window and a half.
+  expect([...fetched].filter((name) => name !== "p1" && name !== "p2")).toEqual(
+    []
+  )
+})
+
+for (const [how, options] of [
+  ["with less movement asked for", { viewport: WIDE, reducedMotion: "reduce" }],
+  [
+    "with less movement asked for, on a phone",
+    { viewport: { width: 390, height: 844 }, reducedMotion: "reduce" },
+  ],
+  ["without JavaScript", { viewport: WIDE, javaScriptEnabled: false }],
+  ["on a low window", { viewport: { width: 1280, height: 560 } }],
+] as const) {
+  test(`${how} a link to a phase leads to it, from outside and from its name`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext(options)
+    const page = await context.newPage()
+
+    // From under the bar to the foot of the window, where a phase begins.
+    const expectAtTop = (index: number) =>
+      expect
+        .poll(async () => {
+          const box = await phases(page).locator("img").nth(index).boundingBox()
+          const bar = await page.getByRole("banner").boundingBox()
+
+          return box!.y - bar!.height
+        })
+        .toBeCloseTo(16, -1)
+
+    await page.mainFrame().goto("/#phase-6")
+    await expectAtTop(5)
+
+    for (const index of [0, 3, 6]) {
+      await phases(page).getByRole("link", { name: NAMES[index]! }).click()
+      await expect(page).toHaveURL(new RegExp(`#phase-${index + 1}$`))
+      await expectAtTop(index)
+    }
+
+    await context.close()
+  })
 }
 
 for (const viewport of [WIDE, { width: 390, height: 844 }]) {

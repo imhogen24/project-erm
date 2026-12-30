@@ -17,7 +17,7 @@ import { changeRoles, leaveProject } from "./change-people"
 import { closeProject } from "./close-project"
 import { createProject, whyNoNewProject } from "./create-project"
 import { inviteObserver, inviteStudent, withdrawSupervisor } from "./invite"
-import { listMyProjects, stateOf } from "./list-projects"
+import { listMyProjects, stateOf, workspaceFirst } from "./list-projects"
 import { projectSetup } from "./project-setup"
 import { startPathOf } from "./start-path"
 import { groupShown, listTeamGroups, ownDepartment } from "./team-group"
@@ -720,7 +720,10 @@ describe("what must be ready", () => {
 
     await world.inviteLecturer(id, who.kwaku, EFUA)
     await world.accept(id, efua)
-    expect((await setup()).supervisor.missing).toBe("Waiting to be confirmed")
+    expect((await setup()).supervisor).toMatchObject({
+      missing: "Waiting to be confirmed",
+      waitsFor: "contact",
+    })
 
     const [request] = await world.requestsOf(id)
 
@@ -902,6 +905,11 @@ describe("the list of projects", () => {
     // Not in it, so it is not named.
     expect(list[1]!.workspace).toBeUndefined()
     expect(list[3]!.state).toBe("closed")
+
+    // The page of a workspace puts the list it already has in the same order.
+    const all = await listMyProjects({ ctx: ctx(who.kwaku), input: {} })
+
+    expect(workspaceFirst(all, who.workspace)).toEqual(list)
   })
 
   it("shows IMHOGEN's staff no more than their own", async () => {
@@ -944,5 +952,46 @@ describe("where / and the link back lead", () => {
     expect(await back(who.lecturer, who.workspace)).toBe("/projects")
     expect(await back(who.ama, who.workspace)).toBe("/projects")
     expect(await back(who.akua, who.workspace)).toBe("/projects")
+  })
+})
+
+describe("workspaceFirst", () => {
+  const listed = (
+    id: string,
+    state: "ready" | "setting_up" | "closed" | "completed",
+    workspace?: string
+  ) => ({
+    id,
+    state,
+    workspace: workspace ? { id: workspace, name: "" } : undefined,
+  })
+
+  const names = [
+    listed("a", "completed", "here"),
+    listed("b", "ready", "there"),
+    listed("c", "setting_up", "here"),
+    listed("d", "ready"),
+    listed("e", "closed", "there"),
+    listed("f", "ready", "here"),
+  ]
+
+  const ids = (workspaceId?: string) =>
+    workspaceFirst(names, workspaceId).map(({ id }) => id)
+
+  it("puts those of the workspace first, then the others, each as they came", () => {
+    expect(ids("here")).toEqual(["c", "f", "b", "d", "a", "e"])
+  })
+
+  it("puts finished and closed ones last, those of the workspace before the others", () => {
+    expect(ids("there")).toEqual(["b", "c", "d", "f", "e", "a"])
+  })
+
+  it("keeps the order with no workspace, but for finished and closed ones", () => {
+    expect(ids()).toEqual(["b", "c", "d", "f", "a", "e"])
+  })
+
+  it("leaves the list it was given as it is", () => {
+    ids("here")
+    expect(names.map(({ id }) => id).join("")).toBe("abcdef")
   })
 })

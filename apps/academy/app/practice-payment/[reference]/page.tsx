@@ -7,6 +7,7 @@ import {
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
 import { PracticeButtons } from "@/components/closing-fee/practice-buttons"
+import { LookPage } from "@/components/look/page"
 import { Line } from "@/components/table-line"
 import { pesewasText } from "@/lib/closing-payment"
 import { myContext, orNotFound } from "@/lib/projects"
@@ -28,27 +29,25 @@ export default async function Page({
   )
 
   return (
-    <div className="drafting-grid min-h-svh py-[var(--inset)]">
-      <main className="table-home">
-        <PageSheet
-          title="Practice payment"
-          actions={<PracticeButtons reference={reference} />}
-        >
-          <TableBox title="Payment">
-            <FieldGrid>
-              <FieldItem label={projectName === null ? "Workspace" : "Project"}>
-                <Line typed>{projectName ?? workspaceName}</Line>
-              </FieldItem>
-              <FieldItem label="Amount">
-                <Line>{pesewasText(amount)}</Line>
-              </FieldItem>
-              <FieldItem label="Reference" wide>
-                <Line typed>{reference}</Line>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-        </PageSheet>
-      </main>
-    </div>
+    <LookPage>
+      <PageSheet
+        title="Practice payment"
+        actions={<PracticeButtons reference={reference} />}
+      >
+        <TableBox title="Payment">
+          <FieldGrid>
+            <FieldItem label={projectName === null ? "Workspace" : "Project"}>
+              <Line typed>{projectName ?? workspaceName}</Line>
+            </FieldItem>
+            <FieldItem label="Amount">
+              <Line>{pesewasText(amount)}</Line>
+            </FieldItem>
+            <FieldItem label="Reference" wide>
+              <Line typed>{reference}</Line>
+            </FieldItem>
+          </FieldGrid>
+        </TableBox>
+      </PageSheet>
+    </LookPage>
   )
 }

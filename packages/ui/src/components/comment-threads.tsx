@@ -33,6 +33,9 @@ export type ShownComment = {
   id: string
   authorName: string
   authorRole: string
+  // What the author's face says, for an app with a rule of its own. Left out, the first
+  // letters of the name.
+  authorInitials?: string
   body: string
   // The names it mentions, as they stood when it was written.
   mentions: string[]
@@ -434,7 +437,7 @@ function CommentView({
     >
       <Avatar className="size-9 shrink-0">
         <AvatarFallback className="avatar-soft text-xs">
-          {initialsOf(comment.authorName)}
+          {comment.authorInitials ?? initialsOf(comment.authorName)}
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">

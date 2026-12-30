@@ -63,7 +63,7 @@ const screens: Preview[] = [
     screen: "Public website (RDP-477)",
     path: "/",
     expect:
-      'Signed out, a dark page whatever the device prefers, with white main buttons: "Your final-year engineering project, from first brief to thesis" beside the sample project\'s machine, which stands on a window of the app and out of it. The supervisor asks on DS-014 if it fits through a workshop door, Abena\'s answer is typed, and the hopper lifts off. Then One phase at a time (one project drawn at its seven phases, the first gate orange, and the routes with 7, 5, 6 and 8 phases on one scale), Decide with numbers (three concepts, 4.79 first, beside a requirement with its list open), Supervisors never pay (a dial with 6 of 7 checks, a comment being written, whose arrow opens the panel of DS-014, and three signatures that lead to Approve and P2), Hand in a thesis on a light surface, whose Preview a sample report has four pages, Start free with the three plans, and Start with a brief. "Coming soon" is on Capstone Pro and Studio AI. The key T changes nothing here. Click Routes twice, open Plans and press Back: the landing page stands at One phase at a time again. Signed in, the same address leads to your workspace. Check the keyboard alone, less motion, 375px, and the light page by taking the class "dark" off <html>.',
+      'Signed out, a dark page whatever the device prefers, with white main buttons: "Your final-year engineering project, from first brief to thesis" beside the sample project\'s machine, which stands on a window of the app and out of it. The supervisor asks on DS-014 if it fits through a workshop door, Abena\'s answer is typed, and the hopper lifts off. Then One phase at a time (one project drawn at its seven phases, the first gate orange, and the routes with 7, 5, 6 and 8 phases on one scale), Decide with numbers (three concepts, 4.79 first, beside a requirement with its list open), Supervisors never pay (a dial with 6 of 7 checks, a comment being written, whose arrow opens the panel of DS-014, and three signatures that lead to Approve and P2), Hand in a thesis on a light surface, whose Preview a sample report has four pages, Start free with the three plans, and Start with a brief. "Coming soon" is on Capstone Pro and Studio AI. The key T changes nothing here. Click Routes twice, open Plans and press Back: the landing page stands at One phase at a time again. Signed in, the same address leads to your workspace. Check the keyboard alone, less motion, 375px, and the light page by taking the class "dark" off both `<html>` and the page\'s outer element, `.look`.',
   },
   {
     screen: "Plans and prices (RDP-477)",
@@ -94,7 +94,7 @@ const screens: Preview[] = [
     screen: "Public demo overview (RDP-407)",
     path: "/demo",
     expect:
-      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved, P2 Open, P3–P7 Not open yet). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its foot are Start a design project (to /sign-up?as=student) and Sign in. At 375px the top bar has the logo, Menu (with both links at its foot) and Start. Check light, dark and 375px.',
+      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (a dial with 1 of 7 approved, Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved with a full ring, P2 Open with a partly filled one, P3–P7 Not open yet and empty, the same in the sidebar). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its foot are Start a design project (to /sign-up?as=student) and Sign in. At 375px the top bar has the logo, Menu (with both links at its foot) and Start. Check light, dark and 375px.',
   },
   {
     screen: "Public demo phases (RDP-407)",
@@ -113,7 +113,7 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its row on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; Search; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Dark for whoever never chose a look, also on a light device. Below 1280px a top bar holds the logo, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",
@@ -307,14 +307,14 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      '"1 project". The tile of Automated Cassava Peeler & Grater Prototype has Product design, IGA-2026-001, "Your roles: PL" and Setting up. The last tile, Start new project, is grey and no link, and says "Academy Free allows 1 active project." Check light, dark and 375px.',
+      '"1 project". The row of Automated Cassava Peeler & Grater Prototype has an empty dial, Product design, IGA-2026-001, "Your roles: PL" and Setting up. In the title row Start new project is grey and no link, and says "Academy Free allows 1 active project." Check light, dark and 375px.',
   },
   {
     screen: "Your projects across workspaces (RDP-372)",
     loginAs: ABENA,
     path: "/",
     expect:
-      "Opens Flour Line Team 2026: its three projects, Product design, New process line and Improving a process, then the two cassava projects of other workspaces, each with its own workspace under it. The last tile, Start new project, is grey and no link, because Capstone Pro allows 3 active projects. Cassava Grater with Interlocked Hopper says P1 In review, and Cassava Peeler for Small Processors P1 Open.",
+      "Opens Flour Line Team 2026: its three projects, Product design, New process line and Improving a process, then the two cassava projects of other workspaces, each with its own workspace under it. In the title row Start new project is grey and no link, because Capstone Pro allows 3 active projects. Cassava Grater with Interlocked Hopper says P1 In review, and Cassava Peeler for Small Processors P1 Open.",
   },
   {
     screen: "Start new project (RDP-372)",
@@ -328,7 +328,7 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/projects/<the id of IGA-2026-001, from its tile>",
     expect:
-      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team, Calendar and Limits, then Phases with seven folders, each with Checks and sign-off, whose screens are all grey. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
+      'What is next: a dial with 3 of 4 set up, Calendar, "Waits for Dr. K. Mensah-Bonsu to agree" and Open Calendar. Setup comes before Phases and has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team, Calendar and Limits, then Phases with seven folders, each with Checks and sign-off, whose screens are all grey. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
   },
   {
     screen: "The project form (RDP-372)",
@@ -378,6 +378,48 @@ const screens: Preview[] = [
     path: "/",
     expect:
       "Opens Supervisors to confirm or replace, and the menu has Invitations with 1 after it. Accept Solar-Biomass Flash Dryer: the project opens, its Team page has no email address and no button but Leave. The menu now has Your projects, which opens /projects with that project, and so does the way back inside it. Reset the database afterwards.",
+  },
+  {
+    screen: "What waits, for a student (RDP-479)",
+    loginAs: "returned.lead@university.example",
+    path: "/",
+    expect:
+      'The row of Cassava Peeler with Foot Pedal has a small light and "3 waiting for you". Its Overview starts with What is next: a dial with 0 of 7 approved, the task "Time ten strokes of the pedal with a full drum" with Open minutes, the mention on DS-014, which opens that comment, and "P1 was sent back" with why. Phases has a ring for each, partly filled for P1, and P2 says "Opens when P1 is approved". Check light, dark, the keyboard alone, 390px and 1440px.',
+  },
+  {
+    screen: "What waits, for a supervisor (RDP-479)",
+    loginAs: SUPERVISOR,
+    path: "/",
+    expect:
+      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in ink and the open one in orange. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
+  },
+  {
+    screen: "A table on a phone (RDP-479)",
+    loginAs: "meeting.lead@university.example",
+    path: "/projects/<the id of IGA-2026-464, from its tile>/meetings",
+    expect:
+      "At 390px each meeting is a card: Meeting, When, Where, People and Status, each label over what it says. The state is a small chip, as wide as its word and never a bar across the card. At 320px the day and its times stand on one line, and the page does not scroll sideways. So it is for every table: on /finance/vouchers as finance@imhogen.example, and on /reviews as supervisor.cl3@university.example, where Review is a small button.",
+  },
+  {
+    screen: "A department on a small phone (RDP-479)",
+    loginAs: AKUA,
+    path: "/groups/<the id of Mechanical, from the menu>",
+    expect:
+      "At 320px the page does not scroll sideways. Under Vouchers the code K7QW-4MZT-9RXA stands under Code with its whole Copy button beside it, and Copy works.",
+  },
+  {
+    screen: "A long state on a small phone (RDP-479)",
+    loginAs: "closing.lead@university.example",
+    path: "/projects/<the id of IGA-2026-445, from its tile>/thesis",
+    expect:
+      'At 320px, under Chapters, the card of CH-07 has "Waiting for the supervisor" under Supervisor review as one whole chip, with nothing cut off.',
+  },
+  {
+    screen: "Target dates on a phone (RDP-479)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008, from its tile>",
+    expect:
+      'At 320px, under Phases, each phase has its gate and its date under its name, and a date such as 1 Feb 2027 stays in one piece, also in the rows that say "Data changed" or "Version 2".',
   },
   {
     screen: "The phases of a project (RDP-373)",

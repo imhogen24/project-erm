@@ -12,7 +12,7 @@ import {
   writeOnRow,
 } from "./support/data"
 import { makeMinutes, TITLE } from "./support/final-minutes"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 const SHOW = "Show"
 
@@ -268,6 +268,104 @@ test("a supervisor has what waits on Phases to review, and the minutes", async (
   ).toContainText(TITLE)
 })
 
+test("on a phone a card has no label for an action that is not there", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/inbox")
+
+  const card = row(page, "P1 is ready for review")
+
+  // Every fact has its label, and the place of the action is left out.
+  await expect(card.getByText("Since", { exact: true })).toBeVisible()
+  await expect(card.getByText("Action", { exact: true })).toBeHidden()
+  // By its attribute: a role is not asked of what is hidden.
+  await expect(card.locator('[role="cell"]').last()).toBeHidden()
+
+  // Each label stands over what it says, at the same edge.
+  for (const cell of await card
+    .getByRole("cell")
+    .filter({ visible: true })
+    .all()) {
+    const [label, said] = await Promise.all(
+      [0, 1].map((index) => cell.locator(":scope > *").nth(index).boundingBox())
+    )
+
+    expect(said!.x).toBe(label!.x)
+    expect(said!.y).toBeGreaterThanOrEqual(label!.y + label!.height)
+  }
+})
+
+test("on a phone a button and a chip in a card are as wide as their words, and a card is as wide inside as the shared part makes it", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 320, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/reviews")
+
+  const card = page
+    .getByRole("table", { name: "Waiting for you" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: /^Review / }) })
+
+  // How much of its cell this takes.
+  const partOfItsCell = (part: Locator) =>
+    part.evaluate(
+      (element) =>
+        element.getBoundingClientRect().width /
+        element.closest('[role="cell"]')!.getBoundingClientRect().width
+    )
+
+  expect(
+    await partOfItsCell(card.getByRole("link", { name: /^Review / }))
+  ).toBeLessThan(0.5)
+
+  // The look takes no room from a cell: its label and every line in it start at the
+  // cell's own edge, and the cell is as wide as the card is inside.
+  for (const name of ["Project", "Submitted"]) {
+    const cell = card.getByRole("cell").filter({
+      has: page.locator(":scope > :first-child", { hasText: name }),
+    })
+
+    const { lines, inside, room } = await cell.evaluate((element) => {
+      const row = element.parentElement!
+      const { paddingLeft, paddingRight } = getComputedStyle(row)
+      const { left, width } = element.getBoundingClientRect()
+
+      return {
+        lines: [...element.children].map(
+          (line) => line.getBoundingClientRect().left - left
+        ),
+        inside: width,
+        room:
+          row.getBoundingClientRect().width -
+          parseFloat(paddingLeft) -
+          parseFloat(paddingRight),
+      }
+    })
+
+    expect(lines.length, name).toBeGreaterThan(2)
+    expect(lines, name).toEqual(lines.map(() => 0))
+    expect(Math.abs(inside - room), name).toBeLessThan(1)
+  }
+
+  // The phase it opens has a table with a state in every card.
+  await card.getByRole("link", { name: /^Review / }).click()
+
+  const chip = page
+    .getByRole("table", { name: "Screens" })
+    .locator('[role="cell"] .state-badge')
+    .first()
+
+  await expect(chip).toBeVisible()
+  expect(await partOfItsCell(chip)).toBeLessThan(0.5)
+})
+
 test("staff on no project have no link, and nothing in it", async ({
   page,
 }) => {
@@ -298,4 +396,34 @@ test("on a phone the link is in Menu, and each row is a card", async ({
     await page.emulateMedia({ colorScheme })
     expect(await sidewaysScroll(page)).toBe(0)
   }
+
+  // The choices fill whole lines of one box, each as wide as the others in its line.
+  const box = page.getByRole("radiogroup", { name: SHOW })
+  const { x, width } = (await box.boundingBox())!
+
+  const lines = Map.groupBy(
+    await Promise.all(
+      (await box.getByRole("radio").all()).map(
+        async (each) => (await each.boundingBox())!
+      )
+    ),
+    ({ y }) => Math.round(y)
+  )
+
+  expect(lines.size).toBeLessThanOrEqual(2)
+
+  for (const line of lines.values()) {
+    const last = line.at(-1)!
+
+    expect(line[0]!.x - x).toBeLessThanOrEqual(8)
+    expect(x + width - (last.x + last.width)).toBeLessThanOrEqual(8)
+    expect(Math.abs(line[0]!.width - last.width)).toBeLessThanOrEqual(2)
+  }
+
+  // Not the half circles of a box with one line.
+  expect(
+    await box.evaluate((each) =>
+      parseFloat(getComputedStyle(each).borderRadius)
+    )
+  ).toBeLessThanOrEqual(16)
 })

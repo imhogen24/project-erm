@@ -30,6 +30,9 @@ const phase = (
 ) => ({
   id,
   label,
+  title: label,
+  state: "open" as const,
+  stateName: "Open",
   tools,
   page: { href: `/projects/${ID}/phases/${id}`, label: "Checks and sign-off" },
   ...more,

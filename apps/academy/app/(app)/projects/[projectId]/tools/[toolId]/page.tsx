@@ -35,6 +35,7 @@ import {
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
+import { faceInitials } from "@/lib/face-initials"
 import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { isOpenPhase } from "@/lib/project-work"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
@@ -266,7 +267,7 @@ export default async function Page({
     record && threads
       ? {
           recordId: record.id,
-          threads: shownThreads(threads),
+          threads: shownThreads(threads, faceInitials),
           add: addCommentAction,
           resolve: resolveCommentAction,
           canWrite: noComment === undefined,

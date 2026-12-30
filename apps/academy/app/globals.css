@@ -1,6 +1,7 @@
 @import "@imhogen/ui/globals.css";
 @import "./look.css";
 @import "./website.css";
+@import "./look-app.css";
 
 /* A page of the sample report: white paper with dark ink in either theme. The colours
    made from the theme's are worked out again here, from the paper's own. */

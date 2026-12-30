@@ -25,9 +25,11 @@ export function TableBox({
   return (
     <section
       aria-label={title}
+      data-slot="table-box"
       className={cn("border border-foreground/20", className)}
     >
       <h2
+        data-slot="table-box-title"
         id={titleId}
         tabIndex={titleId === undefined ? undefined : -1}
         className="border-b border-foreground/20 px-4 py-2.5 text-sm font-normal outline-none"
@@ -61,7 +63,7 @@ export function DataTable({
   children: ReactNode
 }) {
   return (
-    <div className="table-scroll @xl:overflow-x-auto">
+    <div data-slot="data-table" className="table-scroll @xl:overflow-x-auto">
       <div
         role="table"
         aria-label={label}
@@ -137,7 +139,7 @@ export function DataCell({
 // the box is wide enough. Never a "Field | Answer" table.
 export function FieldGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="@container">
+    <div data-slot="field-grid" className="@container">
       <div className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2">
         {children}
       </div>
@@ -158,6 +160,7 @@ export function FieldItem({
 }) {
   return (
     <div
+      data-slot="field-item"
       className={cn("flex min-w-0 flex-col gap-2", wide && "@3xl:col-span-2")}
     >
       <span className="text-sm font-medium">{label}</span>

@@ -697,7 +697,11 @@ export function TableEditor({
 
   return (
     <div ref={box} className="@container w-full">
-      <div className={look("table-scroll @md:overflow-x-auto")}>
+      <div
+        data-slot="table-editor"
+        data-cards={asCards || undefined}
+        className={look("table-scroll @md:overflow-x-auto")}
+      >
         <div
           role="table"
           aria-label={field.label}

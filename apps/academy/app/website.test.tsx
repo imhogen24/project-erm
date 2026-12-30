@@ -272,16 +272,36 @@ describe("the page Plans", () => {
   })
 })
 
+const tsxIn = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" }).flatMap((name) =>
+    name.endsWith(".tsx") ? [join(folder, name)] : []
+  )
+
+// The files of the public website, and every part of the look they use. The app's frame has
+// parts of the look too, and those do move with the router.
+function websiteFiles() {
+  const files = new Set(tsxIn("components/website"))
+
+  for (const file of files) {
+    const uses = readFileSync(file, "utf8").matchAll(
+      /from "@\/(components\/look\/[^"]+)"/g
+    )
+
+    for (const [, part] of uses) {
+      files.add(`${part}.tsx`)
+    }
+  }
+
+  return [...files]
+}
+
 // The browser alone moves from these pages. A router link beside the plain jump to a section
 // is where a second click did nothing and Back showed the wrong page.
 it("has no link of the router on the public website", () => {
-  const files = ["components/website", "components/look"].flatMap((folder) =>
-    readdirSync(folder, { recursive: true, encoding: "utf8" }).flatMap(
-      (name) => (name.endsWith(".tsx") ? [join(folder, name)] : [])
-    )
-  )
+  const files = websiteFiles()
 
   expect(files.length).toBeGreaterThan(20)
+  expect(files).toContain("components/look/look-link.tsx")
 
   for (const file of files) {
     expect(readFileSync(file, "utf8"), file).not.toMatch(

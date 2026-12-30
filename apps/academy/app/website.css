@@ -68,6 +68,14 @@
   font-weight: 500;
 }
 
+/* The names beside the thesis: where it is drawn smaller they are larger in it, so they can
+   still be read. On a phone they are not there, nor the lines that lead to them. */
+@media (max-width: 1279px) {
+  .thesis-scene text {
+    font-size: 6.6px;
+  }
+}
+
 /* ---- The opening ---- */
 
 /* The machine stands on the window and out of it. Its place follows from its width, so

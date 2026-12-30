@@ -34,13 +34,6 @@ export const pesewasText = (pesewas: number) =>
 
 export type VoucherState = "active" | "expired" | "stopped" | "used_up"
 
-export const voucherStateNames = {
-  active: "Active",
-  expired: "Expired",
-  stopped: "Stopped",
-  used_up: "Used up",
-} as const satisfies Record<VoucherState, string>
-
 // "3 of 10".
 export const usedText = ({ used, teams }: { used: number; teams: number }) =>
   `${used} of ${teams}`

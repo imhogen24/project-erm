@@ -1,6 +1,8 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
+import { wordOf } from "@/lib/states"
+import { StateRing } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -12,15 +14,13 @@ import {
 } from "@/components/look/list"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { Line } from "@/components/table-line"
-import { LookMark } from "@/components/look/mark"
-import { LookRing } from "@/components/look/ring"
-import { ReviewChip } from "@/components/thesis/review-chip"
+import { ChapterReviewState } from "@/components/thesis/chapter-review-state"
 import { dayOf } from "@/lib/project-calendar"
 import { toolPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
 import { numberedName, type ListedChapter } from "@/lib/thesis"
-import { chapterStatusNames, ofAll } from "@/lib/thesis-review"
+import { ofAll } from "@/lib/thesis-review"
 import type { ShownReview } from "@/lib/thesis-shown"
 
 type ReviewedRow = ListedChapter & { reviewed: ShownReview }
@@ -54,7 +54,7 @@ export function ChaptersBox({
           facts: ["Ch ID", "Owner", "Pages", "Supervisor review"],
           texts: ["Must hold", "Approved work"],
         }}
-        template="minmax(0, 1fr) max-content max-content max-content 11rem 9rem"
+        template="minmax(0, 1fr) max-content max-content max-content 12rem 6rem"
         className="look-list-signs"
       >
         {chapters.map((chapter) => {
@@ -69,13 +69,7 @@ export function ChaptersBox({
               name={
                 <LookListName
                   label="Chapter"
-                  lead={
-                    isOut ? (
-                      <LookRing part={0} isSkipped />
-                    ) : (
-                      <LookMark is={status === "ready" ? "done" : "open"} />
-                    )
-                  }
+                  lead={<StateRing kind="chapter" is={status} />}
                 >
                   {isOut ? (
                     <span className="look-list-title">{chapter.name}</span>
@@ -91,7 +85,7 @@ export function ChaptersBox({
               }
               state={
                 <LookListState label="Status">
-                  <span>{chapterStatusNames[status]}</span>
+                  <span>{wordOf("chapter", status)}</span>
                   {isOut && <Line>{chapter.leftOut}</Line>}
                 </LookListState>
               }
@@ -116,14 +110,14 @@ export function ChaptersBox({
                   </LookListFact>
                   <LookListFact label="Supervisor review">
                     {chapter.reviewed.review && (
-                      <>
-                        <ReviewChip reviewed={chapter.reviewed} />
+                      <span className="look-together">
+                        <ChapterReviewState reviewed={chapter.reviewed} />
                         {chapter.reviewed.at && (
                           <span className="whitespace-nowrap">
                             {shownDay(dayOf(chapter.reviewed.at))}
                           </span>
                         )}
-                      </>
+                      </span>
                     )}
                   </LookListFact>
                 </>

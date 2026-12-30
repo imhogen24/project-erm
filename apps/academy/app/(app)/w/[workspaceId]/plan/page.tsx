@@ -1,5 +1,6 @@
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { LookMessage } from "@/components/look/message"
 import { AppFrame } from "@/components/app-frame"
 import { AwaitPayment } from "@/components/closing-fee/await-payment"
 import { PayFee } from "@/components/closing-fee/pay-buttons"
@@ -47,13 +48,9 @@ async function readPlanParts({
   return (
     <PayParts>
       {plan.lastTry === "not_through" && (
-        <p
-          role="alert"
-          data-tone="error"
-          className="note-panel text-sm font-medium"
-        >
+        <LookMessage role="alert" tone="error">
           {closingFeeMessages.notThrough}
-        </p>
+        </LookMessage>
       )}
       {plan.lastTry === "waiting" && reference && (
         <AwaitPayment
@@ -61,27 +58,28 @@ async function readPlanParts({
         />
       )}
       {plan.endNote && (
-        <div
-          role="status"
-          className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
+        <LookMessage
+          action={
+            plan.endNote.kind === "ending" &&
+            addWeeks && (
+              <BuyPlan
+                workspaceId={workspaceId}
+                purchaseId={purchase?.id}
+                offer={addWeeks.offer}
+                students={plan.students}
+                chosen={
+                  purchase?.plan === addWeeks.offer.plan
+                    ? purchase.mayChange
+                    : undefined
+                }
+                label="Add weeks"
+                isMain={!purchase}
+              />
+            )
+          }
         >
           <p className="font-medium">{plan.endNote.text}</p>
-          {plan.endNote.kind === "ending" && addWeeks && (
-            <BuyPlan
-              workspaceId={workspaceId}
-              purchaseId={purchase?.id}
-              offer={addWeeks.offer}
-              students={plan.students}
-              chosen={
-                purchase?.plan === addWeeks.offer.plan
-                  ? purchase.mayChange
-                  : undefined
-              }
-              label="Add weeks"
-              isMain={!purchase}
-            />
-          )}
-        </div>
+        </LookMessage>
       )}
       <LookBlock title="Plan" titleId={PLAN_BOX_ID} isTitleHidden>
         <LookDetails className="look-figures">

@@ -64,12 +64,11 @@ const subjectOf = (selector: string) =>
 describe("the look of Academy's app", () => {
   // The rules stand outside the layers and win over every utility class. A `display` on a
   // shared part would so undo the `hidden` a page puts on it, as it did for an empty cell
-  // of a card. The body of a page sheet, the button that opens the sidebar again and the
-  // group around a head's chips take no class from a page, so nothing but the look hides
-  // them. Nor do the words that are picked in a list.
+  // of a card. The body of a page sheet and the button that opens the sidebar again take no
+  // class from a page, so nothing but the look hides them. Nor do the words that are picked in a list.
   it("gives a display only to its own parts, never to a shared one a page may hide", () => {
     const own =
-      /\.look-[a-z-]+|^\.page-sheet-body(\[data-flush="true"\])?$|^\.sidebar-reopen$|^\[data-slot="record-chips"\]$|^\.select-trigger>\[data-slot="select-value"\]/
+      /\.look-[a-z-]+|^\.page-sheet-body(\[data-flush="true"\])?$|^\.sidebar-reopen$|^\.select-trigger>\[data-slot="select-value"\]/
 
     const shared = displaysOf(css)
       .filter(({ value }) => value !== "none")

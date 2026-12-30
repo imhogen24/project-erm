@@ -1,10 +1,10 @@
 import type { ReactNode } from "react"
 
+import { LookState } from "@/components/look/state"
 import { shareParts, shareWords } from "@/components/closing-fee/shares-box"
 import { LookDetail, LookDetails } from "@/components/look/details"
 import { LookMoneyPanel } from "@/components/look/money-panel"
 import { CancelPurchase } from "@/components/plan/cancel-purchase"
-import { closingFeeStateNames } from "@/lib/closing-payment"
 import type { PurchaseView } from "@/lib/plan-page"
 
 // The purchase that was started and is not settled: how much of it is left, and the buttons
@@ -29,11 +29,7 @@ export const PurchaseBox = ({
       words={shares && shareWords(shares)}
       label="Left to pay"
       amount={left}
-      state={
-        <span className="status-chip w-fit" data-open>
-          {closingFeeStateNames[state]}
-        </span>
-      }
+      state={<LookState kind="closing_fee" is={state} />}
       figures={[
         { label: "Paid", value: paid },
         { label: "Price", value: price },

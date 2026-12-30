@@ -168,11 +168,7 @@ export function CalendarEditor({
   }
 
   const error = (field: string, id: string) =>
-    errors[field] && (
-      <FieldError id={`${id}-error`} className="text-sm">
-        {errors[field]}
-      </FieldError>
-    )
+    errors[field] && <FieldError id={`${id}-error`}>{errors[field]}</FieldError>
 
   return (
     <>

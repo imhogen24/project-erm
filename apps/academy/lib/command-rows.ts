@@ -7,7 +7,6 @@ import { holdsEveryWord, plain } from "@imhogen/ui/lib/search-options"
 
 import type { AppLinks, ProjectLink } from "@/lib/menu-links"
 import type { MinutesLine } from "@/lib/minutes/shown"
-import { minutesStateNames } from "@/lib/minutes/words"
 import type { PhaseTree } from "@/lib/phase-tree"
 import {
   minutesPdfPath,
@@ -25,7 +24,7 @@ import {
   standards,
   type Standard,
 } from "@/lib/standards"
-import { states, type Ring } from "@/lib/states"
+import { shownStateOf, states, wordOf, type Ring } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 // What the command menu offers: the groups and rows of a search, worked out from what
@@ -231,16 +230,17 @@ const pageEntry = ({ href, label, detail, ring }: Page): Entry => ({
   action: { kind: "page", href },
 })
 
-const projectStates: Partial<Record<ProjectState, string>> = {
-  completed: "Completed",
-  closed: "Closed",
-}
+// One that is over says so. The others need no word: they are under way.
+const overState = (state: ProjectState) =>
+  state === "completed" || state === "closed"
+    ? shownStateOf("project", state)
+    : undefined
 
 const minutesName = ({ title }: CommandExtras["minutes"][number]) =>
   title.trim() || "No title"
 
 const minutesFacts = ({ state, date }: CommandExtras["minutes"][number]) =>
-  together(minutesStateNames[state], date && shownDay(date))
+  together(wordOf("meeting_minutes", state), date && shownDay(date))
 
 // Every group with every row, in the order of the menu.
 function allGroups(
@@ -344,7 +344,8 @@ function allGroups(
       rows: projects.map(({ id, title, code, state }) => ({
         id: `project:${id}`,
         name: title,
-        detail: together(code, projectStates[state]),
+        detail: together(code, overState(state)?.word),
+        ring: overState(state)?.ring,
         code,
         action: { kind: "page", href: projectPath(id) },
       })),
@@ -356,6 +357,7 @@ function allGroups(
         id: `minutes:${each.id}`,
         name: minutesName(each),
         detail: minutesFacts(each),
+        ring: shownStateOf("meeting_minutes", each.state).ring,
         action: { kind: "minutes", id: each.id },
       })),
     },

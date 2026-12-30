@@ -96,10 +96,8 @@ function Amount({ control }: { control: Control<VoucherFields> }) {
 
   return (
     <Field>
-      <FieldLabel htmlFor="voucher-amount" className="text-sm">
-        Amount
-      </FieldLabel>
-      <output id="voucher-amount" className="text-base tabular-nums">
+      <FieldLabel htmlFor="voucher-amount">Amount</FieldLabel>
+      <output id="voucher-amount" className="look-fixed tabular-nums">
         {amount === undefined ? "-" : pesewasText(amount)}
       </output>
     </Field>

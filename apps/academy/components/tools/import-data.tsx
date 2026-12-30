@@ -194,7 +194,7 @@ function ImportForm({
               ref={input}
               type="file"
               accept=".json,application/json"
-              className="h-(--control-height) px-3 text-sm file:mr-3 file:h-full file:text-sm md:text-sm"
+              className="file:mr-3 file:h-full"
               // So the same file, once corrected, can be chosen again.
               onClick={(event) => {
                 event.currentTarget.value = ""
@@ -210,7 +210,10 @@ function ImportForm({
           )}
         </DialogField>
       </div>
-      <p role="status" className={checked ? "sr-only" : "text-sm empty:hidden"}>
+      <p
+        role="status"
+        className={checked ? "sr-only" : "look-text-small empty:hidden"}
+      >
         {isChecking ? "Checking…" : checked && reportInWords(checked.report)}
       </p>
       {checked && (
@@ -219,7 +222,7 @@ function ImportForm({
             <div
               ref={result}
               tabIndex={-1}
-              className="min-w-0 text-sm font-medium [overflow-wrap:anywhere] outline-none"
+              className="look-label min-w-0 [overflow-wrap:anywhere] outline-none"
             >
               {checked.fileName}
             </div>
@@ -259,8 +262,8 @@ export function ImportData(props: Screen & Actions) {
       isWide
       title="Import data"
       trigger={
-        <Button variant="outline" className="h-10 gap-2 px-4">
-          <UploadSimpleIcon aria-hidden className="size-4" />
+        <Button variant="outline">
+          <UploadSimpleIcon aria-hidden />
           Import data
         </Button>
       }

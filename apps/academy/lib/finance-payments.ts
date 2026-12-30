@@ -30,14 +30,6 @@ export type FinanceState =
   // Ended with the project itself, such as a design that was closed early.
   | "ended"
 
-export const financeStateNames: Record<FinanceState, string> = {
-  not_paid: "Not paid",
-  part_paid: "Part paid",
-  paid: "Paid",
-  refunded: "Refunded",
-  ended: "Ended",
-}
-
 export const boughtNames: Record<ClosingPurchase, string> = {
   project: "One project",
   research_with_design: "Research and one linked design",

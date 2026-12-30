@@ -3,11 +3,8 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
-import {
-  storages,
-  type FileStorage,
-  type Storages,
-} from "@imhogen/engine/files/storage"
+import { getApp } from "@imhogen/engine/app-definition"
+import type { FileStorage, Storages } from "@imhogen/engine/files/storage"
 
 import { env } from "@/env"
 
@@ -57,10 +54,10 @@ const hasToken = () => {
 // loudly without its token. The app under test never does, whatever token is around, so
 // a test run leaves nothing in the real storage. Development uses UploadThing when it
 // has a token that can work, and the disk otherwise, as `localTransport` stands in for
-// Resend. Seed files always come from `storages.seed`.
+// Resend. Seed files always come from the app's own.
 export function emailStorage(): Storages {
   const real =
     env.NODE_ENV === "production" || (env.NODE_ENV !== "test" && hasToken())
 
-  return real ? storages : { uploadthing: localUploadStorage }
+  return real ? getApp().storages() : { uploadthing: localUploadStorage }
 }

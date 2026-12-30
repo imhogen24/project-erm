@@ -26,6 +26,7 @@ import { z } from "zod"
 
 import { routes } from "@/lib/project-routes"
 import type { DataField, ScreenData } from "@/lib/screen-data"
+import { wordOf } from "@/lib/states"
 
 import {
   answerCell,
@@ -376,13 +377,6 @@ function gridSheet(
 
 const numberCell = (value: number): SheetCell => ({ kind: "plain", value })
 
-const stateWords = {
-  open: "Open",
-  in_review: "In review",
-  approved: "Approved",
-  skipped: "Skipped",
-} satisfies Record<ScreenData["phase"]["state"], string>
-
 function aboutSheet(data: ScreenData): XlsxSheet {
   const { project, phase } = data
 
@@ -400,7 +394,10 @@ function aboutSheet(data: ScreenData): XlsxSheet {
     [
       "State",
       plain(
-        `${stateWords[phase.state]}${phase.thesis_only ? ", thesis only" : ""}`
+        wordOf(
+          "phase",
+          phase.thesis_only ? "approved_thesis_only" : phase.state
+        )
       ),
     ],
     ...(phase.version === null

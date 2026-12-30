@@ -1,6 +1,7 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
 import { uploadedFileContent } from "@imhogen/engine/files/files"
-import { storages, type Storages } from "@imhogen/engine/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { TooManyDownloadsError } from "@imhogen/engine/pdf/attached-files"
 import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 
@@ -24,7 +25,7 @@ export async function renderPick({
   projectId,
   pick,
   now = new Date(),
-  storage = storages,
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   projectId: string

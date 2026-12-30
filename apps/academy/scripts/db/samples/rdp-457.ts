@@ -198,7 +198,7 @@ export const closingResearch: Sample = {
       loginAs: closingLead.email,
       path: `/projects/<the id of ${CLOSING_PROJECT}>/phases/04H`,
       expect:
-        'P8 Thesis and closing, Open. G-8.1 Passed ("7 of 7"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Failed ("2 of 3", "Not confirmed: ACK-03."), G-8.4 Passed ("7 of 7"), T-1 Failed (CH-07 to CH-10) and T-2 Failed (FB-03). The release list has REL-01 to REL-04, all on No. Sign-off says what PL, DE, and TE or AN sign for. Once QA-05 passes, so does G-8.2.',
+        'P8 Thesis and closing, Open. G-8.1 Passed ("7 of 7"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Failed ("2 of 3", "Not confirmed: ACK-03."), G-8.4 Passed ("7 of 7"), T-1 Failed (CH-07 to CH-10) and T-2 Failed (FB-03). The release list has REL-01 to REL-04, all on Not checked. Sign-off says what PL, DE, and TE or AN sign for. Once QA-05 passes, so does G-8.2.',
     },
     {
       screen: "Vault, Hours & Handoff (RDP-458)",

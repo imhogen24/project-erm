@@ -5,6 +5,7 @@ import { z } from "zod"
 import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
+import { FileNotFoundError } from "@imhogen/engine/files/storage"
 import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import { uploadPdf } from "@/server/pdf/previews"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
@@ -43,7 +44,8 @@ export async function GET(
   } catch (error) {
     if (
       error instanceof PermissionDeniedError ||
-      error instanceof RecordNotFoundError
+      error instanceof RecordNotFoundError ||
+      error instanceof FileNotFoundError
     ) {
       notFound()
     }

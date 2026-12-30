@@ -1,12 +1,13 @@
 import Link from "next/link"
 
+import { LookMessage } from "@/components/look/message"
 import type { PaidDesignShown } from "@/lib/linked-rows"
 import { projectPath } from "@/lib/project-paths"
 
 // That a research project has paid for one linked design, and which project uses it.
 export function PaidDesignLine({ usedBy }: PaidDesignShown) {
   return (
-    <p className="note-panel text-sm">
+    <LookMessage role="note">
       One linked design is paid for
       {usedBy && (
         <>
@@ -14,7 +15,7 @@ export function PaidDesignLine({ usedBy }: PaidDesignShown) {
           {usedBy.projectId ? (
             <Link
               href={projectPath(usedBy.projectId)}
-              className="whitespace-nowrap underline underline-offset-4"
+              className="look-text-link whitespace-nowrap"
             >
               {usedBy.code}
             </Link>
@@ -24,6 +25,6 @@ export function PaidDesignLine({ usedBy }: PaidDesignShown) {
         </>
       )}
       .
-    </p>
+    </LookMessage>
   )
 }

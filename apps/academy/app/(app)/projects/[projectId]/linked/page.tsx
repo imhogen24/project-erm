@@ -47,7 +47,7 @@ export default async function Page({
         below={
           linked &&
           linked.rows.length > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="look-beside">
               {linked.started} of {linked.rows.length} started
             </p>
           )

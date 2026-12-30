@@ -85,7 +85,7 @@ const layoutScreens = [
   { by: kwabena, toolId: CAD_CLASH_DFMA, values: sampleCadDfma },
 ]
 
-// REL-01, REL-02 and REL-04 are Yes; REL-03 is No, as in the sheet.
+// REL-01, REL-02 and REL-04 are Checked; REL-03 is Not checked, as in the sheet.
 const layoutReleases = ["REL-01", "REL-02", "REL-04"] as const
 
 // Hands in the second phase and has it approved, as the app does it, then fills in the
@@ -332,7 +332,7 @@ export const layoutSample: Sample = {
       loginAs: kwabena.email,
       path: `/projects/<the id of ${requestId}>/phases/02C`,
       expect:
-        'All five screens of 02C (0 wrong) and nine checks: G-3.1 to G-3.6 pass; G-3.7 fails (GHS 80 over), G-3.8 fails (Not clean: CAD-06.) and G-3.9 fails (Not met: DFM-05.). Release list has REL-01, REL-02 and REL-04 on Yes, REL-03 on No, and DE, AN and CA unsigned. Fixing the motor cost (870), CAD-06 (Fits Locked? Yes), DFM-05 (100) and REL-03 (Yes), signing as DE, AN and CA, and submitting lets supervisor.cl3@university.example approve the phase and open P4. Reset the database afterwards.',
+        "All five screens of 02C (0 wrong) and nine checks: G-3.1 to G-3.6 pass; G-3.7 fails (GHS 80 over), G-3.8 fails (Not clean: CAD-06.) and G-3.9 fails (Not met: DFM-05.). Release list has REL-01, REL-02 and REL-04 on Checked, REL-03 on Not checked, and DE, AN and CA unsigned. Fixing the motor cost (870), CAD-06 (Fits Locked? Yes), DFM-05 (100) and REL-03 (Checked), signing as DE, AN and CA, and submitting lets supervisor.cl3@university.example approve the phase and open P4. Reset the database afterwards.",
     },
   ],
 }

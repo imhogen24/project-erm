@@ -62,9 +62,7 @@ function AboutForm({
             label={
               <>
                 Text{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
+                <span className="look-ink-quiet font-normal">(optional)</span>
               </>
             }
             field={field}

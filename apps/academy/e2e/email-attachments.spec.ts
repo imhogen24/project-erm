@@ -854,6 +854,16 @@ test("typing while a PDF is being removed saves cleanly, and a missing pick keep
     await fromCell.evaluate((element) => getComputedStyle(element).overflowWrap)
   ).not.toBe("anywhere")
 
+  // The State of a screen has its ring. A file that is gone has only its red words.
+  const stateIn = (name: RegExp) =>
+    box(page, "PDFs").getByRole("row", { name }).locator(".look-state")
+
+  await expect(stateIn(/P1\.6 Master Design Spec/)).toHaveText("Draft")
+  await expect(
+    stateIn(/P1\.6 Master Design Spec/).locator(".look-ring")
+  ).toHaveCount(1)
+  await expect(stateIn(/shaft-drawing\.pdf/)).toHaveCount(0)
+
   // Delay every POST on the draft by 1s so typing before, during and after Remove overlaps.
   await page.route(`**/emails/${draftId}`, async (route) => {
     if (route.request().method() === "POST") {

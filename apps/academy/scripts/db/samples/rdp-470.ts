@@ -360,14 +360,14 @@ export const clientPortalSample: Sample = {
       loginAs: kwabenaDarko.email,
       path: "/shared/<the id of Cassava Grater for Akuafo Foods>/phases/02A",
       expect:
-        'Back link to Cassava Grater for Akuafo Foods, title P1 Brief and specifications over "Approved, version 1, <day>, Dr. K. Mensah-Bonsu", and box Screens (SN and Screen links) with no checks, sign-off, reviews, changes or minutes. Opening P1.1 Design Brief shows ">=150 kg/hr" (while client.lead@university.example sees ">=180 kg/hr" on the team page), "Approved <day>, version 1" with the back link to the phase, the top bar with project title, ID, route, Locked and Export PDF (no Export data, no Prepared/Checked by), the context diagram opening large, and no comments or row comment buttons. Export PDF downloads a clean PDF with Project ID, Version and Approved on. /phases/02C and /phases/02G say "Page not found". Check light, dark, keyboard alone and 375px.',
+        'Back link to Cassava Grater for Akuafo Foods, title P1 Brief and specifications over the ring and word Approved with "Version 1, <day>, Dr. K. Mensah-Bonsu" beside it, and box Screens (SN and Screen links) with no checks, sign-off, reviews, changes or minutes. Opening P1.1 Design Brief shows ">=150 kg/hr" (while client.lead@university.example sees ">=180 kg/hr" on the team page), "Approved <day>, version 1" with the back link to the phase, the top bar with project title, ID, route, Locked and Export PDF (no Export data, no Prepared/Checked by), the context diagram opening large, and no comments or row comment buttons. Export PDF downloads a clean PDF with Project ID, Version and Approved on. /phases/02C and /phases/02G say "Page not found". Check light, dark, keyboard alone and 375px.',
     },
     {
       screen: "Client downloading the thesis on a finished project (RDP-471)",
       loginAs: kwabenaDarko.email,
       path: "/shared/<the id of Cassava Grater with Safety Guard>",
       expect:
-        'The title row has Download thesis (while Cassava Grater for Akuafo Foods has none). P1 to P6 are links, and P7 Thesis and closing stays plain text. Download thesis downloads the full thesis PDF. Check light, dark, keyboard alone and 375px.',
+        "The title row has Download thesis (while Cassava Grater for Akuafo Foods has none). P1 to P6 are links, and P7 Thesis and closing stays plain text. Download thesis downloads the full thesis PDF. Check light, dark, keyboard alone and 375px.",
     },
   ],
 }

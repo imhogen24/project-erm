@@ -18,10 +18,10 @@ export function ExportMenu({ choices }: { choices: readonly ExportChoice[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className="h-10 gap-2 px-4">
-          <DownloadSimpleIcon aria-hidden className="size-4" />
+        <Button type="button" variant="secondary">
+          <DownloadSimpleIcon aria-hidden />
           Export
-          <CaretDownIcon aria-hidden className="size-3" />
+          <CaretDownIcon aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">

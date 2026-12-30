@@ -141,7 +141,7 @@ export function SendInvitationsAgain({
       </div>
       <p
         role="status"
-        className={shown ? "text-sm text-destructive" : "sr-only"}
+        className={shown ? "look-text-small look-ink-wrong" : "sr-only"}
       >
         {shown}
       </p>

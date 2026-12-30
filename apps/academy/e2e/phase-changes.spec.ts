@@ -192,7 +192,11 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   await theirs.goto(phaseOf(project))
   await state(theirs, "Open for a change")
   await expect(
-    theirs.getByRole("radio", { name: "No", checked: true })
+    theirs.getByRole("radio", {
+      name: "Not checked",
+      exact: true,
+      checked: true,
+    })
   ).toHaveCount(4)
   await expect(row(theirs, "Sign-off", "Approved")).toHaveCount(0)
 
@@ -210,9 +214,13 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   for (const id of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
     const release = row(theirs, "Release list", id)
 
-    await release.getByRole("radio", { name: "Yes" }).click()
+    await release.getByRole("radio", { name: "Checked", exact: true }).click()
     await expect(
-      release.getByRole("radio", { name: "Yes", checked: true })
+      release.getByRole("radio", {
+        name: "Checked",
+        exact: true,
+        checked: true,
+      })
     ).toBeVisible()
   }
 

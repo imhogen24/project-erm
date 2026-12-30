@@ -1,7 +1,8 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { cn } from "@imhogen/ui/lib/utils"
-import { LookMark } from "@/components/look/mark"
+import { wordOf } from "@/lib/states"
+import { StateRing } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -24,11 +25,7 @@ import { dayOf } from "@/lib/project-calendar"
 import { feedbackRowId } from "@/lib/project-paths"
 import { roleNames } from "@/lib/role-names"
 import { numberedName, type ListedChapter } from "@/lib/thesis"
-import {
-  feedbackSourceNames,
-  feedbackStatusNames,
-  isUnanswered,
-} from "@/lib/thesis-feedback"
+import { feedbackSourceNames, isUnanswered } from "@/lib/thesis-feedback"
 import { answerButtonId, closeButtonId, FEEDBACK_ID } from "@/lib/thesis-page"
 import { ofAll } from "@/lib/thesis-review"
 import type { ShownPoint } from "@/lib/thesis-shown"
@@ -41,7 +38,7 @@ const SaidLines = ({
   said: NonNullable<ShownPoint["answer"]>
 }) => (
   <span className="block">
-    <Line typed className="text-foreground">
+    <Line typed className="look-ink-full">
       {text}
     </Line>{" "}
     <span>
@@ -60,7 +57,7 @@ function ResolutionCell({
     <LookListText label="Resolution" says>
       {askedAgain && (
         <>
-          <span className="block text-destructive">Asked again</span>
+          <span className="look-ink-wrong block">Asked again</span>
           <SaidLines said={askedAgain} />
         </>
       )}
@@ -207,11 +204,7 @@ export function FeedbackBox({
               name={
                 <LookListName
                   label="Comment"
-                  lead={
-                    <LookMark
-                      is={point.status === "closed" ? "done" : "open"}
-                    />
-                  }
+                  lead={<StateRing kind="feedback" is={point.status} />}
                 >
                   <Line typed className="look-list-title">
                     {point.comment}
@@ -221,13 +214,7 @@ export function FeedbackBox({
               }
               state={
                 <LookListState label="Status">
-                  <span
-                    className={
-                      point.status === "closed" ? undefined : "text-foreground"
-                    }
-                  >
-                    {feedbackStatusNames[point.status]}
-                  </span>
+                  <span>{wordOf("feedback", point.status)}</span>
                   {point.closedAt && (
                     <span className="whitespace-nowrap">
                       {shown(point.closedAt)}
@@ -264,7 +251,7 @@ export function FeedbackBox({
                     <span
                       className={cn(
                         "whitespace-nowrap",
-                        point.isLate && "text-destructive"
+                        point.isLate && "look-ink-wrong"
                       )}
                     >
                       {point.targetDate ? shownDay(point.targetDate) : "-"}

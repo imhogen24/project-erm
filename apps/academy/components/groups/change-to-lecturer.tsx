@@ -69,11 +69,7 @@ function LecturerForm({ save }: { save: SaveForm }) {
         render={({ field, fieldState }) => (
           <DialogField required label="Why" error={fieldState.error}>
             {(props) => (
-              <Textarea
-                {...field}
-                {...props}
-                className="min-h-24 text-base md:text-base"
-              />
+              <Textarea {...field} {...props} className="look-long-text" />
             )}
           </DialogField>
         )}

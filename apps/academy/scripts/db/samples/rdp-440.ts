@@ -7,11 +7,7 @@ import type { SigningRole } from "@/lib/phase-signers"
 import { changeLimit } from "@/server/limits/change-limit"
 
 import { handInPhases } from "../hand-in-phases"
-import {
-  atKnust,
-  mensahBonsu,
-  type SeedPerson,
-} from "../seed-data"
+import { atKnust, mensahBonsu, type SeedPerson } from "../seed-data"
 import {
   factoryLayoutRecords,
   sampleTargetThroughput,
@@ -166,7 +162,7 @@ export const arrangedLine: Sample = {
       loginAs: yayraDzokoto.email,
       path: `/projects/<the id of ${requestId}>/phases/03F`,
       expect:
-        'P6 Layout and simulation, Open, PG-6, with three screens and Nothing missing. CHK-01 "6 of 6, 268 m²", CHK-02 "0 with cross-traffic, 7 pairs", CHK-03 "5 of 5, lowest Layout B" and CHK-04 "Layout B: U-Cell Zoned, 4.685", CHK-05 "4 of 4, largest error 2.39%" and CHK-06 "3 of 4 meet 1,000 kg/hr, best 1,210", all Passed; REL-01 to REL-04 on Yes, and nobody signed. With SLP-05 removed CHK-02 says "Only 6 of 7 pairs. Not rated: ZN-01 with ZN-05." With 250 as DES Simulated of CAL-04, CHK-05 says "More than 5% off: CAL-04 (7.92%). Calibrate the model again." and CHK-06 "Calibrate the model first." As the sample is, Yayra signs three times and submits, and the supervisor approves, which opens P7. Reset the database afterwards.',
+        'P6 Layout and simulation, Open, PG-6, with three screens and Nothing missing. CHK-01 "6 of 6, 268 m²", CHK-02 "0 with cross-traffic, 7 pairs", CHK-03 "5 of 5, lowest Layout B" and CHK-04 "Layout B: U-Cell Zoned, 4.685", CHK-05 "4 of 4, largest error 2.39%" and CHK-06 "3 of 4 meet 1,000 kg/hr, best 1,210", all Passed; REL-01 to REL-04 on Checked, and nobody signed. With SLP-05 removed CHK-02 says "Only 6 of 7 pairs. Not rated: ZN-01 with ZN-05." With 250 as DES Simulated of CAL-04, CHK-05 says "More than 5% off: CAL-04 (7.92%). Calibrate the model again." and CHK-06 "Calibrate the model first." As the sample is, Yayra signs three times and submits, and the supervisor approves, which opens P7. Reset the database afterwards.',
     },
     {
       screen: "Layout and simulation, as the supervisor (RDP-440)",

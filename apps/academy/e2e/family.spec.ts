@@ -6,9 +6,9 @@ import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 import { addressOf } from "./support/addresses"
 import { fillSignIn } from "./support/data"
 import { notOfTheFamily } from "./support/family"
-import { isLeftOut } from "./support/family-lists"
+import { NOT_OPENED } from "./support/family-lists"
 import { scale } from "./support/scale"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 // What is drawn: one address of each kind of screen, as each kind of person, measured
 // against the names of app/look-scale.css. A screen that is new in scripts/db/preview.ts is
@@ -34,15 +34,34 @@ const pages = readdirSync("app", { recursive: true, encoding: "utf8" })
 
 const fileOf = (path: string) =>
   pages.find(({ answers }) =>
-    answers.test(path.replace(/<[^>]*>/, "some-id").split(/[?#]/)[0]!)
+    answers.test(path.replaceAll(/<[^>]*>/g, "some-id").split(/[?#]/)[0]!)
   )?.file
 
-const kindOf = (email: string) =>
-  email === ""
-    ? "someone signed out"
-    : email.startsWith("supervisor.")
-      ? "a supervisor"
-      : "a student"
+const kindOf = (email: string) => {
+  if (email === "") {
+    return "someone signed out"
+  }
+
+  if (email.endsWith("@imhogen.example")) {
+    return "IMHOGEN's staff"
+  }
+
+  if (/^(?:supervisor|visiting)\./.test(email)) {
+    return "a supervisor"
+  }
+
+  if (/^\w+\.contact@/.test(email)) {
+    return "a contact"
+  }
+
+  return email.startsWith("client.") ? "a client" : "a student"
+}
+
+// Two addresses lead whoever is signed in, or set up, on to a page of their own, which is
+// among the others.
+const leadsOn = (path: string, email: string) =>
+  (path === "/" && email !== "") ||
+  (path === "/welcome" && !email.startsWith("analysis.eng@"))
 
 type Shown = { file: string; path: string }
 
@@ -57,8 +76,8 @@ for (const { loginAs = "", path, expect: says } of previews) {
 
   if (
     !file ||
-    isLeftOut(file) ||
     isTaken.has(kind) ||
+    leadsOn(path, loginAs) ||
     /^"?Page not found/.test(says)
   ) {
     continue
@@ -124,18 +143,151 @@ for (const [email, shown] of shownTo) {
   })
 }
 
-test("the screens of the family are among them", () => {
-  const files = [...shownTo.values()].flat().map(({ file }) => file)
+// What opens grows on its way, and is only measured once it is there.
+const isStill = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ playState, effect }) =>
+          playState !== "running" ||
+          effect?.getComputedTiming().iterations === Infinity
+      )
+  )
 
-  for (const file of [
-    "app/design/page.tsx",
-    "app/demo/page.tsx",
-    "app/demo/phases/[workbook]/page.tsx",
-    "app/(app)/projects/[projectId]/page.tsx",
-    "app/(app)/projects/[projectId]/phases/[workbook]/page.tsx",
-  ]) {
-    expect(files).toContain(file)
+// What a page does not show before it is asked, one of each kind.
+const pieces: {
+  name: string
+  email: string
+  path: string
+  open?: (page: Page) => Promise<void>
+  shows: (page: Page) => Locator
+}[] = [
+  {
+    name: "a dialog",
+    email: "meeting.lead@university.example",
+    path: "/projects/<the id of IGA-2026-464>/meetings",
+    open: (page) =>
+      page.getByRole("button", { name: "Plan a meeting" }).click(),
+    shows: (page) =>
+      page.getByRole("dialog").getByRole("combobox", { name: /^Time zone/ }),
+  },
+  {
+    name: "a menu",
+    email: "overview.owner@university.example",
+    path: "/w/<the id of Agro Machines Studio 2026>/teams",
+    open: (page) =>
+      page.getByRole("main").getByRole("combobox").first().click(),
+    shows: (page) => page.getByRole("option", { name: "Under way" }),
+  },
+  {
+    name: "a side panel",
+    email: "design.lead@university.example",
+    path: "/projects/<the id of IGA-2026-006>",
+    // On a phone it is in the Menu.
+    open: async (page) => {
+      const opens = page.getByRole("button", { name: "Standards and methods" })
+
+      if (page.viewportSize()!.width < 1280) {
+        await page.getByRole("button", { name: "Menu" }).click()
+      }
+
+      await opens.filter({ visible: true }).click()
+    },
+    shows: (page) =>
+      page.getByRole("dialog", { name: "Standards and methods" }),
+  },
+  {
+    name: "the search",
+    email: "design.lead@university.example",
+    path: "/projects/<the id of IGA-2026-006>",
+    open: async (page) => {
+      await page.keyboard.press("Control+k")
+      await page
+        .getByPlaceholder(/Search/)
+        .last()
+        .fill("P1")
+    },
+    shows: (page) => page.getByRole("option").first(),
+  },
+  {
+    name: "a message",
+    email: "around.lead@university.example",
+    path: "/projects/<the id of IGA-2026-488>/emails/<the id of Thank you for the visit>",
+    shows: (page) => page.getByText("It was not sent."),
+  },
+  {
+    name: "a mistake in a field",
+    email: "",
+    path: "/sign-up",
+    open: (page) =>
+      page
+        .getByRole("main")
+        .getByRole("button", { name: /^(?:Sign up|Create)/ })
+        .click(),
+    shows: (page) => page.locator('[data-slot="field-error"]').first(),
+  },
+  {
+    name: "an empty list",
+    email: "supervisor.cl3@university.example",
+    path: "/invitations",
+    shows: (page) => page.getByText("No invitations"),
+  },
+]
+
+for (const { name, email, path, open, shows } of pieces) {
+  test(`${name} is on the scale`, async ({ page }) => {
+    await openAs(page, email)
+
+    const address = await addressOf(path, email)
+    const found: string[] = []
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(address)
+      await open?.(page)
+      await expect(shows(page)).toBeVisible()
+      await isStill(page)
+      found.push(...(await notOfTheFamily(page, scale)))
+    }
+
+    expect(found).toEqual([])
+  })
+}
+
+test("Page not found is on the scale", async ({ page }) => {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    expect((await page.goto("/demo/nothing"))?.status()).toBe(404)
+    expect(await notOfTheFamily(page, scale)).toEqual([])
   }
+})
+
+// A page that nobody opens here can leave the family without anybody seeing it.
+const missedOf = (files: readonly string[], opened: ReadonlySet<string>) =>
+  files.flatMap((file) =>
+    opened.has(file) || file in NOT_OPENED
+      ? []
+      : `${file} is never measured. Add its address to scripts/db/preview.ts, or name it with the reason in NOT_OPENED (e2e/support/family-lists.ts).`
+  )
+
+test("every page of the app is among them, or is named with the reason", () => {
+  const files = pages.map(({ file }) => file)
+
+  const opened = new Set([...shownTo.values()].flat().map(({ file }) => file))
+
+  expect(missedOf(files, opened)).toEqual([])
+
+  // The list names only what is there and is not opened.
+  expect(
+    Object.keys(NOT_OPENED).filter(
+      (file) => !files.includes(file) || opened.has(file)
+    )
+  ).toEqual([])
+
+  expect(missedOf([...files, "app/(app)/new-thing/page.tsx"], opened)).toEqual([
+    expect.stringContaining("app/(app)/new-thing/page.tsx is never measured"),
+  ])
 })
 
 test("a screen that is not found, or leads to another, is not measured in its place", async ({
@@ -222,4 +374,28 @@ test("an icon that is only too low, and a long text with a corner, a size and an
   }
 
   expect(found).toHaveLength(4)
+})
+
+test("a button whose word cannot be read on its fill is found and named, on a light sheet too", async ({
+  page,
+}) => {
+  await openAs(page, "")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  await page.locator("html[data-hydrated]").waitFor()
+
+  expect(await notOfTheFamily(page, scale)).toEqual([])
+
+  // An ink of the sheet, and the fill of the button. It changes at once.
+  await page
+    .getByRole("button", { name: "Preview a sample report" })
+    .evaluate((button) => {
+      button.style.cssText = "transition: none; color: var(--foreground)"
+    })
+
+  expect(await notOfTheFamily(page, scale)).toEqual([
+    expect.stringMatching(
+      /"Preview a sample report": words 1:1 on their fill, at least 4\.5:1/
+    ),
+  ])
 })

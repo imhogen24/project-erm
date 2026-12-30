@@ -238,7 +238,7 @@ const trialsAiCheck: ScreenAiCheck = {
     ],
   }),
   kinds: [DOES_NOT_FIX_CAUSE],
-  restsOn: { [DOES_NOT_FIX_CAUSE]: { row: ["links", "observed"] } },
+  restsOn: { [DOES_NOT_FIX_CAUSE]: { row: ["links", "observed", "impact"] } },
   refusedWords: NEVER_SAFE,
   // Its Why could say what to do instead, beside the app's own words on switching off.
   refusesWhy: (_, at, sent) => {

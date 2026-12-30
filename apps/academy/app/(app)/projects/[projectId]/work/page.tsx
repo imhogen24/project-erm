@@ -39,7 +39,7 @@ async function WorkCount({ projectId }: Read) {
   const { toDo, finished } = countWork((await readWork(projectId)).rows)
 
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="look-beside">
       {toDo} to do, {finished} finished
     </p>
   )

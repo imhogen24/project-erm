@@ -84,7 +84,7 @@ export function RecordTopBar({
   showsProject = false,
   action,
   exportHref,
-  exportMenu,
+  dataHref,
   badges,
   control,
 }: {
@@ -105,9 +105,8 @@ export function RecordTopBar({
   // Where the record downloads as a PDF. Unset while there is no record, or
   // nothing in it the person may read yet.
   exportHref?: string
-  // In the place of that button, for an app that gives more than the PDF: one that opens
-  // the choices.
-  exportMenu?: ReactNode
+  // Where its answers download as data, for an app that gives them.
+  dataHref?: string
   // Chips beside the state, such as D1.4's delivery status.
   badges?: ReactNode
   control: Fact[]
@@ -152,16 +151,18 @@ export function RecordTopBar({
               </div>
             </div>
           </div>
-          {(action || exportHref || exportMenu) && (
+          {(action || exportHref || dataHref) && (
             <div
               data-slot="record-actions"
               className="flex shrink-0 flex-wrap gap-2"
             >
               {action}
-              {exportMenu ??
-                (exportHref && (
-                  <DownloadLink href={exportHref}>Export PDF</DownloadLink>
-                ))}
+              {exportHref && (
+                <DownloadLink href={exportHref}>Export PDF</DownloadLink>
+              )}
+              {dataHref && (
+                <DownloadLink href={dataHref}>Export data</DownloadLink>
+              )}
             </div>
           )}
         </div>

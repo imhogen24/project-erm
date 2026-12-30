@@ -387,7 +387,9 @@ describe("what can be attached", () => {
 
     // CH-02 is active; CH-08 (Prototype Build & Test Results) is left out when 02F is skipped!
     await putRecord(team.id, "02G-CH-02", {
-      sections: [{ heading: "Background", text: "Palm kernel shelling context." }],
+      sections: [
+        { heading: "Background", text: "Palm kernel shelling context." },
+      ],
     })
     await putRecord(team.id, "02G-CH-08", {
       sections: [{ heading: "Skipped", text: "Should not appear." }],
@@ -400,8 +402,7 @@ describe("what can be attached", () => {
 
     expect(after.groups.map(({ heading }) => heading)).toContain("Thesis")
     expect(after.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
-      state: "Draft",
-      detail: "Draft",
+      state: "draft",
     })
     expect(after.byKey.has("screen:02G-CH-02")).toBe(true)
     expect(after.byKey.has("screen:02G-CH-08")).toBe(false)
@@ -415,8 +416,7 @@ describe("what can be attached", () => {
     })
 
     expect(inReview.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
-      state: "Draft",
-      detail: "Draft",
+      state: "draft",
     })
 
     await putPhase(team.id, "02G", "approved")
@@ -427,8 +427,7 @@ describe("what can be attached", () => {
     })
 
     expect(approved.byKey.get(`thesis:${THESIS_TARGET_ID}`)).toMatchObject({
-      state: "Approved",
-      detail: "Approved",
+      state: "approved",
     })
   })
 })
@@ -804,7 +803,9 @@ describe("attaching, sending, retrying, copying and reading PDFs", () => {
     // 1. Reading a PDF fails (bytes missing in storage).
     const email1 = await world.complete(team)
 
-    await attachPicks(email1, [{ kind: "upload", targetId: missingBytesFile.id }])
+    await attachPicks(email1, [
+      { kind: "upload", targetId: missingBytesFile.id },
+    ])
     memory.failReadKey = missingBytesFile.key
 
     const transport = createFakeTransport()
@@ -962,6 +963,17 @@ describe("attaching, sending, retrying, copying and reading PDFs", () => {
           ctx: world.as(team.observer),
           input: { emailId, place: "1" },
           storage: memory.storage,
+        })
+      )
+    ).toBe("Page not found")
+
+    // Nor can anyone when the app does not have the storage the file is in.
+    expect(
+      await refused(
+        readEmailFile({
+          ctx: world.as(team.kwaku),
+          input: { emailId, place: "1" },
+          storage: {},
         })
       )
     ).toBe("Page not found")

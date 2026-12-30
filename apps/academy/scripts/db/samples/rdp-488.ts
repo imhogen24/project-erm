@@ -303,7 +303,7 @@ export const aroundTheWork: Sample = {
       loginAs: mawuli.email,
       path: "/projects",
       expect:
-        'Open the Shea Butter Kneading Machine, whose long name breaks inside its row, then Minutes in the menu, and Tasks. Totals counts 2 items, none resolved, 2 high ones open. "Measure how long one batch is kneaded by hand" has the orange chip "(passed)" with its due date, and the other task has not. Mine shows both. Resolved is saved as it is picked, the task leaves the open ones and the focus goes to the next. The minutes "Kneading drum, first ideas" are Finalized, with Signed off and one correction.',
+        'Open the Shea Butter Kneading Machine, whose long name breaks inside its row, then Minutes in the menu, and Tasks. Totals counts 2 items, none resolved, 2 high ones open. "Measure how long one batch is kneaded by hand" has its due date in red with "(passed)", and the other task has not. Mine shows both. Resolved is saved as it is picked, the task leaves the open ones and the focus goes to the next. The minutes "Kneading drum, first ideas" are Finalized, with Signed off and one correction.',
     },
     {
       screen:

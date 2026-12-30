@@ -21,9 +21,7 @@ const SAVE = "ControlOrMeta+s"
 const FINDING = "Observed Reality / Floor Finding, row 3"
 
 const button = (page: Page, name: "Undo" | "Redo") =>
-  page
-    .locator('[data-slot="record-actions"]')
-    .getByRole("button", { name, exact: true })
+  page.locator(".look-tool-actions").getByRole("button", { name, exact: true })
 
 const total = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true })

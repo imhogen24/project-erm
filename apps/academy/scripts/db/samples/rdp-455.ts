@@ -207,7 +207,7 @@ export const proofSample: Sample = {
       loginAs: by.email,
       path: `/projects/<the id of ${requestId}>/phases/04G`,
       expect:
-        "P7 Proof of concept, Open, RG-7, all five screens, CHK-01 to CHK-12 all Passed and REL-01 to REL-05 on Yes, ready for PL, DE and TE to sign and submit so the supervisor's approval opens P8. Reset the database afterwards.",
+        "P7 Proof of concept, Open, RG-7, all five screens, CHK-01 to CHK-12 all Passed and REL-01 to REL-05 on Checked, ready for PL, DE and TE to sign and submit so the supervisor's approval opens P8. Reset the database afterwards.",
     },
     {
       screen: "The proof of concept, as the supervisor (RDP-455, RDP-456)",

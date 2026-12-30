@@ -2,6 +2,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
 import { cn } from "@imhogen/ui/lib/utils"
+import { LookChip } from "@/components/look/panel"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import {
   LookList,
@@ -78,9 +79,7 @@ function CyclesTable({
                     >
                       Cycle {number}
                     </Link>
-                    {number === current && (
-                      <span className="status-chip">Now</span>
-                    )}
+                    {number === current && <LookChip>Now</LookChip>}
                   </span>
                 </LookListName>
               }
@@ -94,7 +93,7 @@ function CyclesTable({
                   </LookListFact>
                   <LookListFact label="Phases due" says>
                     {counts.phases.length > 0 && (
-                      <span className="text-foreground">
+                      <span className="look-ink-full">
                         {counts.phases.join(", ")}
                       </span>
                     )}
@@ -107,9 +106,7 @@ function CyclesTable({
                   </LookListFact>
                   <LookListFact label="Late" says className="tabular-nums">
                     <span
-                      className={
-                        counts.late > 0 ? "text-destructive" : undefined
-                      }
+                      className={counts.late > 0 ? "look-ink-wrong" : undefined}
                     >
                       {counts.late}
                     </span>

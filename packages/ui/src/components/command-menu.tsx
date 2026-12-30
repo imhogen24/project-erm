@@ -273,7 +273,7 @@ function CommandBox<Row extends CommandRow>({
           setHasMoved(true)
         }
       }}
-      className="h-auto min-w-0 rounded-[var(--radius-control)] **:data-[slot=input-group]:h-12! **:data-[slot=input-group]:rounded-[var(--radius-control)]"
+      className="h-auto min-w-0 rounded-[var(--radius-control)] **:data-[slot=input-group]:h-(--command-field,3rem)! **:data-[slot=input-group]:rounded-[var(--radius-control)]"
     >
       <CommandInput
         ref={input}

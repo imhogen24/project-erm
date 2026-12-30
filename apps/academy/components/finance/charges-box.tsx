@@ -1,6 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import Link from "next/link"
 
+import { LookState } from "@/components/look/state"
 import { LookBlock, LookNothing } from "@/components/look/block"
 import { LookFace } from "@/components/look/face"
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/lib/finance-payments"
 import { dayOf } from "@/lib/project-calendar"
 import { practiceRefundPath } from "@/lib/project-paths"
-import { refundStateNames } from "@/lib/refunds"
 
 function Refund({
   refund,
@@ -37,12 +37,7 @@ function Refund({
     <div className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="look-sum">{refund.amount}</span>
-        <span
-          className="status-chip w-fit whitespace-nowrap"
-          data-open={refund.mayRetry}
-        >
-          {refundStateNames[refund.state]}
-        </span>
+        <LookState kind="refund" is={refund.state} />
       </span>
       <span>
         {[shownDay(dayOf(refund.at)), refund.byHand].filter(Boolean).join(", ")}
@@ -127,7 +122,7 @@ export function ChargesBox({
                   </LookListPair>
                   <LookListPair>
                     <LookListFact label="Amount" says>
-                      <span className={`text-foreground ${NUMBER}`}>
+                      <span className={`look-ink-full ${NUMBER}`}>
                         {charge.amount}
                       </span>
                     </LookListFact>
@@ -138,7 +133,7 @@ export function ChargesBox({
                   <LookListPair>
                     <LookListFact label="Paid too much" says>
                       {charge.tooMuch !== "-" && (
-                        <span className={`text-foreground ${NUMBER}`}>
+                        <span className={`look-ink-full ${NUMBER}`}>
                           {charge.tooMuch}
                         </span>
                       )}

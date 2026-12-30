@@ -374,7 +374,7 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
     await releases
       .getByRole("row")
       .filter({ hasText: id })
-      .getByRole("radio", { name: "Yes" })
+      .getByRole("radio", { name: "Checked", exact: true })
       .click()
   }
 

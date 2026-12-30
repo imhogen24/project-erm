@@ -1,3 +1,4 @@
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import { LookFace } from "@/components/look/face"
 import {
@@ -8,7 +9,7 @@ import {
   LookListState,
 } from "@/components/look/list"
 import type { DialPart } from "@/components/look/dial"
-import { shareStateNames, type ShownShares } from "@/lib/closing-shares"
+import type { ShownShares } from "@/lib/closing-shares"
 
 // The paid ones first, so the dial fills from its top.
 const ORDER: DialPart[] = ["done", "open", "waiting"]
@@ -49,21 +50,13 @@ export function SharesBox({
           <LookListRow
             key={id}
             name={
-              <LookListName
-                label="Student"
-                lead={<LookFace name={student} size="large" />}
-              >
+              <LookListName label="Student" lead={<LookFace name={student} />}>
                 <span className="look-list-title">{student}</span>
               </LookListName>
             }
             state={
               <LookListState label="State">
-                <span
-                  className="status-chip w-fit"
-                  data-open={state === "waiting"}
-                >
-                  {shareStateNames[state]}
-                </span>
+                <LookState kind="share" is={state} />
               </LookListState>
             }
             facts={

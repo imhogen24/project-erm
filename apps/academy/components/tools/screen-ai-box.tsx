@@ -25,11 +25,11 @@ function Part({
   children: ReactNode
 }) {
   return (
-    <div className="grid not-last:border-b not-last:border-foreground/20 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <dt className="bg-muted/30 px-4 pt-2.5 text-sm text-muted-foreground @xl:border-r @xl:border-foreground/20 @xl:pb-2.5">
+    <div className="grid not-last:border-b not-last:border-(--look-hair) @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <dt className="look-beside bg-(--look-hover) px-4 pt-2.5 @xl:border-r @xl:border-(--look-hair) @xl:pb-2.5">
         {label}
       </dt>
-      <dd className={cn("flex flex-col gap-1 px-4 py-2.5 text-sm", look)}>
+      <dd className={cn("flex flex-col gap-1 px-4 py-2.5", look)}>
         {children}
       </dd>
     </div>
@@ -51,7 +51,7 @@ const itemsOf = (
         was,
         look:
           text === "" && was === undefined
-            ? "text-muted-foreground"
+            ? "look-ink-quiet"
             : "changed-answer",
       }))
     : entry.about
@@ -185,12 +185,12 @@ export function ScreenAiBox() {
           return (
             <li
               key={id}
-              className="not-last:border-b-4 not-last:border-double not-last:border-foreground/20"
+              className="not-last:border-b-4 not-last:border-double not-last:border-(--look-hair)"
             >
               <h3
                 id={headingId(id)}
                 tabIndex={-1}
-                className="border-b border-foreground/20 px-4 py-2.5 text-sm font-medium outline-none focus-visible:underline"
+                className="look-label border-b border-(--look-hair) px-4 py-2.5 outline-none focus-visible:underline"
               >
                 {title}
               </h3>
@@ -200,7 +200,7 @@ export function ScreenAiBox() {
                     <Button
                       type="button"
                       variant="link"
-                      className="h-auto w-fit justify-start p-0 text-left text-sm whitespace-normal text-foreground underline underline-offset-4"
+                      className="look-text-small look-ink-full h-auto w-fit justify-start p-0 text-left whitespace-normal underline underline-offset-4"
                       onClick={() => focusPlace(entry)}
                     >
                       {whereLabel}
@@ -227,13 +227,13 @@ export function ScreenAiBox() {
               {(mayDecide || stop) && (
                 <div
                   ref={refusedHere ? refusal : undefined}
-                  className="flex flex-col items-start gap-3 border-t border-foreground/20 px-4 py-3"
+                  className="flex flex-col items-start gap-3 border-t border-(--look-hair) px-4 py-3"
                 >
-                  {stop && <p className="text-sm text-destructive">{stop}</p>}
+                  {stop && (
+                    <p className="look-text-small look-ink-wrong">{stop}</p>
+                  )}
                   {refusedHere && (
-                    <FieldError role="alert" className="text-sm">
-                      {refusedHere.message}
-                    </FieldError>
+                    <FieldError role="alert">{refusedHere.message}</FieldError>
                   )}
                   {mayDecide && (
                     <div className="flex flex-wrap gap-2">

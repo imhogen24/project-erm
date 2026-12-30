@@ -10,7 +10,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeMinutes, TITLE } from "./support/final-minutes"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 const panel = (page: Page) =>
   page.getByRole("dialog", { name: "Meeting minutes" })
@@ -173,14 +173,25 @@ test("the supervisor signs a finalized defense and resolves its items where they
   const lists = (of: Page) =>
     (
       [
-        ["Critique and defense *", "Supervisor Sign-Off", "Approved"],
-        ["Parking lot", "Status", "Resolved"],
-        ["Tasks", "Status", "Resolved"],
+        [
+          "Critique and defense *",
+          "Supervisor Sign-Off",
+          "waiting",
+          "Approved",
+        ],
+        ["Parking lot", "Status", "open", "Resolved"],
+        ["Tasks", "Status", "open", "Resolved"],
       ] as const
-    ).map(([table, column, answer]) => ({
+    ).map(([table, column, ring, answer]) => ({
+      ring,
       answer,
       list: box(of, table).getByLabel(`${column}, row 1`, { exact: true }),
     }))
+
+  const hasRing = async (list: Locator, ring: string) => {
+    await expect(list.locator(".look-ring")).toHaveCount(1)
+    await expect(list.locator(".look-ring")).toHaveAttribute("data-ring", ring)
+  }
 
   // A student who has none of the items reads them, and sets none.
   const other = await (await browser.newContext()).newPage()
@@ -188,9 +199,10 @@ test("the supervisor signs a finalized defense and resolves its items where they
   await signIn(other, student.email)
   await other.goto(address)
 
-  for (const { list } of lists(other)) {
+  for (const { list, ring } of lists(other)) {
     await expect(list).toBeVisible()
-    await expect(list).toBeDisabled()
+    await expect(list).toHaveRole("status")
+    await hasRing(list, ring)
   }
 
   await other.context().close()
@@ -198,10 +210,13 @@ test("the supervisor signs a finalized defense and resolves its items where they
   await signIn(page, supervisor.email)
   await page.goto(address)
 
-  for (const { list, answer } of lists(page)) {
+  for (const { list, ring, answer } of lists(page)) {
+    await hasRing(list, ring)
     await list.click()
+    await expect(page.getByRole("option").locator(".look-ring")).toHaveCount(3)
     await page.getByRole("option", { name: answer, exact: true }).click()
     await expect(list).toHaveText(answer)
+    await hasRing(list, "approved")
     await expect(list).not.toHaveAttribute("aria-busy")
   }
 

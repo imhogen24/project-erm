@@ -258,7 +258,15 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   await expect(
     page.getByRole("heading", { name: "P1 Brief and specifications", level: 1 })
   ).toBeVisible()
-  await expect(page.locator("main")).toContainText("Approved, version 1")
+  // Its state has the ring and the word the team sees, and the rest stands beside it.
+  const line = page.locator("main .look-facts")
+
+  await expect(line.locator(".look-state")).toHaveText("Approved")
+  await expect(line.locator(".look-ring")).toHaveAttribute(
+    "data-ring",
+    "approved"
+  )
+  await expect(line).toContainText("Version 1, ")
   await expect(page.locator("main")).toContainText(supervisor.name)
   await expect(page.getByRole("link", { name: project.title })).toBeVisible()
 

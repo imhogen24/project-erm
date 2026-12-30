@@ -151,7 +151,7 @@ export const controlledLine: Sample = {
       loginAs: kojoAntwi.email,
       path: `/projects/<the id of ${requestId}>/phases/03E`,
       expect:
-        'P5 Controls and hazards, Open, PG-5, with four screens (P5.1 to P5.4). CHK-01 Passed ("8 of 8"), CHK-02 Passed ("5 of 5"), CHK-03 ("12 of 12, 8 of 8 variables measured"), CHK-04 ("2 sheets, 10 of 10 machines"), CHK-06 ("12 active, 40 spare"), CHK-07 ("0 left, 8 of 8 closed") and CHK-08 ("6 of 6 verified, 5 of 5 hazards covered") Passed; CHK-05 Failed, "Named, but not in the index: IT-401 (INT-03, HAZ-03), HS-002 (INT-04), HS-003 (INT-04), HS-004 (INT-04)."; REL-01 to REL-04 on Yes, and nobody signed. Adding IT-401 (AI) and HS-002 to HS-004 (DI) on P5.2 and on the P&ID sheets makes all eight checks pass, then Kojo signs CA, AN and PL and submits; as supervisor.cl3@university.example approving locks P5 and opens P6. Reset the database afterwards.',
+        'P5 Controls and hazards, Open, PG-5, with four screens (P5.1 to P5.4). CHK-01 Passed ("8 of 8"), CHK-02 Passed ("5 of 5"), CHK-03 ("12 of 12, 8 of 8 variables measured"), CHK-04 ("2 sheets, 10 of 10 machines"), CHK-06 ("12 active, 40 spare"), CHK-07 ("0 left, 8 of 8 closed") and CHK-08 ("6 of 6 verified, 5 of 5 hazards covered") Passed; CHK-05 Failed, "Named, but not in the index: IT-401 (INT-03, HAZ-03), HS-002 (INT-04), HS-003 (INT-04), HS-004 (INT-04)."; REL-01 to REL-04 on Checked, and nobody signed. Adding IT-401 (AI) and HS-002 to HS-004 (DI) on P5.2 and on the P&ID sheets makes all eight checks pass, then Kojo signs CA, AN and PL and submits; as supervisor.cl3@university.example approving locks P5 and opens P6. Reset the database afterwards.',
     },
     {
       screen: "Instrument & P&ID (RDP-431)",
@@ -175,7 +175,8 @@ export const controlledLine: Sample = {
         'P5.4 Safety Closure & SIS, fourth under Controls and hazards. SIS-01 to SIS-06, all Yes and Verified; Totals: On the P&ID "6 of 6", Verified "6 of 6", High or critical hazards with no verified layer "None". Phase summary: Control & Limits Passed, ISA-5.1 & PLC I/O ("12 tags, 4 do not match, 333.3% spare channels") Not yet in red, HAZOP Risk Matrix Passed, SIS & P&ID Feedback Passed. Setting SIS-06 to Pending lists "HAZ-03, HAZ-08" as uncovered and CHK-08 names SIS-06 and both hazards. Changing PT-501 on P5.2 marks PT-501 in SIS-05 as not one of the options after reload. Export PDF holds both tables and worked-out cells. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
-      screen: "HAZOP Risk Matrix and Safety Closure & SIS, as the supervisor (RDP-432)",
+      screen:
+        "HAZOP Risk Matrix and Safety Closure & SIS, as the supervisor (RDP-432)",
       loginAs: mensahBonsu.email,
       path: `/projects/<the id of ${requestId}>/tools/03E-P5.3`,
       expect:

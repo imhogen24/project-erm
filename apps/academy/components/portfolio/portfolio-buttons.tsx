@@ -157,11 +157,7 @@ export function OwnName({
       >
         {isHiding ? "Saving…" : "Hide my name"}
       </Button>
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </>
   )
 }

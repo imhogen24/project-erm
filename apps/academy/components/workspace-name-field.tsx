@@ -19,9 +19,7 @@ export function WorkspaceNameField({
 
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor="workspace-name" className="text-sm">
-        Workspace Name
-      </FieldLabel>
+      <FieldLabel htmlFor="workspace-name">Workspace Name</FieldLabel>
       <div className="relative">
         <UsersThreeIcon className={authIconClass} />
         <Input

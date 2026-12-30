@@ -1,13 +1,21 @@
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
+import { PlusIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookNextRow } from "@/components/look/next-row"
+import { wordOf } from "@/lib/states"
+import { LookState } from "@/components/look/state"
 import { LookDial, type DialPart } from "@/components/look/dial"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { LookPanel } from "@/components/look/panel"
-import { PhaseChip } from "@/components/phases/phase-chip"
-import { StateChip } from "@/components/projects/state-chip"
 import { WorkspaceForm } from "@/components/workspace-form"
 import type { ShownPhaseState } from "@/lib/phase-state"
 import { projectPath, REVIEWS_PATH } from "@/lib/project-paths"
@@ -45,54 +53,65 @@ function Row({ project }: { project: ProjectTile }) {
     project
 
   return (
-    <li>
-      <Link href={projectPath(project.id)} className="look-item look-project">
-        <LookDial
-          parts={project.progress.parts}
-          className="look-project-dial"
-        />
-        <span className="look-project-name">{title}</span>
-        <span className="look-project-facts">
+    <LookListRow
+      opens
+      name={
+        <LookListName
+          label="Project"
+          lead={<LookDial parts={project.progress.parts} />}
+        >
+          <Link
+            href={projectPath(project.id)}
+            className="look-list-title stretched-link"
+          >
+            {title}
+          </Link>
           <span>
-            {route}, <span className="tabular-nums">{code}</span>
+            {route},{" "}
+            <span className="whitespace-nowrap tabular-nums">{code}</span>
           </span>
-          <span>Your roles: {roles.map(shortRole).join(", ")}</span>
           {workspace && (
             <span className="[overflow-wrap:anywhere]">{workspace}</span>
           )}
-        </span>
-        <span className="look-project-state">
-          {waiting > 0 && (
-            <span className="look-waits">{waiting} waiting for you</span>
-          )}
+        </LookListName>
+      }
+      state={
+        <LookListState label="State">
           {state === "ready" && phase ? (
-            <PhaseChip state={phase.state} number={phase.number} />
+            <LookState kind="phase" is={phase.state}>
+              P{phase.number} {wordOf("phase", phase.state)}
+            </LookState>
           ) : (
-            <StateChip state={state} />
+            <LookState kind="project" is={state} />
           )}
-          <CaretRightIcon
-            aria-hidden
-            className="look-project-caret size-3.5 shrink-0"
-          />
-        </span>
-      </Link>
-    </li>
+        </LookListState>
+      }
+      facts={
+        <>
+          <LookListFact label="Your roles" says>
+            <span>{roles.map(shortRole).join(", ")}</span>
+          </LookListFact>
+          <LookListFact label="Inbox">
+            {waiting > 0 && (
+              <span className="look-waits">{waiting} waiting for you</span>
+            )}
+          </LookListFact>
+        </>
+      }
+    />
   )
 }
 
 function Start({ start: { href, refused, plans } }: { start: StartProject }) {
   return refused ? (
-    <div className="flex flex-col gap-1.5 text-sm text-muted-foreground @2xl:items-end">
+    <div className="look-beside flex flex-col gap-1.5 @2xl:items-end">
       <span aria-disabled="true" className="look-off">
-        <PlusIcon aria-hidden className="size-4" />
+        <PlusIcon aria-hidden className="look-icon" />
         Start new project
       </span>
       <span className="flex flex-wrap gap-x-2">
         {refused}
-        <Link
-          href={plans}
-          className="rounded-sm text-foreground underline underline-offset-4"
-        >
+        <Link href={plans} className="look-text-link">
           See plans
         </Link>
       </span>
@@ -117,17 +136,16 @@ function ToReview({ count }: { count: number }) {
       aria-label="Phases to review"
       className="look-next"
     >
-      <Link href={REVIEWS_PATH} className="look-next-link px-4 py-3.5 sm:px-5">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[1.0625rem] leading-6 font-medium tracking-[-0.01em] text-foreground">
-            {count} waiting for your review
-          </span>
+      <ul className="px-4 py-1 sm:px-5">
+        <LookNextRow
+          href={REVIEWS_PATH}
+          title={`${count} waiting for your review`}
+          opens="Phases to review"
+          isMain
+        >
           <span>The longest waiting first</span>
-        </span>
-        <span aria-hidden data-main className="look-pill">
-          Phases to review
-        </span>
-      </Link>
+        </LookNextRow>
+      </ul>
     </LookPanel>
   )
 }
@@ -154,7 +172,7 @@ export function YourProjects({
     <PageSheet
       title="Your projects"
       below={
-        <p className="text-sm text-muted-foreground">
+        <p className="look-beside">
           {count === 1 ? "1 project" : `${count} projects`}
         </p>
       }
@@ -163,11 +181,20 @@ export function YourProjects({
       <div className="flex flex-1 flex-col gap-6">
         {toReview > 0 && <ToReview count={toReview} />}
         {!isEmpty ? (
-          <ul aria-label="Your projects" className="look-projects">
+          <LookList
+            label="Your projects"
+            columns={{
+              name: "Project",
+              state: "State",
+              facts: ["Your roles", "Inbox"],
+            }}
+            template="minmax(0, 1fr) minmax(0, 11rem) 9rem 8rem"
+            isBare
+          >
             {projects.map((project) => (
               <Row key={project.id} project={project} />
             ))}
-          </ul>
+          </LookList>
         ) : needsWorkspace ? (
           <WorkspaceForm />
         ) : (

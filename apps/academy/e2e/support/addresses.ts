@@ -2,25 +2,35 @@ import { and, asc, eq } from "drizzle-orm"
 
 import { departments } from "@/db/person-lists"
 import {
+  meetings,
   people,
   personProjectRoles,
+  projectEmails,
   projects,
   supervisorGroups,
+  vouchers,
   workspaces,
 } from "@/db/schema"
+import { readCode } from "@/lib/vouchers"
 import { withDatabase } from "./data"
 
 const HOLE = /<the id of ([^>]+?)(?:, from [^>]*)?>/
 
-// A path of preview.ts with the id it names: a workspace by its name, a department by its
-// subject, a project by its ID or its title. Of two projects with one title it is the one
-// this person is on.
-export async function addressOf(path: string, email: string) {
-  const named = HOLE.exec(path)?.[1]
+// A path of preview.ts with every id it names: a workspace by its name, a department by its
+// subject, a voucher by its code, a meeting by its title, an email by its subject, and a
+// project by its ID or its title. Of two projects with one title it is the one this person
+// is on.
+export async function addressOf(path: string, email: string): Promise<string> {
+  const hole = HOLE.exec(path)
+  const named = hole?.[1]
 
-  if (!named) {
+  if (!hole || !named) {
     return path
   }
+
+  const before = path.slice(0, hole.index)
+  // The project a meeting or an email is of, whose id was filled in first.
+  const inside = before.split("/")[2] ?? ""
 
   const id = await withDatabase(async (database) => {
     if (path.startsWith("/w/")) {
@@ -46,6 +56,39 @@ export async function addressOf(path: string, email: string) {
         .orderBy(asc(supervisorGroups.createdAt))
 
       return group?.id
+    }
+
+    if (before.endsWith("/vouchers/")) {
+      const [voucher] = await database
+        .select({ id: vouchers.id })
+        .from(vouchers)
+        .where(eq(vouchers.code, readCode(named)))
+
+      return voucher?.id
+    }
+
+    if (before.endsWith("/meetings/")) {
+      const [meeting] = await database
+        .select({ id: meetings.id })
+        .from(meetings)
+        .where(and(eq(meetings.title, named), eq(meetings.projectId, inside)))
+
+      return meeting?.id
+    }
+
+    if (before.endsWith("/emails/")) {
+      const [sent] = await database
+        .select({ id: projectEmails.id })
+        .from(projectEmails)
+        .where(
+          and(
+            eq(projectEmails.subject, named),
+            eq(projectEmails.projectId, inside)
+          )
+        )
+        .orderBy(asc(projectEmails.createdAt))
+
+      return sent?.id
     }
 
     if (named.startsWith("IGA-")) {
@@ -80,5 +123,5 @@ export async function addressOf(path: string, email: string) {
     throw new Error(`Nothing is called "${named}", which ${path} names.`)
   }
 
-  return path.replace(HOLE, id)
+  return addressOf(path.replace(HOLE, id), email)
 }

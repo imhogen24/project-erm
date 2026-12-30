@@ -8,11 +8,13 @@ import { Line } from "@/components/table-line"
 import { useSend } from "@/components/use-send"
 import { tickReleaseAction } from "@/lib/phase-actions"
 
-const YES = "Yes"
+// An answer that says itself what it means, as the question over it is out of sight on a
+// phone and far away in a long list.
+const CHECKED = "Checked"
 
-const NO = "No"
+const NOT_CHECKED = "Not checked"
 
-// Yes or No for one document of the release list, saved as it is picked. One of
+// Checked or not, for one document of the release list, saved as it is picked. One of
 // the two is always chosen: pressing the chosen one again keeps it. Someone who may
 // not pick reads the answer. It is drawn for them too, so what the server refused
 // stays readable once the phase was submitted meanwhile.
@@ -42,11 +44,11 @@ export function ReleaseChoice({
   }
 
   async function pick(answer: string) {
-    if (busy || (answer !== YES && answer !== NO)) {
+    if (busy || (answer !== CHECKED && answer !== NOT_CHECKED)) {
       return
     }
 
-    const next = answer === YES
+    const next = answer === CHECKED
 
     if (next === shown) {
       return
@@ -68,12 +70,12 @@ export function ReleaseChoice({
       {mayTick ? (
         <SegmentedChoice
           label={`Checked by the team, ${item} ${deliverable}, required`}
-          value={shown ? YES : NO}
-          choices={[{ value: YES }, { value: NO }]}
+          value={shown ? CHECKED : NOT_CHECKED}
+          choices={[{ value: CHECKED }, { value: NOT_CHECKED }]}
           onChange={(answer) => void pick(answer)}
         />
       ) : (
-        <Line>{isChecked ? YES : NO}</Line>
+        <Line>{isChecked ? CHECKED : NOT_CHECKED}</Line>
       )}
       {message && <FieldError role="alert">{message}</FieldError>}
     </div>

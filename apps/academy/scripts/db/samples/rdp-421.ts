@@ -106,7 +106,7 @@ const simulation: Records = [
 const checkedReleases = ["REL-01", "REL-02", "REL-03", "REL-05"] as const
 
 // Hands in the second and the third phase and has them approved, then fills in the
-// fourth, with REL-04 left on No and nobody signed.
+// fourth, with REL-04 left on Not checked and nobody signed.
 async function reachSimulation(database: Database, idOf: IdOf): Promise<void> {
   const reached = await handInPhases(database, idOf, {
     requestId,
@@ -215,7 +215,7 @@ export const simulationSample: Sample = {
       loginAs: esiBoadu.email,
       path: `/projects/<the id of ${requestId}>/phases/02D`,
       expect:
-        'P4 Simulation, Open. G-4.1 Passed ("6 of 6"), G-4.2 Passed ("6 of 6"), G-4.3 Passed ("5 of 5, largest delta 2.783%"), G-4.4 Passed ("5 of 5, largest variance 2.931%"), G-4.5 Passed ("6 of 6, lowest FoS 2.897"), and G-4.6 Failed ("2 of 3", "Not closed: OPT-03."). Release list REL-01 to REL-05 with REL-04 on No and the rest on Yes; nobody signed. Closing OPT-03, setting REL-04 to Yes, signing as PL, DE and AN lets Submit for review work, and approving as supervisor.cl3@university.example locks P4 and opens P5. A Mesh change limit of 2 fails G-4.3 while open; 0 and 25 are refused. Reset the database afterwards.',
+        'P4 Simulation, Open. G-4.1 Passed ("6 of 6"), G-4.2 Passed ("6 of 6"), G-4.3 Passed ("5 of 5, largest delta 2.783%"), G-4.4 Passed ("5 of 5, largest variance 2.931%"), G-4.5 Passed ("6 of 6, lowest FoS 2.897"), and G-4.6 Failed ("2 of 3", "Not closed: OPT-03."). Release list REL-01 to REL-05 with REL-04 on Not checked and the rest on Checked; nobody signed. Closing OPT-03, setting REL-04 to Checked, signing as PL, DE and AN lets Submit for review work, and approving as supervisor.cl3@university.example locks P4 and opens P5. A Mesh change limit of 2 fails G-4.3 while open; 0 and 25 are refused. Reset the database afterwards.',
     },
   ],
 }

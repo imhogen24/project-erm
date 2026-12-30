@@ -2,6 +2,8 @@ import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { LookMessage } from "@/components/look/message"
+import { LookState } from "@/components/look/state"
 import { LookBlock } from "@/components/look/block"
 import {
   LookList,
@@ -11,8 +13,6 @@ import {
   LookListRow,
   LookListState,
 } from "@/components/look/list"
-import { LookRing } from "@/components/look/ring"
-import { StateChip } from "@/components/projects/state-chip"
 import { phaseCode } from "@/lib/phase-changes"
 import { versionName } from "@/lib/phase-state"
 import {
@@ -25,12 +25,6 @@ import type { LinkedRow } from "@/lib/linked-rows"
 
 const NOTE_ID = "why-none"
 
-const statusNames = {
-  waiting: "Waiting",
-  started: "Started",
-  finished: "Finished",
-} as const satisfies Record<LinkedRow["status"], string>
-
 function StatusCell({
   projectId,
   row: { result, status, linked, mayOpen, sentBack },
@@ -41,12 +35,11 @@ function StatusCell({
   return (
     <LookListState label="Status" isLong>
       <span className="flex flex-wrap items-center gap-2">
-        <LookRing
-          part={status === "finished" ? 1 : status === "started" ? 0.4 : 0}
-        />
-        <span className="text-(--text-body)">{statusNames[status]}</span>
+        <LookState kind="linked" is={status} />
         {/* A finished project says so by its result, and not a second time. */}
-        {linked && status !== "finished" && <StateChip state={linked.state} />}
+        {linked && status !== "finished" && (
+          <LookState kind="project" is={linked.state} />
+        )}
       </span>
       {linked && (
         <span className="[overflow-wrap:anywhere]">
@@ -141,9 +134,9 @@ export function ResultsTable({
   return (
     <>
       {whyNone && (
-        <p id={NOTE_ID} className="note-panel text-sm">
+        <LookMessage id={NOTE_ID} role="note">
           {whyNone}
-        </p>
+        </LookMessage>
       )}
       <LookBlock title="Results" count={rows.length || undefined}>
         {rows.length === 0 ? (
@@ -185,12 +178,12 @@ export function ResultsTable({
                       <LookListFact label="From" says>
                         <span>{phaseTitle(phase)}</span>
                         {isGone ? (
-                          <span className="text-muted-foreground">
+                          <span className="look-ink-quiet">
                             No longer in {phaseCode(phase)}
                           </span>
                         ) : (
                           versionName(version) && (
-                            <span className="text-muted-foreground">
+                            <span className="look-ink-quiet">
                               {versionName(version)}
                             </span>
                           )

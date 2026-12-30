@@ -350,14 +350,14 @@ export const literatureReview: Sample = {
       loginAs: akosuaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/tools/04C-P3.4`,
       expect:
-        'SYN-01 to SYN-04 picking EVD-01 to EVD-08, with Evidence in no theme None, Themes verified 4 of 4 and Uncited claims 0. Then GAP-R01 to GAP-R04 routed to P4 Compare technologies through P7 Proof of concept (single pick), with Gaps routed 4 of 4. Setting Routed? of GAP-R02 to No shows 3 of 4 at once. With Cite Verified? of EVD-02 on No on P3.3, Themes verified is 3 of 4 and Uncited claims 1. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        "SYN-01 to SYN-04 picking EVD-01 to EVD-08, with Evidence in no theme None, Themes verified 4 of 4 and Uncited claims 0. Then GAP-R01 to GAP-R04 routed to P4 Compare technologies through P7 Proof of concept (single pick), with Gaps routed 4 of 4. Setting Routed? of GAP-R02 to No shows 3 of 4 at once. With Cite Verified? of EVD-02 on No on P3.3, Themes verified is 3 of 4 and Uncited claims 1. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.",
     },
     {
       screen: "The checks of the literature review (RDP-429)",
       loginAs: akosuaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/phases/04C`,
       expect:
-        'P3 Literature and earlier inventions, Open, RG-3. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 review limits, 5 of 5 searches, 109 unique records", CHK-02 with "134 found, 109 unique, 9 read in full, 8 included", CHK-03 with "8 included, 2 excluded, 0 pending", CHK-04 with "8 of 8 evidence rows", CHK-05 with "4 of 4 prior-art rows, 0 legal claims" and CHK-06 with "4 of 4 themes, 4 of 4 gaps, 0 uncited claims"; REL-01 to REL-04 on Yes, and DE, AN and PL to sign, which nobody did. With Cite Verified? of EVD-02 on No, CHK-04 names EVD-02 and CHK-06 says "No verified evidence: SYN-02." With PAT-02 on Blocked (Legal Claim), CHK-05 names PAT-02 and blocks submit. With GAP-R02 on No, CHK-06 names GAP-R02. Restore each, sign as DE, AN and PL, and Submit for review works. Reset the database afterwards.',
+        'P3 Literature and earlier inventions, Open, RG-3. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 review limits, 5 of 5 searches, 109 unique records", CHK-02 with "134 found, 109 unique, 9 read in full, 8 included", CHK-03 with "8 included, 2 excluded, 0 pending", CHK-04 with "8 of 8 evidence rows", CHK-05 with "4 of 4 prior-art rows, 0 legal claims" and CHK-06 with "4 of 4 themes, 4 of 4 gaps, 0 uncited claims"; REL-01 to REL-04 on Checked, and DE, AN and PL to sign, which nobody did. With Cite Verified? of EVD-02 on No, CHK-04 names EVD-02 and CHK-06 says "No verified evidence: SYN-02." With PAT-02 on Blocked (Legal Claim), CHK-05 names PAT-02 and blocks submit. With GAP-R02 on No, CHK-06 names GAP-R02. Restore each, sign as DE, AN and PL, and Submit for review works. Reset the database afterwards.',
     },
     {
       screen: "The literature review, as the supervisor (RDP-429)",

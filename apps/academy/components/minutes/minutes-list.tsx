@@ -11,13 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import { wordOf } from "@/lib/states"
+import { StateRing } from "@/components/look/state"
 import { listMinutesAction } from "@/lib/minutes-actions"
 import { LookBlock } from "@/components/look/block"
-import { MinutesRing } from "@/components/minutes/minutes-ring"
 import { NewMinutes } from "@/components/minutes/new-minutes"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { useLoaded } from "@/components/minutes/use-loaded"
-import { minutesStateNames } from "@/lib/minutes/words"
 import type { Behind, MinutesLine, MinutesPlace } from "@/lib/minutes/shown"
 
 export type Place = MinutesPlace["workbook"]
@@ -38,7 +38,7 @@ function Row({ line, onOpen }: { line: MinutesLine; onOpen: () => void }) {
       onClick={onOpen}
       className="look-pick flex-wrap"
     >
-      <MinutesRing state={line.state} />
+      <StateRing kind="meeting_minutes" is={line.state} />
       <span className="flex min-w-0 flex-1 basis-48 flex-col [overflow-wrap:anywhere]">
         <span className="look-pick-name">{line.title || "No title"}</span>
         <span>
@@ -48,10 +48,10 @@ function Row({ line, onOpen }: { line: MinutesLine; onOpen: () => void }) {
         </span>
       </span>
       <span className="look-pick-end">
-        <span className={line.openTasks > 0 ? "text-foreground" : undefined}>
+        <span className={line.openTasks > 0 ? "look-ink-full" : undefined}>
           {openTasksText(line.openTasks)}
         </span>
-        <span className="status-chip">{minutesStateNames[line.state]}</span>
+        <span>{wordOf("meeting_minutes", line.state)}</span>
       </span>
     </button>
   )
@@ -113,7 +113,7 @@ export function MinutesList({
         <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
           <label
             htmlFor={PLACE_ID}
-            className="shrink-0 text-[0.8125rem] text-muted-foreground"
+            className="look-text-small look-ink-quiet shrink-0"
           >
             Phase
           </label>

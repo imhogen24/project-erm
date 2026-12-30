@@ -2,6 +2,7 @@ import type { ActionContext } from "@imhogen/engine/context"
 import type { EmailAttachment } from "@imhogen/engine/email"
 import type { EmailStatus } from "@imhogen/engine/db/schema"
 import {
+  newFileStore,
   storeOf,
   type StorageName,
   type Storages,
@@ -394,6 +395,7 @@ export async function sendProjectEmail({
     storage
   )
 
+  const { name: storedIn, store } = newFileStore(storage)
   const storedKeys: string[] = []
   let kept = false
 
@@ -402,7 +404,7 @@ export async function sendProjectEmail({
     for (const file of prepared) {
       try {
         storedKeys.push(
-          await storage.uploadthing.write(file.fileName, PDF_TYPE, file.content)
+          await store.write(file.fileName, PDF_TYPE, file.content)
         )
       } catch (error) {
         console.error("An email PDF could not be stored", {
@@ -466,7 +468,7 @@ export async function sendProjectEmail({
             .insert(files)
             .values(
               prepared.map((file, index) => ({
-                storage: "uploadthing" as const,
+                storage: storedIn,
                 key: storedKeys[index]!,
                 name: file.fileName,
                 size: file.content.length,
@@ -533,7 +535,7 @@ export async function sendProjectEmail({
   } finally {
     if (!kept) {
       for (const key of storedKeys) {
-        await storage.uploadthing.remove(key).catch(() => undefined)
+        await store.remove(key).catch(() => undefined)
       }
     }
   }

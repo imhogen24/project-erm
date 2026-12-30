@@ -135,7 +135,6 @@ describe("the lists", () => {
         }),
         path: `/projects/${team.id}/tools/${CYCLE_PLAN}`,
         answer: "-",
-        problem: "Not started",
       },
     ])
   })

@@ -9,20 +9,6 @@ export type ChapterStatus = "left_out" | "not_started" | "drafting" | "ready"
 
 export type SupervisorReview = "waiting" | "revisions" | "approved" | "changed"
 
-export const chapterStatusNames = {
-  left_out: "Left out",
-  not_started: "Not started",
-  drafting: "Drafting",
-  ready: "Ready",
-} as const satisfies Record<ChapterStatus, string>
-
-export const supervisorReviewNames = {
-  waiting: "Waiting for the supervisor",
-  revisions: "Revisions needed",
-  approved: "Approved",
-  changed: "Changed since approved",
-} as const satisfies Record<SupervisorReview, string>
-
 export type ChapterContent = { hash: string; sources: UsedSource[] }
 
 // One hand-over of a chapter, and what was decided about it.

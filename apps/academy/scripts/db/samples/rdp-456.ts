@@ -194,7 +194,7 @@ export const failedProofSample: Sample = {
       loginAs: by.email,
       path: `/projects/<the id of ${requestId}, from its tile>/phases/04G`,
       expect:
-        "P7 Proof of concept, Open, target date passed: CHK-08, CHK-10 and CHK-12 Failed, all other checks Passed, no screen has cell errors, REL-01 to REL-05 on Yes, and Failed tests lists TRL-04 with its explanation and next step. After signing PL, DE and TE, Submit for a thesis-only pass opens, and the supervisor's Open thesis only opens P8 with TRL-04 under Limitations in CH-09. Marking DEM-02 as Safety on P7.1 disables the thesis-only pass and says TRL-04 must pass. Reset the database afterwards.",
+        "P7 Proof of concept, Open, target date passed: CHK-08, CHK-10 and CHK-12 Failed, all other checks Passed, no screen has cell errors, REL-01 to REL-05 on Checked, and Failed tests lists TRL-04 with its explanation and next step. After signing PL, DE and TE, Submit for a thesis-only pass opens, and the supervisor's Open thesis only opens P8 with TRL-04 under Limitations in CH-09. Marking DEM-02 as Safety on P7.1 disables the thesis-only pass and says TRL-04 must pass. Reset the database afterwards.",
     },
     {
       screen: "Trial log and PoC evaluation with a failed trial (RDP-456)",

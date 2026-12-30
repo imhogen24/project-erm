@@ -44,9 +44,7 @@ const WITHDRAW_ID = "withdraw-replacement"
 
 const ONCE_ASKED = [WITHDRAW_ID]
 
-const optional = (
-  <span className="font-normal text-muted-foreground">(optional)</span>
-)
+const optional = <span className="look-ink-quiet font-normal">(optional)</span>
 
 // One of the two alone is wrong, so once the form was sent each is checked again as
 // the other changes: a message never outlives its mistake.

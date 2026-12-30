@@ -5,7 +5,6 @@ import { z } from "zod"
 
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { BackLink } from "@imhogen/ui/components/back-link"
-import { controlClass } from "@imhogen/ui/components/field-control"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
@@ -14,11 +13,10 @@ import { Input } from "@imhogen/ui/components/ui/input"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { useSaveShortcut } from "@imhogen/ui/lib/open-forms"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
-import { cn } from "@imhogen/ui/lib/utils"
+import { LookState, StateRing } from "@/components/look/state"
 import { AskFirst } from "@/components/ask-first"
 import { LookBlock } from "@/components/look/block"
 import { LookDock } from "@/components/look/dock"
-import { LookRing } from "@/components/look/ring"
 import {
   deleteEmailAction,
   saveEmailAction,
@@ -50,19 +48,14 @@ import { emailsPath } from "@/lib/project-paths"
 import type { DraftAttachment, DraftEmail } from "@/lib/project-emails/shown"
 
 import { DraftPdfsBox } from "./draft-pdfs-box"
-import {
-  DraftBoxes,
-  EMAIL_STATE_ID,
-  EmailPreview,
-  EmailStateChip,
-} from "./email-parts"
+import { DraftBoxes, EMAIL_STATE_ID, EmailPreview } from "./email-parts"
 
 const isRequired = (name: EmailFieldName) =>
   name !== "organisation" && name !== "copiesTo"
 
 const longTexts: Partial<Record<EmailFieldName, string>> = {
-  copiesTo: "min-h-24 text-base text-foreground md:text-base",
-  message: "min-h-80 text-base text-foreground md:text-base",
+  copiesTo: "look-long-text",
+  message: "look-letter-text",
 }
 
 // The one copy of a draft on the screen: what is typed and what is attached. The
@@ -333,11 +326,7 @@ function DraftSheet({
     <PageSheet
       above={<BackLink href={emailsPath(projectId)}>Emails</BackLink>}
       title={subjectText(values.subject)}
-      below={
-        <span id={EMAIL_STATE_ID} tabIndex={-1} className="w-fit outline-none">
-          <EmailStateChip state="draft" />
-        </span>
-      }
+      below={<LookState id={EMAIL_STATE_ID} kind="email" is="draft" />}
     >
       <LeaveGuard
         active={sheet.unsaved && outdated === undefined}
@@ -394,7 +383,11 @@ function DraftSheet({
             >
               {problems.map(({ line }) => (
                 <li key={line} className="flex items-start gap-2.5 py-1">
-                  <LookRing part={0} className="mt-[0.1875rem]" />
+                  <StateRing
+                    kind="setup"
+                    is="to_do"
+                    className="mt-[0.1875rem]"
+                  />
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {line}
                   </span>
@@ -490,7 +483,7 @@ function EmailField({
 
   return (
     <Field data-invalid={isWrong}>
-      <FieldLabel htmlFor={id} className="text-sm">
+      <FieldLabel htmlFor={id}>
         {emailLabels[name]}
         {isRequired(name) && " *"}
       </FieldLabel>
@@ -505,14 +498,13 @@ function EmailField({
           {...control}
           type={name === "recipientEmail" ? "email" : "text"}
           autoComplete="off"
-          className={cn(controlClass, "text-foreground")}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
       {isWrong && (
         <FieldError
           id={errorId}
-          className="text-sm"
+
           errors={errors.map((message) => ({ message }))}
         />
       )}

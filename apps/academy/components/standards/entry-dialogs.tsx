@@ -49,8 +49,7 @@ const empty: OwnStandardFields = {
 
 const optional = (label: string) => (
   <span>
-    {label}{" "}
-    <span className="font-normal text-muted-foreground">(optional)</span>
+    {label} <span className="look-ink-quiet font-normal">(optional)</span>
   </span>
 )
 
@@ -135,11 +134,7 @@ function EntryForm({
             error={fieldState.error}
           >
             {(props) => (
-              <Textarea
-                {...field}
-                {...props}
-                className="min-h-40 text-base md:text-base"
-              />
+              <Textarea {...field} {...props} className="look-long-text" />
             )}
           </DialogField>
         )}

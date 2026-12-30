@@ -15,6 +15,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { useSaveShortcut } from "@imhogen/ui/lib/open-forms"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { keptPartsOf } from "@imhogen/ui/lib/use-form-steps"
+import { LookState } from "@/components/look/state"
 import { AskFirst } from "@/components/ask-first"
 import { LookDrawerBar } from "@/components/look/drawer"
 import { FinalBoxes } from "@/components/minutes/final-boxes"
@@ -48,7 +49,6 @@ import {
 } from "@/lib/minutes/sign-off"
 import { tableOf } from "@/lib/gate"
 import { suggestionMessages, whyNotAccept } from "@/lib/minutes/suggestions"
-import { minutesStateNames } from "@/lib/minutes/words"
 import type { ShownMinutes } from "@/lib/minutes/shown"
 import type { SaveResult } from "@/lib/run-change"
 import {
@@ -130,7 +130,7 @@ export function MinutesDraft({
           )}
           <p
             role="status"
-            className="min-w-0 text-[0.8125rem] [overflow-wrap:anywhere] text-muted-foreground"
+            className="look-text-small look-ink-quiet min-w-0 [overflow-wrap:anywhere]"
           >
             {saying}
           </p>
@@ -391,14 +391,8 @@ function MinutesSheet({
     >
       <div className="flex flex-col gap-2 px-2 pt-1">
         <h2 className="look-drawer-title">{title.trim() || "No title"}</h2>
-        <p
-          id={STATE_ID}
-          tabIndex={-1}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground outline-none"
-        >
-          <span className="status-chip">
-            {minutesStateNames[minutes.state]}
-          </span>
+        <p id={STATE_ID} tabIndex={-1} className="look-facts outline-none">
+          <LookState kind="meeting_minutes" is={minutes.state} />
           <span className="min-w-0">
             {form.name}, {minutes.place}
           </span>

@@ -97,7 +97,7 @@ export const thesisSample: Sample = {
       loginAs: mensahBonsu.email,
       path: "/reviews",
       expect:
-        "The box Thesis has one row: Cassava Peeler with Drip Tray, IGA-2026-399, CH-04, FB-03, 2 working days on the day the database was seeded, and Review, which opens the page Thesis. The number under the title and in the menu counts it once.",
+        "The box Thesis has one row: Cassava Peeler with Drip Tray, IGA-2026-399, CH-04 with Waiting for the supervisor as a ring and its word, FB-03, 2 working days on the day the database was seeded, and Review, which opens the page Thesis. The number under the title and in the menu counts it once.",
     },
     {
       screen: "Parts of approved work in a chapter (RDP-400)",

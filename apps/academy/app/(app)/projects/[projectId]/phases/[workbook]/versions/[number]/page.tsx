@@ -3,6 +3,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { LookState } from "@/components/look/state"
 import { ChecksBox, SignOffBox } from "@/components/phases/phase-boxes"
 import { FailedTestsBox } from "@/components/phases/failed-test-boxes"
 import { KeptScreensBox } from "@/components/phases/version-boxes"
@@ -42,7 +43,10 @@ export default async function Page({
         above={<BackLink href={backTo}>{phaseTitle(phase)}</BackLink>}
         title={`${phaseTitle(phase)}, version ${number}`}
         below={
-          <p className="look-beside">Approved {shownDay(dayOf(approvedAt))}</p>
+          <div className="look-facts">
+            <LookState kind="screen" is="locked" />
+            <span>Approved {shownDay(dayOf(approvedAt))}</span>
+          </div>
         }
       >
         <div className="look-page look-phase-page">

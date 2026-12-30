@@ -229,7 +229,7 @@ export const checkedSlicer: Sample = {
       loginAs: dzifaAmenu.email,
       path: "/projects",
       expect:
-        'Open Cassava Slicer with Guarded Blade, then Checks and sign-off of its first phase. Check completeness is beside Submit for review. "Missing answers, 3" has P1.1 Design Brief with Success Criteria, P1.6 Master Design Spec with "Master design specification, DS-004, Unit", and the cycle plan with "-" and Not started. Worth a look has \'Background Context: says "TBD"\', "System boundary & context diagram: empty" and "Comment by Dr. Yaw Boadu on DS-004", whose link opens the comment on its row. Fill in the unit and open the page again: its row is gone, and the phase page counts one less. Reset the database afterwards.',
+        'Open Cassava Slicer with Guarded Blade, then Checks and sign-off of its first phase. Check completeness is beside Submit for review. "Missing answers, 3" has P1.1 Design Brief with Success Criteria, P1.6 Master Design Spec with "Master design specification, DS-004, Unit", and the cycle plan with no answer and the ring and word Not started. Worth a look has \'Background Context: says "TBD"\', "System boundary & context diagram: empty" and "Comment by Dr. Yaw Boadu on DS-004", whose link opens the comment on its row. Fill in the unit and open the page again: its row is gone, and the phase page counts one less. Reset the database afterwards.',
     },
     {
       screen: "A project, as its co-supervisor (RDP-462)",

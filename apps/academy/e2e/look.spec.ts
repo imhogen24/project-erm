@@ -33,7 +33,7 @@ const LONG =
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 })
 
-const list = (page: Page) => page.getByRole("list", { name: "Your projects" })
+const list = (page: Page) => page.getByRole("table", { name: "Your projects" })
 
 const next = (page: Page) => page.getByRole("region", { name: "What is next" })
 
@@ -191,7 +191,7 @@ test("one project with a very long name, at the plan's limit, fits every width",
   )
 
   await signIn(page, leader.email)
-  await expect(list(page).getByRole("listitem")).toHaveCount(1)
+  await expect(list(page).locator(".look-list-row")).toHaveCount(1)
   await expect(list(page)).toContainText("Setting up")
   await expect(
     page.getByText("Academy Free allows 1 active project.")
@@ -262,7 +262,7 @@ test("forty projects are forty rows, each with its state, and fit every width", 
 
   await signIn(page, supervisor.email)
   await expect(page.getByText("40 projects", { exact: true })).toBeVisible()
-  await expect(list(page).getByRole("listitem")).toHaveCount(40)
+  await expect(list(page).locator(".look-list-row")).toHaveCount(40)
   await expect(list(page).getByText("Setting up")).toHaveCount(40)
   await expectFits(page)
 })
@@ -697,6 +697,31 @@ for (const colorScheme of ["dark", "light"] as const) {
   })
 }
 
+test("the lists begin at one height under the panel, on Overview and on a phase", async ({
+  page,
+}) => {
+  const gapOn = async (address: string, list: string) => {
+    await page.goto(address)
+    await page.locator("html[data-hydrated]").waitFor()
+
+    const [panel, block] = await Promise.all([
+      page.getByRole("main").locator(".look-panel").first().boundingBox(),
+      page
+        .locator(".look-block")
+        .filter({ has: page.getByRole("heading", { name: list }) })
+        .boundingBox(),
+    ])
+
+    return Math.round(block!.y - panel!.y - panel!.height)
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  expect(await gapOn("/demo", "Phases")).toBe(
+    await gapOn("/demo/phases/02A", "Screens")
+  )
+})
+
 test("on a phone, Close project stands beside the way back and clear of the title", async ({
   page,
 }) => {
@@ -876,17 +901,18 @@ test("the head of a screen gives its name the room first, at every width", async
   await page.setViewportSize({ width: 1440, height: 900 })
   await openSample(page, CHAPTER)
 
-  const head = page.locator('[data-slot="record-top-bar"]')
+  const head = page.locator(".look-tool-head")
 
   await expect(exportButton(page)).toBeVisible()
 
   const laidOut = () =>
     head.evaluate((bar) => {
-      const boxOf = (part: string) =>
-        bar.querySelector(`[data-slot="${part}"]`)!.getBoundingClientRect()
-
       const name = bar.querySelector("h1")!
-      const chips = bar.querySelectorAll('[data-slot="record-chips"] > *')
+      const actions = bar.querySelector(".look-tool-actions")!
+
+      const chips = bar.querySelectorAll(
+        ".look-tool-facts > :is(.look-state, .look-chip)"
+      )
 
       return {
         nameLines: Math.round(
@@ -901,9 +927,10 @@ test("the head of a screen gives its name the room first, at every width", async
             return Math.round(top + height / 2)
           })
         ).size,
-        buttons: bar.querySelectorAll('[data-slot="record-actions"] > *')
-          .length,
-        areUnder: boxOf("record-actions").top >= boxOf("record-name").bottom,
+        buttons: actions.childElementCount,
+        areUnder:
+          actions.getBoundingClientRect().top >=
+          name.getBoundingClientRect().bottom,
       }
     })
 
@@ -941,7 +968,7 @@ test("the head of a screen gives its name the room first, at every width", async
   await expectFits(page)
 })
 
-test("at every width the name, the document control and the sections start on one line", async ({
+test("at every width the name, its state and the sections start on one line", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -964,13 +991,20 @@ test("at every width the name, the document control and the sections start on on
 
     const name = await startOf(main.getByRole("heading", { level: 1 }))
 
-    // Folded under its own words below the width of a sidebar.
-    const control =
-      width < 1280
-        ? main.getByText("Document control", { exact: true })
-        : main.locator('[data-slot="record-facts"] dt').first()
+    expect(
+      await main
+        .locator(".look-tool-facts .look-ring")
+        .evaluate((ring) => Math.round(ring.getBoundingClientRect().left)),
+      `at ${width}px`
+    ).toBe(name)
 
-    expect(await startOf(control), `at ${width}px`).toBe(name)
+    // Folded under its own words below the width of a sidebar.
+    if (width < 1280) {
+      expect(
+        await startOf(main.getByText("Document control", { exact: true })),
+        `at ${width}px`
+      ).toBe(name)
+    }
 
     expect(
       await startOf(
@@ -987,9 +1021,7 @@ test("the ring of the arrow back is clear of the name, of the slim bar and of th
   await page.setViewportSize({ width: 1440, height: 900 })
   await openSample(page, CHAPTER)
 
-  const back = page
-    .getByRole("main")
-    .getByRole("link", { name: "Project overview" })
+  const back = page.getByRole("main").getByRole("link", { name: "Overview" })
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
@@ -1007,7 +1039,7 @@ test("the ring of the arrow back is clear of the name, of the slim bar and of th
       const past = parseFloat(outlineWidth) + parseFloat(outlineOffset)
 
       const name = document
-        .querySelector('[data-slot="record-name"]')!
+        .querySelector(".look-tool-head h1")!
         .getBoundingClientRect()
 
       const bar = document.querySelector(".look-place")!.getBoundingClientRect()
@@ -1046,7 +1078,7 @@ test("the arrow back in the head of a screen takes a click, at every width", asy
     // over it.
     await page
       .getByRole("main")
-      .getByRole("link", { name: "Project overview" })
+      .getByRole("link", { name: "Overview" })
       .click({ timeout: 5_000 })
 
     await expect(page, `at ${width}px`).toHaveURL(/\/projects\/[^/]+$/)

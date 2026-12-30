@@ -16,9 +16,10 @@ import Link from "next/link"
 import { issueName, issuesFor, nameOfIssue } from "@/lib/minutes/issues"
 import { allZones } from "@/lib/minutes/meeting-time"
 import { isRow, memberKey } from "@/lib/minutes/record-link"
-import { SIGN_OFF, signOffs } from "@/lib/minutes/sign-off"
+import { PENDING, SIGN_OFF, signOffs } from "@/lib/minutes/sign-off"
 import { LONGEST_TITLE } from "@/lib/minutes/title"
 import type { PersonOption, ShownMinutes } from "@/lib/minutes/shown"
+import { LookState, RingSign } from "@/components/look/state"
 import { SavingSelect } from "@/components/minutes/saving-select"
 import {
   setItemStatusAction,
@@ -26,6 +27,7 @@ import {
 } from "@/lib/final-minutes-actions"
 import { itemStatuses, whyNotSignOff, whyNotStatus } from "@/lib/minutes/steps"
 import { textIn } from "@/lib/minutes/rows"
+import { signatureOf, signatureRing, taskRing, type Ring } from "@/lib/states"
 
 // The inputs of the minutes that the shared form does not have: a person, a zone, a
 // name on the attendance, a linked record, an issue and the supervisor's sign-off.
@@ -97,10 +99,7 @@ function PersonSelect({
 
 function FixedText({ id, children }: { id: string; children: string }) {
   return (
-    <output
-      id={id}
-      className="fixed-cell flex min-h-12 items-center text-base [overflow-wrap:anywhere]"
-    >
+    <output id={id} className="fixed-cell look-fixed">
       {children || "-"}
     </output>
   )
@@ -155,7 +154,7 @@ function LinkedRecord({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {at.value !== "" && (
-        <span className="flex min-w-0 flex-col text-sm [overflow-wrap:anywhere]">
+        <span className="look-text-small flex min-w-0 flex-col [overflow-wrap:anywhere]">
           {target ? (
             <Link
               href={target.path}
@@ -168,7 +167,7 @@ function LinkedRecord({
             <span>{name}</span>
           )}
           {!target && isRow(at.value) && (
-            <span className="text-muted-foreground">Row removed</span>
+            <span className="look-ink-quiet">Row removed</span>
           )}
         </span>
       )}
@@ -228,21 +227,59 @@ function IssueSelect({
   )
 }
 
-// The supervisor's own cell. It always holds one of the three.
-function SignOffSelect({ at }: { at: OwnControl }) {
+// A list of a draft whose answers are states, each with its ring: the status of a task or a
+// parked topic, and the supervisor's own cell. It always holds one of them.
+function StateSelect<Option extends string>({
+  at,
+  options,
+  ringOf,
+}: {
+  at: OwnControl
+  options: readonly Option[]
+  ringOf: (option: Option) => Ring
+}) {
   return (
     <Select value={at.value} onValueChange={at.onChange}>
       <SelectTrigger {...ariaOf(at)}>
-        <SelectValue />
+        <SelectValue placeholder="Choose" />
       </SelectTrigger>
       <SelectContent>
-        {signOffs.map((each) => (
-          <SelectItem key={each} value={each}>
-            {each}
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            <RingSign ring={ringOf(option)} />
+            {option}
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+const signOffIn = (value: string) =>
+  signOffs.find((each) => each === value) ?? PENDING
+
+const statusIn = (value: string) =>
+  itemStatuses.find((each) => each === value) ?? "Open"
+
+// Both, for someone who cannot set them. A sign-off keeps the word of its list. They are
+// not faded as other fixed cells are (.fixed-cell): a state is as clear here as anywhere.
+function FixedSignOff({ id, value }: { id: string; value: string }) {
+  const said = signOffIn(value)
+
+  return (
+    <output id={id} className="look-fixed">
+      <LookState kind="signature" is={signatureOf(said)}>
+        {said}
+      </LookState>
+    </output>
+  )
+}
+
+function FixedStatus({ id, value }: { id: string; value: string }) {
+  return (
+    <output id={id} className="look-fixed">
+      <LookState kind="task" is={statusIn(value)} />
+    </output>
   )
 }
 
@@ -278,29 +315,43 @@ export function staysOpen(
   )
 }
 
-// That list, or nothing for a cell that reads as text like the rest.
-function finalControl(minutes: ShownMinutes, at: OwnControl) {
+// That list, or the state alone for everybody else.
+function FinalState({
+  minutes,
+  at,
+  column,
+}: {
+  minutes: ShownMinutes
+  at: OwnControl
+  column: typeof SIGN_OFF | "status"
+}) {
   const { projectId, id: minutesId } = minutes
 
-  if (!at.column || !staysOpen(minutes, at.column, at.row)) {
-    return undefined
+  if (!staysOpen(minutes, column, at.row)) {
+    return column === SIGN_OFF ? (
+      <FixedSignOff id={at.id} value={at.value} />
+    ) : (
+      <FixedStatus id={at.id} value={at.value} />
+    )
   }
 
   const row = { projectId, minutesId, rowId: cellOf(at.row, "id") }
 
-  return at.column === SIGN_OFF ? (
+  return column === SIGN_OFF ? (
     <SavingSelect
       id={at.id}
-      value={signOffs.find((each) => each === at.value) ?? "Pending"}
+      value={signOffIn(at.value)}
       options={signOffs}
+      ringOf={signatureRing}
       save={(value, seen) => setSignOffAction({ ...row, value, seen })}
       onSaved={at.onChange}
     />
   ) : (
     <SavingSelect
       id={at.id}
-      value={itemStatuses.find((each) => each === at.value) ?? "Open"}
+      value={statusIn(at.value)}
       options={itemStatuses}
+      ringOf={taskRing}
       save={(value, seen) => setItemStatusAction({ ...row, value, seen })}
       onSaved={at.onChange}
     />
@@ -323,7 +374,11 @@ export function minutesControl(
 
   switch (at.column ?? at.field) {
     case "status":
-      return finalControl(minutes, at)
+      return minutes.state === "draft" ? (
+        <StateSelect at={at} options={itemStatuses} ringOf={taskRing} />
+      ) : (
+        <FinalState minutes={minutes} at={at} column="status" />
+      )
     case "title":
       return <TitleInput at={at} />
     case "zone":
@@ -353,13 +408,13 @@ export function minutesControl(
       return <IssueSelect at={at} minutes={minutes} />
     case SIGN_OFF:
       if (minutes.state !== "draft") {
-        return finalControl(minutes, at)
+        return <FinalState minutes={minutes} at={at} column={SIGN_OFF} />
       }
 
       return minutes.canSign ? (
-        <SignOffSelect at={at} />
+        <StateSelect at={at} options={signOffs} ringOf={signatureRing} />
       ) : (
-        <FixedText id={at.id}>{signOffOf(at.row)}</FixedText>
+        <FixedSignOff id={at.id} value={signOffOf(at.row)} />
       )
     case "name":
       return <AttendeeName at={at} minutes={minutes} />

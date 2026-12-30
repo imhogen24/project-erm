@@ -2,12 +2,10 @@ import { createUploadthing, type FileRouter } from "uploadthing/next"
 import { UploadThingError } from "uploadthing/server"
 import { z } from "zod"
 
-import type { Database } from "../db"
 import { MAX_FILES } from "../fields/file-reference"
-import { can } from "../permissions/permissions"
-import { assertProjectActive } from "../projects/projects"
 
 import { recordUpload } from "./uploads"
+import { whoUploads, type UploadChecks } from "./who-uploads"
 
 const upload = createUploadthing()
 
@@ -33,52 +31,22 @@ const onRecord = z.object({ projectId: z.uuid(), toolId: z.string().min(1) })
 
 type OnRecord = z.output<typeof onRecord>
 
-type App = {
-  // Who is signed in on the request, or null.
-  session: (headers: Headers) => Promise<{ user: { id: string } } | null>
-  database: () => Database
-  // Why this person may not upload here, in the app's own words, asked before
-  // the checks every app has. Undefined lets those decide.
-  refusal?: (
-    database: Database,
-    actor: string,
-    target: OnRecord
-  ) => Promise<string | undefined>
-}
-
-// An app's upload routes for the files of its records. Only someone who may
+// An app's UploadThing routes for the files of its records. Only someone who may
 // write the tool, on an active project, attaches files to its record. Each app
 // makes them once, in its server/files/upload-router.ts.
-export function recordRoutes({ session, database, refusal }: App) {
+export function recordRoutes({ session, database, refusal }: UploadChecks) {
   async function recordWriter(req: Request, input: OnRecord) {
-    const signedIn = await session(req.headers)
+    const answer = await whoUploads(
+      { session, database, refusal },
+      req.headers,
+      input
+    )
 
-    if (!signedIn) {
-      throw new UploadThingError("You cannot attach files to this tool")
+    if ("refused" in answer) {
+      throw new UploadThingError(answer.refused)
     }
 
-    const personId = signedIn.user.id
-    const refused = await refusal?.(database(), personId, input)
-
-    if (refused !== undefined) {
-      throw new UploadThingError(refused)
-    }
-
-    if (
-      !(await can(database(), personId, input.projectId, input.toolId, "write"))
-    ) {
-      throw new UploadThingError("You cannot attach files to this tool")
-    }
-
-    try {
-      await database().transaction((transaction) =>
-        assertProjectActive(transaction, input.projectId)
-      )
-    } catch {
-      throw new UploadThingError("This project is not active")
-    }
-
-    return { personId, projectId: input.projectId }
+    return answer
   }
 
   // A file attached to a record belongs to its project from the start.

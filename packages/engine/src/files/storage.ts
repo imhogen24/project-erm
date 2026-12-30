@@ -1,14 +1,13 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { UTApi } from "uploadthing/server"
-
-import type { fileStorages } from "../db/schema"
+import { getApp } from "../app/app-definition"
 import { EngineError } from "../errors/engine-error"
+import type { AppFileStorage } from "../register"
 
-// The one place that knows where files are kept. Moving storage, such as to
-// Cloudflare R2, means a new entry here and copying the bytes; records and
-// screens only ever hold `file:<id>`.
+// What a place that keeps files can do. Each app names its own places and what
+// is in them (`storages` in its app definition), such as UploadThing
+// (./uploadthing-storage.ts); records and screens only ever hold `file:<id>`.
 export type FileStorage = {
   // A short-lived link that opens the private file.
   signedLink(key: string): Promise<string>
@@ -20,50 +19,20 @@ export type FileStorage = {
   remove(key: string): Promise<void>
 }
 
-export type StorageName = (typeof fileStorages)[number]
+export type StorageName = AppFileStorage
 
-// The sample data's storage may be left out, such as by a test standing in
-// for UploadThing: its files are then read from the app (`storeOf`).
-export type Storages = { uploadthing: FileStorage; seed?: FileStorage }
+// Some of the app's storages by name. The sample data's may be left out, such
+// as by a test standing in for UploadThing: its files are then read from the
+// app (`storeOf`).
+export type Storages = Readonly<Partial<Record<StorageName, FileStorage>>>
 
-let utapi: UTApi | undefined
-
-const uploadThing: FileStorage = {
-  async signedLink(key) {
-    // Reads UPLOADTHING_TOKEN on first use.
-    utapi ??= new UTApi()
-
-    const { ufsUrl } = await utapi.generateSignedURL(key, { expiresIn: "5m" })
-
-    return ufsUrl
-  },
-  async read(key) {
-    const response = await fetch(await uploadThing.signedLink(key))
-
-    if (!response.ok) {
-      throw new Error(`The file could not be read: ${response.status}`)
-    }
-
-    return Buffer.from(await response.arrayBuffer())
-  },
-  async write(name, type, bytes) {
-    utapi ??= new UTApi()
-
-    const { data, error } = await utapi.uploadFiles(
-      new File([new Uint8Array(bytes)], name, { type })
-    )
-
-    if (error) {
-      throw new Error(`The file could not be stored: ${error.message}`)
-    }
-
-    return data.key
-  },
-  async remove(key) {
-    utapi ??= new UTApi()
-
-    await utapi.deleteFiles(key)
-  },
+// Every refusal carries the same message, so a record a person may not read
+// looks the same as one that does not exist, and a link not on the record looks
+// the same as either.
+export class FileNotFoundError extends Error {
+  constructor() {
+    super("No such file")
+  }
 }
 
 // The sample data's files, such as the seeded P3a.3 drawing, shipped with
@@ -84,7 +53,7 @@ function seedPath(key: string) {
   return `${match[1]}.${match[2]}`
 }
 
-const seed: FileStorage = {
+export const seedFiles: FileStorage = {
   async signedLink(key) {
     return `/seed-files/${seedPath(key)}`
   },
@@ -101,12 +70,33 @@ const seed: FileStorage = {
   },
 }
 
-const appStorages = { uploadthing: uploadThing, seed }
-
-export const storages: Storages = appStorages
+const SEED = "seed"
 
 // The storage a file is kept in, from `storage` or, for the sample data's
-// files when it leaves them out, the app's own.
+// files when it leaves them out, the app's own. A file in a storage the app
+// does not have is a file that is not there.
 export function storeOf(storage: Storages, name: StorageName): FileStorage {
-  return storage[name] ?? appStorages[name]
+  const store =
+    storage[name] ?? (name === SEED ? getApp().storages()[name] : undefined)
+
+  if (!store) {
+    throw new FileNotFoundError()
+  }
+
+  return store
+}
+
+type NewFileStore = { name: StorageName; store: FileStorage }
+
+// Where a file the app makes itself goes, such as a signed contract: the name
+// for its row, and that storage in `storage`.
+export function newFileStore(storage: Storages): NewFileStore {
+  const name = getApp().newFileStorage
+  const store = storage[name]
+
+  if (!store) {
+    throw new EngineError("INVALID_STATE", `No storage "${name}" for new files`)
+  }
+
+  return { name, store }
 }

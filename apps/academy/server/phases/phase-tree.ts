@@ -4,17 +4,25 @@ import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 
 import type { Workbook } from "@/db/workbook-list"
 import { isSkipped } from "@/lib/phase-road"
-import { phaseStateNames } from "@/lib/phase-state"
+import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { phasePath, thesisPath } from "@/lib/project-paths"
-import { routes } from "@/lib/project-routes"
+import { phaseTitle, routes } from "@/lib/project-routes"
 import { isChapter, placedChapters } from "@/lib/thesis"
 import { registeredTools } from "@/lib/tools"
 import { approvalsInForce } from "@/server/phases/approvals"
+import { phaseStatesOf } from "@/server/phases/phase-states"
 import { phasesOf } from "@/server/phases/read-phases"
 import type { Project } from "@/server/projects/with-project"
 
+// A phase as the menu has it: a folder with its screens, its name with its number, and
+// where it stands.
+export type PhaseFolder = ProjectNav["workbooks"][number] & {
+  title: string
+  state: ShownPhaseState
+}
+
 export type PhaseTree = {
-  workbooks: ProjectNav["workbooks"]
+  workbooks: PhaseFolder[]
   // The phase that opened last and is not skipped, whose folder starts open.
   newest?: Workbook
 }
@@ -32,10 +40,12 @@ export async function phaseTreeOf(
   { database, actor }: ActionContext,
   { project }: { project: Pick<Project, "id" | "serviceTrack"> }
 ): Promise<PhaseTree> {
-  const [overview, opened, approvals] = await Promise.all([
+  const [overview, opened, approvals, states] = await Promise.all([
     getProjectOverview(database, actor, project.id, registeredTools),
     phasesOf(database, project.id),
     approvalsInForce(database, [project.id]),
+    // What is stored of each phase, never its checks: they are too much for a menu.
+    phaseStatesOf(database, [project.id]),
   ])
 
   const track = project.serviceTrack
@@ -48,7 +58,8 @@ export async function phaseTreeOf(
 
   return {
     newest: opened.findLast(({ state }) => state !== "skipped")?.workbook,
-    workbooks: routes[track].phases.map(({ name, workbook }) => {
+    workbooks: routes[track].phases.map((phase) => {
+      const { name, workbook } = phase
       const isOpened = opened.some((phase) => phase.workbook === workbook)
 
       const tools = overview.tools.filter(
@@ -57,12 +68,22 @@ export async function phaseTreeOf(
 
       const hasThesis = tools.some(({ toolId }) => isChapter(toolId))
 
+      const isLeftOut = isSkipped(
+        { track, phases: opened, approvals },
+        workbook
+      )
+
+      const state: ShownPhaseState = isLeftOut
+        ? "skipped"
+        : (states.find((each) => each.workbook === workbook)?.state ??
+          "not_open")
+
       return {
         id: workbook,
         label: name,
-        shut: isSkipped({ track, phases: opened, approvals }, workbook)
-          ? phaseStateNames.skipped
-          : undefined,
+        title: phaseTitle(phase),
+        state,
+        shut: isLeftOut ? phaseStateNames.skipped : undefined,
         page: {
           href: phasePath(project.id, workbook),
           label: "Checks and sign-off",

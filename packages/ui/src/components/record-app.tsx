@@ -99,6 +99,9 @@ export type RecordApp = {
   // The input of a field or cell the shared controls do not have, such as the record
   // pick of Academy's meeting minutes. Undefined for every other one.
   control?: (at: OwnControl) => ReactNode | undefined
+  // On a phone a table of many columns stays a table, which scrolls sideways in a box of
+  // its own. Left out, its rows are cards there.
+  keepsTables?: boolean
   // Whether a row may be taken out of a table people add rows to. Left out, any may.
   mayRemoveRow?: (field: string, row: FormRow) => boolean
   // Whether a cell the app draws itself can still be used in a table that is only read,
@@ -147,7 +150,7 @@ export function usePickStyle() {
 // What the app draws and decides itself in a form. Nothing with no app above it.
 export function useOwnParts(): Pick<
   RecordApp,
-  "control" | "mayRemoveRow" | "staysOpen"
+  "control" | "keepsTables" | "mayRemoveRow" | "staysOpen"
 > {
   return useContext(RecordAppContext) ?? {}
 }

@@ -69,9 +69,7 @@ export function ThesisDownload({
         onClick={() => void download()}
       >
         <DownloadSimpleIcon aria-hidden />
-        <span aria-live="polite">
-          {isBusy ? "Making the PDF…" : label}
-        </span>
+        <span aria-live="polite">{isBusy ? "Making the PDF…" : label}</span>
       </Button>
       {message && (
         <FieldError role="alert" className="text-sm">

@@ -14,9 +14,12 @@ export function SheetActions({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-foreground/20 pt-6 @md:flex-row @md:items-center @md:justify-between">
+    <div
+      data-slot="sheet-actions"
+      className="flex flex-col gap-3 border-t border-foreground/20 pt-6 @md:flex-row @md:items-center @md:justify-between"
+    >
       {message && (
-        <div className="min-w-0">
+        <div data-slot="sheet-status" className="min-w-0">
           <p role="status" className="text-sm">
             {message}
           </p>

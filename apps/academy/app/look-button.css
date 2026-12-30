@@ -1,0 +1,299 @@
+/* The one button of Academy: the shared Button of @imhogen/ui, dressed here, on every page of
+   it, the public ones too. It is found by its variant and size, as a button that opens a
+   dialog has the slot name of the dialog's trigger and not its own.
+
+   What each tone says, in one sentence:
+   - default: the one thing to do now. White, and one in view.
+   - secondary (and outline, which is the same): everything else that can be done here.
+   - ghost: a tool of the frame, or the way out.
+   - destructive: it takes something away, or refuses.
+   - link: words that lead somewhere.
+
+   Its sizes: `sm` and `icon-sm` in a row or a table, `default` and `icon` everywhere else.
+   `lg` is `default`: large is not a size of a button but of a place, and so is everything a
+   finger presses. The places are a door (`.look-entrance`) and the one line of a page that
+   starts something (`.look-line[data-size="large"]`).
+
+   Left out are LookButton, and Menu in the bar of the website, which keep the sizes of the
+   landing page until that moves here. */
+
+body
+  :is(button, a, span)[data-variant][data-size]:not(
+    [data-slot^="toggle"],
+    [data-look],
+    .look [data-nav-menu]
+  ) {
+  &:not([data-variant="link"]) {
+    height: var(--look-press-normal);
+    border-color: transparent;
+    border-radius: var(--look-corner-round);
+    padding-inline: var(--look-press-side);
+    font-size: var(--look-text-small);
+    font-weight: var(--look-weight-medium);
+    line-height: var(--look-line-one);
+    transition:
+      background-color var(--look-quick) ease,
+      color var(--look-quick) ease;
+  }
+
+  &:not([data-variant="link"]):is([data-size="sm"], [data-size="xs"]) {
+    height: var(--look-press-small);
+    padding-inline: var(--look-press-side-small);
+  }
+
+  &:not([data-variant="link"])[data-size^="icon"] {
+    width: var(--look-press-normal);
+    padding: 0;
+  }
+
+  &:not([data-variant="link"]):is(
+      [data-size="icon-sm"],
+      [data-size="icon-xs"]
+    ) {
+    width: var(--look-press-small);
+    height: var(--look-press-small);
+  }
+
+  /* An icon beside its word, and one that is all there is. */
+  & > svg:not(.look-ring) {
+    width: var(--look-icon-small);
+    height: var(--look-icon-small);
+  }
+
+  &[data-size^="icon"] > svg:not(.look-ring) {
+    width: var(--look-icon-alone);
+    height: var(--look-icon-alone);
+  }
+
+  &:is([data-size="icon-sm"], [data-size="icon-xs"]) > svg:not(.look-ring) {
+    width: var(--look-icon-small);
+    height: var(--look-icon-small);
+  }
+
+  /* With hardly any room, such as on a phone with the text twice as large, its words wrap
+     where it stands in a line with others. */
+  @container (max-width: 20rem) {
+    :is(.look-line, .look-gate-actions, .look-poster-moves)
+      > &:not([data-variant="link"], [data-size^="icon"]) {
+      height: auto;
+      min-height: var(--look-press-normal);
+      max-width: 100%;
+      padding-block: 0.25rem;
+      white-space: normal;
+    }
+  }
+
+  /* ---- The tones ---- */
+
+  &[data-variant="default"] {
+    background: var(--foreground);
+    color: var(--look-on-ink);
+  }
+
+  &[data-variant="default"]:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+
+  &:is([data-variant="outline"], [data-variant="secondary"], .tile-action) {
+    background: var(--look-fill);
+    border-color: var(--look-panel-line);
+    color: var(--foreground);
+  }
+
+  &:is([data-variant="outline"], [data-variant="secondary"]):is(
+      :hover,
+      [aria-expanded="true"],
+      [data-going]
+    ) {
+    background: var(--look-fill-hover);
+  }
+
+  &[data-variant="ghost"] {
+    background: transparent;
+    color: var(--look-quiet);
+  }
+
+  &[data-variant="ghost"]:is(:hover, [aria-expanded="true"], [data-going]) {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+
+  &[data-variant="destructive"] {
+    background: color-mix(in oklab, var(--destructive) 15%, transparent);
+    color: var(--destructive-text);
+  }
+
+  &[data-variant="destructive"]:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--destructive) 24%, transparent);
+  }
+
+  /* It is words. The look gives it no size, so what its page says of it holds
+     (`h-auto p-0`), and no box around it: its words start where those under it do. */
+  &[data-variant="link"] {
+    border-width: 0;
+    color: var(--foreground);
+    text-decoration-line: underline;
+    text-decoration-color: var(--look-line-strong);
+  }
+
+  /* Pressed: a step stronger than under the pointer. */
+  &:is(
+      [data-variant="outline"],
+      [data-variant="secondary"],
+      [data-variant="ghost"]
+    ):active {
+    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+  }
+
+  &[data-variant="default"]:active {
+    background: color-mix(in oklab, var(--foreground) 75%, transparent);
+  }
+
+  /* In the corner of a page on a phone, such as Close project: plain words, as the way back
+     on the other side of its line, that end where the page does, and still as high as a
+     finger needs. It is said here alone, after every rule it takes back. */
+  @media (max-width: 767px) {
+    .look-corner &:is([data-variant="outline"], [data-variant="secondary"]) {
+      &,
+      &:is(:hover, :active, [aria-expanded="true"], [data-going]) {
+        border-width: 0;
+        background: transparent;
+        padding-inline: 0;
+        color: var(--look-quiet);
+        font-weight: var(--look-weight-normal);
+      }
+
+      &:is(:hover, :active) {
+        color: var(--foreground);
+      }
+    }
+  }
+
+  /* The white button at the end of the phone's bar: as high as a finger needs, and as much of
+     it filled as a normal button is high, like the button of the public bar. After the tones,
+     as each of them fills the whole button. */
+  .look-phone-bar .look-tools > &[data-size="sm"] {
+    height: var(--look-control-large);
+    border: calc((var(--look-control-large) - var(--look-control-normal)) / 2)
+      solid transparent;
+    background-clip: padding-box;
+
+    &:focus-visible {
+      outline-offset: -0.1875rem;
+    }
+  }
+
+  /* Off: no fill, a hairline, and its words step back and can still be read. Busy is off for
+     a moment: its words say what it does, it keeps the focus and takes no second press. */
+  &:not([data-variant="link"]):is(:disabled, [aria-disabled="true"]):not(
+      [data-slot="calendar"] *,
+      .date-trigger
+    ) {
+    border-color: var(--look-hair);
+    background: transparent;
+    color: var(--look-off);
+    cursor: not-allowed;
+    opacity: 1;
+
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
+  }
+
+  &[data-variant="ghost"]:is(:disabled, [aria-disabled="true"]):not(
+      [data-slot="calendar"] *
+    ) {
+    border-color: transparent;
+  }
+
+  /* Words that are busy, which have no look of being off. */
+  &[data-variant="link"][aria-disabled="true"] {
+    cursor: progress;
+  }
+}
+
+/* One white button in view: those that every row of a table or every item of a list has are
+   quiet. What a row opens (`look-pill`) is drawn as a button and has a tone of its own. */
+body:not(:has(.look))
+  :is([role="row"], tr, .tile, li)
+  :is(button, a, span)[data-variant="default"][data-size]:not(
+    [data-slot^="toggle"],
+    .look-pill
+  ):not(:disabled, [aria-disabled="true"]) {
+  background: var(--look-fill-hover);
+  color: var(--foreground);
+
+  &:is(:hover, [data-going]) {
+    background: color-mix(in oklab, var(--foreground) 20%, transparent);
+  }
+}
+
+/* A row that is one link has its button drawn in it: under the pointer the button answers
+   for the whole row. */
+.look-next-link:is(:hover, [data-going]) > .look-pill[data-variant="default"] {
+  background: color-mix(in oklab, var(--foreground) 85%, transparent);
+}
+
+.look-next-link:is(:hover, [data-going])
+  > .look-pill[data-variant="secondary"] {
+  background: var(--look-fill-hover);
+}
+
+/* The small buttons of the frame: bell, look, Sign out, close. */
+body:not(:has(.look))
+  .look-tools
+  :is(button, a, span)[data-variant][data-size="icon"]:not(
+    [data-slot^="toggle"]
+  ) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--look-quiet);
+
+  &:is(:hover, [aria-expanded="true"]) {
+    background: var(--look-fill);
+    color: var(--foreground);
+  }
+}
+
+/* Which item of a grid a phone shows, as in every choice of a few: one box, and the chosen one
+   is raised in it. It is no main button, so it is not white. */
+body:not(:has(.look))
+  [role="group"]:has(> button[aria-pressed][data-size="sm"]) {
+  width: fit-content;
+  max-width: 100%;
+  gap: 0;
+  border-radius: calc(var(--look-press-small) / 2);
+  padding: 0;
+  background: var(--look-fill);
+
+  & > button[aria-pressed][data-variant][data-size="sm"] {
+    min-width: 3rem;
+    border: 0.125rem solid transparent;
+    background: transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+    color: var(--foreground);
+  }
+
+  & > button[aria-pressed="true"][data-variant][data-size="sm"] {
+    background-color: var(--look-raised);
+    box-shadow: inset 0 0 0 1px var(--look-panel-line);
+  }
+}
+
+/* A button that is off, drawn for something that is no button, where words beside it say
+   why. */
+.look-off {
+  display: flex;
+  width: fit-content;
+  height: var(--look-press-normal);
+  align-items: center;
+  gap: var(--look-space-2);
+  border: 1px solid var(--look-hair);
+  border-radius: var(--look-corner-round);
+  padding-inline: var(--look-press-side);
+  color: var(--look-off);
+  cursor: not-allowed;
+  font-size: var(--look-text-small);
+  font-weight: var(--look-weight-normal);
+}

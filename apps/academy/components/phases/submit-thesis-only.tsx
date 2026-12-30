@@ -6,7 +6,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { DialogForm, type SaveForm } from "@/components/groups/form-dialog"
 import { ChangeDialog, useFocusAfter } from "@/components/phases/change-dialog"
 import { submitForThesisOnlyAction } from "@/lib/phase-actions"
-import { PHASE_STATE_ID } from "@/lib/phase-page"
+import { PASS_REASONS_ID, PHASE_STATE_ID } from "@/lib/phase-page"
 
 type OfPhase = { projectId: string; workbook: string }
 
@@ -50,7 +50,11 @@ export function SubmitThesisOnly({
       title={`Submit ${title} for a thesis-only pass?`}
       mayBeGone={mayBeGone}
       trigger={
-        <Button variant="secondary" disabled={!isReady}>
+        <Button
+          variant="secondary"
+          disabled={!isReady}
+          aria-describedby={isReady ? undefined : PASS_REASONS_ID}
+        >
           Submit for a thesis-only pass
         </Button>
       }

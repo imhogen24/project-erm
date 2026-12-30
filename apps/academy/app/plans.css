@@ -1,0 +1,131 @@
+/* The switch and the comparison of the page /plans (components/website/). The colours,
+   spaces and type are those of look.css. */
+
+/* One choice of a few on a public page: a round track with the chosen one raised in it. */
+.look .segmented {
+  gap: 0;
+  border-radius: 999px;
+  background: var(--look-fill);
+  padding: 0.1875rem;
+}
+
+.look .segmented-item {
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.look .segmented-item[data-state="on"] {
+  background: var(--look-panel-3);
+  box-shadow: inset 0 0 0 1px var(--look-panel-line);
+  color: var(--foreground);
+}
+
+.look .segmented-item:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .look .segmented-item {
+    height: 2rem;
+  }
+}
+
+/* The plan that stands out a little: lighter ground, nothing else. */
+.look-lit {
+  background: var(--look-panel-1);
+}
+
+/* The price, the largest thing of a plan. */
+.plan-price {
+  color: var(--foreground);
+  font-size: 2.25rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 2.75rem;
+  white-space: nowrap;
+}
+
+/* ---- The comparison ---- */
+
+/* It scrolls with the page, so what stays in view stops under the top bar. A frame that
+   hides what runs over would hold it back; one that clips does not. */
+.look-frame:has(> .look-plans) {
+  overflow: clip;
+}
+
+.look-plans .comparison-head,
+.look-plans .comparison-switch {
+  position: sticky;
+  top: var(--look-bar);
+  z-index: 1;
+  background: var(--background);
+}
+
+.look-plans .comparison-switch {
+  border-bottom: 1px solid var(--look-line);
+  padding: 0.75rem var(--look-pad);
+}
+
+/* The full names, with the same room around each. */
+.look-plans .segmented {
+  display: grid;
+  width: 100%;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+}
+
+.look-plans .segmented-item {
+  min-width: 0;
+  padding-inline: 0;
+}
+
+@media (max-width: 359px) {
+  .look-plans .segmented-item {
+    font-size: 0.75rem;
+  }
+}
+
+/* More room over a group than between its rows, and a line between two groups. */
+.look-plans .comparison-group > :first-child {
+  padding-block: 2.5rem 0.75rem !important;
+}
+
+.look-plans .comparison-group:not(:last-child) {
+  border-bottom: 1px solid var(--look-line);
+}
+
+/* The name of a group is the strong one, and what stands in a row is what is read. */
+.look-plans [role="row"] > [role="rowheader"] {
+  color: var(--look-quiet);
+  font-weight: 400;
+}
+
+.look-plans [role="cell"] {
+  color: var(--foreground);
+}
+
+/* On a phone a row is one line: its name, and what the plan has at the right. */
+@container (max-width: 47.99rem) {
+  .look-plans [role="cell"] {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 1.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .look-plans [role="cell"] > :first-child {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .look-plans [role="cell"] > :last-child {
+    max-width: 55%;
+    flex-shrink: 0;
+    text-align: end;
+  }
+}

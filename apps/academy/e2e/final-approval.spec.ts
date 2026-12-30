@@ -150,6 +150,11 @@ test("the supervisor gives final approval with the keyboard, Overview updates, a
     0
   )
 
+  // Nothing is next on it.
+  await expect(page.getByRole("region", { name: "What is next" })).toHaveCount(
+    0
+  )
+
   const phasesTable = page.getByRole("table", { name: "Phases" })
   const rows = phasesTable.getByRole("row")
 

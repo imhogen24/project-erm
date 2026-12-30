@@ -8,10 +8,13 @@ const PIE = 1.9
 // tick. Anything above nothing is orange.
 export function LookRing({
   part,
+  isSkipped = false,
   className,
 }: {
   // From 0 to 1.
   part: number
+  // Left out: a line runs through the empty ring.
+  isSkipped?: boolean
   className?: string
 }) {
   const isDone = part >= 1
@@ -56,6 +59,9 @@ export function LookRing({
               strokeDasharray={`${part} 1`}
               transform="rotate(-90 7 7)"
             />
+          )}
+          {isSkipped && (
+            <path d="M4 10 10 4" strokeWidth="1.5" strokeLinecap="round" />
           )}
         </>
       )}

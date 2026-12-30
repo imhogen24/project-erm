@@ -8,8 +8,6 @@ import { BackLink } from "@imhogen/ui/components/back-link"
 import { controlClass } from "@imhogen/ui/components/field-control"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { TableBox } from "@imhogen/ui/components/sheet-table"
-import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
@@ -17,6 +15,9 @@ import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AskFirst } from "@/components/ask-first"
+import { LookBlock } from "@/components/look/block"
+import { LookDock } from "@/components/look/dock"
+import { LookRing } from "@/components/look/ring"
 import {
   deleteEmailAction,
   saveEmailAction,
@@ -295,7 +296,15 @@ function DraftSheet({
           '[aria-invalid="true"]'
         )
 
-        ;(wrong ?? missingList.current)?.focus()
+        const first = wrong ?? missingList.current
+        const words = wrong?.getAttribute("aria-describedby")
+
+        // To what it needs, under the field: a long text may be higher than the window, and
+        // the bar at the foot lies over the end of the page.
+        first?.focus({ preventScroll: true })
+        ;((words && document.getElementById(words)) || first)?.scrollIntoView({
+          block: "center",
+        })
       })
 
       return false
@@ -331,13 +340,10 @@ function DraftSheet({
         active={sheet.unsaved && outdated === undefined}
         flush={sheet.flush}
       />
-      <div ref={sheetBox} className="@container relative flex flex-col gap-6">
+      <div ref={sheetBox} className="look-overview grow [&>.look-dock]:mt-auto">
         {outdated && (
-          <div
-            role="alert"
-            className="sticky top-0 z-10 flex flex-col gap-3 border border-destructive/40 bg-popover p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="text-sm text-destructive">{outdated}</p>
+          <div role="alert" className="look-stale">
+            <p>{outdated}</p>
             <Button
               type="button"
               variant="secondary"
@@ -348,9 +354,9 @@ function DraftSheet({
           </div>
         )}
         <DraftBoxes>
-          <div className="flex min-w-0 flex-col gap-6">
-            <TableBox title="Email">
-              <div className="flex flex-col gap-5 p-4">
+          <div className="look-page">
+            <LookBlock title="Email">
+              <div className="flex flex-col gap-4 px-2 pt-1">
                 {emailFieldNames.map((name) => (
                   <EmailField
                     key={name}
@@ -365,7 +371,7 @@ function DraftSheet({
                   />
                 ))}
               </div>
-            </TableBox>
+            </LookBlock>
             <DraftPdfsBox
               files={files}
               attachable={attachable}
@@ -375,49 +381,49 @@ function DraftSheet({
           </div>
           <EmailPreview email={shown} files={files} />
         </DraftBoxes>
-        <div className="flex flex-col gap-4 border-t border-foreground/20 pt-6 @2xl:flex-row @2xl:items-start @2xl:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
-            <p role="status" className="text-sm empty:hidden">
-              {sheet.footLine}
-            </p>
-            {may.send && problems.length > 0 && (
-              <ul
-                ref={missingList}
-                tabIndex={-1}
-                aria-label="Before it can be sent"
-                className="flex list-disc flex-col gap-1 pl-5 text-sm [overflow-wrap:anywhere] outline-none"
-              >
-                {problems.map(({ line }) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 @md:flex-row @2xl:shrink-0">
-            {may.delete && <DeleteDraft projectId={projectId} emailId={id} />}
-            {may.send && (
-              <AskFirst
-                trigger={<ActionButton>Send</ActionButton>}
-                title={`Send this email to ${recipientText(shown)}?`}
-                consequence={[
-                  `It goes to ${shown.recipientEmail}${shown.copies.length > 0 ? `, with copies to ${shown.copies.join(", ")}` : ""}.`,
-                  ...(files.length > 0
-                    ? [`With ${pdfCountText(files.length)} attached.`]
-                    : []),
-                  shown.replyLine,
-                ].join(" ")}
-                keep="Not yet"
-                button="Send"
-                busyButton="Sending…"
-                variant="default"
-                before={mayAsk}
-                run={send}
-                focusAfter={EMAIL_STATE_ID}
-                readAgain
-              />
-            )}
-          </div>
-        </div>
+        {may.send && problems.length > 0 && (
+          <LookBlock title="Before it can be sent">
+            <ul
+              ref={missingList}
+              tabIndex={-1}
+              aria-label="Before it can be sent"
+              className="look-words outline-none"
+            >
+              {problems.map(({ line }) => (
+                <li key={line} className="flex items-start gap-2.5 py-1">
+                  <LookRing part={0} className="mt-[0.1875rem]" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {line}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </LookBlock>
+        )}
+        <LookDock message={sheet.footLine}>
+          {may.delete && <DeleteDraft projectId={projectId} emailId={id} />}
+          {may.send && (
+            <AskFirst
+              trigger={<Button type="button">Send</Button>}
+              title={`Send this email to ${recipientText(shown)}?`}
+              consequence={[
+                `It goes to ${shown.recipientEmail}${shown.copies.length > 0 ? `, with copies to ${shown.copies.join(", ")}` : ""}.`,
+                ...(files.length > 0
+                  ? [`With ${pdfCountText(files.length)} attached.`]
+                  : []),
+                shown.replyLine,
+              ].join(" ")}
+              keep="Not yet"
+              button="Send"
+              busyButton="Sending…"
+              variant="default"
+              before={mayAsk}
+              run={send}
+              focusAfter={EMAIL_STATE_ID}
+              readAgain
+            />
+          )}
+        </LookDock>
       </div>
     </PageSheet>
   )
@@ -432,7 +438,11 @@ export function DeleteDraft({
 }) {
   return (
     <AskFirst
-      trigger={<ActionButton variant="outline">Delete draft</ActionButton>}
+      trigger={
+        <Button type="button" variant="ghost">
+          Delete draft
+        </Button>
+      }
       title="Delete this draft?"
       consequence="Everything written in it is gone for good."
       keep="Keep it"

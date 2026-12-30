@@ -2,6 +2,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { and, desc, eq, inArray } from "drizzle-orm"
 
 import { projectDetails, projects, supervisorRequests } from "@/db/schema"
+import type { RequestDecider } from "@/db/supervisor-lists"
 import { routes, trackOf } from "@/lib/project-routes"
 
 import { calendarsOf } from "./calendar-rows"
@@ -13,6 +14,8 @@ export type SetupPart = {
   missing?: string
   // Why the supervisor was not confirmed.
   reason?: string
+  // Who confirms the supervisor, while a request waits.
+  waitsFor?: RequestDecider
 }
 
 export type ProjectSetup = {
@@ -89,7 +92,10 @@ async function supervisorPart(
   }
 
   if (request.status === "waiting") {
-    return missing("Waiting to be confirmed")
+    return {
+      ...missing("Waiting to be confirmed"),
+      waitsFor: request.waitsFor ?? undefined,
+    }
   }
 
   return (await supervisorOn(database, projectId))

@@ -1,7 +1,7 @@
 // The rows of the page Completeness check.
 
 export type MissingAnswer = {
-  // The screen, such as "P1.6 Master Design Spec", and its address.
+  // The screen, such as "P1.6 Master Design Spec", and its address, opened at the answer.
   screen: string
   path: string
   // "-" for a screen nobody has started.

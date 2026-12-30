@@ -1,10 +1,13 @@
 import { LookCell, LookFrame } from "@/components/look/frame"
-import { ComingSoon } from "@/components/website/coming-soon"
 import { closingFeeLines, closingFeeRows } from "@/lib/website"
 
-// What a team pays to close its project (lib/closing-fee.ts), what that unlocks, and how
-// it can be paid.
-export function ClosingFees() {
+// What a team pays to close its project (lib/closing-fee.ts). Once it can be paid in the
+// app, also what that unlocks and how. Takes those lines as input, so a test can draw both.
+export function ClosingFees({
+  lines = closingFeeLines(),
+}: {
+  lines?: string[]
+}) {
   return (
     <LookFrame>
       <ul aria-label="The closing fees" className="grid gap-px lg:grid-cols-3">
@@ -18,19 +21,15 @@ export function ClosingFees() {
           </li>
         ))}
       </ul>
-      <LookCell className="px-(--look-pad) py-6">
-        <ul className="look-body flex flex-col gap-2">
-          {closingFeeLines.map(({ text, isComing }) => (
-            <li
-              key={text}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1"
-            >
-              {text}
-              {isComing && <ComingSoon />}
-            </li>
+      {lines.length > 0 && (
+        <LookCell className="px-(--look-pad) py-6">
+          {lines.map((line) => (
+            <p key={line} className="look-body">
+              {line}
+            </p>
           ))}
-        </ul>
-      </LookCell>
+        </LookCell>
+      )}
     </LookFrame>
   )
 }

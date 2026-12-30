@@ -2037,7 +2037,10 @@ export function ToolForm({
     // whole line.
     return (
       <TableBox title={heading}>
-        <div className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2">
+        <div
+          data-slot="form-fields"
+          className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2"
+        >
           {fields.map((field) =>
             field.type === "instruction" ? (
               <p
@@ -2055,6 +2058,7 @@ export function ToolForm({
                   shut(field.key) && !actsWhenLocked.includes(field.type)
                 }
                 data-final={shut(field.key)}
+                data-wide={wholeLine.includes(field.type)}
                 className={cn(
                   "flex min-w-0 flex-col gap-2 border-0 p-0",
                   wholeLine.includes(field.type) && "@3xl:col-span-2"

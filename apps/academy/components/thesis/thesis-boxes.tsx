@@ -1,15 +1,19 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line, LineLink } from "@/components/table-line"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { Line } from "@/components/table-line"
+import { LookMark } from "@/components/look/mark"
+import { LookRing } from "@/components/look/ring"
 import { ReviewChip } from "@/components/thesis/review-chip"
 import { dayOf } from "@/lib/project-calendar"
 import { toolPath } from "@/lib/project-paths"
@@ -41,83 +45,106 @@ export function ChaptersBox({
   chapters: readonly ReviewedRow[]
 }) {
   return (
-    <TableBox title="Chapters">
-      <DataTable
+    <LookBlock title="Chapters" count={chapters.length}>
+      <LookList
         label="Chapters"
-        columns={[
-          "Ch ID",
-          "Chapter",
-          "Must hold",
-          "Approved work",
-          "Owner",
-          "Status",
-          "Supervisor review",
-          "Pages",
-        ]}
-        widths={widthsOf([
-          "short",
-          "text",
-          "long",
-          "text",
-          "short",
-          "standard",
-          "text",
-          "short",
-        ])}
+        columns={{
+          name: "Chapter",
+          state: "Status",
+          facts: ["Ch ID", "Owner", "Pages", "Supervisor review"],
+          texts: ["Must hold", "Approved work"],
+        }}
+        template="minmax(0, 1fr) max-content max-content max-content 11rem 9rem"
+        className="look-list-signs"
       >
-        {chapters.map((chapter) => (
-          <DataRow key={chapter.toolId}>
-            <DataCell label="Ch ID">
-              <span className="whitespace-nowrap">{chapter.id}</span>
-            </DataCell>
-            <DataCell label="Chapter">
-              {chapter.leftOut === undefined ? (
-                <LineLink href={toolPath(projectId, chapter.toolId)}>
-                  {numberedName(chapter)}
-                </LineLink>
-              ) : (
-                <Line className="text-muted-foreground">{chapter.name}</Line>
-              )}
-            </DataCell>
-            <DataCell label="Must hold">
-              <Line>{chapter.mustHold}</Line>
-            </DataCell>
-            <DataCell label="Approved work">
-              {chapter.work.length === 0
-                ? "-"
-                : chapter.work.map((line) => (
-                    <Line key={line.phase.workbook}>{workText(line)}</Line>
-                  ))}
-            </DataCell>
-            <DataCell label="Owner">
-              <span
-                className="w-fit whitespace-nowrap"
-                title={chapter.owners.map((role) => roleNames[role]).join(", ")}
-              >
-                {chapter.owners.join(", ")}
-              </span>
-            </DataCell>
-            <DataCell label="Status">
-              <span className="status-chip w-fit whitespace-nowrap">
-                {chapterStatusNames[chapter.reviewed.status]}
-              </span>
-              {chapter.leftOut !== undefined && (
-                <Line quiet>{chapter.leftOut}</Line>
-              )}
-            </DataCell>
-            <DataCell label="Supervisor review">
-              <ReviewChip reviewed={chapter.reviewed} />
-              {chapter.reviewed.at && (
-                <Line quiet className="whitespace-nowrap">
-                  {shownDay(dayOf(chapter.reviewed.at))}
-                </Line>
-              )}
-            </DataCell>
-            <DataCell label="Pages">{chapter.pages ?? "-"}</DataCell>
-          </DataRow>
-        ))}
-      </DataTable>
-    </TableBox>
+        {chapters.map((chapter) => {
+          const { status } = chapter.reviewed
+          const isOut = chapter.leftOut !== undefined
+
+          return (
+            <LookListRow
+              key={chapter.toolId}
+              opens={!isOut}
+              isQuiet={isOut}
+              name={
+                <LookListName
+                  label="Chapter"
+                  lead={
+                    isOut ? (
+                      <LookRing part={0} isSkipped />
+                    ) : (
+                      <LookMark is={status === "ready" ? "done" : "open"} />
+                    )
+                  }
+                >
+                  {isOut ? (
+                    <span className="look-list-title">{chapter.name}</span>
+                  ) : (
+                    <Link
+                      href={toolPath(projectId, chapter.toolId)}
+                      className="look-list-title stretched-link"
+                    >
+                      {numberedName(chapter)}
+                    </Link>
+                  )}
+                </LookListName>
+              }
+              state={
+                <LookListState label="Status">
+                  <span>{chapterStatusNames[status]}</span>
+                  {isOut && <Line>{chapter.leftOut}</Line>}
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="Ch ID" className="tabular-nums">
+                    <span>{chapter.id}</span>
+                  </LookListFact>
+                  <LookListFact label="Owner" says>
+                    <span
+                      title={chapter.owners
+                        .map((role) => roleNames[role])
+                        .join(", ")}
+                    >
+                      {chapter.owners.join(", ")}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="Pages" says className="tabular-nums">
+                    {chapter.pages !== undefined && (
+                      <span>{chapter.pages}</span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Supervisor review">
+                    {chapter.reviewed.review && (
+                      <>
+                        <ReviewChip reviewed={chapter.reviewed} />
+                        {chapter.reviewed.at && (
+                          <span className="whitespace-nowrap">
+                            {shownDay(dayOf(chapter.reviewed.at))}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </LookListFact>
+                </>
+              }
+              texts={
+                <>
+                  <LookListText label="Must hold">
+                    <Line>{chapter.mustHold}</Line>
+                  </LookListText>
+                  <LookListText label="Approved work" says>
+                    {chapter.work.length > 0 && (
+                      <span>{chapter.work.map(workText).join("; ")}</span>
+                    )}
+                  </LookListText>
+                </>
+              }
+            />
+          )
+        })}
+      </LookList>
+    </LookBlock>
   )
 }
 
@@ -127,22 +154,14 @@ export function ThesisTotalsBox({
 }: {
   totals: { chapters: number; ready: number; approved: number; pages: number }
 }) {
-  const items = [
-    ["Chapters", `${chapters}`],
-    ["Ready", ofAll(ready, chapters)],
-    ["Approved", ofAll(approved, chapters)],
-    ["Estimated pages", `${pages}`],
-  ] as const
-
   return (
-    <TableBox title="Totals">
-      <FieldGrid>
-        {items.map(([label, value]) => (
-          <FieldItem key={label} label={label}>
-            <span>{value}</span>
-          </FieldItem>
-        ))}
-      </FieldGrid>
-    </TableBox>
+    <LookBlock title="Totals" isTitleHidden>
+      <LookDetails className="look-figures px-2">
+        <LookDetail label="Chapters">{chapters}</LookDetail>
+        <LookDetail label="Ready">{ofAll(ready, chapters)}</LookDetail>
+        <LookDetail label="Approved">{ofAll(approved, chapters)}</LookDetail>
+        <LookDetail label="Estimated pages">{pages}</LookDetail>
+      </LookDetails>
+    </LookBlock>
   )
 }

@@ -1,12 +1,12 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { VoucherCode } from "@/components/vouchers/voucher-code"
 import { listMyVouchersOf } from "@/lib/my-vouchers"
 import { leftText } from "@/lib/vouchers"
@@ -21,28 +21,35 @@ export async function ContactVouchers({ groupId }: { groupId: string }) {
   }
 
   return (
-    <TableBox title="Vouchers">
-      <DataTable
+    <LookBlock title="Vouchers" count={vouchers.length}>
+      <LookList
         label="Vouchers"
-        columns={["Code", "Teams", "Last day"]}
-        widths={widthsOf(["text", "short", "standard"])}
+        columns={{ name: "Code", facts: ["Teams", "Last day"] }}
+        template="minmax(0, 1fr) 9rem 11rem"
       >
         {vouchers.map(({ id, code, teams, used, lastDay }) => (
-          <DataRow key={id}>
-            <DataCell label="Code">
-              <VoucherCode code={code} />
-            </DataCell>
-            <DataCell label="Teams">
-              <span className="whitespace-nowrap tabular-nums">
-                {leftText({ used, teams })}
-              </span>
-            </DataCell>
-            <DataCell label="Last day">
-              <span className="whitespace-nowrap">{shownDay(lastDay)}</span>
-            </DataCell>
-          </DataRow>
+          <LookListRow
+            key={id}
+            name={
+              <LookListName label="Code">
+                <VoucherCode code={code} />
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Teams">
+                  <span className="whitespace-nowrap tabular-nums">
+                    {leftText({ used, teams })}
+                  </span>
+                </LookListFact>
+                <LookListFact label="Last day" says>
+                  <span className="whitespace-nowrap">{shownDay(lastDay)}</span>
+                </LookListFact>
+              </>
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }

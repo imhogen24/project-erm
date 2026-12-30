@@ -1,16 +1,13 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { ConfirmSignUpForm } from "@imhogen/ui/components/confirm-sign-up-form"
 import { ResendVerification } from "@imhogen/ui/components/resend-verification"
+import { LookEntrance } from "@/components/look/entrance"
 import { env } from "@/env"
 import { personaFrom, type Persona } from "@/lib/account-details"
-import { authPage, NAME_RULES, pathAs } from "@/lib/auth-page"
+import { NAME_RULES, pathAs } from "@/lib/auth-page"
 import { getDatabase } from "@/server/database"
 import { readConfirmLink } from "@imhogen/engine/auth/waiting-sign-up"
-
-const footerLink =
-  "font-medium text-foreground underline underline-offset-4 hover:text-primary"
 
 // The link, opened in a browser that did not sign up. The auth sends it here
 // (@imhogen/engine/auth/auth) for a name and password before it confirms.
@@ -29,30 +26,27 @@ async function ChoosePassword({
 
   if (link.state !== "waiting") {
     return (
-      <AuthFrame
-        app={authPage}
+      <LookEntrance
         title="This link no longer works"
-        footer={
-          <Link href="/sign-in" className={footerLink}>
-            Back to sign in
-          </Link>
-        }
+        stage="bench"
+        footer={<Link href="/sign-in">Back to sign in</Link>}
       >
-        <p className="text-base text-[var(--text-body)]">
+        <p>
           If you have not confirmed your email yet,{" "}
-          <Link href={pathAs("/sign-up", as)} className={footerLink}>
-            sign up again
-          </Link>{" "}
-          to get a new link.
+          <Link href={pathAs("/sign-up", as)}>sign up again</Link> to get a new
+          link.
         </p>
-      </AuthFrame>
+      </LookEntrance>
     )
   }
 
   return (
-    <AuthFrame app={authPage} title="Choose a password">
-      <p className="text-base text-[var(--text-body)]">
-        For <span className="font-medium break-all">{link.person.email}</span>
+    <LookEntrance title="Choose a password" stage="drums">
+      <p>
+        For{" "}
+        <span className="font-medium break-all text-foreground">
+          {link.person.email}
+        </span>
       </p>
       <ConfirmSignUpForm
         token={token}
@@ -60,7 +54,7 @@ async function ChoosePassword({
         nameRules={NAME_RULES}
         confirmPath={pathAs("/", as)}
       />
-    </AuthFrame>
+    </LookEntrance>
   )
 }
 
@@ -84,21 +78,20 @@ export default async function Page({
   }
 
   return (
-    <AuthFrame
-      app={authPage}
+    <LookEntrance
       title="Check your email"
-      footer={
-        <Link href="/sign-in" className={footerLink}>
-          Back to sign in
-        </Link>
-      }
+      stage="drums"
+      footer={<Link href="/sign-in">Back to sign in</Link>}
     >
-      <p className="text-base text-[var(--text-body)]">
+      <p>
         Open the link we sent
         {email ? (
           <>
             {" "}
-            to <span className="font-medium break-all">{email}</span>
+            to{" "}
+            <span className="font-medium break-all text-foreground">
+              {email}
+            </span>
           </>
         ) : null}{" "}
         to confirm your email and sign in.
@@ -106,6 +99,6 @@ export default async function Page({
       {email && (
         <ResendVerification email={email} confirmPath={pathAs("/", as)} />
       )}
-    </AuthFrame>
+    </LookEntrance>
   )
 }

@@ -168,7 +168,7 @@ export const ownStandardsSample: Sample = {
       loginAs: owner.email,
       path,
       expect:
-        'Standards library is just above Plan in the group Work of the menu. The box Standards and methods has four rows in this order: ISO 12100, WS-01, BT-02 and "-" for Cassava moisture check, each with Updated 21 Dec 2026 over Selorm Adzaku, a pencil and a bin. A name opens the panel on that entry, with From after Kind. Add entry asks for Kind, Code, Name, Used for and What it says; "ws 01" is refused under Code with the message that names WS-01. Closing the dialog with something typed asks first, and Stay keeps it. The bin asks "Remove WS-01 Welds on food machines?". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+        'Standards library is just above Plan in the group Work of the menu. The box Standards and methods has four rows in this order: ISO 12100, WS-01, BT-02 and "-" for Cassava moisture check, each with Updated 21 Dec 2026 over Selorm Adzaku, a pencil and a bin. A name opens the panel on that entry, with From after Kind. Add entry asks for Kind, Code, Name, Used for and What it says; "ws 01" is refused under Code with the message that names WS-01. Closing the dialog with something typed asks first, and Stay keeps it. The bin asks "Remove WS-01 Welds on food machines?". Check light, dark, the keyboard alone and 375px, where the code stands under the name.',
     },
     {
       screen: "Standards library, for another member (RDP-468)",

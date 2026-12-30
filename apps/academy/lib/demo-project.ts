@@ -15,6 +15,7 @@ import type { CheckResult } from "@/db/project-lists"
 import type { Role } from "@/db/schema"
 import type { SignOff } from "@/components/phases/phase-boxes"
 import { demoDrawing } from "@/lib/demo-files"
+import { faceInitials } from "@/lib/face-initials"
 import { gateOf } from "@/lib/gates"
 import { withLimitedRows } from "@/lib/limited-rows"
 import { screensRead, type Around } from "@/lib/live-values"
@@ -30,7 +31,12 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
-import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
+import {
+  phaseOfRoute,
+  phaseTitle,
+  routes,
+  type Phase,
+} from "@/lib/project-routes"
 import { roleNames, roleTitle } from "@/lib/role-names"
 import { screenWithGivenLists } from "@/lib/screen-lists"
 import {
@@ -380,6 +386,7 @@ const DEMO_COMMENTS = new Map<string, ShownThread[]>([
       {
         id: "demo-comment-ds014",
         authorName: DEMO_SUPERVISOR,
+        authorInitials: faceInitials(DEMO_SUPERVISOR),
         authorRole: "SUP",
         body: "@Abena Darkoa will this fit through a workshop door with the hopper on?",
         mentions: ["Abena Darkoa"],
@@ -412,6 +419,7 @@ const DEMO_COMMENTS = new Map<string, ShownThread[]>([
       {
         id: "demo-comment-rskc4",
         authorName: DEMO_SUPERVISOR,
+        authorInitials: faceInitials(DEMO_SUPERVISOR),
         authorRole: "SUP",
         body: "What slope does wet mash need before it slides? Close this risk once you have tried it.",
         mentions: [],
@@ -445,12 +453,16 @@ export function demoPhaseTree(): PhaseTree {
 
   return {
     newest: "02B",
-    workbooks: routes[DEMO_TRACK].phases.map(({ name, workbook }) => {
+    workbooks: routes[DEMO_TRACK].phases.map((phase) => {
+      const { name, workbook } = phase
       const opened = isDemoWorkbook(workbook)
+      const state = PHASE_STATES.get(workbook) ?? "not_open"
 
       return {
         id: workbook,
         label: name,
+        title: phaseTitle(phase),
+        state,
         page: opened
           ? {
               href: phasePath(DEMO_PROJECT_ID, workbook),

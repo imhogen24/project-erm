@@ -1,15 +1,15 @@
 import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookDay } from "@/components/look/day"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { MeetingChip } from "@/components/meetings/meeting-chip"
-import { Line } from "@/components/table-line"
 import { meetingPath } from "@/lib/project-paths"
 import type { MeetingLine } from "@/lib/meetings/shown"
 
@@ -19,12 +19,15 @@ function WhenLine({ when }: { when: string }) {
   const zoneAt = when.lastIndexOf(" (")
 
   return (
-    <Line>
+    <span className="text-foreground">
       <span className="whitespace-nowrap">{when.slice(0, zoneAt)}</span>
       {when.slice(zoneAt)}
-    </Line>
+    </span>
   )
 }
+
+const peopleText = (people: number) =>
+  people === 1 ? "1 person" : `${people} people`
 
 // The upcoming or the past meetings of a project. A row opens from anywhere on it.
 export function MeetingsBox({
@@ -32,49 +35,79 @@ export function MeetingsBox({
   title,
   empty,
   meetings,
+  isOver = false,
 }: {
   projectId: string
   title: string
   empty: string
   meetings: readonly MeetingLine[]
+  // Their days have been.
+  isOver?: boolean
 }) {
   return (
-    <TableBox title={title}>
+    <LookBlock title={title} count={meetings.length || undefined}>
       {meetings.length === 0 ? (
-        <EmptyState size="inline" title={empty} />
+        <LookNothing title={empty} />
       ) : (
-        <DataTable
+        <LookList
           label={title}
-          columns={["Meeting", "When", "Where", "People", "Status"]}
-          widths={widthsOf(["long", "text", "text", "short", "short"])}
+          columns={{
+            name: "Meeting",
+            facts: ["When", "Where", "People"],
+            state: "Status",
+          }}
+          template="minmax(8.5rem, 1.6fr) minmax(10rem, 1fr) minmax(4rem, 0.8fr) max-content 7.25rem"
+          className="look-list-days"
         >
           {meetings.map((meeting) => (
-            <DataRow key={meeting.id} className="link-tile relative">
-              <DataCell label="Meeting" className="@xl:min-w-56">
-                <Link
-                  href={meetingPath(projectId, meeting.id)}
-                  className="stretched-link font-medium [overflow-wrap:anywhere]"
+            <LookListRow
+              key={meeting.id}
+              opens
+              name={
+                <LookListName
+                  label="Meeting"
+                  lead={
+                    <LookDay
+                      day={meeting.when}
+                      isOver={isOver || meeting.status === "cancelled"}
+                    />
+                  }
                 >
-                  {meeting.title}
-                </Link>
-                <Line quiet>{meeting.form}</Line>
-              </DataCell>
-              <DataCell label="When" className="@xl:min-w-60">
-                <WhenLine when={meeting.when} />
-              </DataCell>
-              <DataCell label="Where" className="@xl:min-w-32">
-                <Line typed>{meeting.where}</Line>
-              </DataCell>
-              <DataCell label="People">
-                <span className="tabular-nums">{meeting.people}</span>
-              </DataCell>
-              <DataCell label="Status">
-                <MeetingChip status={meeting.status} />
-              </DataCell>
-            </DataRow>
+                  <Link
+                    href={meetingPath(projectId, meeting.id)}
+                    className="look-list-title stretched-link"
+                  >
+                    {meeting.title}
+                  </Link>
+                  <span>{meeting.form}</span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="Status">
+                  <MeetingChip status={meeting.status} />
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="When">
+                    <WhenLine when={meeting.when} />
+                  </LookListFact>
+                  <LookListFact label="Where">
+                    <span className="[overflow-wrap:anywhere]">
+                      {meeting.where}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="People">
+                    <span className="whitespace-nowrap tabular-nums">
+                      {peopleText(meeting.people)}
+                    </span>
+                  </LookListFact>
+                </>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

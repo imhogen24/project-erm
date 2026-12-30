@@ -33,6 +33,9 @@ export type ShownComment = {
   id: string
   authorName: string
   authorRole: string
+  // What the author's face says, for an app with a rule of its own. Left out, the first
+  // letters of the name.
+  authorInitials?: string
   body: string
   // The names it mentions, as they stood when it was written.
   mentions: string[]
@@ -157,6 +160,7 @@ export function CommentThreads({
   const [pending, startTransition] = useTransition()
   const [problem, setProblem] = useState<{ at: string; message: string }>()
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const [followed, setFollowed] = useState<string>()
   const list = useRef<HTMLDivElement>(null)
   // Where the keyboard goes on once a step is done, as its button is gone or off.
   const next = useRef<string>(undefined)
@@ -164,6 +168,16 @@ export function CommentThreads({
   const newName = row ? `new:${row.field}:${row.key}` : "new"
   const linked = threads.find((thread) => isAbout(thread, target))
   const isTargetHere = linked !== undefined && hasAddress(linked)
+
+  // A link unfolds its thread, which stays so when a refresh takes the comment out of the
+  // address.
+  if (linked?.id !== followed) {
+    setFollowed(linked?.id)
+
+    if (linked) {
+      setOpened(new Set(opened).add(linked.id))
+    }
+  }
 
   useEffect(() => {
     if (isTargetHere) {
@@ -203,7 +217,7 @@ export function CommentThreads({
   })
 
   function isOpen(threadId: string) {
-    return opened.has(threadId) || threadId === linked?.id
+    return opened.has(threadId)
   }
 
   function setOpen(threadId: string, isNowOpen: boolean) {
@@ -399,7 +413,7 @@ export function CommentThreads({
           onSend={sendNew}
         >
           {(mention, canSend) => (
-            <div className="flex items-center gap-3 sm:self-end">
+            <div className="flex items-center gap-3 max-sm:flex-wrap sm:self-end">
               {mention}
               <Button
                 type="submit"
@@ -434,7 +448,7 @@ function CommentView({
     >
       <Avatar className="size-9 shrink-0">
         <AvatarFallback className="avatar-soft text-xs">
-          {initialsOf(comment.authorName)}
+          {comment.authorInitials ?? initialsOf(comment.authorName)}
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">

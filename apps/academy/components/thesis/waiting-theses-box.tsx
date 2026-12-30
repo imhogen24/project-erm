@@ -1,74 +1,79 @@
 import Link from "next/link"
 
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
-import { Line } from "@/components/table-line"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
+import { LookWait } from "@/components/look/wait"
 import { thesisPath } from "@/lib/project-paths"
 import type { WaitingThesis } from "@/lib/thesis-shown"
 
-const listed = (ids: readonly string[]) => ids.join(", ") || "-"
+const listed = (ids: readonly string[]) => ids.join(", ")
 
 // The theses with a chapter or an answer that waits for the supervisor, one row for each
 // project. Each is decided on its own pages.
 export function WaitingThesesBox({
   theses,
+  now,
 }: {
-  theses: (WaitingThesis & { waited: string })[]
+  theses: WaitingThesis[]
+  now: Date
 }) {
   return (
-    <TableBox title="Thesis">
-      <DataTable
+    <LookBlock title="Thesis" count={theses.length}>
+      <LookList
         label="Thesis"
-        columns={["SN", "Project", "Chapters", "Answers", "Waiting", "Review"]}
-        widths={widthsOf([
-          "serial",
-          "long",
-          "text",
-          "text",
-          "standard",
-          "short",
-        ])}
-        keepsLast
+        columns={{
+          name: "Project",
+          facts: ["Chapters", "Answers", "Waiting"],
+          action: "Review",
+        }}
+        template="minmax(0, 1.3fr) minmax(0, 1fr) 10.5rem 15rem 4.75rem"
       >
-        {theses.map(({ project, chapters, answers, waited }, index) => (
-          <DataRow key={project.id}>
-            <DataCell label="SN">
-              <span className="tabular-nums">{index + 1}</span>
-            </DataCell>
-            <DataCell label="Project">
-              <Line>{project.name}</Line>
-              <Line quiet className="whitespace-nowrap tabular-nums">
-                {project.code}
-              </Line>
-            </DataCell>
-            <DataCell label="Chapters">
-              <Line>{listed(chapters)}</Line>
-            </DataCell>
-            <DataCell label="Answers">
-              <Line>{listed(answers)}</Line>
-            </DataCell>
-            <DataCell label="Waiting">
-              <Line className="whitespace-nowrap">{waited}</Line>
-            </DataCell>
-            <DataCell label="Review">
-              <Button asChild className="w-fit">
-                <Link
-                  href={thesisPath(project.id)}
-                  aria-label={`Review the thesis of ${project.name}`}
-                >
-                  Review
-                </Link>
-              </Button>
-            </DataCell>
-          </DataRow>
+        {theses.map(({ project, chapters, answers, since }) => (
+          <LookListRow
+            key={project.id}
+            opens
+            name={
+              <LookListName label="Project">
+                <span className="look-list-title">{project.name}</span>
+                <span className="tabular-nums">{project.code}</span>
+              </LookListName>
+            }
+            facts={
+              <>
+                <LookListFact label="Chapters" says>
+                  {chapters.length > 0 && listed(chapters)}
+                </LookListFact>
+                <LookListFact label="Answers" says>
+                  {answers.length > 0 && listed(answers)}
+                </LookListFact>
+                <LookListFact label="Waiting">
+                  <LookWait since={since} now={now} />
+                </LookListFact>
+              </>
+            }
+            action={
+              <LookListAction label="Review">
+                <Button asChild variant="secondary">
+                  <Link
+                    href={thesisPath(project.id)}
+                    className="stretched-link"
+                    aria-label={`Review the thesis of ${project.name}`}
+                  >
+                    Review
+                  </Link>
+                </Button>
+              </LookListAction>
+            }
+          />
         ))}
-      </DataTable>
-    </TableBox>
+      </LookList>
+    </LookBlock>
   )
 }

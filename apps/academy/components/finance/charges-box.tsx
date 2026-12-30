@@ -1,18 +1,20 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import { LookFace } from "@/components/look/face"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListPair,
+  LookListRow,
+} from "@/components/look/list"
 import {
   FailedRefundButtons,
   RefundCharge,
 } from "@/components/finance/refund-dialogs"
-import { Line, LineLink } from "@/components/table-line"
 import {
   refundsId,
   type ShownCharge,
@@ -34,7 +36,7 @@ function Refund({
   return (
     <div className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="whitespace-nowrap">{refund.amount}</span>
+        <span className="look-sum">{refund.amount}</span>
         <span
           className="status-chip w-fit whitespace-nowrap"
           data-open={refund.mayRetry}
@@ -42,13 +44,16 @@ function Refund({
           {refundStateNames[refund.state]}
         </span>
       </span>
-      <Line quiet typed>
+      <span>
         {[shownDay(dayOf(refund.at)), refund.byHand].filter(Boolean).join(", ")}
-      </Line>
+      </span>
       {refund.practiceReference && (
-        <LineLink href={practiceRefundPath(refund.practiceReference)}>
+        <Link
+          href={practiceRefundPath(refund.practiceReference)}
+          className="look-text-link w-fit"
+        >
           Practice refund
-        </LineLink>
+        </Link>
       )}
       {refund.mayRetry && mayChange && (
         <span className="flex flex-col items-start gap-2 py-1">
@@ -74,98 +79,114 @@ export function ChargesBox({
   mayChange: boolean
 }) {
   return (
-    <TableBox title="Charges">
+    <LookBlock title="Charges" count={charges.length || undefined}>
       {charges.length === 0 ? (
-        <EmptyState size="inline" title="No money arrived yet" />
+        <LookNothing title="No money arrived yet" />
       ) : (
-        <DataTable
+        <LookList
           label="Charges"
-          keepsLast
-          columns={[
-            "Date",
-            "Paid by",
-            "With",
-            "Amount",
-            "Counted",
-            "Paid too much",
-            "Reference",
-            "Refund",
-          ]}
-          widths={widthsOf([
-            "short",
-            "text",
-            "short",
-            "short",
-            "short",
-            "short",
-            "text",
-            "text",
-          ])}
+          columns={{
+            name: "Paid by",
+            facts: [
+              "Date",
+              "With",
+              "Amount",
+              "Counted",
+              "Paid too much",
+              "Reference",
+            ],
+            action: "Refund",
+          }}
+          template="minmax(9rem, 1.2fr) max-content max-content minmax(8rem, 1fr) minmax(max-content, 9rem)"
         >
           {charges.map((charge) => (
-            <DataRow key={charge.id}>
-              <DataCell label="Date">
-                <span className="whitespace-nowrap">
-                  {shownDay(dayOf(charge.paidAt))}
-                </span>
-              </DataCell>
-              <DataCell label="Paid by">
-                <Line typed className="@xl:min-w-52">
-                  {charge.payer.name}
-                </Line>
-                <Line quiet typed>
-                  {charge.payer.email}
-                </Line>
-              </DataCell>
-              <DataCell label="With">
-                <span className="whitespace-nowrap">{charge.method}</span>
-              </DataCell>
-              <DataCell label="Amount">
-                <span className="whitespace-nowrap">{charge.amount}</span>
-              </DataCell>
-              <DataCell label="Counted">
-                <span className="whitespace-nowrap">{charge.counted}</span>
-              </DataCell>
-              <DataCell label="Paid too much">
-                <span className="whitespace-nowrap">{charge.tooMuch}</span>
-              </DataCell>
-              <DataCell label="Reference">
-                <Line typed className="@xl:min-w-44">
-                  {charge.reference}
-                </Line>
-              </DataCell>
-              <DataCell label="Refund">
-                {/* Takes the focus once one of its buttons is gone. */}
-                <div
-                  id={refundsId(charge.id)}
-                  tabIndex={-1}
-                  className="flex min-w-0 flex-col items-start gap-3 outline-none"
+            <LookListRow
+              key={charge.id}
+              name={
+                <LookListName
+                  label="Paid by"
+                  lead={<LookFace name={charge.payer.name} size="large" />}
                 >
-                  {charge.refunds.map((refund) => (
-                    <Refund
-                      key={refund.id}
-                      refund={refund}
-                      charge={charge}
-                      mayChange={mayChange}
-                    />
-                  ))}
-                  {charge.mayRefund && mayChange && (
-                    <RefundCharge
-                      chargeId={charge.id}
-                      amount={charge.mayRefund}
-                      payer={charge.payer.name}
-                      paidOn={shownDay(dayOf(charge.paidAt))}
-                    />
+                  <span className="look-list-title">{charge.payer.name}</span>
+                  <span className="[overflow-wrap:anywhere]">
+                    {charge.payer.email}
+                  </span>
+                </LookListName>
+              }
+              facts={
+                <>
+                  <LookListPair>
+                    <LookListFact label="Date">
+                      <span className={NUMBER}>
+                        {shownDay(dayOf(charge.paidAt))}
+                      </span>
+                    </LookListFact>
+                    <LookListFact label="With">
+                      <span className={NUMBER}>{charge.method}</span>
+                    </LookListFact>
+                  </LookListPair>
+                  <LookListPair>
+                    <LookListFact label="Amount" says>
+                      <span className={`text-foreground ${NUMBER}`}>
+                        {charge.amount}
+                      </span>
+                    </LookListFact>
+                    <LookListFact label="Counted" says>
+                      <span className={NUMBER}>{charge.counted}</span>
+                    </LookListFact>
+                  </LookListPair>
+                  <LookListPair>
+                    <LookListFact label="Paid too much" says>
+                      {charge.tooMuch !== "-" && (
+                        <span className={`text-foreground ${NUMBER}`}>
+                          {charge.tooMuch}
+                        </span>
+                      )}
+                    </LookListFact>
+                    <LookListFact label="Reference" says>
+                      <span className="[overflow-wrap:anywhere]">
+                        {charge.reference}
+                      </span>
+                    </LookListFact>
+                  </LookListPair>
+                </>
+              }
+              action={
+                <LookListAction label="Refund">
+                  {(charge.refunds.length > 0 ||
+                    (charge.mayRefund && mayChange)) && (
+                    // Takes the focus once one of its buttons is gone.
+                    <div
+                      id={refundsId(charge.id)}
+                      tabIndex={-1}
+                      className="flex min-w-0 flex-col items-start gap-3 outline-none"
+                    >
+                      {charge.refunds.map((refund) => (
+                        <Refund
+                          key={refund.id}
+                          refund={refund}
+                          charge={charge}
+                          mayChange={mayChange}
+                        />
+                      ))}
+                      {charge.mayRefund && mayChange && (
+                        <RefundCharge
+                          chargeId={charge.id}
+                          amount={charge.mayRefund}
+                          payer={charge.payer.name}
+                          paidOn={shownDay(dayOf(charge.paidAt))}
+                        />
+                      )}
+                    </div>
                   )}
-                  {charge.refunds.length === 0 &&
-                    !(charge.mayRefund && mayChange) &&
-                    "-"}
-                </div>
-              </DataCell>
-            </DataRow>
+                </LookListAction>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }
+
+const NUMBER = "whitespace-nowrap tabular-nums"

@@ -7,6 +7,7 @@ import {
   MachineSheet,
   Surfaces,
 } from "@/components/website/machine/machine"
+import { MachinePicture } from "@/components/website/machine/machine-picture"
 import { DEMO_TRACK } from "@/lib/demo-project"
 import { routes } from "@/lib/project-routes"
 
@@ -74,7 +75,7 @@ function Sheet({ index, z }: { index: number; z: number }) {
 // covers. The sample has no thesis yet, so the cover has no name on it. It stands over the
 // button at the sheet's foot, and beside it only where the sheet is wide enough.
 export const ThesisScene = () => (
-  <LookScene className="thesis-scene absolute -right-24 bottom-22 w-[25rem] sm:right-0 xl:bottom-6 xl:w-[34rem] [&_text]:text-[7.5px] xl:[&_text]:text-[5.8px]">
+  <LookScene className="thesis-scene absolute -right-24 bottom-22 w-[25rem] sm:right-8 xl:right-0 xl:bottom-6 xl:w-[34rem]">
     <MachineSheet box={[-88, -124, 240, 212]} className="w-full">
       <Surfaces surfaces={box([-3, -3, -3], [WIDTH + 6, DEPTH + 6, 3])} />
       {PHASES.map(({ number, name }, index) => {
@@ -88,7 +89,7 @@ export const ThesisScene = () => (
           <g key={number}>
             <Sheet index={index} z={z} />
             <path
-              className="draw"
+              className="draw max-sm:hidden"
               opacity="0.45"
               d={`M${(WIDTH * Math.sqrt(3)) / 2 + 1.5} ${WIDTH / 2 - z - 0.6}H70`}
             />
@@ -124,7 +125,7 @@ const Bar = ({ className }: { className: string }) => (
   />
 )
 
-// A portfolio page, without a name for the same reason.
+// A portfolio page with a photo of the machine, without a name for the same reason.
 export const PortfolioScene = () => (
   <LookScene className="absolute right-0 bottom-0 left-8 translate-y-6 sm:left-12">
     <div className="flex h-72 flex-col rounded-tl-[0.75rem] border border-(--look-panel-line) bg-(--card) shadow-[0_-1rem_4rem_-1rem_var(--look-shade)]">
@@ -139,12 +140,9 @@ export const PortfolioScene = () => (
           <Bar className="w-22" />
           <Bar className="w-14" />
         </div>
-        <MachineSheet
-          box={[-80, -78, 190, 184]}
-          className="h-52 flex-1 [--draw-width:0.7px]"
-        >
-          <Machine />
-        </MachineSheet>
+        <div className="-mr-10 min-w-0 flex-1">
+          <MachinePicture name="opening" sizes="16rem" />
+        </div>
       </div>
     </div>
   </LookScene>

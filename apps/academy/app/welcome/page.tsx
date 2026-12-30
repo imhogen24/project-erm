@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
 
-import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
+import { LookEntrance } from "@/components/look/entrance"
 import { WelcomeForm } from "@/components/welcome-form"
 import { personaFrom } from "@/lib/account-details"
-import { authPage } from "@/lib/auth-page"
 import { requireSession } from "@/lib/session"
 import { isSetUp } from "@/server/accounts/is-set-up"
 import { setUpOf } from "@/server/accounts/set-up-of"
@@ -32,9 +31,10 @@ export default async function Page({
   const as = personaFrom((await searchParams).as)
 
   return (
-    <AuthFrame
-      app={authPage}
+    <LookEntrance
       title="Set up your account"
+      stage="hopper"
+      leadsHome={false}
       footer={<SignOutButton />}
     >
       <WelcomeForm
@@ -45,6 +45,6 @@ export default async function Page({
         // Somebody who was invited came for another team, also as a student.
         sold={invitations > 0 ? [] : soldPlans()}
       />
-    </AuthFrame>
+    </LookEntrance>
   )
 }

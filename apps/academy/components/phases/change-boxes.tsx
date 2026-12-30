@@ -1,19 +1,22 @@
 import type { ReactNode } from "react"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
+import { LookBlock } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+  LookListText,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { StateRing } from "@/components/look/state"
 import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
 import { putBackName, versionName } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
+import { wordOf } from "@/lib/states"
 import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
@@ -47,12 +50,6 @@ type Change = {
 const screenNames = ({ screens }: Pick<Change, "screens">) =>
   screens.map((screen) => toolTitle(screen).trim()).join(", ")
 
-const decisionNames = {
-  approved: "Approved",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-} as const
-
 // The request that waits, above the other boxes, with the buttons of whoever
 // reads it.
 export function ChangeRequestedBox({
@@ -66,121 +63,151 @@ export function ChangeRequestedBox({
   return (
     // Takes the focus once the request is sent.
     <div id={CHANGE_REQUEST_ID} tabIndex={-1} className="outline-none">
-      <TableBox title="Change requested">
-        <FieldGrid>
-          <FieldItem label="What needs to change, and why" wide>
+      <LookBlock
+        title="Change requested"
+        foot={children && <div className="look-line">{children}</div>}
+      >
+        <LookDetails>
+          <LookDetail label="What needs to change, and why" isWide>
             <Line typed>{change.reason}</Line>
-          </FieldItem>
-          <FieldItem label="Screens to change">
+          </LookDetail>
+          <LookDetail label="Screens to change">
             <Line>{screenNames(change)}</Line>
-          </FieldItem>
-          <FieldItem label="IDs it affects">
+          </LookDetail>
+          <LookDetail label="IDs it affects">
             <Line typed>{change.affectedIds ?? "-"}</Line>
-          </FieldItem>
-          <FieldItem label="Asked">
+          </LookDetail>
+          <LookDetail label="Asked">
             <Line>
               {shown(change.askedAt)}, by {change.askedBy}
             </Line>
-          </FieldItem>
-        </FieldGrid>
-        {children && (
-          <div className="flex flex-wrap gap-2 px-4 pb-4">{children}</div>
-        )}
-      </TableBox>
+          </LookDetail>
+        </LookDetails>
+      </LookBlock>
     </div>
   )
 }
 
-function Result({ result }: Pick<Change, "result">) {
-  if (!result) {
-    return <Line>-</Line>
-  }
-
+// "Version 2 approved" with its day, or what else became of the change.
+function Result({ result }: { result: NonNullable<Change["result"]> }) {
   if (result.kind === "approved") {
     return (
-      <>
-        <Line className="whitespace-nowrap">
+      <span>
+        <span className="look-ink-full">
           {versionName(result.version)} approved
-        </Line>
-        <Line quiet className="whitespace-nowrap">
-          {shown(result.at)}
-        </Line>
-      </>
+        </span>{" "}
+        {shown(result.at)}
+      </span>
     )
   }
 
   if (result.kind === "put_back") {
     return (
-      <>
-        <Line className="whitespace-nowrap">{putBackName(result.version)}</Line>
-        <Line quiet>
-          {shown(result.at)}, by {result.by}
-        </Line>
-        <Line typed>{result.reason}</Line>
-      </>
+      <span>
+        <span className="look-ink-full">{putBackName(result.version)}</span>{" "}
+        {shown(result.at)}, by {result.by}
+      </span>
     )
   }
 
+  // Its ring is on the phase itself. A row has one, and that is the request's.
   return (
-    <Line className="whitespace-nowrap">
-      {result.kind === "open" ? "Open for a change" : "Project closed"}
-    </Line>
+    <span>
+      {result.kind === "open"
+        ? wordOf("phase", "open_for_change")
+        : "Project closed"}
+    </span>
   )
 }
 
-// Every request to change the phase, the newest first.
+// Every request to change the phase, the newest first, as the reviews over it: how the
+// request ended is the ring and the word of the row, who asked and who decided its facts,
+// and why on lines of its own.
 export function ChangesBox({ changes }: { changes: Change[] }) {
   return (
-    <TableBox title="Changes">
-      <DataTable
+    <LookBlock title="Changes" count={changes.length}>
+      <LookList
         label="Changes"
-        columns={["Asked", "What should change", "Decision", "Result"]}
-        widths={widthsOf(["standard", "long", "text", "text"])}
+        columns={{
+          name: "What should change",
+          state: "Decision",
+          facts: ["Asked", "Decided", "Result"],
+          texts: ["Why it was decided", "Why it was put back"],
+        }}
+        template="minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) max-content"
+        className="look-list-signs"
       >
-        {changes.map((change) => (
-          <DataRow key={change.id}>
-            <DataCell label="Asked">
-              <Line className="whitespace-nowrap">{shown(change.askedAt)}</Line>
-              <Line quiet>by {change.askedBy}</Line>
-            </DataCell>
-            <DataCell label="What should change">
-              <Line typed>{change.reason}</Line>
-              <Line quiet>{screenNames(change)}</Line>
-              {change.affectedIds && (
-                <Line quiet typed>
-                  {change.affectedIds}
-                </Line>
-              )}
-            </DataCell>
-            <DataCell label="Decision">
-              {change.decided ? (
+        {changes.map(({ result, decided, ...change }) => {
+          const is = decided?.as ?? "waiting"
+
+          const putBack =
+            result?.kind === "put_back" ? result.reason : undefined
+
+          return (
+            <LookListRow
+              key={change.id}
+              name={
+                <LookListName
+                  label="What should change"
+                  lead={<StateRing kind="change" is={is} />}
+                >
+                  <Line typed className="look-list-title">
+                    {change.reason}
+                  </Line>
+                  <span className="flex flex-wrap gap-x-4">
+                    <Line>{screenNames(change)}</Line>
+                    {change.affectedIds && (
+                      <Line typed>{change.affectedIds}</Line>
+                    )}
+                  </span>
+                </LookListName>
+              }
+              state={
+                <LookListState label="Decision">
+                  {wordOf("change", is)}
+                </LookListState>
+              }
+              facts={
                 <>
-                  <Line
-                    className={
-                      change.decided.as === "rejected"
-                        ? "text-destructive"
-                        : undefined
-                    }
-                  >
-                    {decisionNames[change.decided.as]}
-                  </Line>
-                  <Line quiet>
-                    {shown(change.decided.at)}, by {change.decided.by}
-                  </Line>
-                  {change.decided.reason && (
-                    <Line typed>{change.decided.reason}</Line>
-                  )}
+                  <LookListFact label="Asked" says>
+                    <span>
+                      {shown(change.askedAt)}, by {change.askedBy}
+                    </span>
+                  </LookListFact>
+                  <LookListFact label="Decided" says>
+                    {decided && (
+                      <span>
+                        {shown(decided.at)}, by {decided.by}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Result" says>
+                    {result && <Result result={result} />}
+                  </LookListFact>
                 </>
-              ) : (
-                <Line>Waiting</Line>
-              )}
-            </DataCell>
-            <DataCell label="Result">
-              <Result result={change.result} />
-            </DataCell>
-          </DataRow>
-        ))}
-      </DataTable>
-    </TableBox>
+              }
+              texts={
+                (decided?.reason || putBack) && (
+                  <>
+                    <LookListText
+                      label="Why it was decided"
+                      className="look-comment"
+                    >
+                      {decided?.reason && <Line typed>{decided.reason}</Line>}
+                    </LookListText>
+                    <LookListText
+                      label="Why it was put back"
+                      className="look-comment"
+                    >
+                      {putBack && <Line typed>{putBack}</Line>}
+                    </LookListText>
+                  </>
+                )
+              }
+            />
+          )
+        })}
+      </LookList>
+    </LookBlock>
   )
 }

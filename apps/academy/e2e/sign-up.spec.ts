@@ -242,7 +242,9 @@ for (const path of [
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(path)
 
-    await expect(page.getByText("IMHOGEN Academy")).toBeVisible()
+    await expect(
+      page.getByRole("img", { name: "IMHOGEN Academy" })
+    ).toBeVisible()
     expect(await sidewaysScroll(page)).toBe(0)
   })
 }

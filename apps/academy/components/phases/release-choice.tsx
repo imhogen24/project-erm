@@ -32,8 +32,14 @@ export function ReleaseChoice({
   mayTick: boolean
 }) {
   const { busy, message, send } = useSend({ readAgain: true })
-  // What was picked, until the page has it from the server.
+  // What was picked, until the page has it from the server: the answer to the save comes
+  // before the page does.
   const [picked, setPicked] = useState<boolean>()
+  const shown = picked ?? isChecked
+
+  if (picked === isChecked) {
+    setPicked(undefined)
+  }
 
   async function pick(answer: string) {
     if (busy || (answer !== YES && answer !== NO)) {
@@ -42,13 +48,19 @@ export function ReleaseChoice({
 
     const next = answer === YES
 
-    if (next === isChecked) {
+    if (next === shown) {
       return
     }
 
     setPicked(next)
-    await send(() => tickReleaseAction({ projectId, workbook }, item, next))
-    setPicked(undefined)
+
+    const isSaved = await send(() =>
+      tickReleaseAction({ projectId, workbook }, item, next)
+    )
+
+    if (!isSaved) {
+      setPicked(undefined)
+    }
   }
 
   return (
@@ -56,18 +68,14 @@ export function ReleaseChoice({
       {mayTick ? (
         <SegmentedChoice
           label={`Checked by the team, ${item} ${deliverable}, required`}
-          value={(picked ?? isChecked) ? YES : NO}
-          choices={[{ value: YES, tone: "good" }, { value: NO }]}
+          value={shown ? YES : NO}
+          choices={[{ value: YES }, { value: NO }]}
           onChange={(answer) => void pick(answer)}
         />
       ) : (
         <Line>{isChecked ? YES : NO}</Line>
       )}
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

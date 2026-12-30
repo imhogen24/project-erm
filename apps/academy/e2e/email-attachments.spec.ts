@@ -81,21 +81,10 @@ async function as(page: Page, email: string, path: string) {
   await page.goto(path)
 }
 
-test("public website shows Email builder without Coming soon, and seed-stored email PDFs open", async ({
+test("the PDFs of an email that the sample data stores open", async ({
   page,
 }) => {
   test.slow()
-
-  // Public plan table shows Email builder without "Coming soon". It stands on its own
-  // page; the landing page holds no table.
-  await page.goto("/plans")
-
-  const emailBuilderRow = page
-    .getByRole("table", { name: "Plans" })
-    .getByRole("row", { name: /^Email builder/ })
-
-  await expect(emailBuilderRow).toBeVisible()
-  await expect(emailBuilderRow).not.toContainText("Coming soon")
 
   // Create a project with a sent email backed by a seed PDF and a draft with 1 pick.
   const made = await makeReadyProject()

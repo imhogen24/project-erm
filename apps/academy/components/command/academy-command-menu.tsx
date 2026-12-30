@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react"
 
 import { CommandMenu } from "@imhogen/ui/components/command-menu"
 import { LeaveQuestion, saveAll } from "@imhogen/ui/components/leave-guard"
+import { RingSign } from "@/components/look/state"
 import { useCommandExtras } from "@/components/command/use-command-extras"
 import {
   useOpenMinutes,
@@ -133,7 +134,15 @@ export function AcademyCommandMenu({
         title="Search"
         placeholder="Search screens, standards, minutes and downloads"
         groupsOf={(search) =>
-          commandGroupsOf(source, extras, search, here, own?.entries)
+          commandGroupsOf(source, extras, search, here, own?.entries).map(
+            (group) => ({
+              ...group,
+              rows: group.rows.map((row) => ({
+                ...row,
+                sign: row.ring && <RingSign ring={row.ring} />,
+              })),
+            })
+          )
         }
         notice={notices.length > 0 ? notices.join(" ") : undefined}
         onOpen={() => {

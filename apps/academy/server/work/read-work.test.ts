@@ -15,7 +15,9 @@ import { refused, type Team } from "@/server/phases/testing"
 import { at } from "@/server/phases/testing-marks"
 import { proposeCalendar } from "@/server/projects/change-calendar"
 import { closeProject } from "@/server/projects/close-project"
+import { mayHaveWork } from "@/server/projects/project-people"
 import { NOW } from "@/server/projects/testing"
+import { openProject } from "@/server/projects/with-project"
 
 import { readProjectWork } from "./read-work"
 
@@ -398,7 +400,7 @@ describe("who reads it", () => {
     const mentor = await world.joinAs(team, "Akua Mensah", "Mentor")
     const { rows } = await read()
 
-    for (const [actor, mayHaveWork] of [
+    for (const [actor, isExpected] of [
       [team.lecturer, true],
       [team.esi, true],
       [observer, false],
@@ -407,7 +409,13 @@ describe("who reads it", () => {
       const seen = await read(actor)
 
       expect(seen.rows).toHaveLength(rows.length)
-      expect(seen.mayHaveWork).toBe(mayHaveWork)
+
+      const { roles } = await openProject({
+        ctx: ctx(actor),
+        input: { projectId: team.id },
+      })
+
+      expect(mayHaveWork(roles)).toBe(isExpected)
     }
 
     expect(await refused(read(team.ama))).toBe("Page not found")

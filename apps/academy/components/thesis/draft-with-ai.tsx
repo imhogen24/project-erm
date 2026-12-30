@@ -70,12 +70,10 @@ function DraftForm({
         .querySelector("[data-sourced-suggestions]")
         ?.getAttribute("data-sourced-suggestions") ?? ""
 
-    const answer = await ask(projectId, toolId).catch(
-      (): AskedForDraft => ({
-        status: "refused",
-        message: sourcedSuggestionMessages.draftFailed,
-      })
-    )
+    const answer = await ask(projectId, toolId).catch((): AskedForDraft => ({
+      status: "refused",
+      message: sourcedSuggestionMessages.draftFailed,
+    }))
 
     if (answer.status === "refused") {
       return refused(answer.message)

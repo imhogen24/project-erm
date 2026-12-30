@@ -138,6 +138,7 @@ describe("the thesis", () => {
         chapter(index + 1),
         "chapters",
       ]),
+      ["04H-SLIDES", undefined],
     ])
     expect(tools.some(({ open: isOpen }) => isOpen)).toBe(false)
   })
@@ -209,6 +210,7 @@ describe("a chapter that is left out", () => {
       RESEARCH_PARITY,
       RESEARCH_VAULT,
       ...[1, 2, 3, 4, 5, 6, 9, 10].map(chapter),
+      "04H-SLIDES",
     ])
     expect(await refused(open(7))).toBe("Page not found")
     expect((await open(6))!.tool.id).toBe(chapter(6))

@@ -1,9 +1,11 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import { isEngineError } from "@imhogen/engine/errors"
 
+import { isSlides } from "@/lib/tool-id"
 import { draftMessages } from "@/server/ai/chapter-requests"
 import type { AiProvider } from "@/server/ai/provider"
 import { isOwn, statusOf } from "@/server/minutes/answer-suggest"
+import { draftSlides } from "@/server/thesis/slides/draft-slides"
 
 import { draftChapter, type DraftInput } from "./draft-chapter"
 
@@ -20,7 +22,7 @@ const say = (status: number, answer: AskedForDraft) =>
 const refuse = (status: number, message: string) =>
   say(status, { status: "refused", message })
 
-// Answers a request to draft a chapter. Its address says which, and nothing in its body
+// Answers a request to draft a chapter or the slides. Its address says which, and nothing in its body
 // is read. `ctx` is only asked for once the request is the app's own.
 export async function answerDraft(
   request: Request,
@@ -44,7 +46,11 @@ export async function answerDraft(
   try {
     return say(200, {
       status: "done",
-      ...(await draftChapter({ ctx: asker, input, provider })),
+      ...(await (isSlides(input.toolId) ? draftSlides : draftChapter)({
+        ctx: asker,
+        input,
+        provider,
+      })),
     })
   } catch (error) {
     if (isEngineError(error)) {

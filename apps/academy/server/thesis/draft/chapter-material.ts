@@ -4,6 +4,8 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { eq } from "drizzle-orm"
 
+import type { JsonObject } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import { sectionsOf } from "@/lib/chapter-problems"
 import { isMarked, type OfThesis } from "@/lib/thesis"
 import { materialOf, type Material } from "@/server/ai/approved-work/material"
@@ -20,7 +22,7 @@ import { chapterRecord } from "./chapter-record"
 import { limitationRows } from "./limitation-rows"
 
 export type ChapterMaterial = Material & {
-  // The codes the chapter's list offers.
+  // The codes the list of the screen offers.
   offered: ReadonlySet<string>
 }
 
@@ -33,10 +35,23 @@ const peopleOn = async (database: Reader, projectId: string) =>
       .where(eq(personProjectRoles.projectId, projectId))
   ).map(({ name }) => name)
 
+type Asked = {
+  toolId: string
+  // The phases it is about, none for the whole project.
+  from: readonly Workbook[]
+  // Whether it must name the limitations, when there are any.
+  namesLimitations: boolean
+  // What is said of the screen itself, from its answers now. A private text is left out.
+  headOf: (
+    payload: JsonObject | undefined,
+    isPrivate: (text: string) => boolean
+  ) => JsonObject
+}
+
 async function materialIn(
   database: Reader,
   project: ProjectOnRoute,
-  { toolId, name, mustHold, from }: OfThesis
+  { toolId, from, namesLimitations, headOf }: Asked
 ): Promise<ChapterMaterial> {
   const work = await approvedWorkOf(database, project)
   const isPrivate = privateIn(await peopleOn(database, project.id))
@@ -52,20 +67,14 @@ async function materialIn(
 
   const offered = new Set(offeredFrom(work, toolId)?.parts)
 
-  const limitations = isMarked(toolId, "L")
+  const limitations = namesLimitations
     ? await limitationsOf(database, project)
     : undefined
 
   const record = await chapterRecord(database, project.id, toolId)
 
   const material = materialOf({
-    head: {
-      chapter: name,
-      mustHold,
-      sections: sectionsOf(record?.payload)
-        .filter(({ heading }) => heading !== "" && !isPrivate(heading))
-        .map(({ heading, text }) => ({ heading, hasText: text !== "" })),
-    },
+    head: headOf(record?.payload, isPrivate),
     parts,
     about: new Set(about),
     mayPick: offered,
@@ -80,14 +89,32 @@ async function materialIn(
   return { ...material, offered }
 }
 
-// What is sent for a chapter, all of it at one moment, so a phase approved meanwhile is
-// never half in it.
+// What is sent for a screen that is drafted from approved work, all of it at one moment,
+// so a phase approved meanwhile is never half in it.
+export const materialFor = (
+  database: Database,
+  project: ProjectOnRoute,
+  asked: Asked
+): Promise<ChapterMaterial> =>
+  database.transaction(
+    (transaction) => materialIn(transaction, project, asked),
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  )
+
 export const chapterMaterial = (
   database: Database,
   project: ProjectOnRoute,
-  chapter: OfThesis
+  { toolId, name, mustHold, from }: OfThesis
 ): Promise<ChapterMaterial> =>
-  database.transaction(
-    (transaction) => materialIn(transaction, project, chapter),
-    { isolationLevel: "repeatable read", accessMode: "read only" }
-  )
+  materialFor(database, project, {
+    toolId,
+    from,
+    namesLimitations: isMarked(toolId, "L"),
+    headOf: (payload, isPrivate) => ({
+      chapter: name,
+      mustHold,
+      sections: sectionsOf(payload)
+        .filter(({ heading }) => heading !== "" && !isPrivate(heading))
+        .map(({ heading, text }) => ({ heading, hasText: text !== "" })),
+    }),
+  })

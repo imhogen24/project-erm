@@ -88,9 +88,9 @@ export const oneLine = (text: string) =>
     .replace(/[\p{Cc}\s]+/gu, " ")
     .trim()
 
-// The paragraphs that rest on rows that were sent, each with those as its sources, which
-// the app writes at its end. The rest is dropped.
-export function sourcedParagraphs(
+// The texts that rest on rows that were sent, each in one line and with those rows in the
+// order of the route. The rest is dropped.
+export function backedParagraphs(
   paragraphs: readonly AiParagraph[],
   rowByKey: ReadonlyMap<string, ApprovedRow>
 ): SourcedParagraph[] {
@@ -103,6 +103,44 @@ export function sourcedParagraphs(
 
     return said === "" || rows.length === 0 || !isBackedByRows(said, rows)
       ? []
-      : [{ text: `${said} (${sourcesOf(rows)})`, rows: rows.toSorted(inOrder) }]
+      : [{ text: said, rows: rows.toSorted(inOrder) }]
   })
+}
+
+// The same with the sources of each, which the app writes at its end.
+export const sourcedParagraphs = (
+  paragraphs: readonly AiParagraph[],
+  rowByKey: ReadonlyMap<string, ApprovedRow>
+): SourcedParagraph[] =>
+  backedParagraphs(paragraphs, rowByKey).map(({ text, rows }) => ({
+    text: `${text} (${sourcesOf(rows)})`,
+    rows,
+  }))
+
+// The sources of a text in at most so many characters. They end after the last one that
+// fits, with how many more there are.
+export function shortSourcesOf(
+  rows: readonly ApprovedRow[],
+  longest: number
+): string {
+  const each = new Map(
+    rows.toSorted(inOrder).map((row) => [rowName(row), row] as const)
+  )
+
+  const all = [...each.values()]
+
+  for (let count = all.length; count > 0; count -= 1) {
+    const more = all.length - count
+    const rest = more > 0 ? ` and ${more} more` : ""
+    const written = `${sourcesOf(all.slice(0, count))}${rest}`
+
+    if (written.length <= longest) {
+      return written
+    }
+  }
+
+  // The name of the first alone is longer than that.
+  return `${sourcesOf(all)
+    .slice(0, longest - 1)
+    .trimEnd()}…`
 }

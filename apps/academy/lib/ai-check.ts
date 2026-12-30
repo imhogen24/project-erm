@@ -122,6 +122,7 @@ export type ContextScreenRule = {
 }
 
 // Further cells a note rests on, beside the one it is at. It goes once one of them changes.
+// A change of the kind can then no longer be accepted, for those of its own row.
 export type RestsOn = {
   // Of its own row.
   row?: readonly string[]
@@ -333,7 +334,7 @@ export type ScreenAiCheck = {
   tables?: Readonly<Record<string, TableCheckRule>>
   // Its item grids, in which the AI may only leave notes.
   grids?: Readonly<Record<string, GridCheckRule>>
-  // By the kind of a note.
+  // By the kind of a note or a change.
   restsOn?: Readonly<Record<string, RestsOn>>
   // Where the AI may add something. Left out, nowhere.
   additions?: readonly AdditionRule[]

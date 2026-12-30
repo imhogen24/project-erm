@@ -117,6 +117,7 @@ import {
   resultValues,
 } from "@/lib/simulation"
 import type { ApprovedBalance } from "@/lib/motor-power"
+import { slideProblems } from "@/lib/slides"
 import { spaceProblems, spaceValues } from "@/lib/space-slp"
 import { releaseProblems, releaseValues } from "@/lib/sop-release"
 import { scopeProblems, scopeValues } from "@/lib/work-instructions"
@@ -214,6 +215,7 @@ import {
   EQUIPMENT_SCHEDULE,
   EVIDENCE_AND_PRIOR_ART,
   SITE_UTILITY_BALANCE,
+  slideScreens,
   UTILITY_INFRA_CIVIL,
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
@@ -685,6 +687,10 @@ const works = new Map<string, Work>([
     {
       problems: (values, { offered }) => chapterProblems(values, offered),
     },
+  ]),
+  ...slideScreens.map((toolId): [string, Work] => [
+    toolId,
+    { problems: (values, { offered }) => slideProblems(values, offered) },
   ]),
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],

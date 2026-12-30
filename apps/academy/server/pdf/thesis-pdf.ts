@@ -170,9 +170,9 @@ async function titleSheetPeople(database: Reader, projectId: string) {
   return { students, supervisor }
 }
 
-async function titleSheetOf(
+export async function titleSheetOf(
   database: Reader,
-  thesis: Thesis,
+  thesis: Pick<Thesis, "project" | "chapters" | "standing" | "approval">,
   details: ProjectDetails,
   now: Date
 ): Promise<TitleSheet> {

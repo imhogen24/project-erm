@@ -20,7 +20,7 @@ import {
   screensNotReady,
 } from "./phase-errors"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
-import { whyNoPass, workOf } from "./phase-work"
+import { optionalScreensOf, whyNoPass, workOf } from "./phase-work"
 import { assertNotHeld } from "./read-changes"
 import { tellSubmitted } from "./tell-review"
 import { whyNoSupervisor } from "./why-no-supervisor"
@@ -139,7 +139,16 @@ export async function submitPhase({
     })
     await lapseScreenChecks(
       { transaction, actor, projectId },
-      { toolIds: work.screens.map(({ toolId }) => toolId), now }
+      {
+        toolIds: [
+          ...work.screens.map(({ toolId }) => toolId),
+          ...optionalScreensOf({
+            track: project.serviceTrack,
+            workbook: phase.workbook,
+          }),
+        ],
+        now,
+      }
     )
     await movePhase(
       { transaction, actor, projectId },

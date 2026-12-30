@@ -19,6 +19,7 @@ export function MachinePicture({
   shows = "",
   sizes,
   isFirst = false,
+  onLoad,
   className,
 }: {
   name: PictureName
@@ -28,6 +29,7 @@ export function MachinePicture({
   // The one that is seen first, and so is asked for first. All others wait until somebody
   // comes near.
   isFirst?: boolean
+  onLoad?: () => void
   className?: string
 }) {
   const { widths, height } = pictures[name === "opening" ? "opening" : "phase"]
@@ -48,6 +50,7 @@ export function MachinePicture({
       fetchPriority={isFirst ? "high" : undefined}
       decoding="async"
       draggable={false}
+      onLoad={onLoad}
       className={cn("machine-picture", className)}
     />
   )

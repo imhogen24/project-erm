@@ -17,6 +17,7 @@ const nextConfig = {
     "/api/records/[recordId]/pdf": ["./fonts/*"],
     // And the library that opens attached files in a process of its own. With a star, as
     // Turbopack reads [projectId] as one of these letters and then adds nothing.
+    "/api/projects/*/slides/pdf": ["./fonts/*"],
     "/api/projects/*/thesis/pdf": [
       "./fonts/*",
       "../../node_modules/pdf-lib/dist/pdf-lib.min.js",

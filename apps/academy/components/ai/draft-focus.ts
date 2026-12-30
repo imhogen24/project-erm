@@ -46,7 +46,9 @@ export const getDraftNotice = () => current
 export function announceDrafted(
   scope: string,
   count: number,
-  beforeIds: string
+  beforeIds: string,
+  // What was drafted, "section" or "slide".
+  noun = "section"
 ) {
   seq += 1
   current = {
@@ -54,7 +56,7 @@ export function announceDrafted(
     scope,
     beforeIds,
     announcement:
-      count === 1 ? "1 section drafted." : `${count} sections drafted.`,
+      count === 1 ? `1 ${noun} drafted.` : `${count} ${noun}s drafted.`,
     focusHeading: true,
   }
   emit()

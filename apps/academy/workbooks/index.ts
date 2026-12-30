@@ -91,6 +91,7 @@ import { rigAndBom } from "./04G/rig-and-bom"
 import { trialLog } from "./04G/trial-log"
 import { researchParity } from "./04H/research-parity"
 import { researchVault } from "./04H/research-vault"
+import { slidesTool } from "./defence-slides"
 import { chapterTool } from "./thesis-chapter"
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -130,6 +131,7 @@ const built: ToolDefinition[] = [
   parityIndex,
   portfolioLock,
   ...thesisOf("02G"),
+  slidesTool("02G"),
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -159,6 +161,7 @@ const built: ToolDefinition[] = [
   tagParity,
   vaultLock,
   ...thesisOf("03H"),
+  slidesTool("03H"),
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -192,6 +195,7 @@ const built: ToolDefinition[] = [
   researchParity,
   researchVault,
   ...thesisOf("04H"),
+  slidesTool("04H"),
 ]
 
 // The screens of a workbook that still misses some.

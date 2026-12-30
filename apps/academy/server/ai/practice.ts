@@ -207,6 +207,7 @@ const approvedWork = z.object({
       rows: z.array(
         z.object({
           key: z.string(),
+          name: z.string(),
           says: z.array(z.tuple([z.string(), z.string()])),
         })
       ),
@@ -214,7 +215,7 @@ const approvedWork = z.object({
   ),
 })
 
-function approvedWorkIn(text: string) {
+export function approvedWorkIn(text: string) {
   try {
     return approvedWork.safeParse(JSON.parse(text)).data
   } catch {

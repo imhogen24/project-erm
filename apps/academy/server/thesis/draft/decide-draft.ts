@@ -15,15 +15,12 @@ import {
   whyNotAcceptSection,
 } from "@/lib/sourced-suggestions"
 import { isChapter, isMarked } from "@/lib/thesis"
+import { isSlides } from "@/lib/tool-id"
 import {
   currentRowsByName,
   sourcesStillMatch,
 } from "@/server/ai/approved-work/sources-match"
-import {
-  decide,
-  holdPending,
-  type Decision,
-} from "@/server/ai/suggestions"
+import { decide, holdPending, type Decision } from "@/server/ai/suggestions"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -115,7 +112,7 @@ export function withAcceptedSection(
   return { ...payload, sections: nextRows }
 }
 
-async function mark(
+export async function mark(
   {
     transaction,
     actor,
@@ -147,9 +144,9 @@ type HeldDraft = InProject & {
   suggestion: AiSuggestion
 }
 
-// The gate for both decisions: a student, an open chapter that is not left out, and a
-// pending suggestion on its record. Does not require the plan to still include aiHelpers.
-async function changeDraftSuggestion(
+// The gate for both decisions: a student, the slides or a chapter that is not left out, in
+// an open phase, and a pending suggestion on its record. Does not require the plan to still include aiHelpers.
+export async function changeDraftSuggestion(
   {
     ctx,
     input: { projectId, toolId, suggestionId },
@@ -163,7 +160,10 @@ async function changeDraftSuggestion(
       throw new EngineError("FORBIDDEN", sourcedSuggestionMessages.onlyStudents)
     }
 
-    if (!isChapter(toolId) || (await isLeftOutChapter(transaction, { projectId, toolId }))) {
+    if (
+      !(isChapter(toolId) || isSlides(toolId)) ||
+      (await isLeftOutChapter(transaction, { projectId, toolId }))
+    ) {
       throw projectNotFound()
     }
 
@@ -260,7 +260,7 @@ export async function acceptDraftSection({
   })
 }
 
-// Marks a drafted section rejected. Nothing in the chapter changes.
+// Marks a drafted section or slide rejected. Nothing on the screen changes.
 export const rejectDraftSection = ({
   ctx,
   input,

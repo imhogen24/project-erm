@@ -23,10 +23,16 @@ import {
   instrumentValues,
 } from "./instrument-table"
 import { oddReadings } from "./odd-readings"
+import {
+  planAiCheck,
+  planAndSourcesKinds,
+  sourceLogAiCheck,
+} from "./plan-and-sources-ai"
 import { readings } from "./reading-table"
 
 // The AI helper of 04B: Instrument & Cal Log (04B-P2.3) and Field Measurement Log
 // (04B-P2.4). It never proposes a reading: data comes from the team's instruments only.
+// The rules of P2.1 and P2.2 are in plan-and-sources-ai.ts.
 // Pure functions: runs in the browser and on the server, never imports server/.
 
 export const CALIBRATION_RUNS_OUT = "calibration_runs_out_soon"
@@ -237,8 +243,10 @@ export const kinds04B = {
 } as const satisfies Record<string, CheckKind>
 
 export const aiCheck: WorkbookAiCheck = {
-  kinds: kinds04B,
+  kinds: { ...planAndSourcesKinds, ...kinds04B },
   screens: {
+    [planAiCheck.toolId]: planAiCheck,
+    [sourceLogAiCheck.toolId]: sourceLogAiCheck,
     [INSTRUMENT_LOG]: instrumentsAiCheck,
     [FIELD_LOG]: readingsAiCheck,
   },

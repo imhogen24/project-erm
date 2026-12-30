@@ -3,6 +3,7 @@
 import { CaretRightIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import type { ReactNode } from "react"
 
 import { SidebarToggle } from "@imhogen/ui/components/sidebar-toggle"
 import { StateRing } from "@/components/look/state"
@@ -52,8 +53,8 @@ const isOwn = ({ phase, page }: Place) => phase?.href === page.href
 
 // The slim bar over every page that says where you are. On a page under the one it names,
 // such as one meeting, that name leads back. The sidebar's button to open it again stands
-// first while it is closed.
-export function LookPlace({ place }: { place?: Place }) {
+// first while it is closed, and what can be done with the page as a whole, `pin`, last.
+export function LookPlace({ place, pin }: { place?: Place; pin?: ReactNode }) {
   return (
     <nav
       aria-label="Where you are"
@@ -63,6 +64,7 @@ export function LookPlace({ place }: { place?: Place }) {
       <div className="look-place-line contents">
         <SidebarToggle action="open" />
         {place && <PlaceNames place={place} />}
+        {pin}
       </div>
     </nav>
   )

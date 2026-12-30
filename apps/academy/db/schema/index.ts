@@ -38,6 +38,8 @@ export * from "./meetings"
 
 export * from "./minutes"
 
+export * from "./kept-pages"
+
 export * from "./ai"
 
 export * from "./project-emails"

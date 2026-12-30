@@ -1,9 +1,8 @@
 import { cache } from "react"
 
-import { PAYMENTS_PATH } from "@/lib/finance-payments"
+import { FINANCE_LINKS } from "@/lib/finance-links"
 import type { FinanceLink } from "@/lib/menu-links"
 import { myContext, orNotFound } from "@/lib/projects"
-import { VOUCHERS_PATH } from "@/lib/vouchers"
 import { isFinance } from "@/server/staff/is-staff"
 import { listContactVouchers } from "@/server/vouchers/read-vouchers"
 
@@ -12,12 +11,7 @@ import { listContactVouchers } from "@/server/vouchers/read-vouchers"
 export const listFinanceLinks = cache(async (): Promise<FinanceLink[]> => {
   const { database, actor } = await myContext()
 
-  return (await isFinance(database, actor))
-    ? [
-        { href: VOUCHERS_PATH, label: "Vouchers" },
-        { href: PAYMENTS_PATH, label: "Payments" },
-      ]
-    : []
+  return (await isFinance(database, actor)) ? FINANCE_LINKS : []
 })
 
 // The active vouchers of a group the signed-in person is a contact of.

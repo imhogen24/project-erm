@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, type ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 // The part of the menu that scrolls, between Search and the foot. It keeps the row of the
 // open page in view: when a page opens, and when the menu shows again after it was put
@@ -11,7 +11,8 @@ export function LookMenuScroll({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const scroller = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // Before it is drawn, so nobody sees it move.
+  useLayoutEffect(() => {
     const menu = scroller.current
 
     if (!menu) {
@@ -19,7 +20,9 @@ export function LookMenuScroll({ children }: { children: ReactNode }) {
     }
 
     const show = () => {
-      const row = menu.querySelector('[aria-current="page"]')
+      const row = [...menu.querySelectorAll('[aria-current="page"]')].find(
+        (each) => each.getClientRects().length > 0
+      )
 
       if (!row) {
         return
@@ -28,10 +31,20 @@ export function LookMenuScroll({ children }: { children: ReactNode }) {
       const around = menu.getBoundingClientRect()
       const at = row.getBoundingClientRect()
 
+      // What somebody pinned stays over the rows that scroll under it.
+      const top = Math.max(
+        around.top,
+        ...[...menu.querySelectorAll(".look-pinned")].flatMap((part) =>
+          getComputedStyle(part).position === "sticky"
+            ? [part.getBoundingClientRect().bottom]
+            : []
+        )
+      )
+
       // To the middle, so the rows before and after it show where it stands. Only the
       // menu scrolls, never the page.
-      if (at.top < around.top || at.bottom > around.bottom) {
-        menu.scrollTop += at.top - around.top - (around.height - at.height) / 2
+      if (at.top < top || at.bottom > around.bottom) {
+        menu.scrollTop += at.top - top - (around.bottom - top - at.height) / 2
       }
     }
 

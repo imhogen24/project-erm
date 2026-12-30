@@ -20,6 +20,7 @@ const kinds = {
   review: "A decision",
   change: "A change",
   mark: "Changed data",
+  minutesSet: "Meeting minutes",
   minutes: "Review minutes",
   release: "A release",
 } as const satisfies Record<StateKind, string>

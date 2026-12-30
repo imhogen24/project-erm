@@ -1,6 +1,8 @@
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
 
+import type { MinutesState } from "@/db/minutes-lists"
+import { minutesStateNames } from "@/lib/minutes/words"
 import { markStatusNames, type MarkStatus } from "@/lib/phase-marks"
 import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { projectStateNames, type ProjectState } from "@/lib/project-state"
@@ -61,6 +63,12 @@ const mark = {
   closed: "approved",
 } as const satisfies Record<MarkStatus, Ring>
 
+const minutesSet = {
+  draft: "open",
+  finalized: "waiting",
+  approved: "approved",
+} as const satisfies Record<MinutesState, Ring>
+
 const withWords = <State extends string>(
   ringOf: Record<State, Ring>,
   wordOf: (state: State) => string
@@ -118,6 +126,9 @@ export const states = {
     rejected: { ring: "failed", word: "Rejected" },
     withdrawn: { ring: "skipped", word: "Withdrawn" },
   },
+  // One set of meeting minutes.
+  minutesSet: withWords(minutesSet, (state) => minutesStateNames[state]),
+  // The finished minutes a review needs.
   minutes: {
     ready: { ring: "approved", word: "Ready" },
     missing: { ring: "failed", word: "Missing" },

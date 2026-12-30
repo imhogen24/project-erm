@@ -1,27 +1,21 @@
-import type { Icon } from "@phosphor-icons/react"
 import {
-  BooksIcon,
   BuildingsIcon,
-  CardsThreeIcon,
-  EnvelopeSimpleIcon,
-  FolderSimpleIcon,
-  FolderUserIcon,
   MoneyIcon,
-  SealCheckIcon,
-  SquaresFourIcon,
   TicketIcon,
   UserListIcon,
   UserSwitchIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import { LookMenuScroll } from "@/components/look/menu-scroll"
+import { workIcons } from "@/components/menu-icons"
 import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { AppLinks, WorkLink } from "@/lib/menu-links"
-import type { SupervisorLink } from "@/lib/my-groups"
+import type { SupervisorLink } from "@/lib/supervisor-links"
 import type { EnteredWorkspace } from "@/lib/workspaces"
 
 // Each group stands apart from the next.
@@ -42,16 +36,6 @@ function supervisorIcon({
   )
 }
 
-const workIcons = {
-  projects: FolderSimpleIcon,
-  reviews: SealCheckIcon,
-  invitations: EnvelopeSimpleIcon,
-  standards: BooksIcon,
-  teams: SquaresFourIcon,
-  shared: FolderUserIcon,
-  plan: CardsThreeIcon,
-} satisfies Record<WorkLink["key"], Icon>
-
 // What the count after a link is of.
 const counted = {
   projects: undefined,
@@ -69,10 +53,13 @@ const counted = {
 // finance staff, and the person's
 // other workspaces.
 export function AppNav({
+  top,
   entered,
   current,
   links: { home, work, supervisors, finance, workspaces },
 }: {
+  // First of all, such as what somebody pinned.
+  top?: ReactNode
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
   // The open page's address, on a page that is not Your projects.
@@ -81,6 +68,7 @@ export function AppNav({
 }) {
   return (
     <LookMenuScroll>
+      {top}
       {entered && (
         <div className={group}>
           <Link

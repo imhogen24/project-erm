@@ -19,6 +19,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const SEED_PASSWORD = "password"
@@ -66,17 +67,16 @@ test("owner navigates from menu, filters, searches, reloads, opens own project, 
   await signInSeeded(page, "overview.owner@university.example")
   await page.goto(`/w/${workspaceId}`)
 
-  // Team overview appears in the Work group before Plan.
-  const nav = page.locator("aside")
-  const navLinks = await nav.getByRole("link").allTextContents()
-
-  const overviewIndex = navLinks.indexOf("Team overview")
-  const planIndex = navLinks.indexOf("Plan")
+  // Team overview stands before Plan.
+  const places = await placesOf(page)
+  const overviewIndex = places.indexOf("Team overview")
+  const planIndex = places.indexOf("Plan")
 
   expect(overviewIndex).toBeGreaterThan(-1)
   expect(planIndex).toBeGreaterThan(overviewIndex)
 
-  await nav.getByRole("link", { name: "Team overview", exact: true }).click()
+  await (await linkTo(page, "Team overview")).click()
+
   await expect(page).toHaveURL(new RegExp(`/w/${workspaceId}/teams$`))
   await expect(
     page.getByRole("heading", { name: "Team overview", level: 1 })
@@ -86,7 +86,10 @@ test("owner navigates from menu, filters, searches, reloads, opens own project, 
   ).toBeVisible()
 
   const table = page.getByRole("table", { name: "Teams" })
-  const dataRows = table.getByRole("row").filter({ has: page.getByRole("cell") })
+
+  const dataRows = table
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
 
   await expect(dataRows).toHaveCount(3)
   await expect(dataRows.nth(0)).toContainText(
@@ -210,9 +213,7 @@ test("non-owners, supervisors and strangers get Page not found and no menu link"
   // Non-owner workspace member.
   await signInSeeded(page, "overview.late@university.example")
   await page.goto(`/w/${workspaceId}`)
-  await expect(
-    page.getByRole("link", { name: "Team overview", exact: true })
-  ).toHaveCount(0)
+  expect(await placesOf(page)).not.toContain("Team overview")
 
   await page.goto(`/w/${workspaceId}/teams`)
   await expect(
@@ -247,9 +248,7 @@ test("Free, Capstone Pro and expired Studio AI show the plan refusal with See pl
 
   // Academy Free: no link, address shows refusal with See plans.
   await page.goto(workspace.path)
-  await expect(
-    page.getByRole("link", { name: "Team overview", exact: true })
-  ).toHaveCount(0)
+  expect(await placesOf(page)).not.toContain("Team overview")
 
   await page.goto(`${workspace.path}/teams`)
   await expect(

@@ -13,6 +13,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const LIST = "Departments and associations"
@@ -25,9 +26,6 @@ const PHONE = { width: 375, height: 812 }
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 })
-
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 const dialog = (page: Page) => page.getByRole("dialog")
 
@@ -90,11 +88,8 @@ test("staff open the list, add a department and are refused the same one twice",
 
   await signIn(page, staff.email, START)
   await expect(page).toHaveURL("/supervisors")
-  // With the number that waits, when any does.
-  await expect(
-    sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText([/^Waiting list/, "Teams", LIST])
-  await sidebar(page).getByRole("link", { name: LIST }).click()
+  expect(await placesOf(page)).toEqual(["Waiting list", "Teams", LIST])
+  await (await linkTo(page, LIST)).click()
   await expect(heading(page, LIST)).toBeVisible()
 
   for (const [department, domains] of [
@@ -241,7 +236,7 @@ test("a contact reads their own page, and loses it at the next page once removed
     .click()
   await send.click()
   await expect(page).toHaveURL("/supervisors", { timeout: 30_000 })
-  await sidebar(page).getByRole("link", { name: "Mechanical" }).click()
+  await (await linkTo(page, "Mechanical")).click()
   await expect(page).toHaveURL(path)
   expect(await setUpOf(akua.id)).toMatchObject({
     profile: { persona: "lecturer" },
@@ -254,9 +249,7 @@ test("a contact reads their own page, and loses it at the next page once removed
     "Add lecturer",
   ])
   await expect(page.getByText("Called the office")).toHaveCount(0)
-  await expect(
-    sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText(["Waiting list", "Teams", "Mechanical"])
+  expect(await placesOf(page)).toEqual(["Waiting list", "Teams", "Mechanical"])
 
   for (const closed of ["/groups", other.path]) {
     await page.goto(closed)

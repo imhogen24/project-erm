@@ -11,7 +11,7 @@ import { timeAgo } from "@imhogen/ui/lib/time-ago"
 // The list shows the latest 20. Older ones are out of scope.
 const latest = 20
 
-// The sidebar and the mobile bar both draw a bell on the same page, so this is
+// The bar has a bell for a phone and one for a wide screen on the same page, so this is
 // asked once per request, not once per bell. The times are worked out here, on
 // the server, so the browser's clock never changes what is shown.
 export const loadNotifications = cache(async (personId: string) => {

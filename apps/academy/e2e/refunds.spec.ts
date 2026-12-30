@@ -13,6 +13,7 @@ import {
 } from "./support/data"
 import { notOfTheFamily } from "./support/family"
 import { scale } from "./support/scale"
+import { linkTo } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { giveVoucher, newFinance } from "./support/vouchers"
@@ -142,10 +143,7 @@ test("finance refunds what was too much: it fails, is tried again, fails and is 
   })
 
   await signIn(page, finance.email, "Vouchers")
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("link", { name: "Payments" })
-    .click()
+  await (await linkTo(page, "Payments")).click()
   await page.getByRole("searchbox", { name: "Search payments" }).fill(reference)
   await expect(page).toHaveURL(`/finance/payments?q=${reference}`)
   await page.getByRole("combobox", { name: "State" }).click()

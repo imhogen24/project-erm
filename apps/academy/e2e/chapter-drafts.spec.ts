@@ -28,6 +28,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 
@@ -337,7 +338,7 @@ test("student inspects sources, accepts both drafted sections, edits, exports PD
     .fill(
       "After the emergency stop the drum came to rest in 2.3 s. Verified on site."
     )
-  await expect(page.getByText("✓ Saved").first()).toBeVisible({
+  await expect(saved(page).first()).toBeVisible({
     timeout: 30_000,
   })
   await page.reload()
@@ -670,7 +671,7 @@ test("locks the sheet during a slow Accept, keeps another student's edits across
 
   // Leader types in Estimated pages; Kofi's conclusion stays intact on reload.
   await page.getByLabel("Estimated pages").fill("4")
-  await expect(page.getByText("✓ Saved").first()).toBeVisible({
+  await expect(saved(page).first()).toBeVisible({
     timeout: 30_000,
   })
   await page.reload()

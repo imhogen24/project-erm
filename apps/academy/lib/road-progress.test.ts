@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { ShownPhaseState } from "@/lib/phase-state"
 import { routes } from "@/lib/project-routes"
 import {
+  noteOfPhase,
   opensNext,
   phasesOnRoad,
   progressOf,
@@ -21,6 +22,39 @@ const opened = (
     state,
     isThesisOnly: index + 1 === thesisOnly,
   }))
+
+describe("what the tree says under a phase", () => {
+  const { phases } = routes[track]
+
+  const note = (at: number, states: OpenedState[], begun: boolean[] = []) =>
+    noteOfPhase({
+      track,
+      opened: states,
+      phase: phases[at - 1]!,
+      screens: begun.map((isStarted) => ({ isStarted })),
+    })
+
+  it("says what opens one that is not open", () => {
+    expect(note(3, opened(["approved", "open"]))).toBe(
+      "Opens when P2 is approved"
+    )
+    expect(note(1, [])).toBe("Opens when the setup is done")
+  })
+
+  it("counts the screens somebody began, always with the word", () => {
+    expect(note(2, opened(["approved", "open"]), [true, false, true])).toBe(
+      "2 of 3 started"
+    )
+    expect(note(2, opened(["approved", "in_review"]), [true, true])).toBe(
+      "2 of 2 started"
+    )
+  })
+
+  it("says nothing under one that is approved, or has no screens", () => {
+    expect(note(1, opened(["approved", "open"]), [true])).toBeUndefined()
+    expect(note(2, opened(["approved", "open"]))).toBeUndefined()
+  })
+})
 
 describe("how far along its road a project is", () => {
   it("has a part for every phase before one opens", () => {

@@ -6,6 +6,7 @@ import {
   signIn,
 } from "./support/data"
 import { practise } from "./support/practice"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { giveVoucher, newFinance } from "./support/vouchers"
@@ -24,9 +25,6 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
 
 const chip = (page: Page) => page.locator("main .look-state").first()
-
-const feeLink = (page: Page) =>
-  page.getByRole("link", { name: "Closing fee", exact: true })
 
 // A project whose last phase is open, with a second student and an observer.
 async function makeTeam() {
@@ -132,7 +130,7 @@ test("the leader starts the payment, another student fails, waits and pays, and 
   await expect(
     page.getByText("The closing fee is not settled yet.")
   ).toHaveCount(0)
-  await feeLink(page).first().click()
+  await (await linkTo(page, "Closing fee")).click()
   await expect(payments).toBeVisible()
   await expect(page.locator("main").getByRole("button")).toHaveCount(0)
 
@@ -270,8 +268,11 @@ test("a phone shows it without scrolling sideways, and before the last phase the
 
   await page.setViewportSize({ width: 1280, height: 900 })
   await as(page, early.leader.email, early.project.path)
-  await expect(page.getByRole("link", { name: "Limits" }).first()).toBeVisible()
-  await expect(feeLink(page)).toHaveCount(0)
+
+  const places = await placesOf(page)
+
+  expect(places).toContain("Limits")
+  expect(places).not.toContain("Closing fee")
   await page.goto(`${early.project.path}/closing-fee`)
   await expect(
     page.getByRole("heading", { name: "Page not found" })

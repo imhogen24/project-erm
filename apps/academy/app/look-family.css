@@ -230,7 +230,10 @@ body:not(:has(.look)) .look-line .look-chip {
 }
 
 .look-tab {
+  /* Holds the words that only a screen reader hears, or they would widen the page. */
+  position: relative;
   display: inline-flex;
+  max-width: 16rem;
   height: var(--look-press-normal);
   flex-shrink: 0;
   align-items: center;
@@ -252,7 +255,7 @@ body:not(:has(.look)) .look-line .look-chip {
   color: var(--foreground);
 }
 
-.look-tab[aria-current="page"] {
+.look-tab:is([aria-current="page"], [data-state="open"]) {
   background: var(--look-fill-hover);
   color: var(--foreground);
 }
@@ -261,12 +264,6 @@ body:not(:has(.look)) .look-line .look-chip {
   display: flex;
   flex-shrink: 0;
   gap: var(--look-space-2);
-}
-
-/* The bar under the one that says where you are. */
-.look-view {
-  border-bottom: 1px solid var(--look-hair);
-  padding: var(--look-space-2) calc(var(--look-start) - var(--look-press-side));
 }
 
 /* ---- A switch ---- */
@@ -451,16 +448,6 @@ body:not(:has(.look)) .look-line .look-chip {
 
 .look-faces > .look-face + .look-face {
   margin-inline-start: calc(-1 * var(--look-space-1));
-}
-
-.look-sidebar-head {
-  display: flex;
-  height: calc(var(--look-place) + var(--look-gap));
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  /* The mark stands over the signs of the menu. */
-  padding-inline: var(--look-space-4) var(--look-space-2);
 }
 
 .look-person-face {

@@ -3,20 +3,25 @@ import { randomUUID } from "node:crypto"
 import {
   joinWorkspace,
   makePerson,
+  makeReadyProject,
   makeWorkspace,
   putOnPlan,
   setUpOf,
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import {
+  openPerson,
+  place,
+  placesOf,
+  signOut,
+  strip,
+  tabs,
+  tree,
+} from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
-
-// The sidebar shows from 1280 pixels, the phone's top bar below it. Both are in
-// the page, one hidden.
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
 
@@ -52,13 +57,17 @@ for (const colorScheme of ["light", "dark"] as const) {
         page.getByRole("link", { name: "Start new project" })
       ).toHaveAttribute("href", `${workspace.path}/projects/new`)
       await expect(
-        sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
+        place(page).getByRole("link", { name: "Solar Dryer Team" })
       ).toHaveAttribute("href", workspace.path)
+      await expect(place(page)).toContainText("Free")
       await expect(
-        sidebar(page).getByRole("link", { name: "Your projects" })
+        tabs(page).getByRole("link", { name: "Your projects" })
       ).toHaveAttribute("aria-current", "page")
+
+      const you = await openPerson(page)
+
+      await expect(you.getByText(person.email)).toBeVisible()
       await expect(page.getByText("Workspaces")).toHaveCount(0)
-      await expect(sidebar(page).getByText(person.email)).toBeVisible()
       await expect(page.locator("html")).toHaveClass(
         new RegExp(`(^| )${colorScheme}( |$)`)
       )
@@ -66,7 +75,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   })
 }
 
-test("someone in no workspace starts on /projects with no card, and makes one there", async ({
+test("someone in no workspace starts on /projects with no workspace named, and makes one there", async ({
   page,
 }) => {
   const person = await makePerson()
@@ -74,9 +83,7 @@ test("someone in no workspace starts on /projects with no card, and makes one th
   await signIn(page, person.email)
 
   await expect(page).toHaveURL("/projects")
-  await expect(
-    sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText(["Your projects"])
+  expect(await placesOf(page)).toEqual(["Your projects"])
 
   const create = page.getByRole("button", { name: "Create workspace" })
 
@@ -87,8 +94,9 @@ test("someone in no workspace starts on /projects with no card, and makes one th
   await create.dblclick()
   await expect(page).toHaveURL(/\/w\//, { timeout: 30_000 })
   await expect(
-    sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
+    place(page).getByRole("link", { name: "Solar Dryer Team" })
   ).toBeVisible()
+  await expect(place(page)).toContainText("Free")
   await expect(
     page.getByRole("link", { name: "Start new project" })
   ).toBeVisible()
@@ -97,24 +105,26 @@ test("someone in no workspace starts on /projects with no card, and makes one th
   ])
 })
 
-test("the card names the plan in force", async ({ page }) => {
+test("the bar names the plan in force", async ({ page }) => {
   const person = await makePerson()
   const workspace = await makeWorkspace(person.id, "Solar Dryer Team")
 
   await putOnPlan(workspace.id, "studio_ai")
   await signIn(page, person.email)
   await expect(
-    sidebar(page).getByRole("link", { name: "AI Solar Dryer Team" })
+    place(page).getByRole("link", { name: "Solar Dryer Team" })
   ).toBeVisible()
+  await expect(place(page)).toContainText("AI")
 
   await putOnPlan(workspace.id, "capstone_pro", "2020-01-01")
   await page.reload()
   await expect(
-    sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
+    place(page).getByRole("link", { name: "Solar Dryer Team" })
   ).toBeVisible()
+  await expect(place(page)).toContainText("Free")
 })
 
-test("/ opens the workspace joined first, and the sidebar switches to the other", async ({
+test("/ opens the workspace joined first, and the person at the end of the bar leads to the other", async ({
   page,
 }) => {
   const { person, first, second } = await inTwo()
@@ -122,26 +132,22 @@ test("/ opens the workspace joined first, and the sidebar switches to the other"
   await signIn(page, person.email)
   await expect(page).toHaveURL(first.path)
 
-  const link = (name: string) =>
-    sidebar(page).getByRole("link", { name, exact: true })
+  expect(await placesOf(page)).toEqual(["Your projects", "Plan"])
 
-  await expect(sidebar(page).getByText("Workspaces")).toBeVisible()
+  const you = await openPerson(page)
+
+  const link = (name: string) => you.getByRole("link", { name, exact: true })
+
+  await expect(you.getByText("Workspaces")).toBeVisible()
   await expect(link(first.name)).toHaveAttribute("aria-current", "page")
   await expect(link(second.name)).not.toHaveAttribute("aria-current")
-
-  // In the order they joined, after the card and Your projects.
-  await expect(
-    sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText([
-    `Free${first.name}`,
-    "Your projects",
-    "Plan",
-    first.name,
-    second.name,
-  ])
+  // In the order they joined.
+  await expect(you.getByRole("link")).toHaveText([first.name, second.name])
 
   await link(second.name).click()
   await expect(page).toHaveURL(second.path)
+  await expect(you).toBeHidden()
+  await openPerson(page)
   await expect(link(second.name)).toHaveAttribute("aria-current", "page")
   await expect(link(first.name)).not.toHaveAttribute("aria-current")
 })
@@ -154,10 +160,12 @@ test("on a phone one menu has the same links and switches workspace", async ({
   await page.setViewportSize(PHONE)
   await signIn(page, person.email)
   await expect(page).toHaveURL(first.path)
-  await expect(sidebar(page)).toBeHidden()
+  await expect(tabs(page)).toBeHidden()
   await page.getByRole("button", { name: "Menu" }).click()
 
   await expect(menu(page).getByRole("link")).toHaveText([
+    // The round mark.
+    "",
     `Free${first.name}`,
     "Your projects",
     "Plan",
@@ -201,22 +209,25 @@ test("a workspace the person is not in looks like an address that does not exist
   await expect(page).toHaveURL("/projects")
 })
 
-test("a closed sidebar stays closed after a reload, and opens again", async ({
+test("folded phases stay a strip after a reload, and unfold again", async ({
   page,
 }) => {
-  const person = await makePerson()
+  const { project, leader } = await makeReadyProject()
 
-  await makeWorkspace(person.id, "Solar Dryer Team")
-  await signIn(page, person.email)
-  await page.getByRole("button", { name: "Close sidebar" }).click()
-  await expect(sidebar(page)).toBeHidden()
+  await signIn(page, leader.email)
+  await page.goto(project.path)
+  await page.getByRole("button", { name: "Fold phases" }).click()
+  await expect(tree(page)).toBeHidden()
+  await expect(strip(page)).toBeVisible()
 
   await page.reload()
-  await expect(heading(page, "Your projects")).toBeVisible()
-  await expect(sidebar(page)).toBeHidden()
+  await expect(heading(page, project.title)).toBeVisible()
+  await expect(tree(page)).toBeHidden()
+  await expect(strip(page)).toBeVisible()
 
-  await page.getByRole("button", { name: "Open sidebar" }).click()
-  await expect(sidebar(page)).toBeVisible()
+  await page.getByRole("button", { name: "Unfold phases" }).click()
+  await expect(tree(page)).toBeVisible()
+  await expect(strip(page)).toBeHidden()
 })
 
 test("signing out goes to Sign in, and the workspace then asks for it", async ({
@@ -226,7 +237,7 @@ test("signing out goes to Sign in, and the workspace then asks for it", async ({
   const workspace = await makeWorkspace(person.id, "Solar Dryer Team")
 
   await signIn(page, person.email)
-  await page.getByRole("button", { name: "Sign out" }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/sign-in$/, { timeout: 30_000 })
 
   await page.goto(workspace.path)
@@ -243,9 +254,7 @@ test("a long workspace name stays on one line, and nothing scrolls sideways", as
   await signIn(page, person.email)
 
   const height = async (name: string) =>
-    (await sidebar(page)
-      .getByRole("link", { name: `Free ${name}` })
-      .boundingBox())!.height
+    (await place(page).getByRole("link", { name }).boundingBox())!.height
 
   const oneLine = await height(short.name)
 

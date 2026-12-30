@@ -291,9 +291,9 @@ describe("before anything is typed", () => {
       Pages: [
         "Overview",
         "Work",
-        "Project form",
         "Team",
         "Calendar",
+        "Project form",
         "Limits",
         "Your projects",
         "Inbox",
@@ -402,7 +402,7 @@ describe("the links of the menus", () => {
     ].map(({ label }) => label)
   }
 
-  it("show under the conditions of the sidebar", () => {
+  it("show each under its own condition", () => {
     const waitingList = { href: "/supervisors", label: "Waiting list" }
 
     expect(labels({})).toEqual(["Your projects", "Inbox"])
@@ -491,7 +491,7 @@ describe("the links of the menus", () => {
       projectLinks(ID, { hasLinked: false, hasEmails: true })
         .slice(-3)
         .map(({ label }) => label)
-    ).toEqual(["Calendar", "Emails", "Limits"])
+    ).toEqual(["Project form", "Emails", "Limits"])
     expect(
       projectLinks(ID, {
         hasLinked: false,
@@ -500,6 +500,6 @@ describe("the links of the menus", () => {
       })
         .slice(-4)
         .map(({ label }) => label)
-    ).toEqual(["Calendar", "Meetings", "Emails", "Limits"])
+    ).toEqual(["Project form", "Meetings", "Emails", "Limits"])
   })
 })

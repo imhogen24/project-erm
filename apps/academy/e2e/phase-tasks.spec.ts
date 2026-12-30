@@ -19,6 +19,7 @@ import {
 } from "./support/data"
 import { expectFits } from "./support/fits"
 import { watchChoice, whileStreamWaits } from "./support/slow"
+import { saved } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 import { tableOf } from "@/lib/gate"
 import { MASTER_SPEC } from "@/lib/tool-id"
@@ -117,7 +118,7 @@ for (const viewport of sizes) {
       await page.keyboard.type("mm")
       await expect(unit).toHaveValue("mm")
       await expect(unit).not.toHaveAttribute("aria-invalid", "true")
-      await expect(page.getByText("✓ Saved")).toBeInViewport()
+      await expect(saved(page)).toBeInViewport()
 
       await page.goto(`${project.path}/phases/02A`)
       await expect(missing).toContainText("3 signatures are missing")

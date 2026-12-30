@@ -1,26 +1,42 @@
 import type { ReactNode } from "react"
 
 import { CommandMenuButton } from "@imhogen/ui/components/command-menu"
-import { AppNav } from "@/components/app-nav"
 import { AcademyCommandMenu } from "@/components/command/academy-command-menu"
 import { InboxLink } from "@/components/inbox/inbox-link"
-import { LookPerson } from "@/components/look/person"
+import {
+  LookExport,
+  LookExportRoom,
+  type Exports,
+} from "@/components/look/export-links"
+import { AllPlaces } from "@/components/look/menu-places"
+import {
+  LookPerson,
+  LookPersonMenu,
+  WorkspaceLinks,
+} from "@/components/look/person"
 import { LookShell } from "@/components/look/shell"
+import { LookTabs } from "@/components/look/tabs"
+import { MinutesButton } from "@/components/minutes/minutes-button"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
 import { StandardsHere } from "@/components/standards/standards-provider"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
-import { ProjectNav } from "@/components/projects/project-nav"
 import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { hasMeetingsLink } from "@/lib/meetings-page"
 import { appLinks, projectLinks } from "@/lib/menu-links"
+import { appPlaces, isPage, projectPlaces } from "@/lib/menu-places"
 import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
 import { listFinanceLinks } from "@/lib/my-vouchers"
 import { placeOf } from "@/lib/place"
-import { INVITATIONS_PATH, newProjectPath, toolPath } from "@/lib/project-paths"
+import {
+  INVITATIONS_PATH,
+  newProjectPath,
+  projectPath,
+  toolPath,
+} from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
@@ -39,19 +55,21 @@ import { backPathOf, homePathOf } from "@/lib/start-path"
 import { teamsPath } from "@/lib/team-overview"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
-// What every signed-in page sits in: the sidebar on a wide screen, the top bar
-// on a narrower one, both with the same links. A page of a workspace passes
-// what enterWorkspace gave it, and one of a project what enterProject gave it;
-// any other page but Your projects passes its address, which marks its link.
+// What every signed-in page sits in: the bar at the top, the tabs of its places, and in a
+// project the tree of its phases. A page of a workspace passes what enterWorkspace gave it,
+// and one of a project what enterProject gave it; any other page but Your projects passes
+// its address, which marks its tab. A page that can be downloaded passes where.
 export async function AppFrame({
   entered,
   project,
   current,
+  exports,
   children,
 }: {
   entered?: EnteredWorkspace
   project?: EnteredProject
   current?: string
+  exports?: Exports
   children: ReactNode
 }) {
   const [
@@ -160,32 +178,19 @@ export async function AppFrame({
     toolPath: (toolId) => toolPath(inside?.project.id ?? "", toolId),
   })
 
-  // Search and the foot stay in view while a long menu scrolls between them.
-  const nav = (
-    <>
-      <div className="nav-section shrink-0 pt-0 pb-3">
-        <CommandMenuButton>Search</CommandMenuButton>
-      </div>
-      {inside ? (
-        <ProjectNav
-          projectId={inside.project.id}
-          title={inside.project.name}
-          mark={routes[inside.project.serviceTrack].mark}
-          back={links.home}
-          current={current}
-          phases={inside.phases}
-          pages={inside.pages}
-        />
-      ) : (
-        <AppNav entered={entered} current={current} links={links} />
-      )}
-      <div className="nav-section shrink-0 pt-2 pb-0">
-        {links.inbox && (
-          <InboxLink count={links.inbox.count} current={current} />
-        )}
-        <StandardsButton />
-      </div>
-    </>
+  const { shown, more } = inside
+    ? projectPlaces(inside.pages)
+    : appPlaces(links)
+
+  const openPage = current ?? links.home
+  const person = { name: session.user.name, email: session.user.email }
+
+  const inboxLink = links.inbox && (
+    <InboxLink count={links.inbox.count} current={current} />
+  )
+
+  const isScreen = inside?.phases.workbooks.some(({ tools }) =>
+    tools.some(({ toolId }) => toolPath(inside.project.id, toolId) === current)
   )
 
   return (
@@ -193,15 +198,97 @@ export async function AppFrame({
       {project && <MinutesHere projectId={project.project.id} />}
       {standardsPlace && <StandardsHere {...standardsPlace} />}
       <LookShell
-        nav={nav}
-        bells={{
-          sidebar: <NotificationBell variant="popover" />,
-          bar: <NotificationBell variant="sheet" />,
-        }}
-        foot={
-          <LookPerson name={session.user.name} email={session.user.email} />
+        holder={
+          inside
+            ? {
+                back: { href: links.home, label: "Your projects" },
+                href: projectPath(inside.project.id),
+                title: inside.project.name,
+                mark: routes[inside.project.serviceTrack].mark,
+              }
+            : entered && {
+                href: links.home,
+                title: entered.workspace.name,
+                mark: entered.plan.shortName,
+              }
         }
         place={place}
+        saves={isScreen}
+        tools={
+          <>
+            {(exports || isScreen) && (
+              <div className="look-bar-wide">
+                {exports ? <LookExport {...exports} /> : <LookExportRoom />}
+              </div>
+            )}
+            <div className="look-bar-search">
+              <CommandMenuButton>Search</CommandMenuButton>
+            </div>
+            {inboxLink && <div className="look-bar-wide">{inboxLink}</div>}
+            <div key="bell" className="look-bar-wide">
+              <NotificationBell variant="popover" />
+            </div>
+            <div key="phone-bell" className="look-bar-phone">
+              <NotificationBell variant="sheet" />
+            </div>
+            <div className="look-bar-widest">
+              <StandardsButton />
+            </div>
+            <div className="look-bar-wide">
+              <LookPersonMenu
+                person={person}
+                workspaces={links.workspaces}
+                openWorkspace={entered?.workspace.id}
+              >
+                <div className="look-menu-places look-menu-standards">
+                  <StandardsButton />
+                </div>
+              </LookPersonMenu>
+            </div>
+          </>
+        }
+        menu={
+          <>
+            <AllPlaces places={{ shown, more }} current={openPage} />
+            {!inside && (
+              <WorkspaceLinks
+                workspaces={links.workspaces}
+                open={entered?.workspace.id}
+              />
+            )}
+          </>
+        }
+        menuFoot={
+          <div className="look-menu-foot">
+            <div className="look-menu-foot-line">
+              {inboxLink}
+              <StandardsButton />
+            </div>
+            <LookPerson {...person} />
+            {/* Last, as a long name over it may have two lines and would move it. */}
+            {exports && <LookExport {...exports} />}
+          </div>
+        }
+        tabs={
+          <LookTabs
+            label="Main"
+            tabs={shown.map((each) =>
+              isPage(each)
+                ? each
+                : { key: each.opens, button: <MinutesButton isTab /> }
+            )}
+            more={more}
+            current={openPage}
+          />
+        }
+        tree={
+          inside && {
+            phases: inside.phases.workbooks,
+            startsOpen: inside.phases.newest,
+            basePath: projectPath(inside.project.id),
+            empty: "No screens yet",
+          }
+        }
       >
         {children}
       </LookShell>

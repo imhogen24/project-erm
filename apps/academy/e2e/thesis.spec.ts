@@ -6,6 +6,7 @@ import {
   signIn,
   makeReadyProject,
 } from "./support/data"
+import { tree } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { makeResearchThesis, makeThesis } from "./support/thesis"
 import { standInForUploadThing } from "./support/upload-thing"
@@ -32,8 +33,6 @@ const saved = (page: Page) =>
   expect(page.getByText("Saved", { exact: false }).first()).toBeVisible({
     timeout: 30_000,
   })
-
-const tree = (page: Page) => page.getByLabel("Phases").first()
 
 const row = (page: Page, id: string) =>
   page

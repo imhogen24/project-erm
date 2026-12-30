@@ -14,6 +14,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame, saved, saving } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -34,14 +35,10 @@ const MASTER_BOM = "02E-P6.1"
 const PHONE = { width: 375, height: 812 }
 
 const phases = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByLabel("Phases", { exact: true })
+  frame(page).getByRole("navigation", { name: "Phases", exact: true })
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 })
-
-const saved = (page: Page) => page.getByText("✓ Saved")
 
 const toolOf = (project: { path: string }, toolId: string) =>
   `${project.path}/tools/${toolId}`
@@ -382,9 +379,7 @@ for (const state of ["in_review", "approved"] as const) {
     await page
       .getByLabel("Problem Statement *", { exact: true })
       .fill("Too late.")
-    await expect(
-      page.getByText("Not saved. This phase is not open.")
-    ).toBeVisible()
+    await expect(saving(page)).toHaveText("Not savedThis phase is not open.")
     expect(
       (await recordOf(project.id, DESIGN_BRIEF))?.payload.problemStatement
     ).toBe("Peeling by hand.")
@@ -450,7 +445,8 @@ test("on a phone a table stays a table, the menu has the phases, and nothing scr
 
   await page.getByRole("button", { name: "Menu" }).click()
   await page
-    .getByRole("navigation", { name: "Main" })
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("navigation", { name: "Phases" })
     .getByRole("link", { name: /Design Brief/ })
     .click()
   await expect(heading(page, "P1.1 Design Brief")).toBeVisible({

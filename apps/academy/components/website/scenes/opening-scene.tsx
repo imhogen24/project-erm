@@ -1,22 +1,22 @@
 import {
   ArrowUpIcon,
   AtIcon,
-  CalendarBlankIcon,
+  CaretDownIcon,
   CaretRightIcon,
   ChatCircleIcon,
-  ListChecksIcon,
   RulerIcon,
-  SquaresFourIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import { Fragment, type CSSProperties } from "react"
 
 import { LookState, StateRing } from "@/components/look/state"
 import { LookFace } from "@/components/look/face"
-import { LookPanel, LookRow } from "@/components/look/panel"
+import { LookChip, LookPanel, LookRow } from "@/components/look/panel"
 import { LookScene } from "@/components/look/scene"
 import { MachinePicture } from "@/components/website/machine/machine-picture"
 import { DEMO_TEAM, DEMO_TITLE, DEMO_TRACK } from "@/lib/demo-project"
+import { projectLinks } from "@/lib/menu-links"
+import { isPage, projectPlaces } from "@/lib/menu-places"
+import { DEMO_PROJECT_ID } from "@/lib/project-paths"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import { MASTER_SPEC } from "@/lib/tool-id"
 import {
@@ -25,12 +25,10 @@ import {
   type Pictures,
 } from "@/lib/website-pictures"
 
-const pages = [
-  { name: "Overview", Icon: SquaresFourIcon },
-  { name: "Work", Icon: ListChecksIcon },
-  { name: "Team", Icon: UsersThreeIcon },
-  { name: "Calendar", Icon: CalendarBlankIcon },
-]
+// The tabs of a project, by the names the app gives them.
+const tabs = projectPlaces(
+  projectLinks(DEMO_PROJECT_ID, { hasLinked: false })
+).shown.map((place) => (isPage(place) ? place.label : "Minutes"))
 
 const { phases, mark } = routes[DEMO_TRACK]
 
@@ -38,7 +36,9 @@ const { phases, mark } = routes[DEMO_TRACK]
 const parts = ["approved", "open"] as const
 
 // The screens of the first phase, up to the one in the window.
-const { tools } = sampleTree()[0]!
+const [first, second] = sampleTree()
+
+const { tools } = first!
 
 const at = tools.findIndex(({ toolId }) => toolId === MASTER_SPEC)
 
@@ -46,57 +46,77 @@ const screen = tools[at]!
 
 const screens = tools.slice(0, at + 1)
 
+// The bar at the top of the window: the project, the phase, the screen. Below 1280px the
+// machine stands in front of the last two, so they are left out.
+function Where() {
+  return (
+    <div className="hidden h-11 shrink-0 items-center gap-2 px-4 text-[0.8125rem] md:flex">
+      <span className="max-w-36 truncate font-medium text-foreground lg:max-w-44">
+        {DEMO_TITLE}
+      </span>
+      <LookChip className="max-lg:hidden">{mark}</LookChip>
+      <span className="hidden items-center gap-2 xl:flex">
+        <CaretRightIcon className="size-3 shrink-0" />
+        <StateRing kind="phase" is="approved" />
+        {phaseTitle(phases[0]!)}
+        <CaretRightIcon className="size-3 shrink-0" />
+        <span className="text-foreground">{screen.name}</span>
+      </span>
+    </div>
+  )
+}
+
+function Tabs() {
+  return (
+    <div className="hidden h-12 shrink-0 items-center gap-1 border-b border-(--look-panel-line) px-4 text-[0.8125rem] font-medium text-(--look-quiet) lg:flex">
+      {tabs.map((name) => (
+        <span key={name} className="px-2.5">
+          {name}
+        </span>
+      ))}
+      <span className="flex items-center gap-1.5 px-2.5">
+        More
+        <CaretDownIcon className="size-3.5" />
+      </span>
+    </div>
+  )
+}
+
 function SideTree() {
   return (
-    <div className="hidden w-60 shrink-0 flex-col gap-4 px-2 py-3 md:flex lg:hidden xl:flex">
-      <div className="flex items-center gap-2 px-2 text-[0.8125rem] font-medium text-foreground">
-        <span className="rounded-[0.375rem] bg-(--look-fill-hover) px-1.5 py-0.5 text-xs">
-          {mark}
-        </span>
-        <span className="truncate">{DEMO_TITLE}</span>
-      </div>
-      <div>
-        {pages.map(({ name, Icon }) => (
-          <LookRow key={name}>
-            <Icon className="size-3.5" />
-            {name}
+    <div className="hidden w-60 shrink-0 flex-col px-2 md:flex lg:hidden xl:flex">
+      <p className="flex h-12 shrink-0 items-center px-2 text-[0.8125rem]">
+        Phases
+      </p>
+      {phases.map((phase, index) => (
+        <div key={phase.number}>
+          <LookRow>
+            <StateRing kind="phase" is={parts[index] ?? "not_open"} />
+            <span className="truncate">{phase.name}</span>
           </LookRow>
-        ))}
-      </div>
-      <div>
-        <p className="px-2 pb-1 text-xs">Phases</p>
-        {phases.map((phase, index) => (
-          <div key={phase.number}>
-            <LookRow>
-              <StateRing kind="phase" is={parts[index] ?? "not_open"} />
-              <span className="truncate">{phase.name}</span>
-            </LookRow>
-            {index === 0 && (
-              <div className="ml-[0.9375rem] border-l border-(--look-panel-line) pl-2">
-                {screens.map(({ toolId, name }) => (
-                  <LookRow key={toolId} isChosen={toolId === MASTER_SPEC}>
-                    <span className="truncate">{name}</span>
-                  </LookRow>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+          {index === 0 && (
+            <div className="ml-[0.9375rem] border-l border-(--look-panel-line) pl-2">
+              {screens.map(({ toolId, name }) => (
+                <LookRow key={toolId} isChosen={toolId === MASTER_SPEC}>
+                  <span className="truncate">{name}</span>
+                </LookRow>
+              ))}
+            </div>
+          )}
+          {index === 1 && (
+            <p className="pb-1 pl-[1.875rem] text-xs">{second!.note}</p>
+          )}
+        </div>
+      ))}
     </div>
   )
 }
 
 function Specification({ groups }: { groups: Pictures["groups"] }) {
   return (
-    <LookPanel className="relative m-2 flex min-w-0 flex-1 flex-col md:ml-0 lg:ml-2 xl:ml-0">
-      <div className="hidden h-12 shrink-0 items-center gap-2 border-b border-(--look-panel-line) px-4 text-[0.8125rem] lg:flex">
-        <StateRing kind="phase" is="approved" />
-        <span className="truncate">{phaseTitle(phases[0]!)}</span>
-        <CaretRightIcon className="size-3 shrink-0" />
-        <span className="shrink-0 text-foreground">Specification</span>
-      </div>
-      <div className="mt-auto px-3 md:px-8 lg:mt-0 lg:max-w-[25rem] lg:pt-9 xl:max-w-[29.5rem]">
+    <LookPanel className="relative m-2 flex min-w-0 flex-1 flex-col md:mt-0 md:ml-0 lg:ml-2 xl:ml-0">
+      <Tabs />
+      <div className="mt-auto px-3 md:px-8 lg:mt-0 lg:max-w-[25rem] lg:pt-6 xl:max-w-[29.5rem]">
         <RulerIcon className="mb-4 size-6" />
         <p className="text-xl leading-7 font-semibold tracking-[-0.015em] text-foreground">
           {screen.name}
@@ -249,10 +269,13 @@ export function OpeningScene({ groups, comment }: Pictures) {
           <div className="look-window max-lg:h-full">
             <LookPanel
               step={1}
-              className="flex overflow-hidden max-lg:h-full lg:h-[41rem]"
+              className="flex flex-col overflow-hidden max-lg:h-full lg:h-[41rem]"
             >
-              <SideTree />
-              <Specification groups={groups} />
+              <Where />
+              <div className="flex min-h-0 flex-1">
+                <SideTree />
+                <Specification groups={groups} />
+              </div>
             </LookPanel>
           </div>
         </div>

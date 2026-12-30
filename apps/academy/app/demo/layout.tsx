@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 }
 
 // Public demo layout: sits outside (app) so it never asks for a session or
-// reads the database. Still honours the sidebar open/closed cookie from the
+// reads the database. Still honours the cookie of the folded phases from the
 // first paint.
 export default async function DemoLayout({
   children,

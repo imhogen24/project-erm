@@ -14,17 +14,15 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const TITLE = "Supervisors to confirm"
 
 const PHONE = { width: 375, height: 812 }
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
-
 const waitingList = (page: Page) =>
-  sidebar(page).getByRole("link", { name: /^Waiting list/ })
+  frame(page).getByRole("link", { name: /^Waiting list/ })
 
 const box = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true })

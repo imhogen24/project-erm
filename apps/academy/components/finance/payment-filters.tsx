@@ -1,15 +1,9 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@imhogen/ui/components/ui/select"
+import { LookFilterList } from "@/components/look/filter-list"
 import { LookSearchField } from "@/components/look/search-field"
 import {
   paymentFilters,
@@ -66,7 +60,7 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
       role="search"
       aria-label="Filter payments"
       data-pending={pending}
-      className="flex w-full flex-wrap items-center gap-2"
+      className="flex w-full flex-wrap items-end gap-3"
     >
       <LookSearchField
         label="Search payments"
@@ -84,64 +78,18 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
         }}
         className="flex-1 basis-56 md:max-w-sm"
       />
-      <FilterList
+      <LookFilterList
         name="For"
         value={forWhat}
         options={paymentForFilters}
         onPick={(value) => go({ search: typed, state, forWhat: value })}
       />
-      <FilterList
+      <LookFilterList
         name="State"
         value={state}
         options={paymentFilters}
         onPick={(value) => go({ search: typed, forWhat, state: value })}
       />
-    </div>
-  )
-}
-
-// One pick list with its name before it, as each of them starts on All. Two stand in one
-// line where a phone has the room, and share it.
-function FilterList<Value extends string>({
-  name,
-  value,
-  options,
-  onPick,
-}: {
-  name: string
-  value: Value
-  options: readonly { value: Value; label: string }[]
-  onPick: (value: Value) => void
-}) {
-  const id = useId()
-
-  return (
-    <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 md:flex-none">
-      <label htmlFor={id} className="look-beside shrink-0">
-        {name}
-      </label>
-      <Select
-        value={value}
-        onValueChange={(next) =>
-          onPick(
-            options.find((option) => option.value === next)?.value ?? value
-          )
-        }
-      >
-        <SelectTrigger
-          id={id}
-          className="w-full min-w-0 flex-1 md:w-36 md:flex-none"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   )
 }

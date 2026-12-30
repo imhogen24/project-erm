@@ -10,12 +10,12 @@ import { StandardsList } from "@/components/standards/standards-list"
 import type { OwnStandards } from "@/lib/own-standards"
 import { standards, type Show } from "@/lib/standards"
 
-// Where the focus goes once the panel closes: its button in the sidebar, or the
-// phone's Menu, which closed as the panel opened. With the sidebar closed, the
-// button that opens it again. Only one of them is on the screen. A button on the page that
-// opened it, such as a name in the library, has it back first.
+// Where the focus goes once the panel closes: its button in the bar at the top, the person
+// it stands behind where the bar has no room, or the phone's Menu. The first of them that is
+// on the screen has it. A button on the page that opened it, such as a name in the library,
+// has it back first.
 const RETURNS_TO =
-  '[data-standards-button], [data-nav-menu], [data-sidebar-toggle="open"]'
+  "[data-standards-button], [data-person-menu], [data-nav-menu]"
 
 function giveFocusBack(opener: HTMLElement | undefined) {
   if (opener?.isConnected) {

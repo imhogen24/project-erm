@@ -55,7 +55,8 @@ for (const path of PAGES) {
           .sort((one, other) => one.left - other.left)
       )
 
-      expect(parts).toHaveLength(3)
+      // The sample's bar has where you are between Menu and Start Project, which is no link.
+      expect(parts.length).toBeGreaterThanOrEqual(path === "/demo" ? 2 : 3)
 
       for (const [index, part] of parts.entries()) {
         expect(

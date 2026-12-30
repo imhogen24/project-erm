@@ -78,7 +78,9 @@ export function WebsiteBar({ current }: { current?: string }) {
               </LookLink>
             </Button>
             <NavMenu>
-              <BarLinks current={current} className={MENU_LINK} />
+              <nav aria-label="Main" className="flex flex-col">
+                <BarLinks current={current} className={MENU_LINK} />
+              </nav>
             </NavMenu>
           </div>
         </div>

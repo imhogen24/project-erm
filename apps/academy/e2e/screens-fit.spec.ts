@@ -23,6 +23,7 @@ import {
 import { makeMinutes } from "./support/final-minutes"
 import { expectFits, WIDTHS } from "./support/fits"
 import { resetLink } from "./support/reset-link"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // The screens around the work at every width: nothing scrolls sideways, and no words run
@@ -220,9 +221,9 @@ test("forty meetings, emails, standards and minutes with very long names fit eve
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(project.path)
 
-  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
-
-  await sidebar.getByRole("button", { name: "Standards and methods" }).click()
+  await frame(page)
+    .getByRole("button", { name: "Standards and methods" })
+    .click()
 
   const standards = panel(page, "Standards and methods")
 
@@ -236,7 +237,9 @@ test("forty meetings, emails, standards and minutes with very long names fit eve
   await standards.getByRole("button", { name: "Close" }).click()
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await sidebar.getByRole("button", { name: "Minutes", exact: true }).click()
+  await frame(page)
+    .getByRole("button", { name: "Minutes", exact: true })
+    .click()
 
   const minutes = panel(page, "Meeting minutes")
 

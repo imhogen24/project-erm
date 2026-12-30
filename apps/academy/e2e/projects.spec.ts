@@ -15,6 +15,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame, place } from "./support/frame"
 import {
   expect,
   test,
@@ -24,9 +25,6 @@ import {
 } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
-
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 })
@@ -210,7 +208,7 @@ test("a student starts a project: the form names what is missing, and closed rou
   await expect(row(page, "No supervisor yet")).toContainText("To do")
   await expect(row(page, "AG-7")).toContainText("P7 Thesis and closing")
 
-  await sidebar(page).getByRole("link", { name: "Your projects" }).click()
+  await place(page).getByRole("link", { name: "Your projects" }).click()
   await expect(page).toHaveURL(workspace.path)
   await expect(page.getByText("1 project", { exact: true })).toBeVisible()
   await expect(page.getByRole("cell", { name: "Your roles PL" })).toBeVisible()
@@ -312,7 +310,7 @@ test("the leader invites a student, who accepts and finds the project", async ({
   await expect(page.getByText("This was sent today already.")).toBeVisible()
 
   await asOther(browser, student.email, async (theirs) => {
-    await sidebar(theirs)
+    await frame(theirs)
       .getByRole("link", { name: /^Invitations/ })
       .click()
     await expect(heading(theirs, "Invitations")).toBeVisible()
@@ -327,7 +325,7 @@ test("the leader invites a student, who accepts and finds the project", async ({
       theirs.locator("main").getByRole("row").filter({ hasText: project.title })
     ).toContainText(project.workspace.name)
     await expect(
-      sidebar(theirs).getByRole("link", { name: /^Invitations/ })
+      frame(theirs).getByRole("link", { name: /^Invitations/ })
     ).toHaveCount(0)
   })
 
@@ -385,7 +383,7 @@ test("a calendar goes from the leader to the supervisor and back, until the proj
   await expect(outOfOrder).toHaveCount(0)
 
   // Leaving with unsaved dates asks first.
-  await sidebar(page).getByRole("link", { name: "Team" }).click()
+  await frame(page).getByRole("link", { name: "Team" }).click()
   await expect(question(page)).toContainText("not saved yet. Leave anyway?")
   await question(page).getByRole("button", { name: "Stay" }).click()
 

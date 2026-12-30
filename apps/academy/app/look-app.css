@@ -8,18 +8,14 @@
    shared parts. */
 
 :root {
-  /* The sidebar, and the empty edge around the panel beside it. */
-  --look-sidebar: 15rem;
+  /* The empty edge around the panel. */
   --look-gap: 0.5rem;
   /* From the panel's edge to its text. Rows and group names stand 8px further in. */
   --look-gutter: 1rem;
   --look-row-inset: 0.5rem;
-  /* The one left edge of a page: the slim bar, the title, the name of a group and its rows
-     all begin here. */
+  /* The one left edge of a page: the tabs, the title, the name of a group and its rows all
+     begin here. */
   --look-start: calc(var(--look-gutter) + var(--look-row-inset));
-  /* The slim bar that says where you are, and the bar of a phone. */
-  --look-place: 2.75rem;
-  --look-phone-bar: 3.25rem;
 }
 
 @media (min-width: 768px) {
@@ -31,18 +27,24 @@
 @media (min-width: 1280px) {
   :root {
     --look-gutter: 2rem;
-    --look-place: 3rem;
   }
 }
 
-/* What is brought into view stops clear of the bars that stay in view. */
-:root:has(.look-main) {
-  scroll-padding-top: calc(var(--look-place) + 2rem);
+/* What is brought into view on a page stops clear of the bars that stay in view. The room is
+   on the page's own parts and not on the window, or the page would jump to its top whenever
+   the keyboard reaches a button of those bars. */
+body:not(:has(.look)) .look-main > main * {
+  scroll-margin-top: calc(var(--look-bars) + 2rem);
 }
 
 @media (min-width: 1280px) {
-  :root:has(.look-main .paper-mat) {
-    scroll-padding-top: 13rem;
+  body:not(:has(.look)) .look-main:has(.paper-mat) > main * {
+    scroll-margin-top: calc(var(--look-bars) + 7rem);
+  }
+
+  /* The head of a screen stays in view itself and needs none. */
+  body:not(:has(.look)) .look-main > main .look-tool-head * {
+    scroll-margin-top: 0;
   }
 }
 
@@ -201,130 +203,6 @@ body:not(:has(.look)) {
 
   & [role="row"]:has(a[data-going]) {
     background: var(--look-hover);
-  }
-
-  /* ---- The frame ---- */
-
-  & .look-sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 20;
-    display: none;
-    width: var(--look-sidebar);
-    flex-direction: column;
-    color: var(--look-quiet);
-  }
-
-  & .look-main {
-    display: flex;
-    min-height: calc(100svh - var(--look-phone-bar));
-    flex-direction: column;
-    /* What lies on the panel and has to cover what scrolls under it. */
-    --background: var(--look-panel-2);
-    background: var(--look-panel-2);
-  }
-
-  & .look-phone-bar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    min-height: var(--look-phone-bar);
-    /* In a second line only for whoever has the text much larger. */
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    padding-inline: var(--look-start) 0.375rem;
-    background: var(--background);
-    box-shadow: 0 1px 0 var(--look-hair);
-  }
-
-  /* With the text twice as large they give way, so the page never scrolls sideways. */
-  & .look-phone-bar > a,
-  & .look-phone-bar .look-tools,
-  & .look-phone-bar .look-tools > :is(a, button) {
-    min-width: 0;
-    flex-shrink: 1;
-  }
-
-  & .look-place {
-    display: flex;
-    height: var(--look-place);
-    flex-shrink: 0;
-    align-items: center;
-    padding-inline: calc(var(--look-start) - 0.5rem);
-    border-bottom: 1px solid var(--look-hair);
-    color: var(--look-quiet);
-    font-size: var(--look-text-small);
-    line-height: var(--look-line-one);
-  }
-
-  /* Each name has the room around it in its own box, so the ring of the keyboard goes
-     around its words. The bar has no gap, and its edge is that much nearer. */
-  & .look-place :is(a, .look-place-name) {
-    min-width: 0;
-    padding-inline: 0.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* As high as a finger needs by its line, not as a flex box: a flex box cuts a name that
-     does not fit in the middle of a letter, without the ellipsis. */
-  & .look-place-link {
-    line-height: var(--look-press-normal);
-    border-radius: var(--look-corner-small);
-  }
-
-  /* On the phase's own page its number is all its name, and is never cut. With the text
-     twice as large the words after it give way. */
-  & .look-place[data-own="true"] .look-place-link:not(.look-place-caret ~ *) {
-    flex-shrink: 0;
-  }
-
-  & .look-place-state {
-    min-width: 0;
-    padding-inline-end: 0.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* On a phone there is no room for it beside the name of a screen: it is read out, from
-     where its ring stands. */
-  @media (max-width: 767px) {
-    & .look-place:not([data-own="true"]) .look-place-state {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin-inline-start: 0.5rem;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-
-  & .look-place-name {
-    color: var(--foreground);
-  }
-
-  & .look-place-caret {
-    width: var(--look-icon-small);
-    height: var(--look-icon-small);
-    flex-shrink: 0;
-    color: var(--look-off);
-  }
-
-  & .look-place-link:is(:hover, [data-going]) {
-    color: var(--foreground);
-  }
-
-  & .look-place-link:focus-visible {
-    outline-offset: -0.25rem;
-  }
-
-  & .sidebar-reopen {
-    display: none;
   }
 
   /* A page outside the frame: one panel on the ground. */
@@ -572,7 +450,7 @@ body:not(:has(.look)) {
     background: var(--look-mark);
   }
 
-  /* ---- The menu, in the sidebar and in the phone's Menu ---- */
+  /* ---- The rows of a menu, and the tree of phases ---- */
 
   & .nav-section {
     gap: 0;
@@ -691,24 +569,6 @@ body:not(:has(.look)) {
 
   & .look-tree-phase:is(:hover, :focus-visible) .look-tree-caret {
     opacity: 1;
-  }
-
-  & .look-phone-bar .look-tools {
-    flex-wrap: wrap;
-  }
-
-  /* In so many lines it would cover too much of what scrolls under it. */
-  @media (max-width: 17rem) {
-    & .look-phone-bar {
-      position: static;
-    }
-  }
-
-  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. NavMenu keeps
-     16px free at each side. */
-  & [data-slot="popover-content"][aria-label="Menu"] {
-    width: min(24rem, calc(100vw - 2rem));
-    padding: 0.5rem 0;
   }
 
   /* ---- What stands in the rows of a phase's lists ---- */
@@ -941,7 +801,7 @@ body:not(:has(.look)) {
   }
 
   /* A page without a way back leaves its room, so the title of every page stands at one
-     place. Beside the sidebar the way back needs none. */
+     place. Beside the phases the way back needs none. */
   @media (max-width: 1279px) {
     & .page-sheet-head:not(:has(> [data-slot="back-link"]))::before {
       height: calc(var(--look-press-normal) - var(--look-space-3));
@@ -1123,66 +983,10 @@ body:not(:has(.look)) {
     padding: 1.5rem var(--look-gutter) 3rem;
   }
 
-  /* How saving goes, in view while somebody types. Below 1280px it is over the record, where
-     the keyboard of a phone never covers it, and from there at the foot of the window. It
-     takes no room, so nothing moves when it comes. */
-  & [data-slot="tool-sheet"] [data-slot="sheet-actions"] {
-    position: sticky;
-    top: calc(var(--look-phone-bar) + 0.5rem);
-    z-index: 9;
-    order: -1;
-    height: 0;
-    align-items: flex-end;
-    justify-content: flex-end;
-    margin-bottom: -2rem;
-    border: 0;
-    padding: 0;
-    pointer-events: none;
-  }
-
-  &
-    [data-slot="tool-sheet"]
-    [data-slot="sheet-actions"]
-    > :not([data-slot="sheet-status"]) {
-    display: none;
-  }
-
-  & [data-slot="tool-sheet"] [data-slot="sheet-status"] {
-    position: relative;
-    width: 100%;
-    height: 0;
-  }
-
-  /* Somebody else saved it: the box over the record says so too, and more. */
-  &
-    [data-slot="tool-sheet"]
-    :has(> [data-slot="record-stale"])
-    [data-slot="sheet-status"] {
-    display: none;
-  }
-
-  /* Why something was not saved can be longer than a phone is wide. */
-  & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: max-content;
-    max-width: min(100%, 40rem);
-    border: 1px solid var(--look-panel-line);
-    border-radius: var(--look-corner-normal);
-    background: var(--look-panel-3);
-    box-shadow: 0 0.5rem 1.25rem -0.5rem var(--look-shade);
-    padding: 0.1875rem 0.75rem;
-    color: var(--foreground);
-    font-size: var(--look-text-small);
-    line-height: var(--look-line-one);
-    overflow-wrap: anywhere;
-  }
-
   /* Somebody else saved it: over the record and in view, as nothing typed now is kept. */
   & [data-slot="tool-sheet"] [data-slot="record-stale"] {
     position: sticky;
-    top: calc(var(--look-phone-bar) + 0.5rem);
+    top: calc(var(--look-bars) + 0.5rem);
     z-index: 10;
     order: -1;
     align-items: center;
@@ -1882,96 +1686,12 @@ body:not(:has(.look)) {
   }
 }
 
-/* The panel stands away from the edges, with round corners. */
-@media (min-width: 768px) {
-  body:not(:has(.look)) .look-main {
-    min-height: calc(100svh - var(--look-phone-bar) - var(--look-gap));
-    margin: 0 var(--look-gap) var(--look-gap);
-    border: 1px solid var(--look-panel-line);
-    border-radius: var(--look-corner-large);
-    background:
-      linear-gradient(160deg, var(--look-panel-top), var(--look-panel-2) 55%) 0
-        0 / 100% 56rem no-repeat,
-      var(--look-panel-2);
-    box-shadow: inset 0 1px 0 var(--look-glint);
-  }
-
-  /* The mark stays over the text of the panel, which now has an edge of its own. */
-  body:not(:has(.look)) .look-phone-bar {
-    padding-inline-start: calc(var(--look-gap) + 1px + var(--look-start));
-  }
-
-  body:not(:has(.look)) .page-sheet-head {
-    padding-top: 1.75rem;
-  }
-}
-
 @media (min-width: 1280px) {
   body:not(:has(.look)) {
-    & .look-phone-bar {
-      display: none;
-    }
-
-    & .look-sidebar {
-      display: flex;
-    }
-
-    & .look-main {
-      min-height: calc(100svh - var(--look-gap));
-      margin: 0 var(--look-gap) var(--look-gap) var(--look-sidebar);
-      border-top: 0;
-      border-radius: 0 0 var(--look-corner-large) var(--look-corner-large);
-      box-shadow: none;
-    }
-
-    /* The bar stays in view with the panel's round corners, and the page goes under it. */
-    & .look-place {
-      position: sticky;
-      top: 0;
-      z-index: 15;
-      height: calc(var(--look-place) + var(--look-gap));
-      margin-inline: -1px;
-      padding: var(--look-gap) 0 0;
-      border: 0;
-      background: var(--look-ground);
-    }
-
-    & .look-place-line {
-      display: flex;
-      width: 100%;
-      height: 100%;
-      min-width: 0;
-      align-items: center;
-      padding-inline: calc(var(--look-start) - 0.5rem);
-      border: 1px solid var(--look-panel-line);
-      border-bottom-color: var(--look-hair);
-      border-radius: var(--look-corner-large) var(--look-corner-large) 0 0;
-      background: var(--look-panel-top);
-      box-shadow: inset 0 1px 0 var(--look-glint);
-    }
-
-    & [data-sidebar="closed"] .look-sidebar {
-      display: none;
-    }
-
-    & [data-sidebar="closed"] .look-main {
-      margin-inline-start: var(--look-gap);
-    }
-
-    /* The button that opens the sidebar stands in the room before the first word. */
-    & [data-sidebar="closed"] .look-place-line {
-      padding-inline-start: 0.5rem;
-    }
-
-    & [data-sidebar="closed"] .sidebar-reopen {
-      position: static;
-      display: inline-flex;
-    }
-
-    /* It stays in view, and most of the empty space over the name goes under the slim bar. */
+    /* It stays in view, and most of the empty space over the name goes under the tabs. */
     & .paper-mat {
       position: sticky;
-      top: calc(var(--look-place) + var(--look-gap) - var(--look-space-4));
+      top: calc(var(--look-bars) - var(--look-space-4));
       z-index: 10;
       margin: 0;
       padding: 0;
@@ -1989,7 +1709,7 @@ body:not(:has(.look)) {
     }
 
     /* The way back is an arrow in the room before the title, so the title of every page
-       stands at one place. The slim bar over it says the word, and a reader hears it. */
+       stands at one place. A reader hears the word. */
     & .page-sheet-head > [data-slot="back-link"] {
       position: absolute;
       top: 1.75rem;
@@ -2016,22 +1736,9 @@ body:not(:has(.look)) {
       }
     }
 
-    & [data-slot="tool-sheet"] [data-slot="sheet-actions"] {
-      top: auto;
-      bottom: 1rem;
-      order: 0;
-      margin: -0.25rem 0 -1.75rem;
-    }
-
-    /* It grows upwards from the foot of the window. */
-    & [data-slot="tool-sheet"] [data-slot="sheet-status"] > p {
-      top: auto;
-      bottom: 0;
-    }
-
     /* Clear of the head, also while its facts take two lines. */
     & [data-slot="tool-sheet"] [data-slot="record-stale"] {
-      top: 13.5rem;
+      top: calc(var(--look-bars) + 7.5rem);
     }
   }
 }
@@ -2215,9 +1922,7 @@ body:not(:has(.look)) {
     scroll-padding-inline: 9.5rem 1rem;
 
     &:has([role="table"] > :nth-child(9)) {
-      max-height: calc(
-        100svh - var(--look-phone-bar) - 4 * var(--look-line-one)
-      );
+      max-height: calc(100svh - var(--look-bars) - 4 * var(--look-line-one));
       overflow-y: auto;
     }
 

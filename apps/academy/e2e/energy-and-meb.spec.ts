@@ -8,6 +8,7 @@ import { changeRoles } from "@/server/projects/change-people"
 
 import { recordOf, sidewaysScroll, signIn, withDatabase } from "./support/data"
 import { makeNewLine } from "./support/design-basis"
+import { tree } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 const BASIS = "03C-P3.1"
@@ -108,7 +109,7 @@ test("P3.3 and P3.4 show the sample, update live, validate and persist across re
   await page.goto(energy)
 
   // Menu lists all four screens in order under Flow, mass and energy.
-  const nav = page.locator("aside")
+  const nav = tree(page)
 
   for (const label of [
     "Design Basis & BFD",

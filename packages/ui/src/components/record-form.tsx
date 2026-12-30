@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -14,6 +15,7 @@ import { textOf } from "@imhogen/ui/components/field-control"
 import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import { OnSiteSignaturePad } from "@imhogen/ui/components/on-site-signature-pad"
+import { useOwnParts } from "@imhogen/ui/components/record-app"
 import { useRowComments } from "@imhogen/ui/components/row-comments"
 import {
   SendBackButton,
@@ -339,6 +341,22 @@ export function RecordForm({
     },
   })
 
+  // An app that says how saving goes in a bar of its own hears it from here.
+  const { onSaving } = useOwnParts()
+  const { saving, message, unsaved, stale, updatedAt } = sheet
+
+  useLayoutEffect(() => {
+    if (onSaving && canWrite) {
+      onSaving({ saving, message, unsaved, stale, updatedAt })
+    }
+  }, [onSaving, canWrite, saving, message, unsaved, stale, updatedAt])
+
+  useLayoutEffect(() => {
+    if (onSaving && canWrite) {
+      return () => onSaving(undefined)
+    }
+  }, [onSaving, canWrite])
+
   // What was typed last, as the form handed it on. A save that gives a new row its ID
   // changes nothing typed, so it is told by itself.
   const lastHeld = useRef<FormValues | null>(null)
@@ -521,7 +539,7 @@ export function RecordForm({
               "Signed."
             )
           }}
-          message={sheet.footLine}
+          message={onSaving && canWrite ? undefined : sheet.footLine}
           submits={submit !== undefined && !tool.withoutSubmit && !reviewing}
           heldBack={heldBack}
           conceptOptions={conceptOptions}

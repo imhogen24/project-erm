@@ -331,6 +331,13 @@ describe("the landing page", () => {
     expect(opening).toMatch(
       /The hopper lifts off, and the body is 800 mm wide\. AD Abena Darkoa/
     )
+    // The places of a project as tabs over the screen, and at the left only its phases.
+    expect(opening).toMatch(
+      / Overview Work Team Calendar Minutes More Master Design Spec Locked /
+    )
+    expect(opening).toMatch(
+      / Phases Brief and specifications Design Brief .* Concepts 6 of 6 started Layout and calculations /
+    )
     // The width on the drawing is the one of the answer.
     expect(opening).toMatch(/^ ?800 mm /)
 

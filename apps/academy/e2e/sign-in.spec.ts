@@ -1,4 +1,5 @@
 import { fillSignIn, makePerson, signIn } from "./support/data"
+import { signOut } from "./support/frame"
 import { expect, test } from "./support/test"
 
 test("a signed-out person is sent to Sign in from any address but the website", async ({
@@ -62,7 +63,7 @@ test("signing out leads back to Sign in and ends the session", async ({
   const { email } = await makePerson()
 
   await signIn(page, email)
-  await page.getByRole("button", { name: "Sign out" }).click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/sign-in$/, { timeout: 30_000 })
 
   await page.goto("/projects")

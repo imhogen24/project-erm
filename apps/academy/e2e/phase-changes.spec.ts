@@ -8,6 +8,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame, saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -119,9 +120,7 @@ test("the supervisor rejects a request from the queue, and the team reads why", 
   await page.goto("/reviews")
   await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
   await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /^Phases to review 1/ })
+    frame(page).getByRole("link", { name: /^Phases to review 1/ })
   ).toBeVisible()
   await expect(row(page, "Change requests", project.title)).toContainText(
     REASON
@@ -206,7 +205,7 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   ).toBeVisible()
   await expect(theirs.getByText(REASON)).toBeVisible()
   await theirs.getByLabel("Target Value, row 14", { exact: true }).fill("1000")
-  await expect(theirs.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(theirs)).toBeVisible()
 
   await theirs.goto(phaseOf(project))
   await expect(row(theirs, "Checks", "Passed")).toHaveCount(6)

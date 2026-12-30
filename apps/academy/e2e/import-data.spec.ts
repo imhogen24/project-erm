@@ -18,6 +18,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const SPEC = "02A-P1.6"
@@ -97,11 +98,8 @@ test("a student sees every change, closes without one, then saves them", async (
 
   const file = changed(await exported(page))
 
-  // Before Export PDF, with the keyboard alone.
+  // With the keyboard alone.
   await button(page, "Import data").focus()
-  await page.keyboard.press("Tab")
-  await expect(page.getByRole("link", { name: "Export PDF" })).toBeFocused()
-  await page.keyboard.press("Shift+Tab")
   await page.keyboard.press("Enter")
   await expect(chooser(page)).toBeFocused()
 
@@ -132,7 +130,7 @@ test("a student sees every change, closes without one, then saves them", async (
 
   // The next save has the new answers too.
   await target.fill("190")
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await page.reload()
   await expect(target).toHaveValue("190")
   await expect(page.getByText("DS-022").first()).toBeVisible()
@@ -324,6 +322,7 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
   await page.setViewportSize({ width: 375, height: 812 })
   await signIn(page, leader.email)
   await page.goto(path)
+  await button(page, "Menu").click()
 
   const file = await exported(page)
 

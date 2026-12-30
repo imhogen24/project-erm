@@ -7,6 +7,7 @@ import { addressOf } from "./support/addresses"
 import { fillSignIn } from "./support/data"
 import { notOfTheFamily } from "./support/family"
 import { NOT_OPENED } from "./support/family-lists"
+import { openPerson } from "./support/frame"
 import { scale } from "./support/scale"
 import { expect, test, type Locator, type Page } from "./support/test"
 
@@ -184,12 +185,16 @@ const pieces: {
     name: "a side panel",
     email: "design.lead@university.example",
     path: "/projects/<the id of IGA-2026-006>",
-    // On a phone it is in the Menu.
+    // On a phone it is in the Menu, and on a tablet behind the person.
     open: async (page) => {
       const opens = page.getByRole("button", { name: "Standards and methods" })
 
-      if (page.viewportSize()!.width < 1280) {
+      const { width } = page.viewportSize()!
+
+      if (width < 768) {
         await page.getByRole("button", { name: "Menu" }).click()
+      } else if (width < 1024) {
+        await openPerson(page)
       }
 
       await opens.filter({ visible: true }).click()
@@ -318,12 +323,12 @@ test("a button of another height, a chip with a corner of its own, and a text, a
       found.style.cssText = css
     }
 
-    change("aside a", "Start Project", "height: 35px")
+    change(".look-bar a", "Start Project", "height: 35px")
     change(".look-chip", "Sample project", "border-radius: 5px")
     change("h1", "Cassava", "font-size: 25px")
     change(".look-block-title", "Team", "color: rgb(200, 100, 0)")
     change(".look-list-row", "Kwaku Boateng", "height: 61px")
-    document.querySelector<SVGElement>("aside .nav-icon")!.style.cssText =
+    document.querySelector<SVGElement>(".look-tree-head svg")!.style.cssText =
       "width: 16px"
   })
 
@@ -335,7 +340,7 @@ test("a button of another height, a chip with a corner of its own, and a text, a
     /Cassava.*: text 25px, nearest --look-text-title \(24px\)/,
     /"Team.*: ink rgb\(200, 100, 0\), nearest --look-/,
     /Kwaku Boateng.*: height 61px, nearest --look-row-one and 1 lines \(56px\)/,
-    /icon in a.nav-link "Overview" 16px, nearest --look-icon-alone \(18px\)|icon in .* 16px, nearest --look-icon-/,
+    /icon in .* 16px, nearest --look-icon-/,
   ]) {
     expect(found).toContainEqual(expect.stringMatching(named))
   }
@@ -354,7 +359,8 @@ test("an icon that is only too low, and a long text with a corner, a size and an
   expect(await notOfTheFamily(page, scale)).toEqual([])
 
   await page.evaluate(() => {
-    document.querySelector<SVGElement>("aside .nav-icon")!.style.height = "11px"
+    document.querySelector<SVGElement>(".look-tree-head svg")!.style.height =
+      "11px"
 
     const text = document.querySelector("textarea")!
 

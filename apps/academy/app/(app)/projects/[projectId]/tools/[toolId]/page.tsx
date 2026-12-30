@@ -302,23 +302,30 @@ export default async function Page({
     },
     iteration: control?.iteration,
     control: controlFacts(control),
-    // Nothing to download until someone started it.
-    exportHref:
-      recordId &&
-      screenPdfPath({
-        projectId,
-        toolId,
-        recordId,
-        version: shown.version?.number,
-      }),
-    dataHref: recordId && recordDataPath(recordId, shown.version?.number),
   }
+
+  // Nothing to download until someone started it.
+  const exports = recordId
+    ? {
+        pdf: screenPdfPath({
+          projectId,
+          toolId,
+          recordId,
+          version: shown.version?.number,
+        }),
+        data: recordDataPath(recordId, shown.version?.number),
+      }
+    : undefined
 
   if (shown.version) {
     const { number, approvedAt, isThesisOnly } = shown.version
 
     return (
-      <AppFrame project={opened} current={toolPath(projectId, toolId)}>
+      <AppFrame
+        project={opened}
+        current={toolPath(projectId, toolId)}
+        exports={exports}
+      >
         <ToolSheet head={<LookToolHead {...head} state="locked" />}>
           <VersionNote
             number={number}
@@ -429,7 +436,11 @@ export default async function Page({
   const values = { ...start, ...shown.values }
 
   const page = (
-    <AppFrame project={opened} current={toolPath(projectId, toolId)}>
+    <AppFrame
+      project={opened}
+      current={toolPath(projectId, toolId)}
+      exports={exports}
+    >
       <ToolSheet
         head={<LookToolHead {...head} state={state} action={buttons} />}
       >

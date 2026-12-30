@@ -22,6 +22,7 @@ import {
   writeOnRow,
 } from "./support/data"
 import { expectFits, WIDTHS } from "./support/fits"
+import { place, tree } from "./support/frame"
 import { expect, onDevice, test, type Locator, type Page } from "./support/test"
 
 // The frame of the app, Your projects, Overview and the sample project.
@@ -35,9 +36,6 @@ const heading = (page: Page, name: string) =>
 const list = (page: Page) => page.getByRole("table", { name: "Your projects" })
 
 const next = (page: Page) => page.getByRole("region", { name: "What is next" })
-
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 // The theme class of the page from its first paint on, as a person would see a flash. Kept
 // on <html> itself, in the order it was seen.
@@ -293,7 +291,7 @@ test("the sample project has its first phase done, its second open and five to c
 }) => {
   await page.goto("/demo")
 
-  const phases = sidebar(page).getByRole("group", { name: "Phases" })
+  const phases = tree(page).getByRole("navigation", { name: "Phases" })
 
   for (const [number, name, state] of [
     [1, "Brief and specifications", "Approved"],
@@ -317,10 +315,10 @@ test("a screen of a phase says where it is, and the way back to its phase", asyn
 }) => {
   await page.goto("/demo/tools/02A-P1.6")
 
-  const place = page.locator(".look-place")
-
-  await expect(place).toContainText("Master Design Spec")
-  await place.getByRole("link", { name: "P1 Brief and specifications" }).click()
+  await expect(place(page)).toContainText("Master Design Spec")
+  await place(page)
+    .getByRole("link", { name: "P1 Brief and specifications" })
+    .click()
   await expect(page).toHaveURL("/demo/phases/02A")
 })
 
@@ -886,7 +884,7 @@ async function openSample(
   await page.goto(`/projects/${project!.id}/tools/${sample.toolId}`)
 }
 
-// The chapter of a thesis with the longest name and four buttons in its head, the last
+// The chapter of a thesis with the longest name and two buttons in its head, the last
 // screen of the last phase.
 const CHAPTER = {
   requestId: "IGA-2026-497",
@@ -901,8 +899,6 @@ test("the head of a screen gives its name the room first, at every width", async
   await openSample(page, CHAPTER)
 
   const head = page.locator(".look-tool-head")
-
-  await expect(head.getByRole("link", { name: "Export PDF" })).toBeVisible()
 
   const laidOut = () =>
     head.evaluate((bar) => {
@@ -938,13 +934,13 @@ test("the head of a screen gives its name the room first, at every width", async
 
     const { nameLines, chips, chipLines, buttons, areUnder } = await laidOut()
 
-    // The sidebar has the project's name on a wide screen, so the head leaves it out.
+    // The bar has the project's name on a wide screen, so the head leaves it out.
     await expect(head.getByText(CHAPTER.requestId)).toBeVisible({
       visible: width < 1280,
     })
 
     expect(chips, `at ${width}px`).toBeGreaterThan(1)
-    expect(buttons, `at ${width}px`).toBeGreaterThan(3)
+    expect(buttons, `at ${width}px`).toBeGreaterThan(1)
     // Its state and its iteration stand in one line.
     expect(chipLines, `at ${width}px`).toBe(1)
 
@@ -997,7 +993,7 @@ test("at every width the name, its state and the sections start on one line", as
       `at ${width}px`
     ).toBe(name)
 
-    // Folded under its own words below the width of a sidebar.
+    // Folded under its own words below the width of the tree beside it.
     if (width < 1280) {
       expect(
         await startOf(main.getByText("Document control", { exact: true })),
@@ -1085,7 +1081,7 @@ test("the arrow back in the head of a screen takes a click, at every width", asy
   }
 })
 
-test("a phase whose name does not fit the slim bar ends with an ellipsis", async ({
+test("a page whose name does not fit the bar ends with an ellipsis", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
@@ -1094,7 +1090,7 @@ test("a phase whose name does not fit the slim bar ends with an ellipsis", async
   // A browser draws the ellipsis only for text that stands in the box itself, never in a
   // flex box.
   expect(
-    await page.locator(".look-place-link").evaluate((link) => ({
+    await page.locator(".look-place-name").evaluate((link) => ({
       isCut: link.scrollWidth > link.clientWidth,
       display: getComputedStyle(link).display,
       end: getComputedStyle(link).textOverflow,
@@ -1105,26 +1101,27 @@ test("a phase whose name does not fit the slim bar ends with an ellipsis", async
 test("the menu shows the row of the open page, also after it was put away", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+  // So low that the phases do not fit.
+  await page.setViewportSize({ width: 1440, height: 500 })
   await openSample(page, CHAPTER)
 
-  const row = sidebar(page).locator('[aria-current="page"]')
+  const row = tree(page).locator('[aria-current="page"]')
 
   await expect(row).toHaveText(/CAD Tree/)
   await expect(row).toBeInViewport({ ratio: 1 })
 
   // A browser forgets how far a hidden part was scrolled.
-  await page.getByRole("button", { name: "Close sidebar" }).click()
-  await page.getByRole("button", { name: "Open sidebar" }).click()
+  await page.getByRole("button", { name: "Fold phases" }).click()
+  await page.getByRole("button", { name: "Unfold phases" }).click()
   await expect(row).toBeInViewport({ ratio: 1 })
 
   // What somebody scrolled to stays while the window is as it was.
-  await sidebar(page)
+  await tree(page)
     .locator(".overflow-y-auto")
     .evaluate((menu) => menu.scrollTo(0, 0))
 
   await expect(
-    sidebar(page).getByRole("link", { name: "Your projects" })
+    tree(page).getByRole("button", { name: "Brief and specifications" })
   ).toBeInViewport()
 
   await expect(row).not.toBeInViewport()
@@ -1145,7 +1142,7 @@ test("the sample project's menu shows the row of the open page too", async ({
   await page.setViewportSize({ width: 1440, height: 420 })
   await page.goto(`/demo/tools/${ORGANS}`)
 
-  await expect(sidebar(page).locator('[aria-current="page"]')).toBeInViewport({
+  await expect(tree(page).locator('[aria-current="page"]')).toBeInViewport({
     ratio: 1,
   })
 

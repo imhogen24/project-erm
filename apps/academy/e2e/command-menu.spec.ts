@@ -18,6 +18,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeMinutes } from "./support/final-minutes"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -38,11 +39,8 @@ const row = (page: Page, name: string | RegExp) =>
 const marked = (page: Page) =>
   menu(page).locator('[role="option"][aria-selected="true"]')
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
-
 const opener = (page: Page) =>
-  sidebar(page).getByRole("button", { name: "Search", exact: true })
+  frame(page).getByRole("button", { name: "Search", exact: true })
 
 const objective = (page: Page) =>
   page.getByLabel("Primary Objective", { exact: false }).first()
@@ -489,28 +487,21 @@ test("opened again right after it closed, its search is empty", async ({
   await expect(field).toBeFocused()
 })
 
-test("on a phone Menu then Search finds a screen by touch", async ({
+test("on a phone Search in the bar finds a screen by touch", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE)
   await onBrief(page)
 
-  const phoneMenu = page.getByRole("dialog", { name: "Menu" })
-  const menuButton = page.getByRole("button", { name: "Menu" })
+  const search = opener(page)
 
-  await menuButton.click()
-
-  const search = phoneMenu.getByRole("button", { name: "Search", exact: true })
-
-  await expect(phoneMenu.getByRole("button").first()).toHaveText(/^Search/)
+  await expect(search).toBeVisible()
   await expect(search.getByText("Ctrl K")).toBeHidden()
   await search.click()
-  await expect(phoneMenu).toHaveCount(0)
   await expect(box(page)).toBeFocused()
   await page.keyboard.press("Escape")
-  await expect(menuButton).toBeFocused()
+  await expect(search).toBeFocused()
 
-  await menuButton.click()
   await search.click()
   await box(page).fill("spec")
 

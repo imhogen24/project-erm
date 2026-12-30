@@ -8,6 +8,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame, saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -41,10 +42,7 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
 
   await signIn(page, leader.email)
   await page.goto(project.path)
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("link", { name: "Checks and sign-off" })
-    .click()
+  await frame(page).getByRole("link", { name: "Checks and sign-off" }).click()
   await expect(heading(page, "P1 Brief and specifications")).toBeVisible({
     timeout: 30_000,
   })
@@ -141,7 +139,7 @@ test("a release row set to No, or an edited screen, asks for the signature again
   await expect(
     page.getByLabel("Complete?, row 1", { exact: true })
   ).toHaveValue("TBD or gap")
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await page.goto(phaseOf(project))
   await expect(row(page, "Checks", "G-1.3")).toContainText(
     "Incomplete: DS-001."
@@ -200,8 +198,7 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
   const { project, leader, supervisor } = await makeSubmittedPhase()
 
   await signIn(page, supervisor.email)
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
+  await frame(page)
     .getByRole("link", { name: "Phases to review 1 phase to review" })
     .click()
   await expect(heading(page, "Phases to review")).toBeVisible({

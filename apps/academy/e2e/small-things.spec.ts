@@ -3,6 +3,7 @@ import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
 import { addressOf } from "./support/addresses"
 import { fillSignIn, sidewaysScroll } from "./support/data"
+import { place } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // Small things on the seeded screens that were wrong once: what is too low to tap, stands
@@ -76,9 +77,9 @@ test("the bar says Team overview also for a plan without it", async ({
     "water.design@university.example",
     "/w/<the id of Water Recovery Team 2026>/teams"
   )
-  await expect(
-    page.getByRole("navigation", { name: "Where you are" })
-  ).toHaveText("Team overview")
+  await expect(place(page).locator(".look-place-name")).toHaveText(
+    "Team overview"
+  )
 })
 
 test("on a phone every phase of a portfolio has its state and date at one place", async ({

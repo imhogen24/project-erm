@@ -1,11 +1,11 @@
 import { makeSignedPhase, signIn } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // When a state changes, its ring changes in view, on every place of the screen at once.
 
-const placesOf = (page: Page) => ({
-  menu: page
-    .getByRole("complementary", { name: "Sidebar" })
+const ringsOf = (page: Page) => ({
+  menu: frame(page)
     .getByRole("button", { name: "Brief and specifications" })
     .locator(".look-ring"),
   bar: page.locator(".look-place .look-ring"),
@@ -24,7 +24,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.goto(`${project.path}/phases/02A`)
     await page.locator("html[data-hydrated]").waitFor()
 
-    const places = placesOf(page)
+    const places = ringsOf(page)
 
     for (const [place, ring] of Object.entries(places)) {
       await expect(ring, place).toHaveAttribute("data-ring", "open")
@@ -45,7 +45,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     // Every ring that changes, by the moment React changed it.
     await page.evaluate(() => {
       const placeOf = (ring: Element) =>
-        ring.closest("aside")
+        ring.closest(".look-tree")
           ? "menu"
           : ring.closest(".look-place")
             ? "bar"
@@ -93,7 +93,7 @@ test("a screen reader hears the state of a phase and of a screen once in the men
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/demo/phases/02B")
 
-  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+  const sidebar = frame(page)
 
   await expect(
     sidebar.getByRole("button", { name: "Concepts", exact: true })

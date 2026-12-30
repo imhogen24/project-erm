@@ -21,10 +21,9 @@ import {
 } from "@/lib/project-paths"
 import { workspacePath } from "@/lib/workspace-path"
 
-// The links of the menus and when each shows. The sidebar, the phone's Menu and the
-// command menu all read them here, so a link added here is in all three. An icon is a
-// function, which a Server Component cannot pass on, so AppNav and ProjectNav keep one
-// for each `key`.
+// The links of the menus and when each shows. The tabs, the phone's Menu and the command
+// menu all read them here, so a link added here is in all three. Which of them are tabs in
+// view and which stand under More is in lib/menu-places.ts.
 
 export type WorkLink = {
   key:
@@ -50,7 +49,7 @@ export type AppLinks = {
   // Where Your projects leads.
   home: string
   work: WorkLink[]
-  // In the foot of every menu, for someone on a project.
+  // In the bar at the top, for someone on a project.
   inbox?: { href: string; label: string; count: number }
   supervisors: SupervisorLink[]
   finance: FinanceLink[]
@@ -189,7 +188,7 @@ export type ProjectLink = {
   label: string
 }
 
-// The pages of a project. `hasLinked` is whether it was started from another project,
+// The pages of a project, those used most first. `hasLinked` is whether it was started from another project,
 // or its route gives results that can start one. `hasMeetings` is whether its plan includes
 // meetings, or it has one already (lib/meetings-page.ts). `hasClosingFee` is whether this
 // person may open that page now (lib/closing-fee-page.ts), `hasEmails` the same for the
@@ -213,9 +212,9 @@ export const projectLinks = (
 ): ProjectLink[] => [
   { key: "overview", href: projectPath(projectId), label: "Overview" },
   { key: "work", href: workPath(projectId), label: "Work" },
-  { key: "form", href: formPath(projectId), label: "Project form" },
   { key: "team", href: teamPath(projectId), label: "Team" },
   { key: "calendar", href: calendarPath(projectId), label: "Calendar" },
+  { key: "form", href: formPath(projectId), label: "Project form" },
   ...(hasMeetings
     ? [
         {

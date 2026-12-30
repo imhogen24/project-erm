@@ -125,13 +125,13 @@ const screens: Preview[] = [
     screen: "The family: every part of Academy (RDP-501)",
     path: "/design",
     expect:
-      "One phase of the sample project with its ring as large as a poster, and the same ring in the menu, the bar, the head, the dial, the search and a row. Submit for review, Send back and Approve change all of them at once. Under it the ten rings with every state, the scale, the colours, and every control, row, panel and message as the real part. Light turns all of it, and On a phone shows the page in a window of 390px. It opens for everyone who knows the address, signed in or not. No page leads to it, and its head says noindex.",
+      "One phase of the sample project with its ring as large as a poster, and the same ring in the phases at the left, the bar, the head, the dial, the search and a row. Submit for review, Send back and Approve change all of them at once. Under it the parts of the frame (where you are, how saving goes in its four states, Export, tabs with More, the phases and their strip), then the ten rings with every state, the scale, the colours, and every control, row, panel and message as the real part. Light turns all of it, and On a phone shows the page in a window of 390px. It opens for everyone who knows the address, signed in or not. No page leads to it, and its head says noindex.",
   },
   {
     screen: "Public demo overview (RDP-407)",
     path: "/demo",
     expect:
-      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (a dial with 1 of 7 approved, Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved with a full ring, P2 Open with a partly filled one, P3–P7 Not open yet and empty, the same in the sidebar). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its head is the small round mark, alone, and at its foot are Start Project (to /sign-up?as=student) and Sign in. At 375px the top bar has the round mark, Menu (with both links at its foot) and Start Project. Check light, dark and 375px.',
+      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (a dial with 1 of 7 approved, Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved with a full ring, P2 Open with a partly filled one, P3–P7 Not open yet and empty, the same in the phases at the left). The bar at the top has the small round mark, where you are, Sign in and Start Project (to /sign-up?as=student), and no bell, person, Your projects or Standards and methods. The only tab is Overview. At 375px the bar has Menu, with both links at its foot, and Start Project. Check light, dark and 375px.',
   },
   {
     screen: "Public demo phases (RDP-407)",
@@ -150,14 +150,14 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its row on the right. In the sidebar, from the top: the small round mark, the bell and the button that closes it; Search; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email, the light or dark mode button and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Dark for whoever never chose a look, also on a light device. Below 1280px a top bar holds the small round mark, Menu with the same links, the bell, the same button and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its row on the right. The bar at the top has, from the left: the small round mark, KNUST MechEng Capstone 2026 with Free, Search, Inbox, the bell, Standards and KB. Behind KB are the name, the email, the light or dark mode button and Sign out, and no other workspace. Under the bar are the tabs, first Your projects. Dark for whoever never chose a look, also on a light device. Below 768px the bar holds Menu with all the rest, where you are, Search and the bell. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",
     loginAs: ESI,
     path: "/",
     expect:
-      "Opens Cassava Processing Group 2026, marked Pro. The Workspaces group, in the sidebar and in the phone's Menu, lists it first and marked, then KNUST MechEng Capstone 2026, which opens Kwaku's workspace. The bell shows 3. Opening \"You were added to KNUST MechEng Capstone 2026\" goes to that workspace, and the count is 2; it stays so until the database is reset.",
+      "Opens Cassava Processing Group 2026, marked Pro. Workspaces, behind EM at the end of the bar and in the phone's Menu, lists it first and marked, then KNUST MechEng Capstone 2026, which opens Kwaku's workspace. The bell shows 3. Opening \"You were added to KNUST MechEng Capstone 2026\" goes to that workspace, and the count is 2; it stays so until the database is reset.",
   },
   {
     screen: "Someone else's workspace (RDP-365)",
@@ -171,7 +171,7 @@ const screens: Preview[] = [
     loginAs: YAW,
     path: "/welcome",
     expect:
-      '"Set up your account" beside the machine in glass, which stays while the form scrolls: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
+      '"Set up your account" beside the machine in glass, which stays while the form scrolls: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the bar has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "Set up already (RDP-366)",
@@ -191,14 +191,14 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/groups",
     expect:
-      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has one group, Supervisors, with Waiting list, 3 after it, Teams, and Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
+      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The tabs are Waiting list, 3 after it, Teams, and Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "A contact's own page (RDP-368)",
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm or replace. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
+      'Leads to Supervisors to confirm or replace. The tabs are Invitations, 1 after it, Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -212,7 +212,7 @@ const screens: Preview[] = [
     loginAs: FINANCE,
     path: "/",
     expect:
-      'Leads to Vouchers, the first of two links in the menu, under Finance. Two rows for Mechanical, KNUST: K7QW-4MZT-9RXA, 10 teams, Used 0 of 10, GHS 1,500, Active, and HW3N-8TBC-6PYE, 12 teams, GHS 1,800, Stopped. Searching "k7qw 4mzt" leaves the first, and "nothing" says "No voucher matches" with Clear search. Create voucher: 9 teams says "A voucher is for at least 10 teams.", 10 shows GHS 1,500 before it is saved, and the new voucher\'s page opens with its code. /groups and any project say "Page not found". Check light, dark, the keyboard alone and 375px.',
+      'Leads to Vouchers, the first of the two tabs. Two rows for Mechanical, KNUST: K7QW-4MZT-9RXA, 10 teams, Used 0 of 10, GHS 1,500, Active, and HW3N-8TBC-6PYE, 12 teams, GHS 1,800, Stopped. Searching "k7qw 4mzt" leaves the first, and "nothing" says "No voucher matches" with Clear search. Create voucher: 9 teams says "A voucher is for at least 10 teams.", 10 shows GHS 1,500 before it is saved, and the new voucher\'s page opens with its code. /groups and any project say "Page not found". Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "One voucher (RDP-449)",
@@ -247,21 +247,21 @@ const screens: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'Open Mechanical in the menu. The box Vouchers, above Contacts, has one row: K7QW-4MZT-9RXA with Copy, "10 of 10 left" and the last day. The stopped voucher, an amount and a reference are not there. /finance/vouchers says "Page not found". As ops@imhogen.example the box is not on the page.',
+      'Open the tab Mechanical. The box Vouchers, above Contacts, has one row: K7QW-4MZT-9RXA with Copy, "10 of 10 left" and the last day. The stopped voucher, an amount and a reference are not there. /finance/vouchers says "Page not found". As ops@imhogen.example the box is not on the page.',
   },
   {
     screen: "An association's contact, who is a student (RDP-368)",
     loginAs: KOFI,
     path: "/",
     expect:
-      'Leads to Flash Dryer Research 2026. MechEng Student Assoc. in the menu, under Supervisors, has its one contact, Kofi Asante, Association admin. The address of Mechanical says "Page not found".',
+      'Leads to Flash Dryer Research 2026. The tab MechEng Student Assoc. has its one contact, Kofi Asante, Association admin. The address of Mechanical says "Page not found".',
   },
   {
     screen: "Not a contact (RDP-368)",
     loginAs: KWAKU,
     path: "/groups",
     expect:
-      '"Page not found", and the same at the address of Mechanical. No Supervisors group in the menu.',
+      '"Page not found", and the same at the address of Mechanical. No tab of the supervisors.',
   },
   {
     screen: "A new contact's first sign-in (RDP-368)",
@@ -275,14 +275,14 @@ const screens: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'Open Mechanical in the menu. Under Contacts, the box Lecturers: Dr. K. Mensah-Bonsu, "Senior Lecturer (Course PM)" under the name, +233501234567, and the day over Prof. Akua Sarpong. Add lecturer with efua.quaye@university.example lists her, and Abena (cad.specialist@university.example) finds in the bell that she is confirmed for Cassava Flour Line, 1,000 kg/hr. n.adjei@mail.example gets "Other email" under it. Refused in the dialog, which keeps what was typed: student.lead@university.example, and a new email with the phone 00233 24 123 4567, both "This person cannot supervise. Their email, phone or account matches a student in Academy."; department.contact@university.example, "You cannot add yourself. Ask IMHOGEN or another contact." The bin asks "Remove Dr. K. Mensah-Bonsu?" with "Teams they already supervise keep them.", and the same person can be added again. Typing part of a name in the search narrows the lecturers; "nothing" says "Nobody matches the search". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'Open the tab Mechanical. Under Contacts, the box Lecturers: Dr. K. Mensah-Bonsu, "Senior Lecturer (Course PM)" under the name, +233501234567, and the day over Prof. Akua Sarpong. Add lecturer with efua.quaye@university.example lists her, and Abena (cad.specialist@university.example) finds in the bell that she is confirmed for Cassava Flour Line, 1,000 kg/hr. n.adjei@mail.example gets "Other email" under it. Refused in the dialog, which keeps what was typed: student.lead@university.example, and a new email with the phone 00233 24 123 4567, both "This person cannot supervise. Their email, phone or account matches a student in Academy."; department.contact@university.example, "You cannot add yourself. Ask IMHOGEN or another contact." The bin asks "Remove Dr. K. Mensah-Bonsu?" with "Teams they already supervise keep them.", and the same person can be added again. Typing part of a name in the search narrows the lecturers; "nothing" says "Nobody matches the search". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "An association's experts (RDP-369)",
     loginAs: KOFI,
     path: "/",
     expect:
-      'Open MechEng Student Assoc. in the menu. It has the box Approved outside experts: Ing. Yaa Boakye, "Production engineer, Boakye Millworks", no phone ("-"), added by Ama Owusu. Add expert asks for Job title and company. No email is ever marked "Other email".',
+      'Open the tab MechEng Student Assoc. It has the box Approved outside experts: Ing. Yaa Boakye, "Production engineer, Boakye Millworks", no phone ("-"), added by Ama Owusu. Add expert asks for Job title and company. No email is ever marked "Other email".',
   },
   {
     screen: "Change to lecturer (RDP-369)",
@@ -330,7 +330,7 @@ const screens: Preview[] = [
     screen: "Not someone who confirms supervisors (RDP-370)",
     loginAs: KWAKU,
     path: "/supervisors",
-    expect: '"Page not found", and no Waiting list in the menu.',
+    expect: '"Page not found", and no tab Waiting list.',
   },
   {
     screen: "Make a workspace (RDP-370)",
@@ -459,18 +459,25 @@ const screens: Preview[] = [
       'At 320px, under Phases, each phase has its gate and its date under its name, and a date such as 1 Feb 2027 stays in one piece, also in the rows that say "Data changed" or "Version 2".',
   },
   {
+    screen: "The frame around every screen (RDP-515)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'The bar at the top has the round mark, the way back to Your projects, the project, Product, P1 with its ring and state, and the screen; then Saved with the time, Export PDF and Data, Search, Inbox, the bell, Standards and the person. The tabs under it are Overview, Work, Team, Calendar, Minutes and More, none of them open. At the left are only the phases. Scroll to the last row: the bar and the tabs stay as they are. Type in a field: "Saving…", then "Saved" with the time; with the connection cut "Not saved. Retrying…". Fold phases leaves a strip of seven rings that name their phase and lead to it, also after a reload. Limits under More: the last tab then says Limits. At 768px Phases, at the end of the tabs, opens the tree over the page. At 390px Menu has the places, the phases and, at its foot, Inbox, Standards and methods, the person and Export, and closes after a choice. Reset the database afterwards.',
+  },
+  {
     screen: "The phases of a project (RDP-373)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and so are V&V Charter & BCs and FEA Results & Opt in Simulation. The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'At the left are the seven phases and nothing else. Brief and specifications is open, says how many of its screens are started, and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and so are V&V Charter & BCs and FEA Results & Opt in Simulation. Unfolded, Concepts says what opens it. The same phases are in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Work, the list (RDP-413)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/work",
     expect:
-      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, each with its ring and "Nothing missing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'Work is the tab after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, each with its ring and "Nothing missing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "Work, the cycles (RDP-413)",
@@ -484,7 +491,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
     expect:
-      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("Saved 14:32" in the bar), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
   },
   {
     screen: "Life Phase Analysis (RDP-378)",
@@ -512,7 +519,7 @@ const screens: Preview[] = [
     loginAs: KWAME,
     path: "/projects/<the id of IGA-2026-015, from its tile>/tools/03A-P1.1",
     expect:
-      "P1.1 Scope & SIPOC, in the menu under Map the current process. Four boundaries, whose ID, parameter and source cannot be typed in, with no Add row; STK-01 to STK-05; SIP-01 to SIP-05. Under them Boundaries confirmed 4 of 4, Stakeholders interviewed 5 of 5 and SIPOC stages verified 5 of 5, then the diagram, which opens again with Edit. Verified By lists the five student roles in full. SIP-04 on No shows 4 of 5 at once, and Add row shows 5 of 6. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
+      "P1.1 Scope & SIPOC, at the left under Map the current process. Four boundaries, whose ID, parameter and source cannot be typed in, with no Add row; STK-01 to STK-05; SIP-01 to SIP-05. Under them Boundaries confirmed 4 of 4, Stakeholders interviewed 5 of 5 and SIPOC stages verified 5 of 5, then the diagram, which opens again with Edit. Verified By lists the five student roles in full. SIP-04 on No shows 4 of 5 at once, and Add row shows 5 of 6. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
   },
   {
     screen: "Gemba & Issues Log (RDP-393)",
@@ -659,7 +666,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 4 after it, in the group Work. "4 waiting": two phases, one change request and one thesis. Phases has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no part Checked after a change until a team answers. A row opens the phase from anywhere on it. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The tab Phases to review has 4 after it. "4 waiting": two phases, one change request and one thesis. Phases has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no part Checked after a change until a team answers. A row opens the phase from anywhere on it. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -673,7 +680,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
     expect:
-      'Minutes, after Limits in the menu of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, that one shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes with Blank page makes one: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen, and All minutes and the cross stay in view. Reset the database afterwards.',
+      'Minutes, after Calendar among the tabs of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, that one shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes with Blank page makes one: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen, and All minutes and the cross stay in view. Reset the database afterwards.',
   },
   {
     screen: "The forms of the minutes (RDP-404)",
@@ -722,7 +729,7 @@ const screens: Preview[] = [
     loginAs: MENTOR,
     path: "/projects/<the id of IGA-2026-011, from its tile>",
     expect:
-      "Minutes in the menu has the mentor's own huddle, with Adwoa Nyarko At Risk and an open parked topic, which saves as it is typed. New minutes starts another, with the mentor as the note taker. The mentor can still type in no sheet.",
+      "The tab Minutes has the mentor's own huddle, with Adwoa Nyarko At Risk and an open parked topic, which saves as it is typed. New minutes starts another, with the mentor as the note taker. The mentor can still type in no sheet.",
   },
   {
     screen: "The limits of a project (RDP-374)",
@@ -757,7 +764,7 @@ const screens: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" with an orange light on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and the others with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams is the tab after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" with an orange light on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and the others with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
@@ -799,7 +806,7 @@ const screens: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors",
     expect:
-      'First ask as test.engineer@university.example. Then "2 waiting", 2 after Waiting list in the menu, and Supervisors to replace has IGA-2026-009: Dr. Akosua Tetteh, Does not answer with the text under it, Kojo Antwi, Today. Teams says "Replacement asked". Replace starts on the reason, the text and Dr. K. Mensah-Bonsu; sending it invites them, and Decided says "Replaced by Dr. K. Mensah-Bonsu". Refuse with no reason says "Say why, so the team knows what to do."; with one, Decided says "Not replaced" in red with the reason, and Kojo Antwi reads it on the Team page and in the bell. Before anyone asks the box says "Nobody to replace".',
+      'First ask as test.engineer@university.example. Then "2 waiting", 2 after the tab Waiting list, and Supervisors to replace has IGA-2026-009: Dr. Akosua Tetteh, Does not answer with the text under it, Kojo Antwi, Today. Teams says "Replacement asked". Replace starts on the reason, the text and Dr. K. Mensah-Bonsu; sending it invites them, and Decided says "Replaced by Dr. K. Mensah-Bonsu". Refuse with no reason says "Say why, so the team knows what to do."; with one, Decided says "Not replaced" in red with the reason, and Kojo Antwi reads it on the Team page and in the bell. Before anyone asks the box says "Nobody to replace".',
   },
   {
     screen: "Supervisors to replace, as IMHOGEN staff (RDP-381)",
@@ -891,14 +898,14 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one in the menu are both 4. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on TrfP & Operators are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
+      'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one on the tab are both 4. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on TrfP & Operators are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
   },
   {
     screen: "TrfP & Operators (RDP-383)",
     loginAs: EFUA_DARKO,
     path: "/projects/<the id of IGA-2026-010, from its tile>/tools/02B-P3a",
     expect:
-      'Concepts in the menu holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology. The screen has the Primary Objective of the design brief, which nobody can type in, four fixed operands, seven stages and a drawing. Emptying AEnv and IS of Energy says "Fill in the environment, the information system or both." Removing SID-03 leaves the other IDs and picks, such as SID-06 under Prev SID of SID-07, and "SID-03 is not one of the options" is under Next SID of SID-02 and Prev SID of SID-04, and on Function Structure under FID-05 and FID-14. A list never offers the row itself. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Concepts at the left holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology. The screen has the Primary Objective of the design brief, which nobody can type in, four fixed operands, seven stages and a drawing. Emptying AEnv and IS of Energy says "Fill in the environment, the information system or both." Removing SID-03 leaves the other IDs and picks, such as SID-06 under Prev SID of SID-07, and "SID-03 is not one of the options" is under Next SID of SID-02 and Prev SID of SID-04, and on Function Structure under FID-05 and FID-14. A list never offers the row itself. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Function Structure (RDP-383)",
@@ -968,7 +975,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04F",
     expect:
-      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screens are greyed. No button, no checks, no release list and no sign-off. /tools/04F-P6.4 under the project leads back to the project.',
+      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. At the left its screens are greyed. No button, no checks, no release list and no sign-off. /tools/04F-P6.4 under the project leads back to the project.',
   },
   {
     screen: "From skipped to open again (RDP-385)",
@@ -1017,7 +1024,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
     expect:
-      'Export PDF at the right of the top bar downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
+      'Export PDF in the bar at the top downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
   },
   {
     screen: "Export PDF on Capstone Pro (RDP-387)",
@@ -1045,7 +1052,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
     expect:
-      'Export data, right after Export PDF, downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.json", also with the keyboard alone. Its phase is approved, version 2. The payload has 21 specifications, DS-001 as "At least" with the number 150, and worked_out has Complete for each. Downloaded twice, only exported_at differs. P1.1 Design Brief says >=180 kg/hr and names the two files of its context diagram; with ?version=1 the file ends in " - version 1.json", says version 1 and >=150 kg/hr, and has another sha256_hash. Check light, dark and 375px.',
+      'Data, right after Export PDF, downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.json", also with the keyboard alone. Its phase is approved, version 2. The payload has 21 specifications, DS-001 as "At least" with the number 150, and worked_out has Complete for each. Downloaded twice, only exported_at differs. P1.1 Design Brief says >=180 kg/hr and names the two files of its context diagram; with ?version=1 the file ends in " - version 1.json", says version 1 and >=150 kg/hr, and has another sha256_hash. Check light, dark and 375px.',
   },
   {
     screen: "Export data on Capstone Pro (RDP-388)",
@@ -1065,7 +1072,7 @@ const screens: Preview[] = [
     loginAs: EFUA,
     path: "/projects/<the id of IGA-2026-014, from its tile>/linked",
     expect:
-      'Linked projects in the menu, after Limits. "0 of 3 started", and the table Results: EQ-02 Abrasive Drum Peeler (Food-Grade), EQ-05 Automated Hydraulic Dewatering Press and EQ-07 Pneumatic Flash Dryer Column (18 m), each with its duty, Product design, P4 Equipment and utilities, Waiting and Start. The bell has "3 results can start a linked project", which opens it. After one is started: "1 of 3 started", EQ-02 says Started with its title, its ID and Setting up, the other two are off, and above the table stands "Academy Free allows 1 active project, and 1 linked machine project beside each process project." After closing the new project early all three are Waiting again. A product design project that was not started from another has no such link, and its address /linked says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'Linked projects under More, after Limits. "0 of 3 started", and the table Results: EQ-02 Abrasive Drum Peeler (Food-Grade), EQ-05 Automated Hydraulic Dewatering Press and EQ-07 Pneumatic Flash Dryer Column (18 m), each with its duty, Product design, P4 Equipment and utilities, Waiting and Start. The bell has "3 results can start a linked project", which opens it. After one is started: "1 of 3 started", EQ-02 says Started with its title, its ID and Setting up, the other two are off, and above the table stands "Academy Free allows 1 active project, and 1 linked machine project beside each process project." After closing the new project early all three are Waiting again. A product design project that was not started from another has no such link, and its address /linked says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "Start a linked project (RDP-391)",
@@ -1093,7 +1100,7 @@ const screens: Preview[] = [
     loginAs: MAWULI,
     path: "/projects/<the id of Abrasive Drum Peeler (Food-Grade), from its tile>/linked",
     expect:
-      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-019, which opens this page; Linked projects is in the menu too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link in its menu. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-019, which opens this page; Linked projects is under More too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link under More. Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "A first phase that starts from a result (RDP-392)",
@@ -1114,7 +1121,7 @@ const screens: Preview[] = [
     loginAs: AKUA_MENSIMAH,
     path: "/projects/<the id of IGA-2026-020, from its tile>/tools/03B-P2.1",
     expect:
-      "P2.1 Capacity Basis, in the menu under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
+      "P2.1 Capacity Basis, at the left under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
   },
   {
     screen: "Time Study & OEE (RDP-417)",
@@ -1150,7 +1157,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.1",
     expect:
-      'Search is first in the menu, ruled off, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Menu has Search first, without the keys. Check light, dark and the keyboard alone.',
+      'Search is in the bar at the top, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Search is an icon in the bar. Check light, dark and the keyboard alone.',
   },
   {
     screen: "The command menu, for a supervisor (RDP-425)",
@@ -1171,7 +1178,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      'At the foot of the menu, ruled off above the name, the button Standards and methods: here, on a project\'s Overview and on a screen of a phase. It opens a panel from the right with the focus in the search box, "31 entries", and two groups, Standards with 17 and Methods with 14, each row marked Placeholder. "iso12100" leaves one row. It opens ISO 12100 with Standard, what it is used for and "The text for this entry is not written yet." All standards and methods leads back to that row. "zzz" says "Nothing fits this search", and Clear search brings back all 31. Show on Methods leaves 14, and pressing it again changes nothing. Escape, the cross or a click beside it closes the panel, with the focus on the button. Opened again, also from another page, it is as it was left, until the page is loaded again. At 375px the button is last in Menu, which closes as the panel fills the screen. Check light, dark and the keyboard alone.',
+      'Standards in the bar at the top, whose whole name is Standards and methods: here, on a project\'s Overview and on a screen of a phase. It opens a panel from the right with the focus in the search box, "31 entries", and two groups, Standards with 17 and Methods with 14, each row marked Placeholder. "iso12100" leaves one row. It opens ISO 12100 with Standard, what it is used for and "The text for this entry is not written yet." All standards and methods leads back to that row. "zzz" says "Nothing fits this search", and Clear search brings back all 31. Show on Methods leaves 14, and pressing it again changes nothing. Escape, the cross or a click beside it closes the panel, with the focus on the button. Opened again, also from another page, it is as it was left, until the page is loaded again. At 375px the button is at the foot of Menu, which closes as the panel fills the screen. Check light, dark and the keyboard alone.',
   },
   {
     screen: "Standards and methods over a sheet (RDP-390)",

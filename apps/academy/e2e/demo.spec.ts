@@ -6,12 +6,10 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
-
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
 
@@ -47,7 +45,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`in ${colorScheme}`, () => {
     test.use({ colorScheme })
 
-    test("signed out, /demo shows overview, badges, team, seven phases and demo sidebar", async ({
+    test("signed out, /demo shows overview, badges, team, seven phases and the frame of the app", async ({
       page,
     }) => {
       await page.goto("/demo")
@@ -110,12 +108,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(phases).toContainText("18 Jan 2027")
       await expect(phases).toContainText("26 Apr 2027")
 
-      // Sidebar frame without signed-in chrome
-      const side = sidebar(page)
+      // The frame has nothing of somebody signed in
+      const side = frame(page)
 
       await expect(side.getByRole("button", { name: /Notifications/i })).toHaveCount(0)
       await expect(side.getByRole("button", { name: "Sign out" })).toHaveCount(0)
-      await expect(side.getByRole("link", { name: "Your projects" })).toHaveCount(0)
+      await expect(page.getByRole("link", { name: "Your projects" })).toHaveCount(0)
       await expect(
         side.getByRole("button", { name: "Standards and methods" })
       ).toHaveCount(0)
@@ -165,26 +163,24 @@ test("signed out, every demo page and all 14 screens open with no /api/files/, /
     await checkNoOutsideLinks(page)
   }
 
-  // Open every one of the 14 screens from the sidebar menu
+  // Open every one of the 14 screens from the phases at the left
   await page.goto("/demo")
 
   // P1 folder starts collapsed (P2 starts open); expand P1 first
-  await sidebar(page)
+  await frame(page)
     .getByRole("button", { name: "Brief and specifications" })
     .click()
 
   for (const screen of DEMO_SCREENS) {
     if (screen.workbook === "02B") {
-      const p2Link = sidebar(page).locator(
-        `a[href="/demo/tools/${screen.id}"]`
-      )
+      const p2Link = frame(page).locator(`a[href="/demo/tools/${screen.id}"]`)
 
       if (!(await p2Link.isVisible())) {
-        await sidebar(page).getByRole("button", { name: "Concepts" }).click()
+        await frame(page).getByRole("button", { name: "Concepts" }).click()
       }
     }
 
-    await sidebar(page).locator(`a[href="/demo/tools/${screen.id}"]`).click()
+    await frame(page).locator(`a[href="/demo/tools/${screen.id}"]`).click()
     await expect(page).toHaveURL(`/demo/tools/${screen.id}`)
     await expect(heading(page, screen.title)).toBeVisible()
 
@@ -384,9 +380,7 @@ test("Start Project opens sign-up and confirms straight onto Student", async ({
   const email = newEmail()
 
   await page.goto("/demo")
-  await sidebar(page)
-    .getByRole("link", { name: "Start Project" })
-    .click()
+  await frame(page).getByRole("link", { name: "Start Project" }).click()
 
   await expect(page).toHaveURL(/\/sign-up\?as=student$/)
   await page.getByLabel("Full name").fill("Demo Student")

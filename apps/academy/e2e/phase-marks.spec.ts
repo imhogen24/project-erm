@@ -5,6 +5,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 // Each project is taken through its first phase before the test starts.
@@ -130,9 +131,7 @@ async function openQueue(page: Page) {
   await page.goto("/reviews")
   await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
   await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /^Phases to review 1/ })
+    frame(page).getByRole("link", { name: /^Phases to review 1/ })
   ).toBeVisible()
 }
 

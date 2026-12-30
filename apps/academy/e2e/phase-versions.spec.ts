@@ -12,6 +12,7 @@ import {
   signIn,
   type Person,
 } from "./support/data"
+import { frame, saved } from "./support/frame"
 import { expect, test, type Browser, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -76,7 +77,7 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   const setUnit = async (value: string) => {
     await theirs.goto(`${project.path}/tools/02A-P1.6`)
     await unit(theirs).fill(value)
-    await expect(theirs.getByText("✓ Saved")).toBeVisible()
+    await expect(saved(theirs)).toBeVisible()
     await theirs.goto(phaseOf(project))
   }
 
@@ -168,7 +169,7 @@ test("every screen saved again with the same answers shows no change", async ({
 
     await answer.fill("7")
     await answer.fill(before)
-    await expect(page.getByText("✓ Saved")).toBeVisible()
+    await expect(saved(page)).toBeVisible()
   }
 
   await page.goto(phaseOf(project))
@@ -202,7 +203,7 @@ test("an observer opens an earlier version and its screens, with nothing to pres
   await theirs
     .getByLabel("Primary Objective *", { exact: true })
     .fill("Deliver >=180 kg/hr.")
-  await expect(theirs.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(theirs)).toBeVisible()
   await theirs.context().close()
 
   await signIn(page, observer.email)
@@ -217,9 +218,7 @@ test("an observer opens an earlier version and its screens, with nothing to pres
   await expect(row(page, "Sign-off", "Approved")).toHaveCount(4)
   // The menu has this phase open, not the one that opened last.
   await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /Design Brief$/ })
+    frame(page).getByRole("link", { name: /Design Brief$/ })
   ).toBeVisible()
 
   await page

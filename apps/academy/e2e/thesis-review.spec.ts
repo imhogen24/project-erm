@@ -6,6 +6,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Browser, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { handOverChapter } from "@/server/thesis/review-chapter"
@@ -152,7 +153,7 @@ test("the supervisor finds it in the queue, asks for revisions, and the text sta
   await team.goto(chapterOf(made))
   await expect(review(team)).toContainText("Name the numbers.")
   await text(team).fill("42 kg an hour.")
-  await expect(team.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(team)).toBeVisible()
   await expect(review(team)).toContainText("Name the numbers.")
   await button(team, "Ready for review").click()
   await inDialog(team, "Ready for review").click()

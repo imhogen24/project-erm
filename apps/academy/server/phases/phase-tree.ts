@@ -4,9 +4,11 @@ import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 
 import type { Workbook } from "@/db/workbook-list"
 import { isSkipped } from "@/lib/phase-road"
+import { isOptionalScreen } from "@/lib/optional-screens"
 import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { phasePath, thesisPath } from "@/lib/project-paths"
 import { phaseTitle, routes } from "@/lib/project-routes"
+import { noteOfPhase } from "@/lib/road-progress"
 import { isChapter, placedChapters } from "@/lib/thesis"
 import { registeredTools } from "@/lib/tools"
 import { approvalsInForce } from "@/server/phases/approvals"
@@ -19,6 +21,8 @@ import type { Project } from "@/server/projects/with-project"
 export type PhaseFolder = ProjectNav["workbooks"][number] & {
   title: string
   state: ShownPhaseState
+  // What opens it, or how many of its screens are begun: "3 of 5 started".
+  note?: string
 }
 
 export type PhaseTree = {
@@ -84,6 +88,16 @@ export async function phaseTreeOf(
         title: phaseTitle(phase),
         state,
         shut: isLeftOut ? phaseStateNames.skipped : undefined,
+        note: isLeftOut
+          ? undefined
+          : noteOfPhase({
+              track,
+              opened: states,
+              phase,
+              screens: tools
+                .filter(({ toolId }) => !isOptionalScreen(toolId))
+                .map((tool) => ({ isStarted: tool.state !== "notStarted" })),
+            }),
         page: {
           href: phasePath(project.id, workbook),
           label: "Checks and sign-off",

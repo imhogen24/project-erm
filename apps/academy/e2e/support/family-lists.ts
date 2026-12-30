@@ -33,8 +33,6 @@ export const DRAWS = {
 // not measured in e2e/family.spec.ts.
 export const DRAWN = {
   ".look-dial": "A chart: how far a project or a phase is.",
-  ".look-entrance-main > .look-heading":
-    "The title of a page before the app opens, in the size of the landing page. It goes over with components/look/entrance.tsx.",
   ".look-face:not([data-size='large'])":
     "The small face is as high as a chip, 24px, and two letters of 13px do not fit in its circle. They are 11px. Whose face it is stands in words beside it, or in the list of the team.",
   ".drawing-preview": "A drawing or a picture that somebody put in.",
@@ -63,13 +61,11 @@ export const NOT_OPENED = {
 // Names that hold a measure of the frame and are no step of a control, a text or a corner,
 // each with what it is as high as. Any other name for a number has to be in look-scale.css.
 export const MEASURES = {
-  "--look-phone-bar":
-    "The bar over a page below 1280px, which others stand under.",
-  "--look-place":
-    "The slim bar that says where you are, which others stand under.",
+  "--look-top": "The bar at the top of the app, which others stand under.",
+  "--look-view": "The bar with the tabs under it, which a phone does not have.",
   "--look-bar":
     "The bar with the logo, on the landing page and before sign-in.",
-  "--look-gap": "The edge of the ground around the page beside the sidebar.",
+  "--look-gap": "The edge of the ground around the page.",
 } as const satisfies Record<string, string>
 
 export const isUnder = (file: string, place: string) =>

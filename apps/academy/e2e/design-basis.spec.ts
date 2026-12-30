@@ -1,5 +1,6 @@
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeNewLine } from "./support/design-basis"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -56,9 +57,7 @@ test("the results follow the typing, a wrong number says its range, and all is k
   await signIn(page, leader.email)
   await page.goto(project.path)
   await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /Design Basis & BFD/ })
+    frame(page).getByRole("link", { name: /Design Basis & BFD/ })
   ).toHaveAttribute("href", screenOf(project))
   await page.goto(screenOf(project))
   await expect(total(page, "Parameters locked")).toHaveText("8 of 8")

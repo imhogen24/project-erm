@@ -69,9 +69,9 @@ body :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]) {
   }
 
   /* With hardly any room, such as on a phone with the text twice as large, its words wrap
-     where it stands in a line with others. */
+     where it stands in a line with others or beside a title. */
   @container (max-width: 20rem) {
-    :is(.look-line, .look-gate-actions, .look-poster-moves)
+    :is(.look-line, .look-gate-actions, .look-poster-moves, .page-sheet-actions)
       > &:not([data-variant="link"], [data-size^="icon"]) {
       height: auto;
       min-height: var(--look-press-normal);
@@ -167,17 +167,19 @@ body :is(button, a, span)[data-variant][data-size]:not([data-slot^="toggle"]) {
     }
   }
 
-  /* The white button at the end of the phone's bar: as high as a finger needs, and as much of
-     it filled as a normal button is high, like the button of the public bar. After the tones,
-     as each of them fills the whole button. */
-  .look-phone-bar .look-tools > &[data-size="sm"] {
-    height: var(--look-control-large);
-    border: calc((var(--look-control-large) - var(--look-control-normal)) / 2)
-      solid transparent;
-    background-clip: padding-box;
+  /* The white button at the end of the bar of the sample project: on a phone as high as a
+     finger needs, and as much of it filled as a normal button is high, like the button of the
+     public bar. After the tones, as each of them fills the whole button. */
+  @media (max-width: 767px) {
+    .look-bar-start > & {
+      height: var(--look-control-large);
+      border: calc((var(--look-control-large) - var(--look-control-normal)) / 2)
+        solid transparent;
+      background-clip: padding-box;
 
-    &:focus-visible {
-      outline-offset: -0.1875rem;
+      &:focus-visible {
+        outline-offset: -0.1875rem;
+      }
     }
   }
 

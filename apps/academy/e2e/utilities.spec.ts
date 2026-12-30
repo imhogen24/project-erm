@@ -15,6 +15,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { expectTablesFitPhone } from "./support/fits"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const EQUIP_DEMAND = "Equipment utility demand"
@@ -83,7 +84,7 @@ const row = (page: Page, table: string, id: string) =>
 const total = (page: Page, name: string) =>
   page.locator("output").and(page.getByLabel(name, { exact: true }))
 
-const saved = (page: Page) => expect(page.getByText("✓ Saved")).toBeVisible()
+const isSaved = (page: Page) => expect(saved(page)).toBeVisible()
 
 test("P4.3 computes utility balance live, flags deficits and wrong inputs, and follows P4.1", async ({
   page,
@@ -127,7 +128,7 @@ test("P4.3 computes utility balance live, flags deficits and wrong inputs, and f
   expect(await colourOf(deficit)).not.toBe(
     await colourOf(waterRow.getByText("6.44", { exact: true }))
   )
-  await saved(page)
+  await isSaved(page)
 
   await expect
     .poll(async () =>
@@ -168,7 +169,7 @@ test("P4.3 computes utility balance live, flags deficits and wrong inputs, and f
   await expect(eq01).toContainText("Enter a number from 0 to 1.")
   await eq01Lf.fill("0.85")
   await expect(eq01).not.toContainText("Enter a number from 0 to 1.")
-  await saved(page)
+  await isSaved(page)
 
   // Change EQ-04 Qty to 2 on P4.1 and add EQ-11 -> P4.3 shows 4.4 installed keeping LF,
   // and EQ-11 appears empty and fails CHK-04.
@@ -180,7 +181,7 @@ test("P4.3 computes utility balance live, flags deficits and wrong inputs, and f
   await row(page, "Master process equipment schedule", "EQ-11")
     .getByLabel("Equipment Name")
     .fill("Checkweigher")
-  await saved(page)
+  await isSaved(page)
 
   await expect
     .poll(async () =>
@@ -220,7 +221,7 @@ test("P4.4 checks tank sizing, split tanks, Other kind, and civil exclusion scop
   await inf01.getByLabel("Sized Capacity").fill("29")
   await expect(inf01).toContainText("No")
   await expect(inf01).toHaveClass(/warn-row/)
-  await saved(page)
+  await isSaved(page)
 
   await expect
     .poll(async () =>
@@ -257,7 +258,7 @@ test("P4.4 checks tank sizing, split tanks, Other kind, and civil exclusion scop
   const civ02 = row(page, CIVIL, "CIV-02")
 
   await civ02.getByLabel("Excluded Civil Scope").fill("")
-  await saved(page)
+  await isSaved(page)
 
   await expect
     .poll(async () => {

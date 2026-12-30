@@ -2,6 +2,7 @@ import { DOE_PLAN } from "@/lib/tool-id"
 
 import { recordOf, sidewaysScroll, signIn, unreadOf } from "./support/data"
 import { makeTestPlan } from "./support/doe-plan"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // Each project is taken through its first phases before the test starts.
@@ -85,7 +86,7 @@ test("a level is judged as it is typed, and a run keeps its levels", async ({
 
   await expect(runs(page, "RUN-11")).toContainText("Other (+ 0 +)")
   await keeps(project.id, /"RUN-11":\{"value":70\}/)
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await expect(level(page, "FAC-03", "RUN-11")).toHaveValue("70")
 
   // Removing a run moves no number, and the keyboard goes on to the next.

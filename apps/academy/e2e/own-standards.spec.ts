@@ -13,6 +13,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { frame, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -34,10 +35,7 @@ const row = (page: Page, text: string) =>
   page.getByRole("table").getByRole("row").filter({ hasText: text })
 
 const openPanel = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("button", { name: "Standards and methods" })
-    .click()
+  frame(page).getByRole("button", { name: "Standards and methods" }).click()
 
 const box = (page: Page, name: string) =>
   panel(page).getByRole("region", { name, exact: true })
@@ -94,9 +92,9 @@ test("the owner writes, edits and removes an entry, and the panel follows", asyn
 
   await signIn(page, owner.email)
 
-  const links = page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("link", { name: /^(Standards library|Plan)$/ })
+  const links = frame(page).getByRole("link", {
+    name: /^(Standards library|Plan)$/,
+  })
 
   await expect(links).toHaveText(["Standards library", "Plan"])
   await links.first().click()
@@ -370,9 +368,7 @@ test("after the plan's last day a member reads them, and the owner only removes"
 
   await expect(page.getByText(refusal)).toBeVisible()
   await expect(plans).toBeFocused()
-  await expect(
-    page.getByRole("link", { name: "Standards library" })
-  ).toHaveCount(0)
+  expect(await placesOf(page)).not.toContain("Standards library")
   await plans.click()
   await expect(page).toHaveURL(`${workspace.path}/plan`)
 })

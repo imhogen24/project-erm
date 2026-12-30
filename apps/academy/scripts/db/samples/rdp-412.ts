@@ -306,7 +306,7 @@ export const returnedPeeler: Sample = {
       loginAs: "mentor@millworks.example",
       path: "/inbox",
       expect:
-        'Only mentions, if there are any, or "Nothing waits for you". As ops@imhogen.example the menu has no Inbox, and the address says "Nothing waits for you".',
+        'Only mentions, if there are any, or "Nothing waits for you". As ops@imhogen.example the bar has no Inbox, and the address says "Nothing waits for you".',
     },
   ],
 }

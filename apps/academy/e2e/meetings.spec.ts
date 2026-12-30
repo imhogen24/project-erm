@@ -7,6 +7,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -23,9 +24,6 @@ const save = (page: Page) => dialog(page).getByRole("button", { name: "Save" })
 
 const button = (page: Page, name: string) =>
   page.getByRole("main").getByRole("button", { name, exact: true })
-
-const menuLink = (page: Page) =>
-  page.getByRole("link", { name: "Meetings", exact: true })
 
 async function pickDay(page: Page, year: string) {
   await field(page, "Date").click()
@@ -60,14 +58,15 @@ test("the leader plans a meeting, changes it and confirms it, and the others rea
   await page.goto(`${project.path}/meetings`)
   await expect(page.getByText("Page not found")).toBeVisible()
   await page.goto(`${project.path}/calendar`)
-  await expect(
-    page.getByRole("link", { name: "Calendar", exact: true })
-  ).toBeVisible()
-  await expect(menuLink(page)).toHaveCount(0)
+
+  const places = await placesOf(page)
+
+  expect(places).toContain("Calendar")
+  expect(places).not.toContain("Meetings")
 
   await putOnPlan(project.workspace.id, "capstone_pro")
   await page.reload()
-  await menuLink(page).click()
+  await (await linkTo(page, "Meetings")).click()
   await expect(box(page, "Upcoming")).toContainText("No upcoming meetings")
   await expect(box(page, "Past")).toContainText("No past meetings")
 

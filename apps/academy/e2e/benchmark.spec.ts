@@ -2,6 +2,7 @@ import { CRITERIA_AND_WEIGHTS, TECH_REGISTRY } from "@/lib/tool-id"
 
 import { makeComparison } from "./support/comparison"
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 const toolOf = (project: { path: string }, toolId: string) =>
@@ -46,9 +47,9 @@ test("weighs the criteria, and stops a total that is not 100%", async ({
   await signIn(page, leader.email)
   await page.goto(toolOf(project, CRITERIA_AND_WEIGHTS))
 
-  const names = page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("link", { name: /Criteria & Weights|Tech & Market Registry/ })
+  const names = frame(page).getByRole("link", {
+    name: /Criteria & Weights|Tech & Market Registry/,
+  })
 
   await expect(names).toHaveText([
     /Criteria & Weights/,

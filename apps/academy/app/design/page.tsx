@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
 
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { DemoFoot } from "@/components/demo/demo-frame"
+import { StartFoot, StartTools } from "@/components/demo/demo-frame"
 import { ControlsPart } from "@/components/design/controls-part"
 import { DesignFrame } from "@/components/design/design-frame"
+import { FramePart } from "@/components/design/frame-part"
 import { MessagesPart } from "@/components/design/messages-part"
 import { OnePhase } from "@/components/design/one-phase"
 import { PanelsPart } from "@/components/design/panels-part"
@@ -19,7 +20,6 @@ import {
   demoPhaseTree,
 } from "@/lib/demo-project"
 import { routes } from "@/lib/project-routes"
-import { START_HREF } from "@/lib/website"
 
 // Nothing leads here, and a search engine leaves it out. It is not in app/robots.ts, as a
 // page that may not be read cannot say so.
@@ -38,8 +38,8 @@ export default function DesignPage() {
       phases={demoPhaseTree()}
       title={DEMO_TITLE}
       mark={routes[DEMO_TRACK].mark}
-      foot={<DemoFoot />}
-      start={{ href: START_HREF, label: "Start Project" }}
+      tools={<StartTools />}
+      foot={<StartFoot />}
     >
       <PageSheet
         title="The family"
@@ -57,6 +57,7 @@ export default function DesignPage() {
           >
             <OnePhase phases={DEMO_PHASES} />
           </section>
+          <FramePart title={DEMO_TITLE} mark={routes[DEMO_TRACK].mark} />
           <RingsPart />
           <ScalePart />
           <ColoursPart />

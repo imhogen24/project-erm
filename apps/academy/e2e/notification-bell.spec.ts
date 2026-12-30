@@ -9,7 +9,7 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
-// The sidebar and the phone's top bar each have a bell, one of them hidden.
+// The bar has one bell for a phone and one for a wide screen, one of them hidden.
 const bell = (page: Page) =>
   page.locator('[data-testid="notification-bell"]:visible')
 
@@ -95,18 +95,22 @@ test("the bell can still be seen beside 99+, and the button after it too", async
     const count = (await bellCount(page).boundingBox())!
     const icon = (await bell(page).locator("svg").boundingBox())!
 
-    const after = (await bell(page)
-      .locator("xpath=following-sibling::button[1]")
-      .locator("svg:visible")
-      .first()
-      .boundingBox())!
+    // The next sign in the bar. On a phone the bell is the last, before the window's edge.
+    const after =
+      width === 1440
+        ? (await page
+            .getByRole("banner")
+            .getByRole("button", { name: "Standards and methods" })
+            .locator("svg")
+            .boundingBox())!.x
+        : width
 
     // Half of the bell is clear of the count, and all of the next button's sign.
     expect(count.x, `at ${width}px`).toBeGreaterThanOrEqual(
       icon.x + icon.width / 2 - 1
     )
 
-    expect(count.x + count.width, `at ${width}px`).toBeLessThan(after.x)
+    expect(count.x + count.width, `at ${width}px`).toBeLessThanOrEqual(after)
     expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
   }
 })

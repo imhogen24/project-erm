@@ -1,5 +1,6 @@
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeSimulationPhase } from "./support/simulation"
+import { tree } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -75,7 +76,7 @@ test("menu lists all three simulation screens, and Mesh & Parity follows typing,
   await page.goto(toolOf(project, MESH_PARITY))
 
   // The menu lists all three screens of Simulation in order.
-  const nav = page.getByRole("navigation").first()
+  const nav = tree(page)
 
   const links = await nav
     .locator('a[href*="/tools/02D-"]')

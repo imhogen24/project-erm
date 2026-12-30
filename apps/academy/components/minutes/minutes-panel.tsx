@@ -15,11 +15,9 @@ import {
 } from "@/components/minutes/minutes-tasks"
 import type { Behind } from "@/lib/minutes/shown"
 
-// Where the focus goes once the panel closes, when no link on the page opened it: its
-// button in the menu, or the phone's Menu. With the sidebar closed, the button that opens it again. Only one of them is on
-// the screen.
-const RETURNS_TO =
-  '[data-minutes-button], [data-nav-menu], [data-sidebar-toggle="open"]'
+// Where the focus goes once the panel closes, when no link on the page opened it: its tab, or
+// the phone's Menu. Only one of them is on the screen.
+const RETURNS_TO = "[data-minutes-button], [data-nav-menu]"
 
 const isShown = (element: Element) => element.getClientRects().length > 0
 

@@ -3,13 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@imhogen/ui/components/ui/select"
+import { LookFilterList } from "@/components/look/filter-list"
 import { LookSearchField } from "@/components/look/search-field"
 import {
   teamsAddress,
@@ -66,7 +60,7 @@ export function TeamFilters({
       role="search"
       aria-label="Filter teams"
       data-pending={pending}
-      className="flex w-full flex-wrap items-center gap-2"
+      className="flex w-full flex-wrap items-end gap-3"
     >
       <LookSearchField
         label="Search teams"
@@ -84,28 +78,12 @@ export function TeamFilters({
         }}
         className="flex-1 basis-56 md:max-w-sm"
       />
-      <Select
+      <LookFilterList
+        name="Show"
         value={query.show}
-        onValueChange={(value) =>
-          go({
-            search: typed,
-            show:
-              teamShowFilters.find((filter) => filter.value === value)?.value ??
-              query.show,
-          })
-        }
-      >
-        <SelectTrigger aria-label="Show" className="w-52">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {teamShowFilters.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        options={teamShowFilters}
+        onPick={(show) => go({ search: typed, show })}
+      />
     </div>
   )
 }

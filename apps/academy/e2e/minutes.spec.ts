@@ -10,6 +10,7 @@ import {
   signIn,
   type Person,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Browser, type Page } from "./support/test"
 
 const SPEC = "02A-P1.6"
@@ -20,9 +21,7 @@ const panel = (page: Page) =>
   page.getByRole("dialog", { name: "Meeting minutes" })
 
 const opener = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("button", { name: "Minutes", exact: true })
+  frame(page).getByRole("button", { name: "Minutes", exact: true })
 
 const cell = (page: Page, column: string, row: number) =>
   panel(page).getByLabel(`${column}, row ${row}`, { exact: true })

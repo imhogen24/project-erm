@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { makePerson, recordOf, sidewaysScroll, signIn, withDatabase } from "./support/data"
 import { makeNewLine } from "./support/design-basis"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const BASIS = "03C-P3.1"
@@ -75,7 +76,7 @@ test("shows the sample, updates closure live for S-07 and S-10, handles usedWhen
   await signIn(page, leader.email)
   await page.goto(project.path)
 
-  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+  const sidebar = frame(page)
   const links = sidebar.getByRole("link")
   const names = await links.allTextContents()
   const basisAt = names.findIndex((t) => t.includes("Design Basis & BFD"))

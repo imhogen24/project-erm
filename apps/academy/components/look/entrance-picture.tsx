@@ -7,8 +7,10 @@ import {
   type PictureName,
 } from "@/components/website/machine/machine-picture"
 
-// Half of a wide window, or as high as it is. On a phone it is never larger than this, so
-// the browser takes one of the two small files.
+// Half of a wide window, or as high as it is. On a phone the machine is drawn wider than
+// 264px, up to the width of the window, and the smaller number is given on purpose: a sharp
+// screen then takes the file of 760 or 1100px and stays under 80 KB. With its real width it
+// would load the largest one.
 const SIZES =
   "(min-width: 1024px) min(50vw, 96vh), (min-width: 768px) 440px, 264px"
 

@@ -12,6 +12,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { createEmail, saveEmail } from "../server/project-emails/write-email"
 import { sendProjectEmail } from "../server/project-emails/send-email"
@@ -27,11 +28,6 @@ const box = (page: Page, name: string) =>
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true })
-
-const link = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("link", { name: "Emails", exact: true })
 
 async function as(page: Page, email: string, path: string) {
   await page.context().clearCookies()
@@ -89,13 +85,13 @@ test("the leader writes an email, sees what is missing, sends it, and the others
   // On Academy Free there is no link, and nothing at the address.
   await signIn(page, leader.email)
   await page.goto(emails.replace("/emails", ""))
-  await expect(link(page)).toHaveCount(0)
+  expect(await placesOf(page)).not.toContain("Emails")
   await page.goto(emails)
   await expect(page.getByText("Page not found")).toBeVisible()
 
   await putOnPlan(workspaceId, "capstone_pro")
   await page.goto(emails.replace("/emails", ""))
-  await link(page).click()
+  await (await linkTo(page, "Emails")).click()
   await expect(page.getByText("No drafts")).toBeVisible()
   await expect(page.getByText("No sent emails")).toBeVisible()
 
@@ -149,7 +145,7 @@ test("the leader writes an email, sees what is missing, sends it, and the others
   ).toHaveCount(0)
 
   // Back in the browser never brings an older copy.
-  await page.getByRole("link", { name: "Emails", exact: true }).last().click()
+  await (await linkTo(page, "Emails")).click()
   await expect(box(page, "Drafts")).toContainText("drum shaft")
   await page.goBack()
   await expect(field(page, "Organisation")).toHaveValue("Boakye Metal Works")

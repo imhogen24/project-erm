@@ -113,7 +113,7 @@ export const finishedResearch: Sample = {
       loginAs: finishedLead.email,
       path: `/projects/<the id of Flash-Drying Line for 1,000 kg/hr, from its tile>/tools/${DESIGN_BASIS}`,
       expect:
-        'P3.1 Design Basis & BFD, never saved. PDB-01 to PDB-03 have 1000, 42 and 12, and the other three rows are empty. Other design parameters has Drying Air Temperature, 140 °C, and Specific Energy Consumption, 3.85 MJ/kg. Each filled row has "From IGA-2026-459, HND-02" under Basis / Standard and Pending under Lock Status. Dry solids says 580 kg/hr. What is changed is saved with the rest, and stays. Linked projects in the menu says what it was started from. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'P3.1 Design Basis & BFD, never saved. PDB-01 to PDB-03 have 1000, 42 and 12, and the other three rows are empty. Other design parameters has Drying Air Temperature, 140 °C, and Specific Energy Consumption, 3.85 MJ/kg. Each filled row has "From IGA-2026-459, HND-02" under Basis / Standard and Pending under Lock Status. Dry solids says 580 kg/hr. What is changed is saved with the rest, and stays. Linked projects under More says what it was started from. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
   ],
 }

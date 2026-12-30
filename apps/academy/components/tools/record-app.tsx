@@ -9,6 +9,7 @@ import {
 } from "@imhogen/ui/components/record-app"
 import { uploadThrough } from "@imhogen/ui/lib/upload"
 import { hasLiveValues, liveValues, type Around } from "@/lib/live-values"
+import { tellSaving } from "@/lib/saving"
 import { isUploadRefusal } from "@/lib/screen-refusals"
 import { typedProblems } from "@/lib/typed-problems"
 import { isUntouched } from "@/lib/untouched"
@@ -28,6 +29,8 @@ const recordAppOf = (around: Around): RecordApp => ({
   picksWithoutPdf: true,
   picksMayGo: true,
   keepsTables: true,
+  // The bar at the top says it, on every screen at the same place.
+  onSaving: tellSaving,
   // The server's own words reach the screen. Anything else that goes wrong,
   // such as a file that is too large, the screen words itself.
   upload: async (...args) => {

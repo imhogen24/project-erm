@@ -5,6 +5,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeStartedProject, shortenPeeler } from "./support/linked"
+import { placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const BRIEF = "02A-P1.1"
@@ -12,9 +13,6 @@ const BRIEF = "02A-P1.1"
 const SYSTEM_REQS = "02A-P1.4"
 
 const SPEC = "02A-P1.6"
-
-const menu = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 const box = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true })
@@ -194,10 +192,11 @@ test("a project with no link has none of it", async ({ page }) => {
 
   await signIn(page, leader.email)
   await page.goto(project.path)
-  await expect(menu(page).getByRole("link", { name: "Overview" })).toBeVisible()
-  await expect(
-    menu(page).getByRole("link", { name: "Linked projects" })
-  ).toHaveCount(0)
+
+  const places = await placesOf(page)
+
+  expect(places).toContain("Overview")
+  expect(places).not.toContain("Linked projects")
   await expect(page.getByText(/^Linked to/)).toHaveCount(0)
   await page.goto(`${project.path}/tools/${SYSTEM_REQS}`)
   await expect(statement(page, 12)).toHaveValue("")

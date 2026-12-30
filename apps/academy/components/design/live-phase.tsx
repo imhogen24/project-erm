@@ -20,7 +20,7 @@ import type { PhaseTree } from "@/lib/phase-tree"
 import { isApproved, type ShownPhaseState } from "@/lib/phase-state"
 import { DEMO_PATH } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
-import { progressOf, type Progress } from "@/lib/road-progress"
+import { noteOfPhase, progressOf, type Progress } from "@/lib/road-progress"
 
 const TRACK = "AC-PD" as const
 
@@ -81,11 +81,28 @@ export function LivePhaseProvider({
           ? "open"
           : was
 
+    const opened = routes[TRACK].phases.map(({ workbook }) => ({
+      workbook,
+      state: stateOf(
+        workbook,
+        phases.workbooks.find(({ id }) => id === workbook)?.state ?? "not_open"
+      ),
+      isThesisOnly: false,
+    }))
+
     const tree: PhaseTree = {
       ...phases,
-      workbooks: phases.workbooks.map((phase) => ({
+      workbooks: phases.workbooks.map((phase, index) => ({
         ...phase,
         state: stateOf(phase.id, phase.state),
+        note: noteOfPhase({
+          track: TRACK,
+          opened,
+          phase: routes[TRACK].phases[index]!,
+          screens: phase.tools.map((tool) => ({
+            isStarted: tool.state !== "notStarted",
+          })),
+        }),
         tools:
           phase.id === MOVED
             ? phase.tools.map((tool) => ({
@@ -100,16 +117,7 @@ export function LivePhaseProvider({
       state,
       move: setState,
       tree,
-      progress: progressOf(
-        TRACK,
-        routes[TRACK].phases.map(({ workbook }) => ({
-          workbook,
-          state:
-            tree.workbooks.find(({ id }) => id === workbook)?.state ??
-            "not_open",
-          isThesisOnly: false,
-        }))
-      ),
+      progress: progressOf(TRACK, opened),
     }
   }, [phases, state])
 

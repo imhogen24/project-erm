@@ -17,6 +17,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -122,7 +123,7 @@ test("shows scores, summary, validation and reload persistence, and reacts to fu
 
   // Four screens listed in order under Feasibility.
   await expect(
-    page.getByRole("complementary", { name: "Sidebar" }).getByRole("link", {
+    frame(page).getByRole("link", {
       name: /Req & Constraints|Subsystems & TRL|Trade Study & Supply|Risk & Go-No-Go/,
     })
   ).toHaveText([

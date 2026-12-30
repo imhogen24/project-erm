@@ -13,6 +13,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame, saved, tree } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -21,10 +22,7 @@ const NAME = "Standards and methods"
 
 const DESIGN_BRIEF = "02A-P1.1"
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
-
-const opener = (page: Page) => sidebar(page).getByRole("button", { name: NAME })
+const opener = (page: Page) => frame(page).getByRole("button", { name: NAME })
 
 const panel = (page: Page) => page.getByRole("dialog", { name: NAME })
 
@@ -190,7 +188,7 @@ test("what was typed in a sheet stays and is saved, and the page does not move",
   await expect(field).toHaveValue("Peel 150 kg/hr.")
   await expect(opener(page)).toBeFocused()
   expect(page.url()).toBe(address)
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   expect(
     (await recordOf(project.id, DESIGN_BRIEF))?.payload.primaryObjective
   ).toBe("Peel 150 kg/hr.")
@@ -227,7 +225,7 @@ test("it is as it was left on another page, the browser's Back closes it, and a 
   await rows(page).click()
   await page.keyboard.press("Escape")
 
-  await sidebar(page).getByRole("link", { name: "Team" }).click()
+  await frame(page).getByRole("link", { name: "Team" }).click()
   await expect(page).toHaveURL(`${project.path}/team`)
   await expect(
     page.getByRole("heading", { name: "Team", level: 1 })
@@ -281,7 +279,7 @@ test("the button stays in view under a long menu in a low window", async ({
   await signIn(page, leader.email)
   await page.goto(project.path)
   await expect(opener(page)).toBeInViewport({ ratio: 1 })
-  await sidebar(page)
+  await tree(page)
     .getByRole("button", { name: "Thesis and closing" })
     .scrollIntoViewIfNeeded()
   await expect(opener(page)).toBeInViewport({ ratio: 1 })
@@ -297,7 +295,9 @@ test("on a phone Menu closes as the panel opens over the whole screen, and has t
   const menu = page.getByRole("dialog", { name: "Menu" })
 
   await menuButton.click()
-  await expect(menu.getByRole("button").last()).toHaveText(NAME)
+  await expect(menu.getByRole("button", { name: NAME })).toBeInViewport({
+    ratio: 1,
+  })
   await menu.getByRole("button", { name: NAME }).click()
   await expect(menu).toHaveCount(0)
   await expect(search(page)).toBeFocused()

@@ -28,6 +28,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -132,7 +133,7 @@ test("lists all four 04C screens, filters P3.3 sources, and reacts to LIT-05, EV
   await signIn(page, leader.email)
   await page.goto(toolOf(project, EVIDENCE_AND_PRIOR_ART))
 
-  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+  const sidebar = frame(page)
 
   for (const name of [
     "Search & Keywords",

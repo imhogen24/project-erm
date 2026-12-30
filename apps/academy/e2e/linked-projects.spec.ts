@@ -6,6 +6,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PEELER = "Abrasive Drum Peeler (Food-Grade)"
@@ -15,9 +16,6 @@ const row = (page: Page, id: string) =>
 
 const start = (page: Page, id: string) =>
   row(page, id).getByRole("link", { name: `Start ${id}` })
-
-const menu = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
 
 // 15 April of next year.
 async function pickDate(page: Page) {
@@ -50,7 +48,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     const page = await as(leader.email)
 
     await page.goto(project.path)
-    await menu(page).getByRole("link", { name: "Linked projects" }).click()
+    await (await linkTo(page, "Linked projects")).click()
     await expect(page.getByText("0 of 3 started")).toBeVisible()
 
     // With the keyboard alone.
@@ -96,7 +94,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByText("Has not accepted yet")).toBeVisible()
 
     // Its form keeps the route.
-    await menu(page).getByRole("link", { name: "Project form" }).click()
+    await (await linkTo(page, "Project form")).click()
     await expect(
       page.getByRole("button", { name: "Save changes" })
     ).toBeVisible()
@@ -104,9 +102,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       page.getByRole("radio", { name: /Physical machine/ })
     ).toHaveCount(0)
     // It gives no results, but its page says what it was started from.
-    await expect(
-      menu(page).getByRole("link", { name: "Linked projects" })
-    ).toBeVisible()
+    expect(await placesOf(page)).toContain("Linked projects")
 
     await page.goto(`${project.path}/linked`)
     await expect(page.getByText("1 of 3 started")).toBeVisible()

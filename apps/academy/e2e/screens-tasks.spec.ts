@@ -15,6 +15,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { frame, linkTo } from "./support/frame"
 import { practise } from "./support/practice"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
@@ -41,7 +42,7 @@ const minutes = (page: Page) =>
 const cell = (page: Page, column: string) =>
   minutes(page).getByLabel(`${column}, row 1`, { exact: true })
 
-// In the sidebar, or behind Menu where there is none.
+// In the frame around the page, or behind Menu on a phone.
 async function inMenu(page: Page, role: "button" | "link", name: string) {
   const menu = page.getByRole("button", { name: "Menu", exact: true })
   const isPhone = await menu.isVisible()
@@ -50,9 +51,13 @@ async function inMenu(page: Page, role: "button" | "link", name: string) {
     await menu.click()
   }
 
-  await (isPhone ? page.getByRole("dialog") : page.getByRole("complementary"))
-    .getByRole(role, { name, exact: true })
-    .click()
+  if (isPhone || role === "button") {
+    await (isPhone ? page.getByRole("dialog") : frame(page))
+      .getByRole(role, { name, exact: true })
+      .click()
+  } else {
+    await (await linkTo(page, name)).click()
+  }
 }
 
 const openProject = (page: Page, project: { title: string }) =>

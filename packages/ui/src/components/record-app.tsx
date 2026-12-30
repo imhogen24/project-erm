@@ -6,6 +6,7 @@ import type { RawRow } from "@imhogen/ui/components/field-control"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import type { SavingState } from "@imhogen/ui/lib/use-autosave"
 
 // What the record screens need from the app they run in and cannot know
 // themselves: the sums the app's own tools work out as their sheet is typed,
@@ -107,6 +108,10 @@ export type RecordApp = {
   // Whether a cell the app draws itself can still be used in a table that is only read,
   // such as the status of a task in final minutes. Left out, none can.
   staysOpen?: (field: string, column: string, row: FormRow) => boolean
+  // Told how saving goes each time it changes, and nothing once the form is gone or cannot
+  // be typed in, by an app that says it in a bar of its own. The foot of the sheet then
+  // does not say it. Left out, it does.
+  onSaving?: (state: SavingState | undefined) => void
   // Where a file of the record opens at. Defaults to `/api/files/<record>?ref=…`.
   fileAddress?: FileAddress
   // Uploads the files onto the record, telling the percent sent as it goes.
@@ -150,7 +155,7 @@ export function usePickStyle() {
 // What the app draws and decides itself in a form. Nothing with no app above it.
 export function useOwnParts(): Pick<
   RecordApp,
-  "control" | "keepsTables" | "mayRemoveRow" | "staysOpen"
+  "control" | "keepsTables" | "mayRemoveRow" | "staysOpen" | "onSaving"
 > {
   return useContext(RecordAppContext) ?? {}
 }

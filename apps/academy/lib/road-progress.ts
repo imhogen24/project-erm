@@ -88,3 +88,37 @@ export const opensWhen = (after: Phase | undefined) =>
   after
     ? `Opens when P${after.number} is approved`
     : "Opens when the setup is done"
+
+// What the tree of phases says under the name of one, in words that need no pointer: what
+// opens it, or how many of its screens somebody began. Begun is not finished, so the word
+// is always there. Nothing under one that is approved, as its ring says all.
+export function noteOfPhase({
+  track,
+  opened,
+  phase,
+  screens,
+}: {
+  track: ServiceTrack
+  opened: readonly OpenedState[]
+  phase: Phase
+  // Those a team has to fill in, and whether each is begun.
+  screens: readonly { isStarted: boolean }[]
+}): string | undefined {
+  const state = stateOf(opened, phase) ?? "not_open"
+  const road = phasesOnRoad(track, opened)
+
+  if (state === "not_open") {
+    const at = road.indexOf(phase)
+
+    // One that a thesis-only pass leaves out never opens.
+    return at === -1 ? undefined : opensWhen(road[at - 1])
+  }
+
+  if (isApproved(state) || state === "skipped" || screens.length === 0) {
+    return undefined
+  }
+
+  const started = screens.filter(({ isStarted }) => isStarted).length
+
+  return `${started} of ${screens.length} started`
+}

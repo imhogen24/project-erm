@@ -27,7 +27,7 @@ import { shownStateOf, states, wordOf, type Ring } from "@/lib/states"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 // What the command menu offers: the groups and rows of a search, worked out from what
-// AppFrame read for the sidebar and what the server gave as the menu opened. How to add
+// AppFrame read for the tabs and what the server gave as the menu opened. How to add
 // a group is in docs/ACADEMY_STUDIOS.
 
 type Page = {

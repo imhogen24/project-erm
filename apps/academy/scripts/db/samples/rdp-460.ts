@@ -106,7 +106,7 @@ export const planSample: Sample = {
       loginAs: adjoa.email,
       path,
       expect:
-        "Pay my share, GHS 100 opens Practice payment, which names the workspace. After Pay, 3 of 4 shares are paid and only Pay all that is left, GHS 100 is there. That puts the workspace on Capstone Pro: the card in the menu says Pro, Until is 112 days from today with today counted, Purchase and Shares are gone, and the bell of all four says so. As plan.lead@university.example, Start new project works again, and Compare plans has Add weeks under Capstone Pro and Buy Studio AI, whose dialog says that the days of Capstone Pro are not paid back. Until money has counted for the new purchase, Change opens the same dialog. Reset the database afterwards.",
+        "Pay my share, GHS 100 opens Practice payment, which names the workspace. After Pay, 3 of 4 shares are paid and only Pay all that is left, GHS 100 is there. That puts the workspace on Capstone Pro: the bar at the top says Pro, Until is 112 days from today with today counted, Purchase and Shares are gone, and the bell of all four says so. As plan.lead@university.example, Start new project works again, and Compare plans has Add weeks under Capstone Pro and Buy Studio AI, whose dialog says that the days of Capstone Pro are not paid back. Until money has counted for the new purchase, Change opens the same dialog. Reset the database afterwards.",
     },
     {
       screen: "Choosing a plan as a student signs up (RDP-460)",

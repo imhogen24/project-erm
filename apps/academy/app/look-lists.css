@@ -48,6 +48,14 @@
   padding: 0 var(--look-row-inset);
 }
 
+/* A part under a LookGroup has the group's band over it, and so no band of its own: its name
+   over a line. Two equal bands on each other would look like a group with nothing in it. */
+.look-block-head:has(> h3) {
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 var(--look-hair);
+}
+
 /* What stands in the band, such as the button that adds a row, does not make it higher with
    a mouse. */
 .look-block-head > :is(button, a)[data-variant] {
@@ -535,6 +543,26 @@
   .look-list-says {
     flex-direction: column;
     flex-wrap: nowrap;
+  }
+
+  /* What is written about a thing stands right under its name in every row, also beside a
+     fact of two lines, which goes on beside it (`look-list-told`). */
+  .look-list-told > .look-list-row {
+    align-items: start;
+
+    & .look-list-name {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    & :is(.look-list-fact, .look-list-state) {
+      grid-row: 1 / span 2;
+    }
+
+    & > .look-list-texts {
+      grid-row: 2;
+      grid-column: 1;
+    }
   }
 
   .look-list .look-list-state.look-list-state {

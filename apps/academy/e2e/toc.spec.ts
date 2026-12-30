@@ -44,6 +44,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { makeProcessProject } from "./support/process"
+import { placesOf, tree } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const TAKT_CHART = "Takt time against cycle time"
@@ -140,7 +141,7 @@ async function makeCapacityPhase({
   }
 }
 
-const menu = (page: Page) => page.getByRole("navigation").first()
+const menu = (page: Page) => tree(page)
 
 const figure = (page: Page, name: string) =>
   page.getByRole("figure", { name, exact: true })
@@ -186,7 +187,7 @@ test("menu lists all four 03B screens, P2.3 shows WS-05 primary and chart, valid
   await signIn(page, leader.email)
   await page.goto(tocPath)
 
-  // Four screens in order under Capacity and bottleneck, and Linked projects in menu.
+  // Four screens in order under Capacity and bottleneck, and Linked projects among the places.
   const nav = menu(page)
 
   const phaseRegion = nav.getByRole("region", {
@@ -202,7 +203,7 @@ test("menu lists all four 03B screens, P2.3 shows WS-05 primary and chart, valid
     "Draft: Takt vs Cycle & TOC",
     "Draft: Constraint Report",
   ])
-  await expect(nav.getByRole("link", { name: "Linked projects" })).toBeVisible()
+  expect(await placesOf(page)).toContain("Linked projects")
 
   // P2.3 table and chart.
   await expect(rowOf(page, TAKT_TABLE, "WS-05")).toContainText("1 - Primary")

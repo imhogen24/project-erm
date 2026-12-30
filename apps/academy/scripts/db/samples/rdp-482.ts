@@ -331,7 +331,7 @@ export const framingSample: Sample = {
       loginAs: akosua.email,
       path: screenPath(CHECKED_SCOPE, SCOPE_AND_SIPOC),
       expect:
-        '"AI suggestions, 2", each a note with only Dismiss: Machine or plant design in the scope on the scope note of BND-02, and Broken handover on "SIP-04, Input, SIP-03", with the words "Peeled roots + wet peel waste". "Peeled clean roots" as the input of SIP-04 takes the second away, and so does another output of SIP-03. Check with AI is in the top bar, and Stakeholder Review has neither the button nor a box. As supervisor.cl3@university.example the box has no buttons. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        '"AI suggestions, 2", each a note with only Dismiss: Machine or plant design in the scope on the scope note of BND-02, and Broken handover on "SIP-04, Input, SIP-03", with the words "Peeled roots + wet peel waste". "Peeled clean roots" as the input of SIP-04 takes the second away, and so does another output of SIP-03. Check with AI is in the head of the screen, and Stakeholder Review has neither the button nor a box. As supervisor.cl3@university.example the box has no buttons. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
       screen: "AI suggestions on Gemba & Issues Log (RDP-482)",

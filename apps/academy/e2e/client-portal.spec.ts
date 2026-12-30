@@ -23,6 +23,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { openPerson } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -161,7 +162,10 @@ test("Studio AI client invite, validation, observer hiding, acceptance, portal v
   )
 
   // Toggle dark mode and verify no sideways scroll at 375px.
-  await clientPage.getByRole("button", { name: /Light or dark mode/ }).click()
+  const you = await openPerson(clientPage)
+
+  await you.getByRole("button", { name: /Light or dark mode/ }).click()
+  await clientPage.keyboard.press("Escape")
   await clientPage.setViewportSize(PHONE)
   expect(await sidewaysScroll(clientPage)).toBeLessThanOrEqual(0)
 

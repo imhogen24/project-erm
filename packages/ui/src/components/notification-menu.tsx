@@ -24,6 +24,9 @@ import type { NotificationView } from "@imhogen/ui/lib/notifications"
 
 type Props = NotificationActions & {
   variant: "popover" | "sheet"
+  // Where the popover opens from the bell: beside it, as from a sidebar, unless the bell
+  // stands in a bar at the top.
+  opens?: "beside" | "below"
   unread: number
   notifications: NotificationView[]
 }
@@ -33,6 +36,7 @@ type Props = NotificationActions & {
 // whether the panel is open.
 export function NotificationMenu({
   variant,
+  opens = "beside",
   unread,
   notifications,
   markRead,
@@ -70,9 +74,9 @@ export function NotificationMenu({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>{trigger}</PopoverTrigger>
         <PopoverContent
-          side="right"
-          align="start"
-          sideOffset={12}
+          side={opens === "below" ? "bottom" : "right"}
+          align={opens === "below" ? "end" : "start"}
+          sideOffset={opens === "below" ? 4 : 12}
           aria-label="Notifications"
           className="w-80 gap-0 p-0 text-sm"
         >

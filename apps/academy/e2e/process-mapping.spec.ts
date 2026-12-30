@@ -1,5 +1,6 @@
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeProcessPhase, makeProcessProject } from "./support/process"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -130,7 +131,7 @@ test("a removed observation changes no other ID, and too few complete ones fail 
   await page.getByLabel("Witness, row 1").fill("")
   await expect(total(page, "Observations")).toHaveText("2")
   await keeps(project.id, GEMBA, "OBS-06")
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await page.goto(phaseOf(project))
   await expect(row(page, "Checks", "CHK-02")).toContainText(
     "Only 2 of 3 observations are complete."

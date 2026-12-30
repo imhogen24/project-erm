@@ -9,6 +9,7 @@ import {
   setUpOf,
   sidewaysScroll,
 } from "./support/data"
+import { place } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const KNUST = "KNUST — Kwame Nkrumah Univ. of Science & Tech"
@@ -121,9 +122,8 @@ test("the sheet's answers open the workspace, marked Free", async ({
   await create(page).click()
 
   await expect(page).toHaveURL(/\/w\//, { timeout: 30_000 })
-  await expect(
-    page.getByRole("link", { name: `Free ${WORKSPACE}` })
-  ).toBeVisible()
+  await expect(place(page).getByRole("link", { name: WORKSPACE })).toBeVisible()
+  await expect(place(page)).toContainText("Free")
   expect(await setUpOf(id)).toEqual({
     profile: {
       persona: "student",
@@ -309,9 +309,10 @@ test("a member of another's workspace still fills it in, and their own opens", a
 
   await fill(page)
   await create(page).click()
-  await expect(
-    page.getByRole("link", { name: `Free ${WORKSPACE}` })
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(place(page).getByRole("link", { name: WORKSPACE })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(place(page)).toContainText("Free")
 })
 
 test("signing up as a lecturer carries the answer to the form", async ({

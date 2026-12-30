@@ -37,6 +37,7 @@ import {
   routes,
   type Phase,
 } from "@/lib/project-routes"
+import { noteOfPhase } from "@/lib/road-progress"
 import { roleNames, roleTitle } from "@/lib/role-names"
 import { screenWithGivenLists } from "@/lib/screen-lists"
 import {
@@ -463,6 +464,20 @@ export function demoPhaseTree(): PhaseTree {
         label: name,
         title: phaseTitle(phase),
         state,
+        note: noteOfPhase({
+          track: DEMO_TRACK,
+          opened: routes[DEMO_TRACK].phases.map((each) => ({
+            workbook: each.workbook,
+            state: PHASE_STATES.get(each.workbook) ?? "not_open",
+            isThesisOnly: false,
+          })),
+          phase,
+          screens: screens.flatMap((screen) =>
+            screen.workbook === workbook
+              ? [{ isStarted: screen.state !== "notStarted" }]
+              : []
+          ),
+        }),
         page: opened
           ? {
               href: phasePath(DEMO_PROJECT_ID, workbook),

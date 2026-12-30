@@ -8,6 +8,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { expectTablesFitPhone } from "./support/fits"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const SCHEDULE = "Master process equipment schedule"
@@ -51,7 +52,7 @@ const row = (page: Page, table: string, id: string) =>
 const total = (page: Page, name: string) =>
   page.locator("output").and(page.getByLabel(name, { exact: true }))
 
-const saved = (page: Page) => expect(page.getByText("✓ Saved")).toBeVisible()
+const isSaved = (page: Page) => expect(saved(page)).toBeVisible()
 
 const choose = async (page: Page, id: string, label: string, name: string) => {
   await row(page, SCHEDULE, id).getByLabel(label).click()
@@ -94,7 +95,7 @@ test("the machines follow the typing, and what is wrong says so and goes again",
   await choose(page, "EQ-04", "OEM vs. Custom Route", "Custom (Route to AC-PD)")
   await expect(pump).toContainText("Needs one")
   await expect(total(page, "Custom")).toHaveText("4")
-  await saved(page)
+  await isSaved(page)
 
   // The machine that became custom is on the other screen after it is opened.
   await expect

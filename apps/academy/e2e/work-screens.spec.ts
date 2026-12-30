@@ -25,6 +25,7 @@ import {
 import { makeMinutes } from "./support/final-minutes"
 import { makeFinishedMachine } from "./support/finished-machine"
 import { expectFits } from "./support/fits"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // What people come to these screens for, each from signing in to done, on a phone and on a
@@ -58,10 +59,7 @@ async function go(page: Page, name: RegExp) {
     await button(page, "Menu").click()
     await dialog(page).getByRole("link", { name }).click()
   } else {
-    await page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name })
-      .click()
+    await frame(page).getByRole("link", { name }).click()
   }
 }
 

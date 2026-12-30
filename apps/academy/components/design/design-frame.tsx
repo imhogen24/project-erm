@@ -1,64 +1,25 @@
 "use client"
 
-import { SquaresFourIcon } from "@phosphor-icons/react"
-import Link from "next/link"
 import { useTheme } from "next-themes"
 import {
   useEffect,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
   type MouseEvent,
   type ReactNode,
 } from "react"
 
-import { Button } from "@imhogen/ui/components/ui/button"
 import { CommandMenuButton } from "@imhogen/ui/components/command-menu"
-import { NavLink } from "@imhogen/ui/components/nav-link"
 import { designParts } from "@/components/design/parts"
 import { LivePhaseProvider, useLivePhase } from "@/components/design/live-phase"
-import { LookMenuScroll } from "@/components/look/menu-scroll"
-import { LookPhaseTree } from "@/components/look/phase-tree"
+import { AllPlaces } from "@/components/look/menu-places"
 import { LookShell } from "@/components/look/shell"
 import { LookSwitch } from "@/components/look/switch"
 import { LookTabs } from "@/components/look/tabs"
 import { DESIGN_PATH } from "@/lib/design-path"
 import type { PhaseTree } from "@/lib/phase-tree"
 import { DEMO_PATH } from "@/lib/project-paths"
-
-// The menu of the sample project, with the phase that moves on this page.
-function LiveNav({ title, mark }: { title: string; mark: ReactNode }) {
-  const { tree } = useLivePhase()
-
-  return (
-    <LookMenuScroll>
-      <div className="nav-section py-0">
-        <Link href={DEMO_PATH} title={title} className="project-card">
-          <span className="option-mark">{mark}</span>
-          <span className="project-card-name">{title}</span>
-        </Link>
-      </div>
-      <div className="nav-section pt-3 pb-4">
-        <CommandMenuButton>Search</CommandMenuButton>
-        <NavLink
-          href={DEMO_PATH}
-          icon={<SquaresFourIcon aria-hidden className="nav-icon" />}
-          active={false}
-        >
-          Overview
-        </NavLink>
-      </div>
-      <div className="nav-section pt-0 pb-3">
-        <p className="nav-group-title">Phases</p>
-        <LookPhaseTree
-          phases={tree.workbooks}
-          startsOpen={tree.newest}
-          basePath={DEMO_PATH}
-          empty="Not open yet"
-        />
-      </div>
-    </LookMenuScroll>
-  )
-}
 
 // The part of the page that is read now: the last one whose head has passed under the bars.
 function openPartOf(page: Window) {
@@ -118,22 +79,41 @@ function LightSwitch() {
   )
 }
 
-// What /design sits in: the frame of the app itself, with the sample project in its menu and
+// The frame of the app with the sample project's phases in it, one of which moves on this
+// page.
+function LiveShell(props: Omit<ComponentProps<typeof LookShell>, "tree">) {
+  const { tree } = useLivePhase()
+
+  return (
+    <LookShell
+      {...props}
+      tree={{
+        phases: tree.workbooks,
+        startsOpen: tree.newest,
+        basePath: DEMO_PATH,
+        empty: "Not open yet",
+      }}
+    />
+  )
+}
+
+// What /design sits in: the frame of the app itself, with the sample project in it and
 // the parts of the family as tabs. On a phone it is the page itself in a window as wide as
 // one, so that every rule for a phone is really asked.
 export function DesignFrame({
   phases,
   title,
   mark,
+  tools,
   foot,
-  start,
   children,
 }: {
   phases: PhaseTree
   title: string
-  mark: ReactNode
+  mark: string
+  // At the end of the bar, and at the foot of the phone's Menu.
+  tools: ReactNode
   foot: ReactNode
-  start: { href: string; label: string }
   children: ReactNode
 }) {
   const [isOnPhone, setIsOnPhone] = useState(false)
@@ -160,16 +140,40 @@ export function DesignFrame({
   return (
     <LivePhaseProvider phases={phases}>
       <div data-sidebar="open" className="contents">
-        <LookShell
-          nav={<LiveNav title={title} mark={mark} />}
-          foot={foot}
-          menuFoot={foot}
-          end={
-            <Button asChild size="sm">
-              <Link href={start.href}>{start.label}</Link>
-            </Button>
-          }
+        <LiveShell
+          isSignedIn={false}
+          holder={{ href: DEMO_PATH, title, mark }}
           place={{ page: { href: DESIGN_PATH, label: "The family" } }}
+          tools={
+            <>
+              <div className="look-bar-search">
+                <CommandMenuButton>Search</CommandMenuButton>
+              </div>
+              {tools}
+            </>
+          }
+          menu={
+            <>
+              <AllPlaces
+                places={{
+                  shown: [
+                    { icon: "overview", href: DEMO_PATH, label: "Overview" },
+                  ],
+                  more: [],
+                }}
+              />
+              <div className="look-menu-group">
+                <p className="nav-group-title">Parts of the family</p>
+                {designParts.map(({ id, label }) => (
+                  <a key={id} href={`#${id}`} className="nav-link">
+                    {label}
+                  </a>
+                ))}
+                <LightSwitch />
+              </div>
+            </>
+          }
+          menuFoot={foot}
           tabs={
             <div className="contents" onClickCapture={leadPhone}>
               <LookTabs
@@ -212,7 +216,7 @@ export function DesignFrame({
             </div>
           )}
           <div hidden={isOnPhone}>{children}</div>
-        </LookShell>
+        </LiveShell>
       </div>
     </LivePhaseProvider>
   )

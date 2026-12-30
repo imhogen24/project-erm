@@ -1,6 +1,7 @@
 import { rings, ringSentences } from "@/lib/states"
 
 import { makePerson, sidewaysScroll, signIn } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const open = async (page: Page, address = "/design") => {
@@ -58,8 +59,7 @@ test("one press changes the ring and the word of a phase in every place, and kee
 
   const places = {
     poster: one.locator(".look-poster-ring > .look-ring"),
-    sidebar: page
-      .getByRole("complementary", { name: "Sidebar" })
+    sidebar: frame(page)
       .getByRole("button", { name: "Concepts" })
       .locator(".look-ring"),
     menu: one.getByRole("button", { name: "Concepts" }).locator(".look-ring"),
@@ -79,9 +79,7 @@ test("one press changes the ring and the word of a phase in every place, and kee
     // What the menu shows no word for, it says to whoever cannot see the ring.
     for (const folder of [
       one.getByRole("button", { name: "Concepts" }),
-      page
-        .getByRole("complementary", { name: "Sidebar" })
-        .getByRole("button", { name: "Concepts" }),
+      frame(page).getByRole("button", { name: "Concepts" }),
     ]) {
       await expect(folder).toHaveAccessibleDescription(`P2 Concepts, ${word}`)
     }
@@ -140,9 +138,7 @@ test("a switch turns all of it light, and the other shows it as on a phone", asy
   const phone = page.frameLocator('iframe[title="The family on a phone"]')
 
   await expect(phone.getByRole("button", { name: "Menu" })).toBeVisible()
-  await expect(
-    phone.getByRole("complementary", { name: "Sidebar" })
-  ).toBeHidden()
+  await expect(phone.locator(".look-view")).toBeHidden()
   // The rules for a phone hold in it: what is pressed is 44px high.
   await expect
     .poll(async () => {
@@ -321,7 +317,7 @@ test("a button, a field, a list, a choice and a chip of one step are equally hig
   }
 })
 
-test("Start Project is as high in the sidebar of the sample as here", async ({
+test("Start Project is as high in the bar of the sample as here", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -331,9 +327,7 @@ test("Start Project is as high in the sidebar of the sample as here", async ({
   for (const address of ["/demo", "/demo/phases/02A", "/design"]) {
     await open(page, address)
 
-    const start = page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: "Start Project" })
+    const start = frame(page).getByRole("link", { name: "Start Project" })
 
     heights.push((await start.boundingBox())?.height)
   }
@@ -523,7 +517,7 @@ test("on a phone the tabs fade out before what stands beside them, and the last 
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page)
 
-  const tabs = page.getByRole("navigation", { name: "Parts of the family" })
+  const tabs = page.getByRole("navigation", { name: "Example of places" })
 
   // How far the last tab ends before the edge the row fades to, once it is scrolled there.
   const { fade, room, isLonger } = await tabs.evaluate((row) => {

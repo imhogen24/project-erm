@@ -55,7 +55,7 @@ export function ChaptersBox({
           texts: ["Must hold", "Approved work"],
         }}
         template="minmax(0, 1fr) max-content max-content max-content 12rem 6rem"
-        className="look-list-signs"
+        className="look-list-signs look-list-told"
       >
         {chapters.map((chapter) => {
           const { status } = chapter.reviewed

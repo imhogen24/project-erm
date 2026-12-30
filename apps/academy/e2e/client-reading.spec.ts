@@ -295,7 +295,8 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
     { timeout: 30_000 }
   )
 
-  // Top bar shows project title, ID, route, Locked and Export PDF (no Export data, no Prepared/Checked by).
+  // The head shows project title, ID, route and Locked, and no Prepared or Checked by. Export
+  // PDF is in the bar at the top, with no data beside it.
   const header = page.locator('header[aria-label="Document control"]')
 
   await expect(header).toContainText(project.title)
@@ -303,9 +304,11 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   await expect(header).toContainText("Locked")
   await expect(header).not.toContainText("Prepared by")
   await expect(header).not.toContainText("Checked by")
-  await expect(header.getByRole("link", { name: "Export data" })).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "Export data" })).toHaveCount(0)
 
-  const exportPdf = header.getByRole("link", { name: "Export PDF" })
+  const exportPdf = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Export PDF" })
 
   await expect(exportPdf).toBeVisible()
 

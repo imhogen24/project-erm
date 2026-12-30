@@ -311,7 +311,7 @@ export const feasibilitySample: Sample = {
       loginAs: adjoaFrimpong.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/04E-P5.1`,
       expect:
-        'Feasibility in the menu holds Checks and sign-off, Req & Constraints, Subsystems & TRL, Trade Study & Supply and Risk & Go-No-Go. P5.1 has REQ-01 to REQ-06 with Met or conditional 6 of 6 and Blockers 0, then SOL-01 to SOL-03, Primary, Fallback and Baseline. Upstream Ref offers objectives, evidence, boundaries and criteria, and REQ-03 has none; P4 Option offers ALT-01 to ALT-05. REQ-04 on Not Met and Yes under Hard Blocker? shows 5 of 6 and 1. SOL-02 on Primary says "Only one approach can be Primary." and a CAPEX of 0 "This must be more than 0."; each goes once it is right. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Feasibility at the left holds Checks and sign-off, Req & Constraints, Subsystems & TRL, Trade Study & Supply and Risk & Go-No-Go. P5.1 has REQ-01 to REQ-06 with Met or conditional 6 of 6 and Blockers 0, then SOL-01 to SOL-03, Primary, Fallback and Baseline. Upstream Ref offers objectives, evidence, boundaries and criteria, and REQ-03 has none; P4 Option offers ALT-01 to ALT-05. REQ-04 on Not Met and Yes under Hard Blocker? shows 5 of 6 and 1. SOL-02 on Primary says "Only one approach can be Primary." and a CAPEX of 0 "This must be more than 0."; each goes once it is right. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "Subsystems & TRL (RDP-435)",

@@ -1,7 +1,14 @@
 "use client"
 
 import { CaretDownIcon } from "@phosphor-icons/react"
-import { useRef, useState, type MouseEvent, type ReactNode } from "react"
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
@@ -9,10 +16,29 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@imhogen/ui/components/ui/popover"
+import { cn } from "@imhogen/ui/lib/utils"
 
-// The phone top bar's one menu, holding the links the sidebar has on a wide
-// screen.
-export function NavMenu({ children }: { children: ReactNode }) {
+// A button that opens links over the page and closes after a choice: Menu on a phone, More
+// at the end of the tabs, the phases where they have no room beside the page, and what
+// stands behind the person.
+export function NavMenu({
+  label = "Menu",
+  trigger,
+  align = "end",
+  className,
+  isProject,
+  children,
+}: {
+  // The name of what opens.
+  label?: string
+  // The button. Left out, it says Menu.
+  trigger?: ReactElement
+  align?: ComponentProps<typeof PopoverContent>["align"]
+  className?: string
+  // Whether it holds the places of a project.
+  isProject?: boolean
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
 
   // Set once a button of the menu opened a panel, which takes the focus.
@@ -35,35 +61,37 @@ export function NavMenu({ children }: { children: ReactNode }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          data-nav-menu
-          className="gap-1 px-2"
-        >
-          Menu
-          <CaretDownIcon aria-hidden className="look-icon" />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-nav-menu
+            className="gap-1 px-2"
+          >
+            Menu
+            <CaretDownIcon aria-hidden className="look-icon" />
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent
-        align="end"
+        align={align}
         collisionPadding={16}
-        aria-label="Menu"
+        aria-label={label}
+        data-project={isProject}
         onCloseAutoFocus={(event) => {
           if (isPanelOpening.current) {
             isPanelOpening.current = false
             event.preventDefault()
           }
         }}
-        className="max-h-(--radix-popover-content-available-height) w-80 p-0"
+        className={cn(
+          "look-menu max-h-(--radix-popover-content-available-height) w-80 p-0",
+          className
+        )}
       >
-        <nav
-          aria-label="Main"
-          onClick={closeOnChoice}
-          className="flex min-h-0 flex-1 flex-col"
-        >
+        <div onClick={closeOnChoice} className="flex min-h-0 flex-1 flex-col">
           {children}
-        </nav>
+        </div>
       </PopoverContent>
     </Popover>
   )

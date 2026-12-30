@@ -7,6 +7,7 @@ import {
 
 import { makeRankedComparison } from "./support/comparison"
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const MATRIX = "Normalized MCDA matrix"
@@ -52,9 +53,7 @@ test("ranks the options, and nobody types in the matrix", async ({ page }) => {
   await page.goto(toolOf(project, NORMALIZED_MCDA))
 
   await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /& (Weights|Market|Chart|Gaps)/ })
+    frame(page).getByRole("link", { name: /& (Weights|Market|Chart|Gaps)/ })
   ).toHaveText([/Criteria/, /Tech/, /Normalized MCDA/, /Sensitivity/])
 
   await expect(

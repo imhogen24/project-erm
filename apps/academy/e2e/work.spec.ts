@@ -8,6 +8,7 @@ import {
 } from "./support/data"
 import { makeMinutes } from "./support/final-minutes"
 import { watchChoice, whileStreamWaits } from "./support/slow"
+import { frame, saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const choice = (page: Page, group: string, name: string) =>
@@ -30,8 +31,7 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
 
   await signIn(page, leader.email)
   await page.goto(project.path)
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
+  await frame(page)
     .getByRole("link", { name: "Work", exact: true })
     .press("Enter")
   await expect(
@@ -58,7 +58,7 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
   const objective = page.getByLabel(/^Primary Objective/).first()
 
   await objective.fill("")
-  await expect(page.getByText("✓ Saved").first()).toBeVisible()
+  await expect(saved(page).first()).toBeVisible()
   await page.goto(`${project.path}/work`)
   await expect(work(page, "P1.1 Design Brief")).toContainText("1 answer")
   await expect(page.getByText("2 to do, 7 finished")).toBeVisible()

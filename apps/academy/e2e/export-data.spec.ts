@@ -14,6 +14,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const DESIGN_BRIEF = "02A-P1.1"
@@ -62,7 +63,7 @@ test("the button comes with the first save, and gives the answers", async ({
   await expect(objective).toBeVisible()
   await expect(dataLink(page)).toHaveCount(0)
   await objective.fill("Peel ≥ 150 kg/hr for ₵ 4,800.")
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await expect(dataLink(page)).toBeVisible()
 
   const { name, data } = await download(page)
@@ -165,8 +166,9 @@ test("on a phone both buttons fit, in light and dark", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme })
     await page.goto(toolOf(project, DESIGN_BRIEF))
-    await expect(link(page, "Export PDF")).toBeVisible()
-    await expect(dataLink(page)).toBeVisible()
+    await page.getByRole("button", { name: "Menu" }).click()
+    await expect(link(page, "Export PDF")).toBeInViewport({ ratio: 1 })
+    await expect(dataLink(page)).toBeInViewport({ ratio: 1 })
     expect(await sidewaysScroll(page)).toBe(0)
   }
 })

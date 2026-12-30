@@ -12,6 +12,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { placesOf } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -110,12 +111,7 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
 
   await signIn(page, finance.email, "Vouchers")
   await expect(page).toHaveURL("/finance/vouchers")
-  await expect(
-    page
-      .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("navigation")
-      .getByRole("link")
-  ).toHaveText(["Vouchers", "Payments"])
+  expect(await placesOf(page)).toEqual(["Vouchers", "Payments"])
 
   await page.getByRole("button", { name: "Create voucher" }).click()
 
@@ -182,7 +178,11 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
   ).toBeVisible()
   await expect(page.locator("#voucher-state")).toHaveText("Active")
 
-  const history = page.getByRole("table", { name: "History" })
+  // Its lines, without the names of the columns, which a narrow list does not have.
+  const history = page
+    .getByRole("table", { name: "History" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") })
 
   await page.getByRole("button", { name: "Change last day" }).click()
   await pickDay(page, "Last day to use it", inDays(300))
@@ -191,7 +191,7 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
   await expect(
     page.getByRole("button", { name: "Change last day" })
   ).toBeFocused()
-  await expect(history.getByRole("row").nth(1)).toContainText(
+  await expect(history.nth(0)).toContainText(
     `Last day changed from ${shown(inDays(200))} to ${shown(inDays(300))}`
   )
 
@@ -217,7 +217,7 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
   await expect(
     page.getByRole("button", { name: /Change last day|Stop voucher/ })
   ).toHaveCount(0)
-  await expect(history.getByRole("row").nth(1)).toContainText(
+  await expect(history.nth(0)).toContainText(
     "Stopped: the department asked for it"
   )
 

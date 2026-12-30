@@ -19,6 +19,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { agreeNewCalendar } from "./support/research-linked"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 test.describe.configure({ timeout: 180_000 })
@@ -174,7 +175,7 @@ test("a new line starts from research with the keyboard, filled in with what it 
   expect(await recordOf(lineId, DESIGN_BASIS)).toBeUndefined()
   await cell(page, BASIS, "Nominal Value", 1).fill("900")
   await expect(page.getByText("522 kg/hr")).toBeVisible()
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await page.reload()
   await expect(cell(page, BASIS, "Nominal Value", 1)).toHaveValue("900")
   await expect(cell(page, BASIS, "Nominal Value", 2)).toHaveValue("42")

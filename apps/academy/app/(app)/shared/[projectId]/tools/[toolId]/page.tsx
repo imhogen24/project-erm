@@ -36,7 +36,10 @@ export default async function Page({
   )
 
   return (
-    <AppFrame current={SHARED_PATH}>
+    <AppFrame
+      current={SHARED_PATH}
+      exports={{ pdf: sharedScreenPdfPath(project.id, tool.id) }}
+    >
       <ToolSheet
         head={
           <LookToolHead
@@ -49,7 +52,6 @@ export default async function Page({
               code: project.code,
             }}
             isAlone
-            exportHref={sharedScreenPdfPath(project.id, tool.id)}
             control={[]}
           />
         }

@@ -37,6 +37,19 @@ export type SaveInput = {
   expectedUpdatedAt?: string
 }
 
+// How saving goes, for an app that says it somewhere else than at the foot of the sheet.
+export type SavingState = {
+  saving: "idle" | "saving" | "saved" | "retrying"
+  // The last message, such as why a save was refused.
+  message?: string
+  // While anything typed is not on the server yet.
+  unsaved: boolean
+  // Somebody else saved a newer copy.
+  stale: boolean
+  // When the copy on the screen was saved.
+  updatedAt?: string
+}
+
 // What is typed and which copy it was typed over.
 type Typed = Pick<SaveInput, "values" | "expectedUpdatedAt">
 
@@ -331,6 +344,9 @@ export function useAutosaveOf({
     saveNow,
     flush,
     footLine,
+    saving,
+    message,
+    updatedAt,
     unsaved,
     given,
     // The values as the server takes them.

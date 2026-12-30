@@ -8,8 +8,17 @@ import { sidebarCookie, type SidebarState } from "@imhogen/ui/lib/sidebar-state"
 // Closes the sidebar, from its header, or opens it again, from the button left
 // in its place. The page then takes the room (`[data-sidebar]` in
 // app/globals.css). Only wide screens have the sidebar; narrower ones show the
-// top bar instead.
-export function SidebarToggle({ action }: { action: "close" | "open" }) {
+// top bar instead. An app whose left side is no sidebar gives the button its own `label`,
+// and hides and shows both buttons in its own stylesheet.
+export function SidebarToggle({
+  action,
+  label,
+}: {
+  action: "close" | "open"
+  label?: string
+}) {
+  const name = label ?? (action === "close" ? "Close sidebar" : "Open sidebar")
+
   function toggle() {
     const next: SidebarState = action === "close" ? "closed" : "open"
 
@@ -35,11 +44,13 @@ export function SidebarToggle({ action }: { action: "close" | "open" }) {
       type="button"
       variant="ghost"
       size="icon"
-      aria-label={action === "close" ? "Close sidebar" : "Open sidebar"}
-      title={action === "close" ? "Close sidebar" : "Open sidebar"}
+      aria-label={name}
+      title={name}
       data-sidebar-toggle={action}
       onClick={toggle}
-      className={action === "open" ? "sidebar-reopen" : undefined}
+      className={
+        action === "open" && label === undefined ? "sidebar-reopen" : undefined
+      }
     >
       <SidebarSimpleIcon aria-hidden />
     </Button>

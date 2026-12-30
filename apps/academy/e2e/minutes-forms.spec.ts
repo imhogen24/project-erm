@@ -6,6 +6,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
@@ -40,8 +41,7 @@ const pick = async (page: Page, column: string, option: string) => {
 }
 
 async function openNew(page: Page) {
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
+  await frame(page)
     .getByRole("button", { name: "Minutes", exact: true })
     .click()
   await panel(page).getByRole("button", { name: "New minutes" }).click()

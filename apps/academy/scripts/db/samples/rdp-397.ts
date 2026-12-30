@@ -297,7 +297,7 @@ export const layoutSample: Sample = {
       loginAs: kwabena.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/02C-P5a.1-2`,
       expect:
-        'Layout and calculations in the menu holds Checks and sign-off, Constr Reqs & Loads and Math & Constr Groups. Winning concept is "C1 Modular Dual-Drum Abrasive Peeler + Perforated Grater", which nobody can type in. 15 requirements, all Complete, with Requirements 15, Fixed 13, Strong 2, Wish 0 and TBD or gaps 0, and 6 loads with Loads verified "6 of 6". Dyn Factor 2 on LD-03 shows 63.66 at once, and 0.8 says "Enter 1 or more." TBD as the tolerance of RQN-04 says "TBD or gap", and G-3.1 names it. As supervisor.cl3@university.example there is nothing to type in, and a row takes a comment. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Layout and calculations at the left holds Checks and sign-off, Constr Reqs & Loads and Math & Constr Groups. Winning concept is "C1 Modular Dual-Drum Abrasive Peeler + Perforated Grater", which nobody can type in. 15 requirements, all Complete, with Requirements 15, Fixed 13, Strong 2, Wish 0 and TBD or gaps 0, and 6 loads with Loads verified "6 of 6". Dyn Factor 2 on LD-03 shows 63.66 at once, and 0.8 says "Enter 1 or more." TBD as the tolerance of RQN-04 says "TBD or gap", and G-3.1 names it. As supervisor.cl3@university.example there is nothing to type in, and a row takes a comment. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "Math & Constr Groups (RDP-397)",

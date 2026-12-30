@@ -38,6 +38,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // The AI helper on the plan, the old records and the literature of a research project. The
@@ -275,7 +276,7 @@ test("the box shows what a check found, also when the page was read too early", 
   await page.goto(at(SOURCE_LOG))
   await expect(heading(page, 2)).toBeVisible()
   await page.locator("#limitations-3-description").fill("Steel is very cheap")
-  await expect(page.getByText("✓ Saved", { exact: true })).toBeVisible()
+  await expect(saved(page)).toBeVisible()
 
   // The first reading after the check gets the page as it was before it.
   let isChecked = false
@@ -324,7 +325,7 @@ test("a second check reads the page again, also after the first never showed", a
   await page.goto(at(SOURCE_LOG))
   await expect(heading(page, 2)).toBeVisible()
   await page.locator("#limitations-3-description").fill("Steel is very cheap")
-  await expect(page.getByText("✓ Saved", { exact: true })).toBeVisible()
+  await expect(saved(page)).toBeVisible()
 
   let held: { headers: Record<string, string>; body: Buffer } | undefined
   let checks = 0

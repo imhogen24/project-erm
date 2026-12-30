@@ -172,7 +172,7 @@ export const proofSample: Sample = {
       loginAs: by.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/${PROOF_AND_BOUNDARY}`,
       expect:
-        'Proof of concept in the menu holds Checks and sign-off, Proof & Boundary, Arch & PoC BOM and Pre-Trial Inspection. BND-P01 to BND-P05 on Locked, then Boundaries locked 5 of 5 and Creep flags 0. DEM-01 to DEM-05, each a card on Yes, then Criteria locked 5 of 5. Linked 04E/04F Ref offers GAP-F01 to GAP-F04 and EXP-01 to EXP-04. Scope Creep? of BND-P03 on Yes turns its row red and shows 1 flag. Target Value of DEM-02 on 13 says "The target does not meet its own limit." and Up To of DEM-01 on 130 says "This must be more than the first number." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'Proof of concept at the left holds Checks and sign-off, Proof & Boundary, Arch & PoC BOM and Pre-Trial Inspection. BND-P01 to BND-P05 on Locked, then Boundaries locked 5 of 5 and Creep flags 0. DEM-01 to DEM-05, each a card on Yes, then Criteria locked 5 of 5. Linked 04E/04F Ref offers GAP-F01 to GAP-F04 and EXP-01 to EXP-04. Scope Creep? of BND-P03 on Yes turns its row red and shows 1 flag. Target Value of DEM-02 on 13 says "The target does not meet its own limit." and Up To of DEM-01 on 130 says "This must be more than the first number." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
       screen: "Arch & PoC BOM (RDP-455)",

@@ -1,19 +1,19 @@
 import { SAMPLE_PORTFOLIO } from "@/scripts/db/sample-portfolio"
 
 import { makePerson, makeWorkspace, signIn } from "./support/data"
+import { tree } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
-// The round mark stands alone in the app's sidebar, in its bar on a phone and in the footer
+// The round mark stands alone in the bar of the app, on a phone in its Menu and in the footer
 // of the public pages: the same part, of the same size, with room for a finger around it.
 
 const WIDE = { width: 1440, height: 900 }
 
 const PHONE = { width: 390, height: 844 }
 
-const sidebar = (page: Page) =>
-  page.getByRole("complementary", { name: "Sidebar" })
+const logo = (page: Page) => page.locator(".look-bar-logo")
 
-const phoneBar = (page: Page) => page.getByRole("banner")
+const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
 
 const foot = (page: Page) => page.getByRole("contentinfo")
 
@@ -21,11 +21,15 @@ const markIn = (place: Locator) =>
   place.getByRole("link", { name: "IMHOGEN Academy", exact: true })
 
 // The mark is 20px, its link has room for a finger, covers no other link or button, and
-// leads to the start. `under` is what stands under or beside it on the same line.
-async function expectMark(page: Page, place: Locator, under: Locator) {
+// leads to the start. `under` is what stands under it on the same line, where something does.
+async function expectMark(page: Page, place: Locator, under?: Locator) {
   const link = markIn(place)
 
   await expect(link).toHaveAttribute("href", "/")
+  // A menu grows as it opens.
+  await place.evaluate((each) =>
+    Promise.allSettled(each.getAnimations().map(({ finished }) => finished))
+  )
   await expect(place.locator('img[src*="logo"]')).toHaveCount(0)
 
   const { mark, room, over } = await link.evaluate((element) => {
@@ -37,7 +41,12 @@ async function expectMark(page: Page, place: Locator, under: Locator) {
     return {
       mark: { left: drawn.left, width: drawn.width, height: drawn.height },
       room: Math.min(width, height),
-      over: [...document.querySelectorAll("a, button")].flatMap((other) => {
+      // A menu lies over the page, so only what is in it counts there.
+      over: [
+        ...(element.closest('[role="dialog"]') ?? document).querySelectorAll(
+          "a, button"
+        ),
+      ].flatMap((other) => {
         const box = other.getBoundingClientRect()
 
         return other !== element &&
@@ -56,6 +65,10 @@ async function expectMark(page: Page, place: Locator, under: Locator) {
   expect(mark.height).toBe(20)
   expect(room).toBeGreaterThanOrEqual(44)
   expect(over).toEqual([])
+
+  if (!under) {
+    return link
+  }
 
   // Where the first sign, picture or word in it is drawn.
   const start = await under.evaluate((element) => {
@@ -86,23 +99,32 @@ test.describe("on touch", () => {
   test.use({ hasTouch: true })
 
   for (const path of ["/demo", "/demo/tools/02A-P1.1"]) {
-    test(`the mark is 20px in the sidebar and in the phone's bar of ${path}`, async ({
+    test(`the mark is 20px in the bar and in the phone's Menu of ${path}`, async ({
       page,
     }) => {
       await page.setViewportSize(WIDE)
       await page.goto(path)
       await expectMark(
         page,
-        sidebar(page),
-        sidebar(page).getByText("Phases", { exact: true })
+        logo(page),
+        tree(page).getByText("Phases", { exact: true })
       )
+      await page.setViewportSize({ width: 768, height: 844 })
+      await expectMark(page, logo(page))
 
-      for (const width of [320, 390, 768]) {
+      for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 })
-        await expectMark(page, phoneBar(page), page.locator(".look-place-line"))
+        await page.getByRole("button", { name: "Menu" }).click()
+        await expectMark(
+          page,
+          menu(page),
+          menu(page).locator(".nav-link").first()
+        )
+        await page.keyboard.press("Escape")
       }
 
-      await markIn(phoneBar(page)).tap()
+      await page.getByRole("button", { name: "Menu" }).click()
+      await markIn(menu(page)).tap()
       await expect(page).toHaveURL("/")
     })
   }
@@ -114,14 +136,11 @@ test.describe("on touch", () => {
     await signIn(page, person.email)
 
     await page.setViewportSize(WIDE)
-    await expectMark(
-      page,
-      sidebar(page),
-      sidebar(page).getByText("Work", { exact: true })
-    )
+    await expectMark(page, logo(page))
 
     await page.setViewportSize(PHONE)
-    await expectMark(page, phoneBar(page), page.locator(".look-place-line"))
+    await page.getByRole("button", { name: "Menu" }).click()
+    await expectMark(page, menu(page), menu(page).locator(".nav-link").first())
   })
 
   for (const path of ["/", "/plans"]) {
@@ -176,7 +195,7 @@ for (const deviceScaleFactor of [1, 2]) {
         await page.setViewportSize(WIDE)
         await page.goto("/demo")
 
-        const picture = await markIn(sidebar(page)).locator("svg").screenshot()
+        const picture = await markIn(logo(page)).locator("svg").screenshot()
 
         // In a row through the lower half of the sails: from white to white over a line,
         // twice. The number is how much of the orange each line has at its strongest.

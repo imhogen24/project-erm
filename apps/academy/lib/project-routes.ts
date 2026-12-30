@@ -18,7 +18,7 @@ export type Phase = {
 export type Route = {
   track: ServiceTrack
   name: string
-  // One short word for it, on the sidebar's project card.
+  // One short word for it, beside the project's name in the bar.
   mark: string
   // Whether a new project may take it. The stage that builds a route's first
   // phase sets this to true; until then a project would have no screens.

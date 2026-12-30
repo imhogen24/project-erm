@@ -8,6 +8,7 @@ import {
 import { addPicture, keepScenes } from "./support/canvas"
 import { recordOf, setAnswers, sidewaysScroll, signIn } from "./support/data"
 import { makePrototype } from "./support/prototype"
+import { saving } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -18,7 +19,7 @@ const TESTS = "Functional tests against the specification"
 const CANVAS = "Test rig and trial photos"
 
 const NOT_CLEARED =
-  "Not saved. The machine is not cleared for powered test. Finish P6.1 and P6.2 first."
+  "The machine is not cleared for powered test. Finish P6.1 and P6.2 first."
 
 const IS_SAFETY = "A test of a safety specification is a safety test."
 
@@ -159,6 +160,7 @@ test("a result typed on a page that is out of date is refused, and what was type
   // It is longer than a phone is wide, and all of it is in view.
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 })
+    await expect(saving(page)).toContainText("Not saved")
     await expect(page.getByText(NOT_CLEARED)).toBeInViewport({ ratio: 1 })
   }
 

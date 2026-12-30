@@ -26,6 +26,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { linkTo, placesOf } from "./support/frame"
 import { expect, test, type Browser, type Page } from "./support/test"
 import { fillLock, makeThesis } from "./support/thesis"
 
@@ -184,10 +185,7 @@ const button = (page: Page, name: string) =>
 async function openPortfolio(page: Page, email: string, path: string) {
   await signIn(page, email)
   await page.goto(path)
-  await page
-    .getByRole("link", { name: "Portfolio", exact: true })
-    .first()
-    .click()
+  await (await linkTo(page, "Portfolio")).click()
   await expect(
     page.getByRole("heading", { name: "Portfolio", exact: true })
   ).toBeVisible({ timeout: 30_000 })
@@ -564,9 +562,7 @@ test("there is no Portfolio before the final approval, whose question fits a pho
   await signIn(page, supervisor.email)
   await page.goto(project.path)
   await expect(page.getByRole("heading", { name: project.title })).toBeVisible()
-  await expect(
-    page.getByRole("link", { name: "Portfolio", exact: true })
-  ).toHaveCount(0)
+  expect(await placesOf(page)).not.toContain("Portfolio")
   await page.goto(`${project.path}/portfolio`)
   await expect(
     page.getByRole("heading", { name: "Page not found" })

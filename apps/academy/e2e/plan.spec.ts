@@ -14,6 +14,7 @@ import {
   signIn,
 } from "./support/data"
 import { practise } from "./support/practice"
+import { place } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 const button = (page: Page, name: string) =>
@@ -129,9 +130,8 @@ test("the owner starts a purchase with the keyboard, changes it, and the team pa
   await expect(box(page, "Plan")).toContainText(shownDay(until(32)))
   await expect(box(page, "Plan")).toContainText("Included")
   await expect(box(page, "Purchase")).toHaveCount(0)
-  await expect(
-    page.getByRole("link", { name: "Pro Cassava Washer Team" }).first()
-  ).toBeVisible()
+  await expect(place(page)).toContainText("Cassava Washer Team")
+  await expect(place(page)).toContainText("Pro")
   await expect(page.getByRole("table", { name: "Payments" })).toContainText(
     "Yaw Tetteh"
   )

@@ -1,6 +1,7 @@
 // The parts of the page /design, in the order they stand.
 export const designParts = [
   { id: "phase", label: "One phase" },
+  { id: "frame", label: "Frame" },
   { id: "rings", label: "Rings" },
   { id: "scale", label: "Scale" },
   { id: "colours", label: "Colours" },

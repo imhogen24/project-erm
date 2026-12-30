@@ -351,7 +351,7 @@ export const benchmarkSample: Sample = {
       loginAs: efuaAsante.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/04D-P4.1`,
       expect:
-        'Compare technologies in the menu holds Checks and sign-off, Criteria & Weights, Tech & Market Registry, Normalized MCDA & Chart and Sensitivity & Gaps. P4.1 has BND-01 to BND-04, all Yes and Locked, with Boundaries locked 4 of 4, then CRT-01 to CRT-06 with 25, 20, 20, 15, 10 and 10 %, Criteria approved 6 of 6 and Total weight 100.0%. CRT-06 on 8 shows 98.0% at once and "The weights total 98.0%. They must total 100%." under the table; 0 says "The weight must be more than 0." A second criterion with the name of CRT-01 says so on both. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Compare technologies at the left holds Checks and sign-off, Criteria & Weights, Tech & Market Registry, Normalized MCDA & Chart and Sensitivity & Gaps. P4.1 has BND-01 to BND-04, all Yes and Locked, with Boundaries locked 4 of 4, then CRT-01 to CRT-06 with 25, 20, 20, 15, 10 and 10 %, Criteria approved 6 of 6 and Total weight 100.0%. CRT-06 on 8 shows 98.0% at once and "The weights total 98.0%. They must total 100%." under the table; 0 says "The weight must be more than 0." A second criterion with the name of CRT-01 says so on both. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "Tech & Market Registry (RDP-433)",

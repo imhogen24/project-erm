@@ -40,7 +40,7 @@ export const portfolioPreviews: Preview[] = [
     loginAs: mensahBonsu.email,
     path: "/projects/<the id of IGA-2026-410-2, from /reviews>/portfolio",
     expect:
-      "Page not found until the final approval of Cassava Grater with Foot Pedal is given. Then Portfolio is in the menu, Private and empty, with Show my name in the supervisor's own row, and the bell asks to choose about the name. Reset the database afterwards.",
+      "Page not found until the final approval of Cassava Grater with Foot Pedal is given. Then Portfolio is under More, Private and empty, with Show my name in the supervisor's own row, and the bell asks to choose about the name. Reset the database afterwards.",
   },
   {
     screen: "Reuse as a template (RDP-446)",

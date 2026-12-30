@@ -139,7 +139,7 @@ export const thesisSample: Sample = {
       loginAs: "research.lead@university.example",
       path: "/projects/<the id of IGA-2026-013>/thesis",
       expect:
-        'CH-07 is Left out with "P6 was skipped." and CH-08 with "P7 was skipped.". Neither is a link nor in the menu, and /tools/04H-CH-07 says "Page not found". CH-09 has number 6, and Totals say 8 chapters.',
+        'CH-07 is Left out with "P6 was skipped." and CH-08 with "P7 was skipped.". Neither is a link nor at the left, and /tools/04H-CH-07 says "Page not found". CH-09 has number 6, and Totals say 8 chapters.',
     },
   ],
 }

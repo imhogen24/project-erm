@@ -46,6 +46,15 @@
   color: var(--look-ink-full);
 }
 
+/* What somebody typed is brighter than the example in an empty field. */
+.look-entrance-main :is(input, textarea):not(:disabled) {
+  color: var(--look-ink-full);
+}
+
+.look-entrance-main :is(input, textarea)::placeholder {
+  color: var(--look-ink-quiet);
+}
+
 /* What Send the link again will say takes no room before it says it. */
 .look-entrance-main [role="status"]:empty {
   margin-top: calc(-1 * var(--look-space-3));
@@ -149,11 +158,13 @@
     min-height: 100svh;
   }
 
-  /* As much under it as the logo takes over it, so it stands in the middle of the window. */
+  /* As much under it as over it, with the logo, so it stands in the middle of the window. One
+     that is taller than the window still begins well clear of the logo. */
   .look-entrance-main {
     flex: 1;
     justify-content: center;
-    padding-block: 0 var(--look-bar);
+    padding-block: var(--look-space-8)
+      calc(var(--look-bar) + var(--look-space-8));
   }
 
   .look-entrance-scene {

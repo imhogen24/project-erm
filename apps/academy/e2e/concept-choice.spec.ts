@@ -11,6 +11,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // Each project is taken through its first phase before the test starts.
@@ -192,7 +193,7 @@ test("a new concept is picked for before it is saved, and removing one moves not
   // The list stays open as the save gives the row its ID.
   await expect(rinse).toBeVisible()
   await keeps(project.id, SYNTHESIS, /"C4"/)
-  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await expect(saved(page)).toBeVisible()
   await rinse.press("Enter")
   await expect(pick("C4", "MR-02")).toHaveText("D Manual Hose Rinse")
   await expect(

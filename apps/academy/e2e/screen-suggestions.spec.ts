@@ -28,6 +28,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { saved } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // The app under test has no key, so its practice helper answers: "very" gives a change,
@@ -59,8 +60,7 @@ const check = (page: Page) =>
 const cell = (page: Page, row: number, column: string) =>
   page.locator(`#specifications-${row - 1}-${column}`)
 
-const isSaved = (page: Page) =>
-  expect(page.getByText("✓ Saved", { exact: true })).toBeVisible()
+const isSaved = (page: Page) => expect(saved(page)).toBeVisible()
 
 const withCells = (place: number, cells: JsonObject) => {
   return (row: JsonObject, index: number) =>

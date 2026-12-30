@@ -4,9 +4,9 @@ import { NotebookIcon } from "@phosphor-icons/react"
 
 import { useOpenMinutes } from "@/components/minutes/minutes-provider"
 
-// A row of the project's menu, in the sidebar and in the phone's Menu. It looks like a
-// link, and opens the panel that the layout holds.
-export function MinutesButton() {
+// Minutes among the places of a project: a tab, or a row of the phone's Menu. It looks like
+// the links beside it, and opens the panel that the layout holds.
+export function MinutesButton({ isTab = false }: { isTab?: boolean }) {
   const openMinutes = useOpenMinutes()
 
   return (
@@ -16,9 +16,9 @@ export function MinutesButton() {
       data-minutes-button
       data-closes-menu
       onClick={openMinutes}
-      className="nav-link w-full text-left"
+      className={isTab ? "look-tab" : "nav-link w-full text-left"}
     >
-      <NotebookIcon aria-hidden className="nav-icon" />
+      {!isTab && <NotebookIcon aria-hidden className="nav-icon" />}
       <span className="min-w-0 flex-1 truncate">Minutes</span>
     </button>
   )

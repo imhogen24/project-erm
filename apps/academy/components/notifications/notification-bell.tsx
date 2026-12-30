@@ -11,7 +11,7 @@ import { NotificationMenu } from "@imhogen/ui/components/notification-menu"
 export async function NotificationBell({
   variant,
 }: Readonly<{
-  // "popover" beside the sidebar, "sheet" from the mobile bar.
+  // "popover" under the bar at the top, "sheet" on a phone.
   variant: "popover" | "sheet"
 }>) {
   const session = await requireSession()
@@ -20,6 +20,7 @@ export async function NotificationBell({
   return (
     <NotificationMenu
       variant={variant}
+      opens="below"
       unread={unread}
       notifications={notifications}
       markRead={markNotificationReadAction}

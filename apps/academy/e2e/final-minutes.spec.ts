@@ -10,6 +10,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeMinutes, TITLE } from "./support/final-minutes"
+import { frame } from "./support/frame"
 import { expect, test, type Locator, type Page } from "./support/test"
 
 const panel = (page: Page) =>
@@ -121,8 +122,7 @@ test("the supervisor comes from the bell, waits for a high task and approves", a
 
   await signIn(other, leader.email)
   await other.goto(project.path)
-  await other
-    .getByRole("complementary", { name: "Sidebar" })
+  await frame(other)
     .getByRole("button", { name: "Minutes", exact: true })
     .click()
   await panel(other).getByRole("radio", { name: "Tasks" }).click()
@@ -240,8 +240,7 @@ test("going back while the minutes are still being read shows the list again", a
   await makeMinutes(project.id, leader, { isFinal: true })
   await signIn(page, supervisor.email)
   await page.goto(project.path)
-  await page
-    .getByRole("complementary", { name: "Sidebar" })
+  await frame(page)
     .getByRole("button", { name: "Minutes", exact: true })
     .click()
 

@@ -15,6 +15,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { frame } from "./support/frame"
 import { expect, test, type Page } from "./support/test"
 
 // The three screens with the sheet's rows, but for the picks of earlier phases.
@@ -94,7 +95,7 @@ test("counts the requirements, and takes one Primary and one Baseline", async ({
   await page.goto(toolOf(project, REQS_AND_CONSTRAINTS))
 
   await expect(
-    page.getByRole("complementary", { name: "Sidebar" }).getByRole("link", {
+    frame(page).getByRole("link", {
       name: /Req & Constraints|Subsystems & TRL|Trade Study & Supply/,
     })
   ).toHaveText([

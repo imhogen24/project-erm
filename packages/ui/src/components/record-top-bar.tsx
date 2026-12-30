@@ -121,10 +121,8 @@ export function RecordTopBar({
       <div className="relative flex items-stretch">
         <BackCell href={projectHref} />
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 py-4 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
+          <div data-slot="record-name" className="flex min-w-0 flex-col gap-2">
             <div
-              data-slot="record-project"
-              data-always={showsProject}
               className={cn(
                 "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground",
                 !showsProject && "xl:hidden"
@@ -140,13 +138,17 @@ export function RecordTopBar({
               <h1 className="text-2xl font-semibold tracking-tight break-words">
                 {title}
               </h1>
-              <StateBadge state={state} />
-              {badges}
-              {iteration !== undefined && (
-                <Badge variant="outline" className="tabular-nums">
-                  Iteration {iteration}
-                </Badge>
-              )}
+              {/* No box of its own here, so each chip wraps alone. An app whose chips
+                  stay together gives it one. */}
+              <div data-slot="record-chips" className="contents">
+                <StateBadge state={state} />
+                {badges}
+                {iteration !== undefined && (
+                  <Badge variant="outline" className="tabular-nums">
+                    Iteration {iteration}
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
           {(action || exportHref || dataHref) && (

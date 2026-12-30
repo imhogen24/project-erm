@@ -17,6 +17,7 @@ import Link from "next/link"
 import { Fragment } from "react"
 
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { LookMenuScroll } from "@/components/look/menu-scroll"
 import { LookPhaseTree } from "@/components/look/phase-tree"
 import { MinutesButton } from "@/components/minutes/minutes-button"
 import type { ProjectLink } from "@/lib/menu-links"
@@ -61,7 +62,7 @@ export function ProjectNav({
   pages: ProjectLink[]
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <LookMenuScroll>
       <div className="nav-section py-0">
         <NavLink
           href={back}
@@ -106,6 +107,6 @@ export function ProjectNav({
           empty="No screens yet"
         />
       </div>
-    </div>
+    </LookMenuScroll>
   )
 }

@@ -11,14 +11,20 @@ import {
 import { previews } from "@/scripts/db/preview"
 import { SEED_PASSWORD } from "@/scripts/db/seed-data"
 
+import { controlsOutOfPlace } from "./support/controls"
 import { fillSignIn, withDatabase } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
 // Every screen of scripts/db/preview.ts on a phone, each as the person named there. A shared
 // style that is changed for one screen changes the others too, and this is where that shows.
-// It reads numbers and takes no pictures, and signs in once for each person.
+// It reads numbers and takes no pictures, and signs in once for each person. On a phone and
+// on a wide screen it also reads that every link and button is where it is drawn.
 
 const WIDTHS = [390, 320]
+
+// The links and buttons are read on a phone and on a wide screen, in a window as high as
+// most pages are long.
+const CONTROL_WIDTHS = [390, 1440]
 
 // Screens that are left out, each by its path as it stands in preview.ts, with the reason.
 // There is none.
@@ -259,15 +265,27 @@ const measured = (page: Page) =>
 async function wrongAt(page: Page, path: string, email: string) {
   await page.setViewportSize({ width: WIDTHS[0]!, height: 800 })
 
+  // What the page itself reports while it is made ready, such as React finding other
+  // words than the server sent.
+  const found: string[] = []
+
+  const report = ({ message }: Error) =>
+    found.push(`${path} reports an error: ${message.slice(0, 160)}`)
+
+  page.on("pageerror", report)
+
   const response = await page.goto(await addressOf(path, email))
   const status = response?.status()
 
   // A screen that does not open has nothing to measure.
   if (status !== (isMissing(email, path) ? 404 : 200)) {
+    page.off("pageerror", report)
+
     return [`${path} answers ${status}`]
   }
 
-  const found: string[] = []
+  await page.locator("html[data-hydrated]").waitFor()
+  page.off("pageerror", report)
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 })
@@ -279,6 +297,27 @@ async function wrongAt(page: Page, path: string, email: string) {
     }
 
     found.push(...wrong.map((each) => `${path} at ${width}px: ${each}`))
+  }
+
+  for (const width of CONTROL_WIDTHS) {
+    await page.setViewportSize({ width, height: 2000 })
+
+    // A table chooses between rows and cards by its own width, a frame after the window
+    // changed. The page is read as it stands after that.
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => setTimeout(done))
+          )
+        )
+    )
+
+    found.push(
+      ...(await controlsOutOfPlace(page)).map(
+        (each) => `${path} at ${width}px: ${each}`
+      )
+    )
   }
 
   return found

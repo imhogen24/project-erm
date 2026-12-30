@@ -38,7 +38,7 @@
 
 /* The page goes on into the entry of the open one: the same ground, and no line between. */
 .look-open-entry[data-open="true"] {
-  min-width: 7rem;
+  min-width: min(7rem, 25%);
   background: var(--look-panel-2);
   color: var(--look-ink-full);
 }
@@ -95,6 +95,11 @@
     scroll-padding-bottom: calc(
       var(--look-window-foot) + var(--look-space-12) + var(--look-space-4)
     );
+  }
+
+  /* With buttons at the foot of the page, what gets the focus is over both. */
+  :root:has(.look-open-frame):has(.look-dock) {
+    scroll-padding-bottom: calc(8rem + var(--look-window-foot));
   }
 
   .look-open-frame {
@@ -206,6 +211,36 @@
   .look-open-link {
     gap: 0.375rem;
     padding-inline-start: var(--look-side-small);
+  }
+}
+
+/* Where not even the number of a screen has room, as with the text twice as large, it goes
+   before the ring, which says the same on most of them, and before Close, which an entry has
+   once it is open. */
+@container (max-width: 4.5rem) {
+  .look-open-entry:not([data-open="true"]) {
+    & .look-open-link {
+      padding-inline: 0;
+      margin-inline-end: 0;
+    }
+
+    & .look-ring,
+    & .look-kept-button {
+      display: none;
+    }
+
+    /* The whole words that fit on its one line, so no two names run together. */
+    & .truncate {
+      height: var(--look-line-one);
+      text-overflow: clip;
+      white-space: normal;
+    }
+  }
+}
+
+@container (max-width: 6.5rem) {
+  .look-open-entry[data-open="true"] .look-ring {
+    display: none;
   }
 }
 

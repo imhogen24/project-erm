@@ -359,7 +359,9 @@ test("the supervisor reads, comments on a row and approves", async ({
     .click()
   await expect(page).toHaveURL(/\/reviews$/)
   await page.goto(`${project.path}/phases/03H`)
-  await expect(page.getByText("Open", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
 })
 
 test("an existing line picks its stations and has no P5", async ({ page }) => {

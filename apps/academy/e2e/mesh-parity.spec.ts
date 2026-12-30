@@ -119,7 +119,9 @@ test("menu lists all three simulation screens, and Mesh & Parity follows typing,
 
   await page.goto(`${project.path}/phases/02D`)
   await expect(check(page, "G-4.3")).toContainText("Refine the mesh: MSH-01.")
-  await expect(check(page, "G-4.4")).toContainText("More than 5% apart: PAR-01.")
+  await expect(check(page, "G-4.4")).toContainText(
+    "More than 5% apart: PAR-01."
+  )
 
   // Restore valid values, then check wrong-answer messages and clear them.
   await page.goto(toolOf(project, MESH_PARITY))
@@ -164,11 +166,15 @@ test("menu lists all three simulation screens, and Mesh & Parity follows typing,
     .getByRole("button", { name: "Remove", exact: true })
     .press("Enter")
   await expect(page.getByText("Add at least 5 rows.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Remove MSH-04" })).toBeFocused()
+  await expect(
+    page.getByRole("button", { name: "Remove MSH-04" })
+  ).toBeFocused()
 
   // Add the fifth row back for SIM-05, then rename SIM-05 on P4.1.
   await table(page, MESH)
-    .locator("xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]")
+    .locator(
+      "xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]"
+    )
     .getByRole("button", { name: "Add row" })
     .first()
     .click()
@@ -214,9 +220,7 @@ test("supervisor limits, phase submission and approval lock P4 and open P5", asy
 
   await page.goto(`${project.path}/limits`)
 
-  const meshRow = page
-    .getByRole("row")
-    .filter({ hasText: "Mesh change limit" })
+  const meshRow = page.getByRole("row").filter({ hasText: "Mesh change limit" })
 
   const parityRow = page
     .getByRole("row")
@@ -315,7 +319,9 @@ test("supervisor limits, phase submission and approval lock P4 and open P5", asy
   await expect(page.getByText("Approved").first()).toBeVisible()
 
   await page.goto(`${project.path}/phases/02E`)
-  await expect(page.getByText("Open").first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
 })
 
 test("canvas saves and reopens a picture, and 375px light and dark have no sideways scroll", async ({

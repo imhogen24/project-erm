@@ -112,7 +112,7 @@ export function KeptPagesHere({
   children: ReactNode
 }) {
   const store = useKeptStore()
-  const { known, put, arrive, focusNextRef } = store
+  const { known, put, setOpened, settleOpened, arrive, focusNextRef } = store
   const router = useRouter()
   const path = usePathname()
   const openOneMinutes = useOpenOneMinutes()
@@ -152,6 +152,11 @@ export function KeptPagesHere({
 
   // Remembering is a note beside the page. When it fails nothing is said.
   const screenKey = screen?.key
+  const screenRef = useRef(screen)
+
+  useEffect(() => {
+    screenRef.current = screen
+  })
 
   useEffect(() => {
     arrive()
@@ -164,15 +169,27 @@ export function KeptPagesHere({
       setTimeout(() => focusOn(next))
     }
 
-    if (projectId && screenKey) {
-      void rememberOpenedAction({
-        page: { projectId, kind: "screen", key: screenKey },
-        projectId,
-      })
+    const opened = screenRef.current
+
+    if (projectId && opened) {
+      // Until the server knows it, so it stays when somebody goes on or back at once.
+      setOpened(opened)
+
+      void rememberOpenedAction({ page: nameOf(opened), projectId })
         .then((answer) => answer && put(answer.kept))
         .catch(() => undefined)
+        .finally(() => settleOpened(pageId(opened)))
     }
-  }, [path, projectId, screenKey, arrive, focusNextRef, put])
+  }, [
+    path,
+    projectId,
+    screenKey,
+    arrive,
+    focusNextRef,
+    put,
+    setOpened,
+    settleOpened,
+  ])
 
   // As they open, and once more as they close, when they may have another title.
   useEffect(() => {
@@ -278,20 +295,17 @@ export function KeptPagesHere({
 
     setFailed(undefined)
 
-    try {
-      const answer = await save({ page: nameOf(which), projectId })
+    const answer = await save({ page: nameOf(which), projectId }).catch(
+      () => undefined
+    )
 
-      if (answer) {
-        put(answer.kept)
-      }
+    if (answer) {
+      put(answer.kept)
+    }
 
-      if (!answer || answer.refusal) {
-        setFailed(id)
-      }
-    } catch {
+    // Another press on the same page still runs, and what it says counts.
+    if (store.settlePinned(id) && (!answer || answer.refusal)) {
       setFailed(id)
-    } finally {
-      store.settlePinned(id)
     }
   }
 

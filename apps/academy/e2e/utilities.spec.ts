@@ -427,7 +427,9 @@ test("supervisor limits, unset supply, full P4 approval, Linked projects and PDF
 
   await signIn(page, full.leader.email)
   await page.goto(`${full.project.path}/phases/03E`)
-  await expect(page.getByText("Open", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
 
   await page.goto(full.linked)
 

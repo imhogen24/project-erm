@@ -17,6 +17,7 @@ import {
   useOwnEntries,
 } from "@/components/standards/standards-provider"
 import { ownStandardMessages } from "@/lib/own-standards"
+import { downloadSaved } from "@/lib/download-saved"
 import {
   commandGroupsOf,
   type AcademyRow,
@@ -37,15 +38,6 @@ function screenAt(
         version: version === null ? undefined : Number(version),
       }
     : undefined
-}
-
-// Downloads as the link Export PDF does, without leaving the page.
-function download(href: string) {
-  const link = document.createElement("a")
-
-  link.href = href
-  link.download = ""
-  link.click()
 }
 
 // Academy's command menu, around every signed-in page: its rows, and what picking one
@@ -121,10 +113,7 @@ export function AcademyCommandMenu({
 
         break
       case "download":
-        // So the file has what was just typed. When that fails it has what is saved,
-        // and the page says so.
-        await saveAll()
-        download(action.href)
+        await downloadSaved(action.href)
     }
   }
 

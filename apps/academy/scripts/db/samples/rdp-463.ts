@@ -80,21 +80,21 @@ export const importedPeeler: Sample = {
       screen: "Import data (RDP-463)",
       loginAs: selinaOfori.email,
       path: "/projects",
-      expect: `Open Cassava Peeler with Imported Specs, then P1.6 Master Design Spec. Import data is before Export PDF. It takes the files in ${files}. good-specs.json lists "Changes, 3": DS-001 with 180 and "Was: 150", DS-018 removed and the new row DS-022; closed without saving, nothing has changed. Save changes shows the new answers at once, and typing in another cell keeps them. wrong-specs.json lists "Master design specification, DS-002, F/S/W" under To correct, with Save changes off. Export data loaded back says "Nothing would change." A file of P1.1, a picture renamed to .json and a file over 1 MB each say what is wrong. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.`,
+      expect: `Open Cassava Peeler with Imported Specs, then P1.6 Master Design Spec. Import data is before Export. It takes the files in ${files}. good-specs.json lists "Changes, 3": DS-001 with 180 and "Was: 150", DS-018 removed and the new row DS-022; closed without saving, nothing has changed. Save changes shows the new answers at once, and typing in another cell keeps them. wrong-specs.json lists "Master design specification, DS-002, F/S/W" under To correct, with Save changes off. Export data loaded back says "Nothing would change." A file of P1.1, a picture renamed to .json and a file over 1 MB each say what is wrong. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.`,
     },
     {
       screen: "Import data on a screen nobody started (RDP-463)",
       loginAs: selinaOfori.email,
       path: "/projects",
       expect:
-        "Open Cassava Peeler with Imported Specs, then P1.2 Life Phase Analysis. It has Import data and no Export PDF. A data file of P1.2 from this project starts the screen.",
+        "Open Cassava Peeler with Imported Specs, then P1.2 Life Phase Analysis. It has Import data and no Export. A data file of P1.2 from this project starts the screen.",
     },
     {
       screen: "No Import data for a supervisor (RDP-463)",
       loginAs: mensahBonsu.email,
       path: "/projects",
       expect:
-        "Cassava Peeler with Imported Specs. Its screens have Export PDF and Export data, and no Import data. As student.lead@university.example, whose workspace is on Academy Free, no screen has it either.",
+        "Cassava Peeler with Imported Specs. Its screens have Export, and no Import data. As student.lead@university.example, whose workspace is on Academy Free, no screen has it either.",
     },
   ],
 }

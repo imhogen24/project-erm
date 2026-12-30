@@ -10,6 +10,7 @@ import { z } from "zod"
 import {
   authIconClass,
   authInputClass,
+  authLabelClass,
 } from "@imhogen/ui/components/auth-fields"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
@@ -82,7 +83,9 @@ export function ForgotPasswordForm() {
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="email" className={authLabelClass}>
+                Email
+              </FieldLabel>
               <div className="relative">
                 <EnvelopeSimpleIcon className={authIconClass} />
                 <Input

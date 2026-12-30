@@ -14,6 +14,7 @@ import { textOf } from "@imhogen/ui/components/field-control"
 import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import { OnSiteSignaturePad } from "@imhogen/ui/components/on-site-signature-pad"
+import { useRecordApp } from "@imhogen/ui/components/record-app"
 import { useRowComments } from "@imhogen/ui/components/row-comments"
 import {
   SendBackButton,
@@ -26,8 +27,8 @@ import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { namedRows } from "@imhogen/engine/fields/comment-rows"
 import { itemGridsOf } from "@imhogen/engine/fields/item-grid"
-import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
-import { ownIdPicksOf } from "@imhogen/engine/fields/own-rows"
+import { isWaiting, keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
+import { rowPicksOf } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -42,6 +43,9 @@ import {
 import { answerAt } from "@imhogen/ui/lib/answer-at"
 import { showFirstWrong } from "@imhogen/ui/lib/first-wrong"
 import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
+import { keptPartsOf } from "@imhogen/ui/lib/use-form-steps"
+import { useSaveShortcut } from "@imhogen/ui/lib/open-forms"
+import { withOtherIds } from "@imhogen/ui/lib/kept-rows"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
@@ -253,6 +257,7 @@ export function RecordForm({
   working = false,
 }: Props) {
   const router = useRouter()
+  const { undo } = useRecordApp()
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
   const [isAnswered, setIsAnswered] = useState(false)
@@ -324,7 +329,8 @@ export function RecordForm({
     save,
     kept: keptColumnsOf(tool.fields),
     grids: itemGridsOf(tool.fields),
-    picks: ownIdPicksOf(tool.fields),
+    picks: rowPicksOf(tool.fields),
+    renewsFrom: undo?.savedRows === "asNew" ? values : undefined,
     onSaved: () => {
       if (sheet.latest.current.recordId && sheet.latest.current.updatedAt) {
         onSaved?.({
@@ -346,14 +352,23 @@ export function RecordForm({
 
   useEffect(() => {
     if (lastHeld.current) {
+      // An ID a row gave up leads to its new one.
+      lastHeld.current = withOtherIds(
+        keptPartsOf(tool.fields),
+        lastHeld.current,
+        (id) => (isWaiting(id) ? undefined : given.get(id))
+      )
       onValuesChange?.(lastHeld.current, given)
     }
-  }, [given, onValuesChange])
+  }, [given, onValuesChange, tool.fields])
 
   // After a refused step the first thing marked is brought into view, once the
   // marks are drawn and the form can be used again: on a phone it can be far
   // from the button pressed.
   const form = useRef<HTMLDivElement>(null)
+
+  useSaveShortcut(form, sheet.saveAsked, canWrite)
+
   const wasRefused = useRef(false)
 
   useEffect(() => {

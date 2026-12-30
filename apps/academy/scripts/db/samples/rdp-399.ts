@@ -125,7 +125,7 @@ export const thesisSample: Sample = {
       loginAs: thesisLead.email,
       path: "/projects/<the id of IGA-2026-399>/tools/02G-CH-04",
       expect:
-        'Export PDF in the top bar downloads "CH-04 Concept Synthesis & Selection - Cassava Peeler with Drip Tray.pdf": the chapter alone, numbered 2 with Table 2.1 as in the thesis, with the watermark.',
+        'Export in the top bar, then PDF, downloads "CH-04 Concept Synthesis & Selection - Cassava Peeler with Drip Tray.pdf": the chapter alone, numbered 2 with Table 2.1 as in the thesis, with the watermark.',
     },
     {
       screen: "Export PDF of a thesis on Capstone Pro (RDP-402)",

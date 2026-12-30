@@ -13,6 +13,7 @@ import {
   minutesPdfPath,
   projectPath,
   recordDataPath,
+  recordXlsxPath,
   screenPdfPath,
   toolPath,
 } from "@/lib/project-paths"
@@ -184,7 +185,7 @@ type Group = CommandRows<Entry> & {
 const together = (...parts: (string | false | undefined | null)[]) =>
   parts.filter(Boolean).join(", ")
 
-// Export PDF and Export data of a screen, as the buttons on its page give them.
+// Export PDF, Export Excel and Export data of a screen, as Export on its page gives them.
 function downloads(
   id: string,
   title: string,
@@ -204,6 +205,13 @@ function downloads(
       name: "Export PDF",
       words: `download ${toolId}`,
       action: { kind: "download", href: screenPdfPath(asked) },
+    },
+    {
+      ...entry,
+      id: `${id}:xlsx`,
+      name: "Export Excel",
+      words: `download xlsx spreadsheet ${toolId}`,
+      action: { kind: "download", href: recordXlsxPath(recordId, version) },
     },
     {
       ...entry,

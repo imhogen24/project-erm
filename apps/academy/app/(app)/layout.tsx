@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 
+import { FormShortcuts } from "@imhogen/ui/components/form-shortcuts"
 import { sidebarCookie, type SidebarState } from "@imhogen/ui/lib/sidebar-state"
 import { MinutesProvider } from "@/components/minutes/minutes-provider"
 import { StandardsProvider } from "@/components/standards/standards-provider"
@@ -20,6 +21,7 @@ export default async function Layout({
 
   return (
     <div data-sidebar={sidebar} className="contents">
+      <FormShortcuts />
       <StandardsProvider>
         <MinutesProvider>{children}</MinutesProvider>
       </StandardsProvider>

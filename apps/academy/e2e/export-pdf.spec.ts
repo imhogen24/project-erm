@@ -14,6 +14,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { exportButton, exportWithKeys } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 
 const DESIGN_BRIEF = "02A-P1.1"
@@ -22,20 +23,12 @@ const SPEC = "02A-P1.6"
 
 const PHONE = { width: 375, height: 812 }
 
-const exportLink = (page: Page) =>
-  page.getByRole("link", { name: "Export PDF", exact: true })
-
 const toolOf = (project: { path: string }, toolId: string) =>
   `${project.path}/tools/${toolId}`
 
 // The file the button gives, pressed with the keyboard.
 async function download(page: Page) {
-  const started = page.waitForEvent("download")
-
-  await exportLink(page).focus()
-  await page.keyboard.press("Enter")
-
-  const file = await started
+  const file = await exportWithKeys(page, "PDF")
   const pages = await readPdf(await readFile(await file.path()))
 
   return {
@@ -57,10 +50,10 @@ test("the button comes with the first save, and gives the screen as it is", asyn
   const objective = page.getByLabel("Primary Objective *", { exact: true })
 
   await expect(objective).toBeVisible()
-  await expect(exportLink(page)).toHaveCount(0)
+  await expect(exportButton(page)).toHaveCount(0)
   await objective.fill("Peel ≥ 150 kg/hr for ₵ 4,800.")
   await expect(page.getByText("✓ Saved")).toBeVisible()
-  await expect(exportLink(page)).toBeVisible()
+  await expect(exportButton(page)).toBeVisible()
 
   const { name, pages, text, marked } = await download(page)
 
@@ -165,7 +158,7 @@ test("on a phone the button fits, in light and dark", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme })
     await page.goto(toolOf(project, DESIGN_BRIEF))
-    await expect(exportLink(page)).toBeVisible()
+    await expect(exportButton(page)).toBeVisible()
     expect(await sidewaysScroll(page)).toBe(0)
   }
 })

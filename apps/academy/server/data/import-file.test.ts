@@ -33,7 +33,7 @@ const problemWith = (change: Parameters<typeof JSON.stringify>[0]) =>
   problemOf(JSON.stringify({ ...file, ...change }))
 
 const NOT_OURS =
-  "This is not a data file from Academy. Use Export data to get one."
+  "This is not a data file from Academy. Use Export, Data (JSON) to get one."
 
 describe("which file is accepted", () => {
   it("takes one of this screen, whatever its phase and its hash", () => {

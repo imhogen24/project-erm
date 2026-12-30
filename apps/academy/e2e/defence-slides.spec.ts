@@ -26,6 +26,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { exportFile } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { standInForUploadThing } from "./support/upload-thing"
@@ -188,9 +189,7 @@ test("a student accepts a slide, moves it up and downloads the PDF, with the key
   expect(pages.map(({ text }) => text).join(" ")).not.toContain("Spoken words")
   expect(await headings(project.id)).toEqual([MET, "What the machine must do"])
 
-  const printed = await download(page, () =>
-    page.getByRole("link", { name: "Export PDF" }).click()
-  )
+  const printed = await download(page, () => exportFile(page, "PDF"))
 
   expect(printed.pages.map(({ text }) => text).join(" ")).toContain(
     "Spoken words"

@@ -14,6 +14,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { exportButton, exportWithKeys } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 
 const DESIGN_BRIEF = "02A-P1.1"
@@ -22,24 +23,12 @@ const SPEC = "02A-P1.6"
 
 const PHONE = { width: 375, height: 812 }
 
-const link = (page: Page, name: string) =>
-  page.getByRole("link", { name, exact: true })
-
-const dataLink = (page: Page) => link(page, "Export data")
-
 const toolOf = (project: { path: string }, toolId: string) =>
   `${project.path}/tools/${toolId}`
 
-// The file the button gives, reached from Export PDF with the keyboard alone.
+// The file the button gives, with the keyboard alone.
 async function download(page: Page) {
-  const started = page.waitForEvent("download")
-
-  await link(page, "Export PDF").focus()
-  await page.keyboard.press("Tab")
-  await expect(dataLink(page)).toBeFocused()
-  await page.keyboard.press("Enter")
-
-  const file = await started
+  const file = await exportWithKeys(page, "Data (JSON)")
 
   return {
     name: file.suggestedFilename(),
@@ -60,10 +49,10 @@ test("the button comes with the first save, and gives the answers", async ({
   const objective = page.getByLabel("Primary Objective *", { exact: true })
 
   await expect(objective).toBeVisible()
-  await expect(dataLink(page)).toHaveCount(0)
+  await expect(exportButton(page)).toHaveCount(0)
   await objective.fill("Peel ≥ 150 kg/hr for ₵ 4,800.")
   await expect(page.getByText("✓ Saved")).toBeVisible()
-  await expect(dataLink(page)).toBeVisible()
+  await expect(exportButton(page)).toBeVisible()
 
   const { name, data } = await download(page)
 
@@ -156,7 +145,7 @@ test("everyone else gets Page not found, and signed out it leads to Sign in", as
   }
 })
 
-test("on a phone both buttons fit, in light and dark", async ({ page }) => {
+test("on a phone the menu fits, in light and dark", async ({ page }) => {
   const { project, supervisor } = await makeSubmittedPhase()
 
   await page.setViewportSize(PHONE)
@@ -165,8 +154,14 @@ test("on a phone both buttons fit, in light and dark", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme })
     await page.goto(toolOf(project, DESIGN_BRIEF))
-    await expect(link(page, "Export PDF")).toBeVisible()
-    await expect(dataLink(page)).toBeVisible()
+    await exportButton(page).click()
+
+    for (const name of ["PDF", "Excel", "Data (JSON)"]) {
+      await expect(
+        page.getByRole("menuitem", { name, exact: true })
+      ).toBeInViewport({ ratio: 1 })
+    }
+
     expect(await sidewaysScroll(page)).toBe(0)
   }
 })

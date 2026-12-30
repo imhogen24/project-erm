@@ -9,11 +9,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
 } from "react"
 
+import { useOnApple } from "@imhogen/ui/lib/use-on-apple"
+import { WINDOWS } from "@imhogen/ui/lib/windows"
 import {
   Command,
   CommandDialog,
@@ -42,12 +43,6 @@ export type CommandRows<Row extends CommandRow> = {
 }
 
 const NOTHING_FITS = "Nothing fits. Try other words."
-
-// A window that can hold text nobody saved yet, or that uses the keys itself, such as
-// the drawing canvas.
-const WINDOWS = ["dialog-content", "sheet-content", "alert-dialog-content"]
-  .map((slot) => `[data-slot="${slot}"]:not([data-state="closed"])`)
-  .join(", ")
 
 // Ctrl+K or Cmd+K, also with Caps Lock. With Shift or Alt it is another shortcut.
 export const isMenuKey = (
@@ -340,15 +335,11 @@ function CommandBox<Row extends CommandRow>({
   )
 }
 
-const noChange = () => () => undefined
-
-const isApple = () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
-
 // The row of an app's menu that opens the command menu. It looks like a NavLink. The keys
 // are only in the sidebar, as a phone has none.
 export function CommandMenuButton({ children }: { children: ReactNode }) {
   const open = useContext(OpenMenu)
-  const onApple = useSyncExternalStore(noChange, isApple, () => false)
+  const onApple = useOnApple()
 
   return (
     <button

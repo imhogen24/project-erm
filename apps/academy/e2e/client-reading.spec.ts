@@ -36,6 +36,7 @@ import {
   withDatabase,
   writeOnScreen,
 } from "./support/data"
+import { exportButton } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { fillLock, makeThesis } from "./support/thesis"
 
@@ -139,7 +140,11 @@ async function makeFinishedProjectFor(clientId: string) {
 
     await approvePhase({
       ctx: asPerson(database, supervisor),
-      input: { projectId: project.id, workbook: "02G", submissionId: pending!.id },
+      input: {
+        projectId: project.id,
+        workbook: "02G",
+        submissionId: pending!.id,
+      },
     })
 
     await database.insert(projectClients).values({
@@ -255,9 +260,7 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   ).toBeVisible()
   await expect(page.locator("main")).toContainText("Approved, version 1")
   await expect(page.locator("main")).toContainText(supervisor.name)
-  await expect(
-    page.getByRole("link", { name: project.title })
-  ).toBeVisible()
+  await expect(page.getByRole("link", { name: project.title })).toBeVisible()
 
   // No team boxes (checks, sign-off, reviews, changes, minutes).
   for (const forbidden of [
@@ -285,7 +288,7 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
     { timeout: 30_000 }
   )
 
-  // Top bar shows project title, ID, route, Locked and Export PDF (no Export data, no Prepared/Checked by).
+  // Top bar shows project title, ID, route, Locked and Export PDF (no menu of exports, no Prepared/Checked by).
   const header = page.locator('header[aria-label="Document control"]')
 
   await expect(header).toContainText(project.title)
@@ -293,7 +296,7 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   await expect(header).toContainText("Locked")
   await expect(header).not.toContainText("Prepared by")
   await expect(header).not.toContainText("Checked by")
-  await expect(header.getByRole("link", { name: "Export data" })).toHaveCount(0)
+  await expect(exportButton(page)).toHaveCount(0)
 
   const exportPdf = header.getByRole("link", { name: "Export PDF" })
 
@@ -308,7 +311,9 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   // Shows approved v1 ">=150 kg/hr" and NOT draft ">=180 kg/hr" or comment canary.
   await expect(page.locator("main")).toContainText(">=150 kg/hr")
   await expect(page.locator("main")).not.toContainText(">=180 kg/hr")
-  await expect(page.locator("main")).not.toContainText("Internal comment canary")
+  await expect(page.locator("main")).not.toContainText(
+    "Internal comment canary"
+  )
 
   // No comments or row comment buttons.
   await expect(

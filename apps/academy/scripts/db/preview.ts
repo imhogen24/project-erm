@@ -1001,11 +1001,25 @@ const screens: Preview[] = [
       'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set Measured Result of TST-06 to 0, ECO-P6-01 to tested again and Closed, all five release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
   },
   {
+    screen: "Undo, redo and Ctrl+S on a screen (RDP-510)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015>/tools/03A-P1.2",
+    expect:
+      "Undo and Redo are first in the head, both off. Emptying the finding of OBS-03 changes SOP deviations from 4 to 3; Ctrl+Z brings the text and the 4 back with the focus on it, and Ctrl+Y takes both away. Three letters typed quickly go away together. Ctrl+S says ✓ Saved and never opens the browser's window. With the text pop-up of a cell open, Ctrl+Z changes only the text in it. A saved observation that was removed comes back with the next ID. Export has PDF, Excel and Data (JSON), and the Excel file has About, Answers and a sheet for each table. In Minutes, the draft's bar has its own Undo and Redo. Reset the database afterwards.",
+  },
+  {
+    screen: "Export as the supervisor, without Undo (RDP-510)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-015>/tools/03A-P1.2",
+    expect:
+      'The same screen as text, with Export and its three choices, and no Undo or Redo. Ctrl+K, then "excel", finds Export Excel.',
+  },
+  {
     screen: "Export PDF of an approved screen (RDP-387)",
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
     expect:
-      'Export PDF at the right of the top bar downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
+      'Export at the right of the top bar, then PDF, downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
   },
   {
     screen: "Export PDF on Capstone Pro (RDP-387)",
@@ -1033,7 +1047,7 @@ const screens: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
     expect:
-      'Export data, right after Export PDF, downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.json", also with the keyboard alone. Its phase is approved, version 2. The payload has 21 specifications, DS-001 as "At least" with the number 150, and worked_out has Complete for each. Downloaded twice, only exported_at differs. P1.1 Design Brief says >=180 kg/hr and names the two files of its context diagram; with ?version=1 the file ends in " - version 1.json", says version 1 and >=150 kg/hr, and has another sha256_hash. Check light, dark and 375px.',
+      'Export, then Data (JSON), downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.json", also with the keyboard alone. Its phase is approved, version 2. The payload has 21 specifications, DS-001 as "At least" with the number 150, and worked_out has Complete for each. Downloaded twice, only exported_at differs. P1.1 Design Brief says >=180 kg/hr and names the two files of its context diagram; with ?version=1 the file ends in " - version 1.json", says version 1 and >=150 kg/hr, and has another sha256_hash. Check light, dark and 375px.',
   },
   {
     screen: "Export data on Capstone Pro (RDP-388)",
@@ -1138,7 +1152,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.1",
     expect:
-      'Search is first in the menu, ruled off, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Menu has Search first, without the keys. Check light, dark and the keyboard alone.',
+      'Search is first in the menu, ruled off, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF, Export Excel and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Menu has Search first, without the keys. Check light, dark and the keyboard alone.',
   },
   {
     screen: "The command menu, for a supervisor (RDP-425)",

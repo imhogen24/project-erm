@@ -65,6 +65,10 @@ export function defaultFileAddress(
 }
 
 export type RecordApp = {
+  // Undo and redo in the form, across its saves. `savedRows` is what becomes of a row an
+  // undo brings back after a save had removed it: a new row with a new ID, or the same
+  // one, for an app whose server still has it. Left out, the form has neither.
+  undo?: { savedRows: "asNew" | "asTheyWere" }
   // Whether the tool's system cells follow what is typed, such as D1.14's
   // totals.
   hasLiveValues: (toolId: string) => boolean

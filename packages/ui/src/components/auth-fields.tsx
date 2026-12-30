@@ -16,6 +16,9 @@ export const newPassword = z
   .string()
   .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)
 
+// The label of every field before signing in: one size on all of these pages.
+export const authLabelClass = "text-sm"
+
 export const authInputClass = "h-12 bg-background ps-10 text-base md:text-base"
 
 export const authIconClass =
@@ -30,7 +33,7 @@ type FieldProps = {
 export function FullNameField({ field, fieldState }: FieldProps) {
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor="name" className="text-sm">
+      <FieldLabel htmlFor="name" className={authLabelClass}>
         Full name
       </FieldLabel>
       <div className="relative">
@@ -54,7 +57,7 @@ export function NewPasswordField({ field, fieldState }: FieldProps) {
 
   return (
     <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor="password" className="text-sm">
+      <FieldLabel htmlFor="password" className={authLabelClass}>
         Password
       </FieldLabel>
       <div className="relative">

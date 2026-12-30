@@ -28,6 +28,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { exportFile } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 
@@ -224,7 +225,7 @@ async function makeDraftedThesis() {
 async function exportChapterPdf(page: Page) {
   const started = page.waitForEvent("download")
 
-  await page.getByRole("link", { name: "Export PDF" }).click()
+  await exportFile(page, "PDF")
 
   const file = await started
 
@@ -364,7 +365,9 @@ test("student inspects sources, accepts both drafted sections, edits, exports PD
 
   await expect(dialog(page)).toHaveCount(0)
   await expect(suggestionsHeading(page, 2)).toBeFocused()
-  await expect(page.getByRole("status").filter({ hasText: "2 sections drafted." })).toBeAttached()
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 sections drafted." })
+  ).toBeAttached()
 
   await suggestionsBox(page, 2)
     .getByRole("button", { name: /^Reject:/ })
@@ -571,7 +574,10 @@ test("locks the sheet during a slow Accept, keeps another student's edits across
         values: {
           ...ch08!.payload,
           sections: [
-            { heading: "Emergency stop", text: "Teammate filled this already." },
+            {
+              heading: "Emergency stop",
+              text: "Teammate filled this already.",
+            },
             {
               heading: "Tests against the specification",
               text: "Kept section.",

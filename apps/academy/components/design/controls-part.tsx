@@ -4,6 +4,7 @@ import { DownloadSimpleIcon, PlusIcon } from "@phosphor-icons/react"
 import { useId, useState } from "react"
 
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { StepButtons } from "@imhogen/ui/components/step-buttons"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import {
@@ -26,6 +27,7 @@ import { LookHint } from "@/components/look/hint"
 import { LookChip } from "@/components/look/panel"
 import { LookSwitch } from "@/components/look/switch"
 import { LookTabs } from "@/components/look/tabs"
+import { ExportMenu } from "@/components/tools/export-menu"
 
 const tones = [
   {
@@ -183,6 +185,19 @@ export function ControlsPart({ phases }: { phases: readonly string[] }) {
           <Button variant="ghost" size="icon" aria-label="Export data">
             <DownloadSimpleIcon aria-hidden />
           </Button>
+        </div>
+      </Spec>
+      <Spec name="Undo and redo" job="First in the head of a screen.">
+        <StepButtons form="design" />
+      </Spec>
+      <Spec name="Export" job="Every file of a screen, in one menu.">
+        <div className="look-line">
+          <ExportMenu
+            choices={["PDF", "Excel", "Data (JSON)"].map((name) => ({
+              name,
+              href: "#controls",
+            }))}
+          />
         </div>
       </Spec>
       <Spec name="Link" job="Goes to another page.">

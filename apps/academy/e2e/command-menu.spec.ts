@@ -265,14 +265,13 @@ test("a download is the one of the page, and Open meeting minutes opens the pane
   await signIn(page, leader.email)
   await page.goto(`${project.path}/tools/${DESIGN_BRIEF}`)
 
-  for (const [search, name] of [
-    ["pdf p1.1", "Export PDF"],
-    ["json p1.1", "Export data"],
-  ] as const) {
-    const href = await page
-      .getByRole("link", { name, exact: true })
-      .getAttribute("href")
+  const record = await recordOf(project.id, DESIGN_BRIEF)
 
+  for (const [search, name, file] of [
+    ["pdf p1.1", "Export PDF", "pdf"],
+    ["excel p1.1", "Export Excel", "xlsx"],
+    ["json p1.1", "Export data", "data"],
+  ] as const) {
     await openMenu(page)
     await isRead(page)
     await page.keyboard.type(search)
@@ -284,7 +283,9 @@ test("a download is the one of the page, and Open meeting minutes opens the pane
 
     const download = await started
 
-    expect(new URL(download.url()).pathname).toBe(href)
+    expect(new URL(download.url()).pathname).toBe(
+      `/api/records/${record!.id}/${file}`
+    )
     expect(await download.failure()).toBeNull()
   }
 
@@ -363,9 +364,7 @@ test("on an earlier version the rows of the screen download that version", async
   await signIn(page, leader.email)
   await page.goto(`${screen}?version=1`)
 
-  const href = await page
-    .getByRole("link", { name: "Export PDF", exact: true })
-    .getAttribute("href")
+  const record = await recordOf(project.id, SPEC)
 
   await openMenu(page)
   await isRead(page)
@@ -379,7 +378,9 @@ test("on an earlier version the rows of the screen download that version", async
 
   const { pathname, search } = new URL((await started).url())
 
-  expect(`${pathname}${search}`).toBe(href)
+  expect(`${pathname}${search}`).toBe(
+    `/api/records/${record!.id}/pdf?version=1`
+  )
 
   // The screen as it is now is another page than its version, and once it is open,
   // picking it only closes the menu.

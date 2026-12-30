@@ -128,13 +128,14 @@ const spec = {
   Screens: ["P1.6 Master Design Spec, Brief and specifications, Not started"],
   Downloads: [
     "Export PDF, P1.6 Master Design Spec",
+    "Export Excel, P1.6 Master Design Spec",
     "Export data, P1.6 Master Design Spec",
   ],
 }
 
 describe("what a search finds", () => {
   it.each(["p1.6", "P16", "02a-p1.6", "spec master", "  MASTER   spec "])(
-    "%s finds the screen and its two downloads",
+    "%s finds the screen and its downloads",
     (search) => {
       expect(found(search)).toEqual(spec)
     }
@@ -144,10 +145,13 @@ describe("what a search finds", () => {
     expect(found("pdf p1.1")).toEqual({
       Downloads: ["Export PDF, P1.1 Design Brief"],
     })
+    expect(found("excel p1.1")).toEqual({
+      Downloads: ["Export Excel, P1.1 Design Brief"],
+    })
     expect(found("json p1.1")).toEqual({
       Downloads: ["Export data, P1.1 Design Brief"],
     })
-    expect(found("download").Downloads).toHaveLength(6)
+    expect(found("download").Downloads).toHaveLength(8)
   })
 
   it("finds standards as the panel does", () => {
@@ -340,6 +344,7 @@ describe("the screen that is open", () => {
   it("downloads as its page does, also in an earlier version", () => {
     expect(rowsHere({ toolId: "02A-P1.6" })).toMatchObject([
       { action: { href: "/api/records/r-16/pdf" } },
+      { action: { href: "/api/records/r-16/xlsx" } },
       { action: { href: "/api/records/r-16/data" } },
     ])
     expect(rowsHere({ toolId: "02A-P1.6", version: 1 })).toMatchObject([
@@ -347,6 +352,7 @@ describe("the screen that is open", () => {
         detail: "P1.6 Master Design Spec, version 1",
         action: { href: "/api/records/r-16/pdf?version=1" },
       },
+      { action: { href: "/api/records/r-16/xlsx?version=1" } },
       { action: { href: "/api/records/r-16/data?version=1" } },
     ])
   })

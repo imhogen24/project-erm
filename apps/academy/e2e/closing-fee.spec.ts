@@ -5,6 +5,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { giveVoucher, newFinance } from "./support/vouchers"
@@ -95,19 +96,19 @@ test("the leader starts the payment, another student fails, waits and pays, and 
 
   const practice = page.url()
 
-  await button(page, "Fail").click()
+  await practise(page, "Fail")
   await expect(page.getByText(NOT_THROUGH)).toBeVisible()
   await expect(button(page, PAY)).toBeVisible()
 
   // The next try takes the message of the last one away.
   await button(page, PAY).click()
-  await button(page, "Leave it").click()
+  await practise(page, "Leave it")
   await expect(page.getByText(CHECKING).filter({ visible: true })).toBeVisible()
   await expect(page.getByText(NOT_THROUGH)).toHaveCount(0)
   await expect(chip(page)).toHaveText("Not paid")
 
   await button(page, PAY).click()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(chip(page)).toHaveText("Paid")
   await expect(page.getByText(CHECKING)).toHaveCount(0)
   await expect(button(page, PAY)).toHaveCount(0)
@@ -165,7 +166,7 @@ test("a payment that is on its way arrives on the open page, and a stale button 
 
   const practice = other.url()
 
-  await button(other, "Leave it").click()
+  await practise(other, "Leave it")
   await expect(
     other.getByText(CHECKING).filter({ visible: true })
   ).toBeVisible()
@@ -175,7 +176,7 @@ test("a payment that is on its way arrives on the open page, and a stale button 
 
   await phone.goto(practice)
   await phone.route("**/closing-fee/charges/**", (route) => route.abort())
-  await button(phone, "Pay").click()
+  await practise(phone, "Pay")
   await expect(chip(other)).toHaveText("Paid", { timeout: 20_000 })
   await expect(other.getByText(CHECKING)).toHaveCount(0)
 

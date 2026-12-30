@@ -44,7 +44,7 @@ export function MissingAnswersBox({ missing }: { missing: MissingAnswer[] }) {
                   {/* A row may be called by what a person typed. */}
                   <LookListFact label="Answer">
                     {answer !== "-" && (
-                      <Line typed className="text-foreground">
+                      <Line typed className="look-ink-full">
                         {answer}
                       </Line>
                     )}
@@ -90,7 +90,7 @@ export function WorthALookBox({ rows }: { rows: WorthALook[] }) {
               }
               facts={
                 <LookListFact label="What">
-                  <Line typed className="text-foreground">
+                  <Line typed className="look-ink-full">
                     {what}
                   </Line>
                 </LookListFact>

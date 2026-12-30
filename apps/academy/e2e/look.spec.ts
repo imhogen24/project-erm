@@ -553,12 +553,14 @@ test("Your projects and Overview are sent whole, so nothing moves afterwards", a
 
             // Not through page.goto, which waits for hydration.
             await (javaScriptEnabled ? page : page.mainFrame()).goto(path)
-            await expect(page.locator("main .look-item").first()).toBeVisible()
+            await expect(
+              page.locator("main :is(.look-item, .look-list-row)").first()
+            ).toBeVisible()
 
             // The title, what is next, and every row.
             found[`${path} at ${width}px`] = await page
               .locator("main")
-              .locator("h1, .look-next, .look-item")
+              .locator("h1, .look-next, .look-item, .look-list-row")
               .evaluateAll((parts) =>
                 parts.map((part) => part.getBoundingClientRect().top)
               )
@@ -756,18 +758,23 @@ test("on a small phone a target date stays in one piece, also beside a long stat
       all.map((date) => {
         const range = document.createRange()
 
-        range.selectNodeContents(date)
+        // Without its label, which is read out only.
+        const words = date.querySelector(".look-list-says")!
+
+        range.selectNodeContents(words)
 
         return {
-          said: date.textContent,
+          said: words.textContent,
           lines: new Set(
             [...range.getClientRects()].map((line) => Math.round(line.top))
           ).size,
           // Its row, to know that it stands under the name.
           under:
             date.getBoundingClientRect().top -
-            date.parentElement!.firstElementChild!.getBoundingClientRect()
-              .bottom,
+            date
+              .closest('[role="row"]')!
+              .querySelector(".look-list-title")!
+              .getBoundingClientRect().bottom,
         }
       })
     )

@@ -1,0 +1,394 @@
+/* The parts every screen of Academy shares and that are its own: the rings, a state in words,
+   tabs, a switch, a hint, a count, a message, a line of controls. Which part is for which job
+   is in docs/UI_CONTEXT/_.md, "The one family". Every size is a name of look-scale.css. */
+
+/* ---- The rings ---- */
+
+.look-ring {
+  --edge: 100 0;
+  --turn: 0deg;
+  --part: 0 100;
+  display: block;
+  width: var(--look-icon-small);
+  height: var(--look-icon-small);
+  flex-shrink: 0;
+  overflow: visible;
+  color: var(--look-quiet);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.look-ring * {
+  transform-origin: 7px 7px;
+  transition:
+    stroke-dasharray var(--look-quick) ease,
+    transform var(--look-quick) ease,
+    opacity var(--look-quick) ease;
+}
+
+.look-ring,
+.look-ring * {
+  transition-duration: var(--look-quick);
+}
+
+.look-ring {
+  transition: color var(--look-quick) ease;
+}
+
+.look-ring-edge {
+  stroke-dasharray: var(--edge);
+  stroke-linecap: butt;
+  transform: rotate(var(--turn));
+}
+
+/* A thick line around a small circle fills it as a slice. */
+.look-ring-part {
+  stroke-width: 3.8;
+  stroke-dasharray: var(--part);
+  stroke-linecap: butt;
+  transform: rotate(-90deg);
+}
+
+.look-ring :is(.look-ring-dot, .look-ring-disc, .look-ring-back) {
+  fill: currentColor;
+  stroke: none;
+}
+
+.look-ring :is(.look-ring-dot, .look-ring-disc) {
+  transform: scale(0);
+}
+
+.look-ring
+  :is(.look-ring-tick, .look-ring-key, .look-ring-line, .look-ring-back) {
+  opacity: 0;
+}
+
+/* Cut out of the closed ring, in the ground it lies on. */
+.look-ring-tick {
+  stroke: var(--background);
+  stroke-width: 1.6;
+}
+
+.look-ring-key {
+  fill: var(--background);
+  stroke: none;
+}
+
+/* Nobody can work on it yet: an empty ring. */
+.look-ring[data-ring="not_open"] {
+  color: var(--look-off);
+}
+
+.look-ring[data-ring="not_started"] .look-ring-dot {
+  transform: scale(1);
+}
+
+/* The light of the product is spent on what moves, waits, comes back or is in order. */
+.look-ring:is(
+  [data-ring="open"],
+  [data-ring="waiting"],
+  [data-ring="sent_back"],
+  [data-ring="approved"]
+) {
+  color: var(--look-mark);
+}
+
+.look-ring[data-ring="open"] {
+  --part: 40 100;
+}
+
+/* Full inside, and the ring has a gap: somebody else closes it. */
+.look-ring[data-ring="waiting"] {
+  --edge: 80 20;
+  --turn: -20deg;
+  --part: 100 100;
+}
+
+/* It turns back on itself. */
+.look-ring:is([data-ring="sent_back"], [data-ring="failed"]) {
+  --edge: 80 20;
+  --turn: -125deg;
+
+  & .look-ring-back {
+    opacity: 1;
+  }
+}
+
+.look-ring[data-ring="failed"] {
+  color: var(--destructive);
+}
+
+.look-ring:is([data-ring="approved"], [data-ring="locked"]) .look-ring-disc {
+  transform: scale(1);
+}
+
+.look-ring[data-ring="approved"] .look-ring-tick,
+.look-ring[data-ring="locked"] .look-ring-key,
+.look-ring[data-ring="skipped"] .look-ring-line {
+  opacity: 1;
+}
+
+/* Two loose halves around a place that is free. */
+.look-ring[data-ring="nobody"] {
+  --edge: 32 18;
+  --turn: -57.6deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look-ring,
+  .look-ring * {
+    transition: none;
+  }
+}
+
+/* A ring and its word. */
+.look-state {
+  width: fit-content;
+  vertical-align: top;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--look-space-2);
+  color: var(--look-quiet);
+}
+
+/* Beside a word that runs over more lines it stays with the first. */
+.look-state > .look-ring {
+  align-self: flex-start;
+  margin-block: calc((var(--look-line-one) - var(--look-icon-small)) / 2);
+}
+
+/* ---- A number after a name ---- */
+
+.look-number {
+  color: var(--look-quiet);
+  font-weight: var(--look-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Controls in one line: one height, one middle ---- */
+
+/* A chip among them is as high as they are. */
+.look-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--look-space-2);
+}
+
+body:not(:has(.look)) .look-line .look-chip {
+  height: var(--look-press-normal);
+  padding-inline: var(--look-press-side);
+}
+
+.look-line[data-size="small"] {
+  --look-press-normal: var(--look-press-small);
+  --look-press-side: var(--look-press-side-small);
+  --control-height: var(--look-press-small);
+}
+
+/* Before signing in, and for the one main action of a page like that, everything is large. */
+.look-line[data-size="large"],
+.look-entrance {
+  --look-press-normal: var(--look-control-large);
+  --look-press-side: var(--look-side-large);
+  --control-height: var(--look-control-large);
+}
+
+/* ---- Tabs ---- */
+
+.look-tabs {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--look-space-3);
+}
+
+/* Room for the ring of the keyboard, which the box that scrolls would cut off. */
+.look-tabs-places {
+  display: flex;
+  min-width: 0;
+  gap: var(--look-space-1);
+  margin: calc(-1 * var(--look-space-1));
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: var(--look-space-1);
+  scrollbar-width: none;
+}
+
+.look-tab {
+  display: inline-flex;
+  height: var(--look-press-normal);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--look-space-2);
+  border-radius: var(--look-corner-round);
+  padding-inline: var(--look-press-side);
+  color: var(--look-quiet);
+  font-size: var(--look-text-small);
+  font-weight: var(--look-weight-medium);
+  line-height: var(--look-line-one);
+  white-space: nowrap;
+  transition:
+    background-color var(--look-quick) ease,
+    color var(--look-quick) ease;
+}
+
+.look-tab:is(:hover, [data-going]) {
+  background: var(--look-fill);
+  color: var(--foreground);
+}
+
+.look-tab[aria-current="page"] {
+  background: var(--look-fill-hover);
+  color: var(--foreground);
+}
+
+.look-tabs-end {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--look-space-2);
+}
+
+/* The bar under the one that says where you are. */
+.look-view {
+  border-bottom: 1px solid var(--look-hair);
+  padding: var(--look-space-2) calc(var(--look-start) - var(--look-press-side));
+}
+
+/* ---- A switch ---- */
+
+.look-switch-line {
+  display: inline-flex;
+  min-height: var(--look-press-normal);
+  align-items: center;
+  gap: var(--look-space-3);
+  color: var(--look-quiet);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* The whole line is what is pressed, not only the small switch. */
+.look-switch-line > label {
+  display: flex;
+  min-height: inherit;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* ---- A hint ---- */
+
+.look-hint[data-slot="popover-content"] {
+  width: min(20rem, calc(100vw - 2rem));
+  gap: var(--look-space-2);
+  padding: var(--look-space-3) var(--look-space-4);
+  color: var(--foreground);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* ---- A message ---- */
+
+.look-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--look-space-2) var(--look-space-6);
+  color: var(--foreground);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* ---- Words ---- */
+
+/* An ink by its name, for words that weigh more or less than those around them. Red is only
+   for what failed, was refused or is late. */
+.look-ink-full {
+  color: var(--look-ink-full);
+}
+
+.look-ink-quiet {
+  color: var(--look-ink-quiet);
+  font-weight: var(--look-weight-normal);
+}
+
+.look-ink-wrong {
+  color: var(--look-tone-wrong);
+}
+
+/* A sentence that stands beside what matters. */
+.look-beside {
+  color: var(--look-ink-quiet);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* A field for more than one sentence. */
+.look-long-text[data-slot="textarea"] {
+  min-height: calc(5 * var(--look-line-one));
+}
+
+/* ---- Signs of the frame ---- */
+
+/* An icon beside words. */
+.look-icon {
+  width: var(--look-icon-small);
+  height: var(--look-icon-small);
+  flex-shrink: 0;
+}
+
+/* The room of a ring before a name that has no state. */
+.look-ring-room {
+  width: var(--look-icon-small);
+  flex-shrink: 0;
+}
+
+/* The ring of a free place, as large as the face that will stand there. */
+.look-ring.look-ring-seat {
+  width: var(--look-control-normal);
+  height: var(--look-control-normal);
+  stroke-width: 0.6;
+}
+
+.look-faces {
+  display: flex;
+  align-items: center;
+}
+
+.look-faces > .look-face + .look-face {
+  margin-inline-start: calc(-1 * var(--look-space-1));
+}
+
+.look-sidebar-head {
+  display: flex;
+  height: calc(var(--look-place) + var(--look-gap));
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  /* The mark stands over the signs of the menu. */
+  padding-inline: var(--look-space-4) var(--look-space-2);
+}
+
+.look-person-face {
+  display: flex;
+  border-radius: var(--look-corner-round);
+}
+
+/* As high as the way back that other pages have over their title, so the title stands at one
+   place on all of them. */
+.look-no-way-back {
+  height: calc(var(--look-press-normal) - var(--look-space-3));
+}
+
+/* Beside the sidebar those pages have no way back either. */
+@media (min-width: 1280px) {
+  .look-no-way-back {
+    display: none;
+  }
+}

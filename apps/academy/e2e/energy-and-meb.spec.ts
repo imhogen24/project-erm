@@ -89,7 +89,8 @@ const ENERGY_TABLE = "Unit-by-unit energy balance"
 
 const FACTORS_TABLE = "Seasonal factors"
 
-const SEASONAL_TABLE = "Seasonal feedstock sensitivity & equipment sizing margin"
+const SEASONAL_TABLE =
+  "Seasonal feedstock sensitivity & equipment sizing margin"
 
 const SUMMARY_TABLE = "Flowsheet & MEB executive summary"
 
@@ -141,7 +142,9 @@ test("P3.3 and P3.4 show the sample, update live, validate and persist across re
   ).toHaveText("125.8 kW")
 
   await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).toContainText("1,150")
-  await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).toContainText("244.732")
+  await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).toContainText(
+    "244.732"
+  )
   await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).toContainText("41.975")
   await expect(tableRow(page, SEASONAL_TABLE, "SEN-03")).toContainText("650")
 
@@ -202,7 +205,9 @@ test("P3.3 and P3.4 show the sample, update live, validate and persist across re
 
   // After saving, CHK-05 fails with its message and MEB-04 says Failed.
   await page.goto(phase)
-  await expect(page.getByText("UOP-05 does not balance: 1.254% off.")).toBeVisible()
+  await expect(
+    page.getByText("UOP-05 does not balance: 1.254% off.")
+  ).toBeVisible()
 
   await page.goto(summary)
   await expect(tableRow(page, SUMMARY_TABLE, "MEB-04")).toContainText("Failed")
@@ -310,19 +315,14 @@ test("P3.3 and P3.4 follow unit operations added, moved and removed on P3.1, and
   // Changing S-07 water to 45 on P3.2 fails MEB-03 and MEB-06 while MEB-02 stays Passed.
   await page.goto(mass)
 
-  const s07Row = tableRow(
-    page,
-    "Stream-by-stream material balance",
-    "S-07"
-  )
+  const s07Row = tableRow(page, "Stream-by-stream material balance", "S-07")
 
   await s07Row.getByLabel(/Water \(kg\/hr\)/).fill("45")
   await expect
     .poll(
       async () =>
-        (
-          await savedRow(projectId, MASS, "streams", (r) => r.id === "S-07")
-        )?.water
+        (await savedRow(projectId, MASS, "streams", (r) => r.id === "S-07"))
+          ?.water
     )
     .toBe(45)
 
@@ -378,9 +378,9 @@ test("P3.3 and P3.4 follow unit operations added, moved and removed on P3.1, and
     .getByRole("row")
 
   await expect(energyRows.nth(1)).toContainText("UOP-02")
-  await expect(
-    energyRows.nth(1).getByLabel(/Elec \/ Shaft In/)
-  ).toHaveValue("5.5")
+  await expect(energyRows.nth(1).getByLabel(/Elec \/ Shaft In/)).toHaveValue(
+    "5.5"
+  )
   await expect(tableRow(page, ENERGY_TABLE, "UOP-06")).toContainText(
     "600-PKG: Bagging Unit"
   )
@@ -389,12 +389,17 @@ test("P3.3 and P3.4 follow unit operations added, moved and removed on P3.1, and
   ).toHaveValue("")
 
   await page.goto(summary)
-  await expect(tableRow(page, PARITY_TABLE, "600-PKG: Bagging Unit")).toBeVisible()
+  await expect(
+    tableRow(page, PARITY_TABLE, "600-PKG: Bagging Unit")
+  ).toBeVisible()
 
   // Remove UOP-02 on P3.1 -> removed from P3.3, others keep their numbers.
   await page.goto(basis)
   await page.getByRole("button", { name: "Remove UOP-02" }).click()
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove" })
+    .click()
   await expect(
     tableRow(
       page,
@@ -447,9 +452,9 @@ test("full PG-3 sign, submit, supervisor limits, approval and responsive layout"
     "CHK-06",
     "CHK-07",
   ]) {
-    await expect(
-      page.getByRole("row").filter({ hasText: id })
-    ).toContainText("Passed")
+    await expect(page.getByRole("row").filter({ hasText: id })).toContainText(
+      "Passed"
+    )
   }
 
   for (const roleLabel of [
@@ -466,7 +471,7 @@ test("full PG-3 sign, submit, supervisor limits, approval and responsive layout"
   }
 
   await page.getByRole("button", { name: "Submit for review" }).click()
-  await expect(page.getByText("In review")).toBeVisible()
+  await expect(page.locator("#phase-state")).toHaveText("In review")
 
   // Sign in as supervisor: read-only on P3.3, check Limits page Seasonal margin.
   await signIn(page, supervisor.email)
@@ -477,9 +482,7 @@ test("full PG-3 sign, submit, supervisor limits, approval and responsive layout"
 
   await page.goto(limits)
 
-  const marginRow = page
-    .getByRole("row")
-    .filter({ hasText: "Seasonal margin" })
+  const marginRow = page.getByRole("row").filter({ hasText: "Seasonal margin" })
 
   await expect(marginRow).toContainText("15")
   await marginRow.getByRole("button", { name: "Change" }).click()

@@ -4,7 +4,7 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { LookGhost } from "@/components/look/ghost"
 import { LookPart } from "@/components/look/part"
-import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { PhaseStateLine } from "@/components/phases/phase-state-line"
 import { ListSkeleton } from "@/components/phases/phase-skeleton"
 import {
   FeedbackBox,

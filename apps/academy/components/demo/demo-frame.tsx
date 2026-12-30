@@ -11,7 +11,7 @@ import { START_HREF } from "@/lib/website"
 
 // The foot of the demo sidebar and the phone's Menu: sign up as a student, or
 // sign in. Replaces the person signed in and Sign out.
-function DemoFoot() {
+export function DemoFoot() {
   return (
     <div className="flex shrink-0 flex-col gap-1 px-3 pt-3 pb-2">
       <Button asChild className="w-full">

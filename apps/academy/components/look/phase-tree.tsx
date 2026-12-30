@@ -1,36 +1,24 @@
 "use client"
 
-import {
-  CaretRightIcon,
-  CheckIcon,
-  LockSimpleIcon,
-  PaperPlaneTiltIcon,
-  PencilSimpleIcon,
-} from "@phosphor-icons/react"
+import { CaretRightIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, type ReactNode } from "react"
 
 import type { ToolState } from "@imhogen/engine/projects/projects"
-import { stateLabel } from "@imhogen/ui/components/state-badge"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@imhogen/ui/components/ui/collapsible"
 import { cn } from "@imhogen/ui/lib/utils"
-import { PhaseRing } from "@/components/look/phase-ring"
+import { StateRing } from "@/components/look/state"
 import type { PhaseFolder } from "@/lib/phase-tree"
+import { wordOf } from "@/lib/states"
 
-const NOT_OPEN = "Not open yet"
-
-const marks = {
-  notStarted: undefined,
-  draft: PencilSimpleIcon,
-  submitted: PaperPlaneTiltIcon,
-  approved: CheckIcon,
-  locked: LockSimpleIcon,
-} satisfies Record<ToolState, typeof CheckIcon | undefined>
+// The room of a ring before a name that has no state of its own, so all names start on one
+// edge.
+const NoRing = () => <span aria-hidden className="look-ring-room" />
 
 // A folder that opens and closes: a phase with its ring, or the chapters of the thesis.
 function Branch({
@@ -44,7 +32,7 @@ function Branch({
   startsOpen: boolean
   // Its whole name and where it stands, also read out after the name.
   title: string
-  icon?: ReactNode
+  icon: ReactNode
   children: ReactNode
 }) {
   const [isOpen, setOpen] = useState(startsOpen)
@@ -57,7 +45,7 @@ function Branch({
         <CaretRightIcon
           aria-hidden
           className={cn(
-            "look-tree-caret ml-auto size-3 shrink-0 transition-transform duration-150",
+            "look-tree-caret look-icon ml-auto",
             isOpen && "rotate-90"
           )}
         />
@@ -73,20 +61,24 @@ function Branch({
   )
 }
 
-// A page of a phase, or a grey row of the same height until its phase opens.
+// A page of a phase, or a grey row of the same height until its phase opens. A screen has the
+// ring of its state before its name. There is no room for the word, which is read out and
+// stands in the row's title.
 function Row({
   href,
   name,
   state,
   shut,
+  shutAs,
   isCurrent,
 }: {
   href?: string
   name: string
   // Where a screen stands. A page of the phase itself has none.
   state?: ToolState
-  // Why it is no link.
+  // Why it is no link, and the state of the phase that says so.
   shut: string
+  shutAs: "not_open" | "skipped"
   isCurrent: boolean
 }) {
   if (href === undefined) {
@@ -97,24 +89,23 @@ function Row({
         title={`${name}, ${shut}`}
         className="nav-tool"
       >
+        <StateRing kind="phase" is={shutAs} />
         <span className="sr-only">{shut}: </span>
         <span className="min-w-0 flex-1 truncate">{name}</span>
       </span>
     )
   }
 
-  const Mark = state && marks[state]
-
   return (
     <Link
       href={href}
       aria-current={isCurrent ? "page" : undefined}
-      title={state ? `${name}, ${stateLabel(state)}` : undefined}
+      title={state ? `${name}, ${wordOf("screen", state)}` : undefined}
       className="nav-tool"
     >
-      {state && <span className="sr-only">{stateLabel(state)}: </span>}
+      {state ? <StateRing kind="screen" is={state} /> : <NoRing />}
+      {state && <span className="sr-only">{wordOf("screen", state)}: </span>}
       <span className="min-w-0 flex-1 truncate">{name}</span>
-      {Mark && <Mark aria-hidden className="size-3 shrink-0 opacity-70" />}
     </Link>
   )
 }
@@ -156,7 +147,8 @@ export function LookPhaseTree({
       aria-label="Phases"
     >
       {phases.map((phase) => {
-        const shut = phase.shut ?? NOT_OPEN
+        const shutAs = phase.state === "skipped" ? "skipped" : "not_open"
+        const shut = wordOf("phase", shutAs)
 
         const row = (tool: PhaseFolder["tools"][number]) => (
           <Row
@@ -165,6 +157,7 @@ export function LookPhaseTree({
             name={tool.name}
             state={tool.state}
             shut={shut}
+            shutAs={shutAs}
             isCurrent={toolHref(tool.toolId) === pathname}
           />
         )
@@ -174,14 +167,15 @@ export function LookPhaseTree({
             key={phase.id}
             name={phase.label}
             startsOpen={phase === open}
-            title={`${phase.title}, ${phase.stateName}`}
-            icon={<PhaseRing state={phase.state} />}
+            title={`${phase.title}, ${wordOf("phase", phase.state)}`}
+            icon={<StateRing kind="phase" is={phase.state} />}
           >
             {phase.page && (
               <Row
                 href={phase.page.href}
                 name={phase.page.label}
                 shut={shut}
+                shutAs={shutAs}
                 isCurrent={phase.page.href === pathname}
               />
             )}
@@ -191,6 +185,7 @@ export function LookPhaseTree({
                 href={page.open ? page.href : undefined}
                 name={page.label}
                 shut={shut}
+                shutAs={shutAs}
                 isCurrent={page.href === pathname}
               />
             ))}
@@ -210,6 +205,7 @@ export function LookPhaseTree({
                   key={folder.id}
                   name={folder.label}
                   title={folder.label}
+                  icon={<NoRing />}
                   startsOpen={inside.some(
                     ({ toolId }) => toolHref(toolId) === pathname
                   )}

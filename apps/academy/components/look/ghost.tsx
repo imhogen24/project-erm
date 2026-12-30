@@ -29,7 +29,7 @@ export function LookGhostList({
       )}
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="look-ghost-row">
-          {hasFaces && <LookGhost className="size-8 rounded-full" />}
+          {hasFaces && <LookGhost className="look-ghost-face" />}
           <span className="flex min-w-0 flex-1 flex-col gap-2">
             <LookGhost className={WIDTHS[index % WIDTHS.length]} />
             <LookGhost className="w-32" />

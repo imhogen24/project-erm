@@ -6,7 +6,7 @@ export function VoucherCode({ code }: { code: string }) {
   const shown = shownCode(code)
 
   return (
-    <span className="flex items-center gap-3 whitespace-nowrap">
+    <span className="flex flex-wrap items-center gap-x-3">
       <span className="font-medium text-foreground tabular-nums">{shown}</span>
       <CopyButton text={shown} label={`the code ${shown}`} />
     </span>

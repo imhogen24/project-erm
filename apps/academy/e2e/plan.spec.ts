@@ -13,6 +13,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Page } from "./support/test"
 
 const button = (page: Page, name: string) =>
@@ -109,10 +110,10 @@ test("the owner starts a purchase with the keyboard, changes it, and the team pa
     page.getByRole("heading", { name: "Practice payment" })
   ).toBeVisible()
   await expect(page.getByText("Cassava Washer Team")).toBeVisible()
-  await button(page, "Fail").click()
+  await practise(page, "Fail")
   await expect(page.getByText(/did not go through/)).toBeVisible()
   await button(page, "Pay my share, GHS 350").click()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(box(page, "Purchase")).toContainText("Part paid")
   await expect(box(page, "Shares")).toContainText("1 of 2 shares paid")
 
@@ -123,7 +124,7 @@ test("the owner starts a purchase with the keyboard, changes it, and the team pa
   await expect(button(page, "Buy Studio AI")).toHaveCount(0)
 
   await button(page, "Pay all that is left, GHS 350").click()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(box(page, "Plan")).toContainText("Capstone Pro")
   await expect(box(page, "Plan")).toContainText(shownDay(until(32)))
   await expect(box(page, "Plan")).toContainText("Included")
@@ -200,7 +201,7 @@ for (const { how, end, message } of [
     how: "paid",
     end: async (page: Page) => {
       await button(page, "Pay all that is left, GHS 400").click()
-      await button(page, "Pay").click()
+      await practise(page, "Pay")
       await expect(box(page, "Plan")).toContainText("Capstone Pro")
     },
     message: "This plan is paid already.",

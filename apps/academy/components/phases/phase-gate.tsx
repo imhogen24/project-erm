@@ -1,87 +1,51 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { cn } from "@imhogen/ui/lib/utils"
-import { LookDial } from "@/components/look/dial"
+import { LookDial, type DialPart } from "@/components/look/dial"
+import { LookDialPanel } from "@/components/look/dial-panel"
 import { LookDock } from "@/components/look/dock"
-import { LookMark } from "@/components/look/mark"
-import { LookPanel } from "@/components/look/panel"
-import { PhaseRing } from "@/components/look/phase-ring"
-import { LookRing } from "@/components/look/ring"
+import { LookNextRow } from "@/components/look/next-row"
+import { LookState } from "@/components/look/state"
+import { StepWords } from "@/components/projects/next-panel"
 import { canAct, type ProjectStep, type StepReader } from "@/lib/next-step"
 import { GATE_ID, OFF_REASONS_ID } from "@/lib/phase-page"
 import type { Missing } from "@/lib/phase-missing"
-import { phaseStateNames } from "@/lib/phase-state"
+import type { StateOf } from "@/lib/states"
 
-type Check = { problem?: string }
+// How one check of the phase stands (lib/check-state.ts).
+type Check = { is: StateOf<"check"> }
 
-// The checks of a phase as a dial: one arc for each, lit once it passed. One that fails is
-// red only while somebody looks at the work: before that it is not done yet.
-function ChecksDial({
-  checks,
-  isJudged,
-}: {
-  checks: readonly Check[]
-  isJudged: boolean
-}) {
-  const passed = checks.filter(({ problem }) => problem === undefined).length
+const passedOf = (checks: readonly Check[]) =>
+  checks.filter(({ is }) => is === "passed").length
 
+const arcs = {
+  passed: "done",
+  failed: "failed",
+  not_yet: "waiting",
+  unchecked: "waiting",
+} as const satisfies Record<StateOf<"check">, DialPart>
+
+// The checks of a phase as a dial: one arc for each, lit once it passed, and red where its
+// ring in the list is.
+function ChecksDial({ checks }: { checks: readonly Check[] }) {
   return (
-    <LookDial
-      size="large"
-      className="@2xl:w-32"
-      parts={checks.map(({ problem }) =>
-        problem === undefined ? "done" : isJudged ? "failed" : "waiting"
-      )}
-    >
+    <LookDial size="large" parts={checks.map(({ is }) => arcs[is])}>
       <strong>
-        {passed} of {checks.length}
+        {passedOf(checks)} of {checks.length}
       </strong>
       <span>{checks.length === 1 ? "check" : "checks"} passed</span>
     </LookDial>
   )
 }
 
-// A part of this page is a jump of the browser's own, and another page the router's.
-function RowLink({ href, children }: { href: string; children: ReactNode }) {
-  const className = "look-next-link"
-
-  return href.startsWith("#") ? (
-    <a href={href} className={className}>
-      {children}
-    </a>
-  ) : (
-    <Link href={href} className={className}>
-      {children}
-    </Link>
-  )
-}
-
 // Every thing that is missing, each opening where it is put right.
-export function MissingRows({
-  rows,
-  isJudged = false,
-}: {
-  rows: readonly Missing[]
-  isJudged?: boolean
-}) {
+export function MissingRows({ rows }: { rows: readonly Missing[] }) {
   return (
     <ul>
       {rows.map(({ what, detail, href }) => (
-        <li key={`${href} ${what}`} className="look-next-row">
-          <RowLink href={href}>
-            <LookMark
-              is={isJudged ? "failed" : "open"}
-              className="mt-[0.1875rem] self-start"
-            />
-            <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 [overflow-wrap:anywhere]">
-              <span className="text-sm text-foreground">{what}</span>
-              {detail && <span>{detail}</span>}
-            </span>
-            <CaretRightIcon aria-hidden className="size-4 shrink-0" />
-          </RowLink>
-        </li>
+        <LookNextRow key={`${href} ${what}`} href={href} title={what}>
+          {detail && <span>{detail}</span>}
+        </LookNextRow>
       ))}
     </ul>
   )
@@ -94,7 +58,6 @@ export function PhaseGate({
   headline,
   says,
   checks = [],
-  isJudged = false,
   rows = [],
   keepsOff = false,
   children,
@@ -103,9 +66,8 @@ export function PhaseGate({
   headline: string
   // Who must act, or when it was decided.
   says?: ReactNode
-  // Left out, or empty, while nothing was checked.
+  // Left out while the phase has none. Without a dial while nothing was checked.
   checks?: readonly Check[]
-  isJudged?: boolean
   rows?: readonly Missing[]
   // Whether the rows are why a button of it is off.
   keepsOff?: boolean
@@ -114,38 +76,26 @@ export function PhaseGate({
   // A second list, for a second button.
   more?: ReactNode
 }) {
-  const words = (
-    <>
-      <h2 className="look-gate-headline">{headline}</h2>
-      {says && <div className="look-gate-says">{says}</div>}
-    </>
-  )
-
-  const hasDial = checks.length > 0
-
   return (
-    <LookPanel
-      step={3}
+    <LookDialPanel
       id={GATE_ID}
-      tabIndex={-1}
-      role="region"
-      aria-label={headline}
-      className="look-next look-gate-panel @container outline-none"
+      label={headline}
+      headline={headline}
+      says={says}
+      dial={
+        checks.some(({ is }) => is !== "unchecked") && (
+          <ChecksDial checks={checks} />
+        )
+      }
     >
-      <div className="look-gate-body" data-dial={hasDial}>
-        {hasDial && <ChecksDial checks={checks} isJudged={isJudged} />}
-        <div className="look-gate-words">{words}</div>
-        <div className="look-gate-rest">
-          {rows.length > 0 && (
-            <div id={keepsOff ? OFF_REASONS_ID : undefined}>
-              <MissingRows rows={rows} isJudged={isJudged} />
-            </div>
-          )}
-          {more}
-          <div className="look-gate-actions">{children}</div>
+      {rows.length > 0 && (
+        <div id={keepsOff ? OFF_REASONS_ID : undefined}>
+          <MissingRows rows={rows} />
         </div>
-      </div>
-    </LookPanel>
+      )}
+      {more}
+      <div className="look-gate-actions">{children}</div>
+    </LookDialPanel>
   )
 }
 
@@ -161,53 +111,27 @@ export function ShutPhase({
   reader: StepReader
 }) {
   return (
-    <LookPanel
-      step={3}
-      role="region"
-      aria-label={opens}
-      className="look-next look-gate-panel @container"
-    >
-      <div className="look-gate-body">
-        <div className="look-gate-words">
-          <h2 className="look-gate-headline">{opens}</h2>
-        </div>
-        <ul className="look-gate-rest">
-          {steps.map(({ title, href, state, says, actor }, index) => (
-            <li key={title} className="look-next-row">
-              <Link href={href} className="look-next-link">
-                {state ? (
-                  <PhaseRing
-                    state={state}
-                    className="mt-[0.1875rem] self-start"
-                  />
-                ) : (
-                  <LookRing part={0} className="mt-[0.1875rem] self-start" />
-                )}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
-                  <span className="text-sm text-foreground">{title}</span>
-                  <span>
-                    {[state && phaseStateNames[state], says]
-                      .filter(Boolean)
-                      .join(". ")}
-                  </span>
-                </span>
-                {index === 0 ? (
-                  <span
-                    aria-hidden
-                    data-main={canAct(actor, reader)}
-                    className="look-pill"
-                  >
-                    {state ? "Open phase" : `Open ${title}`}
-                  </span>
-                ) : (
-                  <CaretRightIcon aria-hidden className="size-4 shrink-0" />
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </LookPanel>
+    <LookDialPanel label={opens} headline={opens}>
+      <ul>
+        {steps.map((step, index) => (
+          <LookNextRow
+            key={step.title}
+            href={step.href}
+            title={step.title}
+            opens={
+              index > 0
+                ? undefined
+                : step.state
+                  ? "Open phase"
+                  : `Open ${step.title}`
+            }
+            isMain={canAct(step.actor, reader)}
+          >
+            <StepWords step={step} />
+          </LookNextRow>
+        ))}
+      </ul>
+    </LookDialPanel>
   )
 }
 
@@ -223,17 +147,21 @@ export function DecisionBar({
   off: readonly Missing[]
   children: ReactNode
 }) {
-  const failed = checks.filter(({ problem }) => problem !== undefined).length
-
   const [reason] = off
+  const passed = passedOf(checks)
+
+  const is = checks.some((check) => check.is === "failed")
+    ? "failed"
+    : passed < checks.length
+      ? "not_yet"
+      : "passed"
 
   return (
     <LookDock
       label="Your decision"
       says={
         reason ? (
-          <span id={OFF_REASONS_ID} className="flex min-w-0 items-center gap-2">
-            <LookMark is="open" />
+          <span id={OFF_REASONS_ID} className="flex min-w-0">
             <Link
               href={reason.href}
               className="look-text-link min-w-0 whitespace-normal!"
@@ -243,15 +171,10 @@ export function DecisionBar({
           </span>
         ) : (
           checks.length > 0 && (
-            <a
-              href={`#${GATE_ID}`}
-              className={cn(
-                "flex items-center gap-2",
-                failed > 0 && "text-foreground"
-              )}
-            >
-              <LookMark is={failed > 0 ? "failed" : "done"} />
-              {checks.length - failed} of {checks.length} checks passed
+            <a href={`#${GATE_ID}`}>
+              <LookState kind="check" is={is}>
+                {passed} of {checks.length} checks passed
+              </LookState>
             </a>
           )
         )

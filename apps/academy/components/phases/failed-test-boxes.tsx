@@ -9,7 +9,7 @@ import {
   LookListRow,
   LookListText,
 } from "@/components/look/list"
-import { LookMark } from "@/components/look/mark"
+import { StateRing } from "@/components/look/state"
 import { ExplainTest } from "@/components/phases/explain-test"
 import { Line, LineLink } from "@/components/table-line"
 import {
@@ -39,13 +39,13 @@ function TextCell({
   return (
     <LookListText label={label} says>
       {isSafety ? (
-        <span className="text-destructive">{MUST_PASS}</span>
+        <span className="look-ink-full">{MUST_PASS}</span>
       ) : text ? (
-        <Line typed className="text-foreground">
+        <Line typed className="look-ink-full">
           {text}
         </Line>
       ) : (
-        <span className="text-destructive">Missing</span>
+        <span className="look-ink-wrong">Missing</span>
       )}
     </LookListText>
   )
@@ -71,6 +71,7 @@ export function FailedTestsBox({
     <LookBlock
       id={FAILED_TESTS_ID}
       title="Failed tests"
+      ring="failed"
       count={tests.length}
       end={
         possibleFrom && (
@@ -98,7 +99,10 @@ export function FailedTestsBox({
             <LookListRow
               key={test.id}
               name={
-                <LookListName label="Test" lead={<LookMark is="failed" />}>
+                <LookListName
+                  label="Test"
+                  lead={<StateRing kind="check" is="failed" />}
+                >
                   <span className="look-list-title">{testTitle(test)}</span>
                 </LookListName>
               }
@@ -168,7 +172,10 @@ export function LimitationsTable({
           <LookListRow
             key={`${phase.workbook} ${test.id}`}
             name={
-              <LookListName label="Test" lead={<LookMark is="failed" />}>
+              <LookListName
+                label="Test"
+                lead={<StateRing kind="check" is="failed" />}
+              >
                 <span className="look-list-title">{testTitle(test)}</span>
               </LookListName>
             }

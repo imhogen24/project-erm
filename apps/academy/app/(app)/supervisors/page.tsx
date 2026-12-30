@@ -100,7 +100,7 @@ function WaitingBox({
             ],
             action: "Decision",
           }}
-          template="minmax(0, 1fr) minmax(0, 1.1fr) 12rem 8.5rem 10rem"
+          template="minmax(0, 1fr) minmax(0, 1.1fr) 12rem 8.5rem minmax(10rem, max-content)"
         >
           {requests.map((request, index) => (
             <LookListRow

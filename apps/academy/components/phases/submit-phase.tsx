@@ -45,11 +45,7 @@ export function SubmitPhase({
           {busy ? "Submitting…" : "Submit for review"}
         </Button>
       )}
-      {message && (
-        <FieldError role="alert" className="text-sm">
-          {message}
-        </FieldError>
-      )}
+      {message && <FieldError role="alert">{message}</FieldError>}
     </div>
   )
 }

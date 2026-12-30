@@ -23,7 +23,7 @@ export function LookPerson({ name, email }: { name: string; email: string }) {
             <button
               type="button"
               aria-label={`Signed in as ${name}`}
-              className="flex rounded-full"
+              className="look-person-face"
             >
               <LookFace name={name} size="large" />
             </button>
@@ -33,8 +33,8 @@ export function LookPerson({ name, email }: { name: string; email: string }) {
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-      <span className="flex min-w-0 flex-1 flex-col text-[0.8125rem] leading-[1.125rem]">
-        <span className="truncate font-medium text-foreground">{name}</span>
+      <span className="look-small flex min-w-0 flex-1 flex-col">
+        <span className="look-ink-full truncate font-medium">{name}</span>
         <span className="truncate">{email}</span>
       </span>
       <div className="look-tools flex shrink-0 items-center">

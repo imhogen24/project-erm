@@ -11,6 +11,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { practise } from "./support/practice"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 
@@ -97,7 +98,7 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
 
   await as(page, member.email, fee)
   await button(page, "Pay my share, GHS 100").click()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(shares(page)).toContainText("1 of 2 shares paid")
   await expect(chip(page)).toHaveText("Part paid")
   await expect(button(page, "Pay my share, GHS 100")).toHaveCount(0)
@@ -116,7 +117,7 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
   expect(await sidewaysScroll(page)).toBe(0)
 
   await button(page, "Pay all that is left, GHS 100").click()
-  await button(page, "Pay").click()
+  await practise(page, "Pay")
   await expect(chip(page)).toHaveText("Paid")
   await expect(shares(page)).toHaveCount(0)
 })

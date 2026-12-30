@@ -91,6 +91,12 @@ const screens: Preview[] = [
       'The address the link went to beside the machine with its drums on, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
+    screen: "The family: every part of Academy (RDP-501)",
+    path: "/design",
+    expect:
+      "One phase of the sample project with its ring as large as a poster, and the same ring in the menu, the bar, the head, the dial, the search and a row. Submit for review, Send back and Approve change all of them at once. Under it the ten rings with every state, the scale, the colours, and every control, row, panel and message as the real part. Light turns all of it, and On a phone shows the page in a window of 390px. It opens for everyone who knows the address, signed in or not. No page leads to it, and its head says noindex.",
+  },
+  {
     screen: "Public demo overview (RDP-407)",
     path: "/demo",
     expect:
@@ -266,7 +272,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in orange, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -391,7 +397,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/",
     expect:
-      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in ink and the open one in orange. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
+      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in full orange and the open one half as strong. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
   },
   {
     screen: "A table on a phone (RDP-479)",

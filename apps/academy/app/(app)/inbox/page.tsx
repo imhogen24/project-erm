@@ -95,7 +95,7 @@ export default async function Page({
         }
         toolbar={
           <LookPart
-            ghost={<LookGhost className="h-9 w-80 rounded-full" />}
+            ghost={<LookGhost className="look-ghost-button w-80 rounded-full" />}
             read={() => readChoice({ show, supervises })}
           />
         }

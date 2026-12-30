@@ -19,7 +19,6 @@ import type { Project } from "@/server/projects/with-project"
 export type PhaseFolder = ProjectNav["workbooks"][number] & {
   title: string
   state: ShownPhaseState
-  stateName: string
 }
 
 export type PhaseTree = {
@@ -84,7 +83,6 @@ export async function phaseTreeOf(
         label: name,
         title: phaseTitle(phase),
         state,
-        stateName: phaseStateNames[state],
         shut: isLeftOut ? phaseStateNames.skipped : undefined,
         page: {
           href: phasePath(project.id, workbook),

@@ -6,6 +6,7 @@ import { AppFrame } from "@/components/app-frame"
 import { ChecksBox, SignOffBox } from "@/components/phases/phase-boxes"
 import { FailedTestsBox } from "@/components/phases/failed-test-boxes"
 import { KeptScreensBox } from "@/components/phases/version-boxes"
+import { statedChecks } from "@/lib/check-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
@@ -31,7 +32,7 @@ export default async function Page({
     })
   )
 
-  const { phase, number, approvedAt, screens, checks, signOffs } = view
+  const { phase, number, approvedAt, screens, signOffs } = view
 
   const backTo = phasePath(projectId, phase.workbook)
 
@@ -41,9 +42,7 @@ export default async function Page({
         above={<BackLink href={backTo}>{phaseTitle(phase)}</BackLink>}
         title={`${phaseTitle(phase)}, version ${number}`}
         below={
-          <p className="text-sm text-muted-foreground">
-            Approved {shownDay(dayOf(approvedAt))}
-          </p>
+          <p className="look-beside">Approved {shownDay(dayOf(approvedAt))}</p>
         }
       >
         <div className="look-page look-phase-page">
@@ -56,7 +55,7 @@ export default async function Page({
               />
               <ChecksBox
                 projectId={projectId}
-                checks={checks}
+                checks={statedChecks(view.checks, { state: "approved" })}
                 isOpened
                 version={number}
               />

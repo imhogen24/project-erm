@@ -37,6 +37,7 @@ export function LookShell({
   menuFoot,
   end,
   place,
+  tabs,
   children,
 }: {
   nav: ReactNode
@@ -49,6 +50,9 @@ export function LookShell({
   // In place of the look and Sign out in the phone's bar, on a page without a person.
   end?: ReactNode
   place?: Place
+  // The places of what the page is about, as LookTabs, in a bar of their own under the one
+  // that says where you are.
+  tabs?: ReactNode
   children: ReactNode
 }) {
   const isSignedIn = end === undefined
@@ -76,7 +80,7 @@ export function LookShell({
         </div>
       </header>
       <aside aria-label="Sidebar" className="look-sidebar">
-        <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-4">
+        <div className="look-sidebar-head">
           <Logo isAhead={isSignedIn} />
           <div className="look-tools flex items-center">
             <Fragment key="bell">{bells?.sidebar}</Fragment>
@@ -90,6 +94,7 @@ export function LookShell({
       </aside>
       <div className="look-main">
         <LookPlace place={place} />
+        {tabs && <div className="look-view">{tabs}</div>}
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
     </>

@@ -333,6 +333,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     ).toHaveCount(2)
     expect(await inside()).toBeLessThanOrEqual(1)
     expect(await sidewaysScroll(page)).toBe(0)
+
+    // The space around the link over it, which takes a press too, does not cover its edge.
+    const status = panel(page).getByRole("combobox").first()
+
+    await status.click({ position: { x: 24, y: 2 } })
+    await expect(page.getByRole("listbox")).toBeVisible()
     await context.close()
   })
 }

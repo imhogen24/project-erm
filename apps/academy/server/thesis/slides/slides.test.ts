@@ -14,6 +14,7 @@ import {
 import "@/lib/tools"
 
 import {
+  aiRequests,
   personProjectRoles,
   phaseSubmissions,
   projectClients,
@@ -367,6 +368,40 @@ describe("a draft of the slides", () => {
     expect(await refused(draft(() => []))).toBe(
       "This project has asked for 20 drafts in 24 hours. Try again later."
     )
+  })
+
+  it("asks the AI for nothing once the sheet is full, with the slides that wait", async () => {
+    const requests = () =>
+      database.$count(aiRequests, eq(aiRequests.projectId, team.id))
+
+    const rows = Array.from({ length: 39 }, (_, at) => ({
+      heading: `Slide ${at}`,
+    }))
+
+    await save(rows)
+    // The last free place.
+    expect(await draft((key) => [met(key)])).toEqual({ count: 1 })
+
+    const before = await requests()
+    const { provider, sent } = answering((key) => [met(key)])
+
+    const again = () =>
+      refused(
+        draftSlides({
+          ctx: ctx(team.kwaku),
+          input: { projectId: team.id, toolId: SLIDES },
+          provider,
+        })
+      )
+
+    expect(await again()).toBe("Use at most 40 slides.")
+
+    // Full by its own rows, with nothing that waits.
+    await decide(answerRejectDraft)
+    await save([...rows, { heading: "Slide 39" }])
+    expect(await again()).toBe("Use at most 40 slides.")
+    expect(sent).toEqual([])
+    expect(await requests()).toBe(before)
   })
 
   it("says that the slides are being drafted already", async () => {

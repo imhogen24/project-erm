@@ -6,6 +6,8 @@ export * from "./lists"
 
 export * from "./workspaces"
 
+export * from "./rate-limits"
+
 export * from "./workspace-standards"
 
 export * from "./person-profiles"

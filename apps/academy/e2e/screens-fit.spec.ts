@@ -22,6 +22,7 @@ import {
 } from "./support/data"
 import { makeMinutes } from "./support/final-minutes"
 import { expectFits, WIDTHS } from "./support/fits"
+import { resetLink } from "./support/reset-link"
 import { expect, test, type Page } from "./support/test"
 
 // The screens around the work at every width: nothing scrolls sideways, and no words run
@@ -80,6 +81,16 @@ test("the pages before the app opens fit every width", async ({ page }) => {
     ["/sign-in", "Sign in"],
     ["/sign-up", "Create your account"],
     [`/verify-email?email=${UNBROKEN}@university.example`, "Check your email"],
+    ["/forgot-password", "Forgot your password?"],
+    [
+      `/forgot-password?email=${UNBROKEN}@university.example`,
+      "Check your email",
+    ],
+    ["/reset-password?token=old", "This link no longer works"],
+    [
+      await resetLink((await makePerson("Ama Owusu")).email),
+      "Choose a new password",
+    ],
   ] as const) {
     await page.goto(path)
     await expect(heading(page, name)).toBeVisible()

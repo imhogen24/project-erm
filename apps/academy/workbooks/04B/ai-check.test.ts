@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
 import { screenAiCheckOf } from "@/lib/ai-checks"
+import { isNoteActive } from "@/lib/ai-suggestions-shown"
 import { EXPIRED } from "@/lib/calibration"
 import { tableOf } from "@/lib/gate"
 import { DATA_REPORT, FIELD_LOG, INSTRUMENT_LOG } from "@/lib/tool-id"
@@ -247,6 +248,47 @@ describe("P2.4, the notes of the AI", () => {
         reason: "INS-02 goes up to 30 m/s.",
       },
     ])
+  })
+
+  it("rests on the name of the instrument, which gives its range", () => {
+    const [note] = onField(field).leftOf([outside("INS-02 goes up to 30 m/s.")])
+    const row = tableOf(field, "readings").find(({ id }) => id === "MEA-05")
+
+    const place = {
+      type: "rowCell",
+      field: "readings",
+      rowId: "MEA-05",
+      column: "value",
+    } as const
+
+    const isShown = (instruments: JsonObject) =>
+      isNoteActive({ place, held: note!.held }, row, undefined, {
+        [INSTRUMENT_LOG]: instruments,
+      })
+
+    const ins02 = (cells: JsonObject) =>
+      withCells(register, "instruments", "INS-02", cells)
+
+    expect(isShown(register)).toBe(true)
+    expect(isShown(ins02({ name: "Anemometer (0–50 m/s)" }))).toBe(false)
+    expect(isShown({ instruments: [] })).toBe(false)
+  })
+
+  it("rests on that name too when the instrument is made for something else", () => {
+    const [note] = onField(field).leftOf([
+      noteAt(OTHER_QUANTITY, ["readings", "MEA-06", "instrument"], {
+        quote: "Cassava Cake Inlet Moisture (WB)",
+        why: "It measures wind.",
+      }),
+    ])
+
+    const { instrument } = note!.held
+
+    const { name } = tableOf(register, "instruments").find(
+      ({ id }) => id === instrument
+    )!
+
+    expect(Object.values(note!.held)).toContain(name)
   })
 
   it("leaves out a new value", () => {

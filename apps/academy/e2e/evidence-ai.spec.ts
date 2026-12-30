@@ -315,6 +315,74 @@ test("the box shows what a check found, also when the page was read too early", 
   expect(early).toBe(1)
 })
 
+test("a second check reads the page again, also after the first never showed", async ({
+  page,
+}) => {
+  const { project, leader, at } = await makeFieldStudy()
+
+  await signIn(page, leader.email)
+  await page.goto(at(SOURCE_LOG))
+  await expect(heading(page, 2)).toBeVisible()
+  await page.locator("#limitations-3-description").fill("Steel is very cheap")
+  await expect(page.getByText("✓ Saved", { exact: true })).toBeVisible()
+
+  let held: { headers: Record<string, string>; body: Buffer } | undefined
+  let checks = 0
+  let readsOfSecond = 0
+  let reads = 0
+
+  // Every reading after the first check gets the page as it was before it, and so does the
+  // one right after the second check.
+  await page.route(
+    (url) => url.pathname === at(SOURCE_LOG),
+    async (route) => {
+      if (checks === 0 || !held) {
+        await route.continue()
+
+        return
+      }
+
+      reads += 1
+      readsOfSecond += checks === 2 ? 1 : 0
+
+      await (readsOfSecond > 1
+        ? route.continue()
+        : route.fulfill({ status: 200, ...held }))
+    }
+  )
+
+  let answer = ""
+
+  await page.route(
+    `**/api/projects/${project.id}/tools/${SOURCE_LOG}/suggestions`,
+    async (route) => {
+      if (checks === 0) {
+        const before = await page.request.get(at(SOURCE_LOG), {
+          headers: { RSC: "1" },
+        })
+
+        held = { headers: before.headers(), body: await before.body() }
+        answer = await (await route.fetch()).text()
+      }
+
+      checks += 1
+      await route.fulfill({ contentType: "application/json", body: answer })
+    }
+  )
+
+  await opener(page).click()
+  await check(page).click()
+  await expect(dialog(page)).toHaveCount(0)
+  // One at once and five more, and then it gives up.
+  await expect.poll(() => reads, { timeout: 50_000 }).toBe(6)
+  await expect(heading(page, 2)).toBeVisible()
+
+  await opener(page).click()
+  await check(page).click()
+  await expect(heading(page, 4)).toBeVisible({ timeout: 40_000 })
+  expect(readsOfSecond).toBeGreaterThan(1)
+})
+
 test("the supervisor only reads, other plans have no button, and a phone does not scroll sideways", async ({
   page,
 }) => {

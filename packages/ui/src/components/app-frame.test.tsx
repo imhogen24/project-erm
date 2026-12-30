@@ -56,6 +56,20 @@ describe("the shared frames say only what their app passes in", () => {
     expect(page).not.toMatch(/IMHO|ERM|workbooks/)
   })
 
+  it("no way to a forgotten password on the sign-in form, unless the app has one", () => {
+    const without = html(<SignInForm exampleEmail="name@app.example" />)
+
+    const withOne = html(
+      <SignInForm
+        exampleEmail="name@app.example"
+        forgotPasswordPath="/forgot-password"
+      />
+    )
+
+    expect(without).not.toMatch(/forgot/i)
+    expect(withOne).toContain('href="/forgot-password"')
+  })
+
   it("the example email of the sign-in and sign-up forms", () => {
     for (const form of [
       <SignInForm key="in" exampleEmail="name@school.edu" />,

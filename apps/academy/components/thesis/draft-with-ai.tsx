@@ -21,6 +21,7 @@ import {
   sourcedSuggestionMessages,
   type AskedForDraft,
 } from "@/lib/sourced-suggestions"
+import { isSlides } from "@/lib/tool-id"
 
 const refused = (message: string): SaveResult => ({
   status: "refused",
@@ -86,7 +87,12 @@ function DraftForm({
       return { status: "refused", errors: {} }
     }
 
-    announceDrafted(scope, answer.count, beforeIds)
+    announceDrafted(
+      scope,
+      answer.count,
+      beforeIds,
+      isSlides(toolId) ? "slide" : "section"
+    )
     router.refresh()
 
     return { status: "saved" }

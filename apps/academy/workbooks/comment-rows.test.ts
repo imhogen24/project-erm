@@ -3,6 +3,7 @@ import { rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
 import { describe, expect, it } from "vitest"
 
 import { allChapters } from "@/lib/thesis"
+import { slideScreens } from "@/lib/tool-id"
 import "@/lib/tools"
 
 import { allTools } from "."
@@ -113,6 +114,8 @@ describe("comments on the rows of every screen", () => {
       "04H-P8.3": ["limits", "hours", "handoffs", "designTargets", "lineBasis"],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),
+      // So can the slides.
+      ...Object.fromEntries(slideScreens.map((toolId) => [toolId, []])),
     })
   })
 

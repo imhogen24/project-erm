@@ -27,6 +27,7 @@ import { framingSample } from "./rdp-482"
 import { questionedScores } from "./rdp-485"
 import { missingSample } from "./rdp-486"
 import { draftedChaptersSample } from "./rdp-497"
+import { slidesSample } from "./rdp-498"
 import { emailsSample } from "./rdp-466"
 import { importedPeeler } from "./rdp-463"
 import { returnedPeeler } from "./rdp-412"
@@ -78,6 +79,7 @@ export const samples: Sample[] = [
   questionedScores, // RDP-485
   missingSample, // RDP-486
   draftedChaptersSample, // RDP-497
+  slidesSample, // RDP-498
   emailsSample, // RDP-466
   importedPeeler, // RDP-463
   sizedLine, // RDP-426

@@ -223,13 +223,18 @@ export function ConceptGrid({
       {/* Phone: concept switcher, one concept at a time as a list of functions. */}
       <div className="flex flex-col gap-4 md:hidden">
         {concepts.length > 0 && (
-          <div className="flex flex-wrap gap-2" aria-label="Concepts">
+          <div
+            role="group"
+            className="flex flex-wrap gap-2"
+            aria-label="Concepts"
+          >
             {concepts.map((_, i) => (
               <Button
                 key={i}
                 type="button"
                 variant={i === activeIndex ? "default" : "secondary"}
                 size="sm"
+                aria-pressed={i === activeIndex}
                 onClick={() => setActive(i)}
               >
                 {conceptNameAt(field.conceptName, i)}

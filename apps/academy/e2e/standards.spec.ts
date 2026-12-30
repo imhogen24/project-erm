@@ -196,12 +196,16 @@ test("what was typed in a sheet stays and is saved, and the page does not move",
   ).toBe("Peel 150 kg/hr.")
 
   // The first save brings the comments and a state in the header, which moves the
-  // page a little by itself. The field is far down, so the page is scrolled.
+  // page a little by itself.
   await expect(page.getByLabel("Add a comment")).toBeVisible()
 
-  const scrolled = await page.evaluate(() => window.scrollY)
+  // Somebody reads further down, in a window that is too low for the whole page.
+  await page.setViewportSize({ width: 1280, height: 500 })
 
-  expect(scrolled).toBeGreaterThan(0)
+  const scrolled = 240
+
+  await page.evaluate((to) => window.scrollTo(0, to), scrolled)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled)
   await opener(page).click()
   await search(page).fill("guards")
   await expect(rows(page)).toHaveCount(1)

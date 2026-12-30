@@ -154,7 +154,9 @@ test("shows scores, summary, validation and reload persistence, and reacts to fu
 
   // Invalid severity shows its message and clears once fixed.
   await cell(page, "Init S", 1).fill("6")
-  await expect(page.getByText("Enter a whole number from 1 to 5.")).toBeVisible()
+  await expect(
+    page.getByText("Enter a whole number from 1 to 5.")
+  ).toBeVisible()
   await cell(page, "Init S", 1).fill("4")
   await expect(page.getByText("Enter a whole number from 1 to 5.")).toHaveCount(
     0
@@ -273,9 +275,12 @@ test("checks verdicts against conditional rows and blockers, signs and submits",
 
   await expect(submit).toBeEnabled()
   await submit.click()
-  await expect(page.locator("#phase-state")).toHaveText("In review", {
-    timeout: 30_000,
-  })
+  await expect(page.getByRole("main").locator("#phase-state")).toHaveText(
+    "In review",
+    {
+      timeout: 30_000,
+    }
+  )
 })
 
 test("supervisor reads P5.4 without editing, sees limits used, and layout fits mobile and dark", async ({
@@ -307,7 +312,9 @@ test("supervisor reads P5.4 without editing, sees limits used, and layout fits m
   await expect(
     page.getByRole("heading", { level: 1, name: /Risk & Go-No-Go/ })
   ).toBeVisible()
-  await expect(page.locator("fieldset input:enabled, fieldset textarea:enabled")).toHaveCount(0)
+  await expect(
+    page.locator("fieldset input:enabled, fieldset textarea:enabled")
+  ).toHaveCount(0)
 
   await page.setViewportSize(PHONE)
 

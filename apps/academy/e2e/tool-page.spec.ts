@@ -421,7 +421,7 @@ test("a project that is not ready has no screen to open", async ({ page }) => {
   ).toHaveCount(0)
 })
 
-test("on a phone each row is a card, the menu has the phases, and nothing scrolls sideways", async ({
+test("on a phone a table stays a table, the menu has the phases, and nothing scrolls sideways", async ({
   page,
 }) => {
   const { project, leader } = await makeReadyProject()
@@ -436,7 +436,7 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
     expect(await sidewaysScroll(page)).toBe(0)
   }
 
-  // Stacked: the statement is under the life phase, not beside it.
+  // The statement is beside the life phase, not under it.
   const phase = (await page
     .getByLabel("Life Phase, row 1", { exact: true })
     .boundingBox())!
@@ -445,7 +445,8 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
     .getByLabel(/^Requirement Statement.*row 1$/)
     .boundingBox())!
 
-  expect(statement.y).toBeGreaterThan(phase.y + phase.height)
+  expect(statement.y).toBeLessThan(phase.y + phase.height)
+  expect(statement.x).toBeGreaterThanOrEqual(phase.x + phase.width)
 
   await page.getByRole("button", { name: "Menu" }).click()
   await page
@@ -654,4 +655,80 @@ test("the supervisor reads the screens with nothing to type in, also on a phone"
       expect(await sidewaysScroll(page)).toBe(0)
     }
   }
+})
+
+test("on a phone no word of a first column breaks, with the sign of the comments beside it", async ({
+  page,
+}) => {
+  const { project, leader } = await makeCompletePhase()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, leader.email)
+
+  for (const screen of [DESIGN_BRIEF, LIFE_PHASES, SPEC]) {
+    await page.goto(toolOf(project, screen))
+    await expect(page.locator("[data-comment-row]").first()).toBeVisible()
+
+    // A word on two lines has more than one box.
+    const broken = await page
+      .locator('main [role="cell"]:first-child')
+      .evaluateAll((cells) =>
+        cells.flatMap((cell) => {
+          const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+          const found: string[] = []
+
+          while (texts.nextNode()) {
+            const text = texts.currentNode
+
+            if (text.parentElement!.closest(".sr-only, label")) {
+              continue
+            }
+
+            for (const word of text.textContent!.matchAll(/\S+/g)) {
+              const range = document.createRange()
+
+              range.setStart(text, word.index)
+              range.setEnd(text, word.index + word[0].length)
+
+              if (range.getClientRects().length > 1) {
+                found.push(word[0])
+              }
+            }
+          }
+
+          return found
+        })
+      )
+
+    expect(broken, screen).toEqual([])
+  }
+})
+
+test("the signs of the comments stand under each other, and a reader's rows are as high as what they say", async ({
+  page,
+}) => {
+  const { project, supervisor } = await makeCompletePhase()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, supervisor.email)
+  await page.goto(toolOf(project, SPEC))
+
+  const rows = page
+    .getByRole("table", { name: /^Master design specification/ })
+    .getByRole("row")
+    .filter({ hasText: /DS-\d/ })
+
+  await expect(rows.first()).toBeVisible()
+
+  const drawn = await rows.evaluateAll((all) =>
+    all.map((row) => ({
+      height: row.getBoundingClientRect().height,
+      sign: row.querySelector("[data-comment-row]")!.getBoundingClientRect().x,
+    }))
+  )
+
+  expect(drawn.length).toBeGreaterThan(10)
+  expect(new Set(drawn.map(({ sign }) => sign)).size).toBe(1)
+  // Two lines of 22px, and room over and under them.
+  expect(Math.max(...drawn.map(({ height }) => height))).toBeLessThan(62)
 })

@@ -7,6 +7,7 @@ import {
   signIn,
 } from "./support/data"
 import { makeMinutes } from "./support/final-minutes"
+import { watchChoice, whileStreamWaits } from "./support/slow"
 import { expect, test, type Page } from "./support/test"
 
 const choice = (page: Page, group: string, name: string) =>
@@ -33,14 +34,20 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
     .getByRole("complementary", { name: "Sidebar" })
     .getByRole("link", { name: "Work", exact: true })
     .press("Enter")
-  await expect(page.getByText("1 to do, 8 finished")).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("1 to do, 8 finished")
+  ).toBeVisible()
   await expect(work(page, SIGN_OFF)).toBeVisible()
   await expect(work(page, "Screen")).toHaveCount(0)
 
   await choice(page, "Show", "Finished").press("Enter")
   await expect(page).toHaveURL(/\/work\?show=finished$/)
   await expect(choice(page, "Show", "Finished")).toBeFocused()
-  await expect(work(page, "Nothing")).toHaveCount(8)
+  await expect(work(page, "Nothing missing")).toHaveCount(8)
+  // Each has the tick it has on the page of its phase.
+  await expect(
+    work(page, "Nothing missing").locator('.look-list-lead [data-is="done"]')
+  ).toHaveCount(8)
 
   // Pressing the chosen one again keeps it.
   await page.keyboard.press("Enter")
@@ -55,6 +62,36 @@ test("a screen moves between to do and finished, chosen with the keyboard alone"
   await page.goto(`${project.path}/work`)
   await expect(work(page, "P1.1 Design Brief")).toContainText("1 answer")
   await expect(page.getByText("2 to do, 7 finished")).toBeVisible()
+})
+
+test("a picked choice holds while its list is still being read, and the next one adds to it", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader } = await makeCompletePhase()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/work`)
+  await expect(work(page, SIGN_OFF)).toBeVisible()
+
+  const show = await watchChoice(page, "Show")
+  const whose = await watchChoice(page, "Whose")
+
+  await whileStreamWaits(async () => {
+    await choice(page, "Show", "All").click()
+    // The page answers, and its list is not there yet.
+    await expect(page).toHaveURL(/\/work\?show=all$/)
+    await choice(page, "Whose", "Mine").click()
+    await expect(page).toHaveURL(/\/work\?show=all&whose=mine$/)
+    await expect(choice(page, "Show", "All")).toBeChecked()
+    await expect(choice(page, "Whose", "Mine")).toBeChecked()
+  })
+
+  await expect(work(page, "P1.1 Design Brief")).toBeVisible()
+  await expect(page).toHaveURL(/\/work\?show=all&whose=mine$/)
+  expect(await show()).toEqual(["To do", "All"])
+  expect(await whose()).toEqual(["Everyone", "Mine"])
 })
 
 test("a cycle is picked and kept, and the current one is marked", async ({
@@ -138,9 +175,9 @@ test("a name with its roles takes two lines at most on a laptop, and Due stays i
   }
 
   // The wider column does not push the date out of view.
-  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
-    ratio: 1,
-  })
+  await expect(
+    work(page, SIGN_OFF).getByRole("cell").filter({ hasText: "Due" })
+  ).toBeInViewport({ ratio: 1 })
 })
 
 test("at 1280px with only tasks, the Work column stays wide enough that ordinary words stay whole", async ({
@@ -155,16 +192,21 @@ test("at 1280px with only tasks, the Work column stays wide enough that ordinary
   await signIn(page, analyst.email)
   await page.goto(`${project.path}/work?whose=mine`)
 
-  const cell = work(page, "ACT-01").getByRole("cell").nth(1)
+  const cell = work(page, "ACT-01").getByRole("cell").first()
 
   await expect(cell).toBeVisible()
 
   const box = await cell.boundingBox()
 
   expect(box!.width).toBeGreaterThanOrEqual(220)
-  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
-    ratio: 1,
-  })
+
+  // The name of the phase has one line and its state the next, so a row stays low.
+  const phase = work(page, "ACT-01").getByRole("cell").filter({ hasText: "P1" })
+
+  expect((await phase.first().boundingBox())!.height).toBeLessThan(45)
+  await expect(
+    work(page, "ACT-01").getByRole("cell").filter({ hasText: "Due" })
+  ).toBeInViewport({ ratio: 1 })
 })
 
 test("without an agreed calendar the cycles lead to it, and a stranger finds no page", async ({
@@ -203,7 +245,9 @@ test("on a phone nothing scrolls sideways, and a picked cycle comes into view", 
 
     for (const query of ["?show=all", "?view=cycles"]) {
       await page.goto(`${project.path}/work${query}`)
-      await expect(page.getByText("1 to do, 8 finished")).toBeVisible()
+      await expect(
+        page.getByRole("main").getByText("1 to do, 8 finished")
+      ).toBeVisible()
       expect(await sidewaysScroll(page)).toBe(0)
     }
   }

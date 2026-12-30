@@ -1,27 +1,21 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { SignInForm } from "@imhogen/ui/components/sign-in-form"
-import { authPage, EXAMPLE_EMAIL } from "@/lib/auth-page"
+import { LookEntrance } from "@/components/look/entrance"
+import { EXAMPLE_EMAIL } from "@/lib/auth-page"
 
 export default function Page() {
   return (
-    <AuthFrame
-      app={authPage}
+    <LookEntrance
       title="Sign in"
+      stage="finished"
       footer={
         <>
-          New to Academy?{" "}
-          <Link
-            href="/sign-up"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            Create an account
-          </Link>
+          New to Academy? <Link href="/sign-up">Create an account</Link>
         </>
       }
     >
       <SignInForm exampleEmail={EXAMPLE_EMAIL} />
-    </AuthFrame>
+    </LookEntrance>
   )
 }

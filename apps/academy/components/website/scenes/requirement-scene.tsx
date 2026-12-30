@@ -35,7 +35,7 @@ export function RequirementScene() {
         </div>
         <LookPanel
           step={3}
-          className="absolute top-[11.25rem] left-5 z-1 w-44 p-1"
+          className="absolute top-[11.25rem] left-5 z-1 w-44 p-1 max-sm:w-36"
         >
           {comparisons.map((each) => (
             <LookRow key={each} isChosen={each === chosen}>
@@ -46,10 +46,11 @@ export function RequirementScene() {
             </LookRow>
           ))}
         </LookPanel>
-        <div className="mt-5 ml-48">
+        {/* On a phone in two lines beside the list, so no word runs past the edge. */}
+        <div className="mt-5 ml-48 max-sm:ml-40">
           <p className="pb-2 text-xs">Test</p>
-          <p className="flex items-center gap-2 whitespace-nowrap text-foreground">
-            <FlaskIcon className="size-4" />
+          <p className="flex items-center gap-2 text-foreground max-sm:w-26 max-sm:items-start sm:whitespace-nowrap">
+            <FlaskIcon className="size-4 shrink-0 max-sm:mt-0.5" />
             {method}
           </p>
         </div>

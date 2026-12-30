@@ -16,9 +16,12 @@ import type { SaveResult } from "@/lib/run-change"
 export function AnswerButtons({
   invitationId,
   project,
+  isOnly,
 }: {
   invitationId: string
   project: string
+  // The one invitation there is, so its Accept is the page's main button.
+  isOnly: boolean
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState<"accept" | "decline">()
@@ -60,9 +63,9 @@ export function AnswerButtons({
           {message}
         </FieldError>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="look-card-buttons">
         <Button
-          size="lg"
+          variant={isOnly ? "default" : "secondary"}
           disabled={busy !== undefined}
           aria-label={`Accept the invitation to ${project}`}
           onClick={() => void answer("accept", acceptInvitationAction)}
@@ -70,8 +73,7 @@ export function AnswerButtons({
           {busy === "accept" ? "Accepting…" : "Accept"}
         </Button>
         <Button
-          size="lg"
-          variant="secondary"
+          variant="ghost"
           disabled={busy !== undefined}
           aria-label={`Decline the invitation to ${project}`}
           onClick={() => void answer("decline", declineInvitationAction)}

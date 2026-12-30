@@ -18,13 +18,14 @@ import Link from "next/link"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { LookMenuScroll } from "@/components/look/menu-scroll"
 import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { AppLinks, WorkLink } from "@/lib/menu-links"
 import type { SupervisorLink } from "@/lib/my-groups"
 import type { EnteredWorkspace } from "@/lib/workspaces"
 
-// Each group is ruled off from the next.
-const group = "nav-section not-last:border-b not-last:pb-3"
+// Each group stands apart from the next.
+const group = "nav-section pt-0 pb-0 not-last:pb-4"
 
 function supervisorIcon({
   waiting,
@@ -79,13 +80,13 @@ export function AppNav({
   links: AppLinks
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <LookMenuScroll>
       {entered && (
         <div className={group}>
           <Link
             href={home}
             title={entered.workspace.name}
-            className="project-card mt-0"
+            className="project-card"
           >
             <span className="option-mark">{entered.plan.shortName}</span>
             <span className="project-card-name">{entered.workspace.name}</span>
@@ -175,6 +176,6 @@ export function AppNav({
           ))}
         </div>
       )}
-    </div>
+    </LookMenuScroll>
   )
 }

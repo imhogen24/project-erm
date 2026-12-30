@@ -21,12 +21,13 @@ export function MentionScene({ comment }: { comment: Pictures["comment"] }) {
   )!
 
   return (
-    <LookScene className="look-sink relative h-[25rem] overflow-hidden pt-14 pl-(--look-pad) [--sink-foot:84%] [--sink-right:70%]">
-      <div className="flex w-[36rem] items-center gap-3 text-[0.8125rem]">
+    <LookScene className="look-sink relative h-[25rem] overflow-hidden pt-14 pl-(--look-pad) [--sink-foot:84%] [--sink-right:70%] max-sm:pt-7">
+      {/* On a phone the target stands under the name, so no word runs past the edge. */}
+      <div className="flex w-[36rem] items-center gap-3 text-[0.8125rem] max-sm:w-auto max-sm:flex-wrap max-sm:gap-y-2">
         <RulerIcon className="size-4" />
         <span className="tabular-nums">{row.id}</span>
         <span className="font-medium text-foreground">{row.parameter}</span>
-        <LookChip className="ml-2 tabular-nums">
+        <LookChip className="ml-2 tabular-nums max-sm:ml-7">
           {row.target} {row.unit}
         </LookChip>
         <ChatCircleIcon weight="fill" className="size-4 text-(--look-mark)" />

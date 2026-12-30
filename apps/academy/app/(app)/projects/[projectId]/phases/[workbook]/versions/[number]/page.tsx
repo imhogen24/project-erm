@@ -6,6 +6,7 @@ import { AppFrame } from "@/components/app-frame"
 import { ChecksBox, SignOffBox } from "@/components/phases/phase-boxes"
 import { FailedTestsBox } from "@/components/phases/failed-test-boxes"
 import { KeptScreensBox } from "@/components/phases/version-boxes"
+import { statedChecks } from "@/lib/check-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
@@ -31,7 +32,7 @@ export default async function Page({
     })
   )
 
-  const { phase, number, approvedAt, screens, checks, signOffs } = view
+  const { phase, number, approvedAt, screens, signOffs } = view
 
   const backTo = phasePath(projectId, phase.workbook)
 
@@ -41,31 +42,35 @@ export default async function Page({
         above={<BackLink href={backTo}>{phaseTitle(phase)}</BackLink>}
         title={`${phaseTitle(phase)}, version ${number}`}
         below={
-          <p className="text-sm text-muted-foreground">
-            Approved {shownDay(dayOf(approvedAt))}
-          </p>
+          <p className="look-beside">Approved {shownDay(dayOf(approvedAt))}</p>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <KeptScreensBox
-            projectId={projectId}
-            version={number}
-            screens={screens}
-          />
-          <ChecksBox
-            projectId={projectId}
-            checks={checks}
-            isOpened
-            version={number}
-          />
-          {view.failedTests.length > 0 && (
-            <FailedTestsBox
-              projectId={projectId}
-              workbook={phase.workbook}
-              tests={view.failedTests}
-            />
-          )}
-          <SignOffBox rows={signOffs} />
+        <div className="look-page look-phase-page">
+          <div className="look-columns">
+            <div className="look-column">
+              <KeptScreensBox
+                projectId={projectId}
+                version={number}
+                screens={screens}
+              />
+              <ChecksBox
+                projectId={projectId}
+                checks={statedChecks(view.checks, { state: "approved" })}
+                isOpened
+                version={number}
+              />
+              {view.failedTests.length > 0 && (
+                <FailedTestsBox
+                  projectId={projectId}
+                  workbook={phase.workbook}
+                  tests={view.failedTests}
+                />
+              )}
+            </div>
+            <div className="look-column">
+              <SignOffBox rows={signOffs} />
+            </div>
+          </div>
         </div>
       </PageSheet>
     </AppFrame>

@@ -12,6 +12,7 @@ export function BackLink({
 }: Readonly<{ href: string; className?: string; children: React.ReactNode }>) {
   return (
     <Link
+      data-slot="back-link"
       href={href}
       className={cn(
         "group flex h-12 items-stretch text-sm text-muted-foreground transition-colors outline-none hover:bg-primary/5 hover:text-foreground focus-visible:bg-primary/10 focus-visible:text-foreground",

@@ -39,10 +39,10 @@ export function NavMenu({ children }: { children: ReactNode }) {
           variant="ghost"
           size="sm"
           data-nav-menu
-          className="gap-1 px-2 text-sm"
+          className="gap-1 px-2"
         >
           Menu
-          <CaretDownIcon aria-hidden className="size-3.5" />
+          <CaretDownIcon aria-hidden className="look-icon" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

@@ -275,7 +275,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await context.clearCookies()
     await signIn(page, supervisor.email)
     await page.goto("/reviews")
-    await expect(page.getByText("Test plans", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("region", { name: "Test plans", exact: true })
+    ).toBeVisible()
     expect(await sidewaysScroll(page)).toBe(0)
     await page.goto(planOf(project))
     await expect(button(page, "Approve test plan")).toBeVisible()

@@ -1,9 +1,9 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
-import { authPage, EXAMPLE_EMAIL, NAME_RULES, pathAs } from "@/lib/auth-page"
+import { LookEntrance } from "@/components/look/entrance"
 import { personaFrom } from "@/lib/account-details"
+import { EXAMPLE_EMAIL, NAME_RULES, pathAs } from "@/lib/auth-page"
 
 // Students and lecturers make their own account here. Which of the two they
 // are, their phone and their university are asked after the email is confirmed.
@@ -16,18 +16,12 @@ export default async function Page({
   const as = personaFrom((await searchParams).as)
 
   return (
-    <AuthFrame
-      app={authPage}
+    <LookEntrance
       title="Create your account"
+      stage="bench"
       footer={
         <>
-          Have an account?{" "}
-          <Link
-            href="/sign-in"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            Sign in
-          </Link>
+          Have an account? <Link href="/sign-in">Sign in</Link>
         </>
       }
     >
@@ -37,6 +31,6 @@ export default async function Page({
         exampleEmail={EXAMPLE_EMAIL}
         nameRules={NAME_RULES}
       />
-    </AuthFrame>
+    </LookEntrance>
   )
 }

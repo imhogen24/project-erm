@@ -28,7 +28,7 @@ const button = (page: Page, name: string) =>
 const dialog = (page: Page) => page.getByRole("dialog")
 
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name)
+  expect(page.getByRole("main").locator("#phase-state")).toHaveText(name)
 
 const phaseOf = (project: { path: string }, workbook = "02A") =>
   `${project.path}/phases/${workbook}`
@@ -52,21 +52,21 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
   await expect(row(page, "Screens", "Nothing")).toHaveCount(8)
   await expect(row(page, "Checks", "Passed")).toHaveCount(6)
 
-  // Found and Needed are wide enough to read, and Result is in view beside them.
-  const widthOf = async (column: string) =>
-    (await page
-      .getByRole("table", { name: "Checks" })
-      .getByRole("columnheader", { name: column })
-      .boundingBox())!.width
+  // Result is in view beside what was found and needed, on a laptop and on a phone.
+  for (const viewport of [PHONE, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport)
 
-  await page.setViewportSize({ width: 1440, height: 900 })
-  expect(await widthOf("Found")).toBeGreaterThan(190)
-  expect(await widthOf("Needed")).toBeGreaterThan(190)
-  await expect(
-    page.getByRole("table", { name: "Checks" }).getByRole("columnheader", {
-      name: "Result",
-    })
-  ).toBeInViewport({ ratio: 1 })
+    const check = row(page, "Checks", "G-1.1")
+
+    await check.scrollIntoViewIfNeeded()
+
+    for (const fact of ["Found", "Needed", "Result"]) {
+      await expect(
+        check.getByRole("cell").filter({ hasText: fact }).last()
+      ).toBeInViewport({ ratio: 1 })
+    }
+  }
+
   await expect(button(page, "Submit for review")).toBeDisabled()
 
   await button(page, "Sign as Project Lead").focus()
@@ -100,7 +100,7 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
     .click()
   await button(theirs, "Submit for review").click()
   await state(theirs, "In review")
-  await expect(theirs.locator("#phase-state")).toBeFocused()
+  await expect(theirs.getByRole("main").locator("#phase-state")).toBeFocused()
   await expect(button(theirs, "Submit for review")).toHaveCount(0)
   await context.close()
 })
@@ -208,9 +208,7 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
     timeout: 30_000,
   })
   await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
-    "Today"
-  )
+  await expect(row(page, "Phases", project.title)).toContainText("Today")
   await page.getByRole("link", { name: /^Review P1/ }).click()
   await expect(heading(page, "P1 Brief and specifications")).toBeVisible({
     timeout: 30_000,
@@ -403,7 +401,7 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
   // Each row is a card: its cells are under each other.
   await page.goto("/reviews")
 
-  const waiting = row(page, "Waiting for you", project.title)
+  const waiting = row(page, "Phases", project.title)
   const name = (await waiting.getByText(project.title).boundingBox())!
   const gate = (await waiting.getByText("AG-1").boundingBox())!
 

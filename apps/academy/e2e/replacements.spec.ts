@@ -236,8 +236,9 @@ test("after a decline the status is in view on Teams at 1280px, and nothing scro
     .getByText(`${chosen.name} declined`)
     .boundingBox()
 
-  const decision = await page
-    .getByRole("columnheader", { name: "Decision" })
+  const decision = await row(page, project.title)
+    .getByRole("cell")
+    .last()
     .boundingBox()
 
   expect(status!.x + status!.width).toBeLessThanOrEqual(decision!.x)

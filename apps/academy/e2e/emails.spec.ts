@@ -213,6 +213,51 @@ test("the leader writes an email, sees what is missing, sends it, and the others
   await expect(page.getByText("No drafts")).toBeVisible()
 })
 
+test("Send on an unfinished email shows what is missing, at any size", async ({
+  page,
+}) => {
+  const { leader, workspaceId, emails } = await makeTeam()
+
+  await putOnPlan(workspaceId, "capstone_pro")
+  await signIn(page, leader.email)
+  await page.goto(emails)
+  await create(page, "Request a visit")
+
+  // Only the text is left, and it is higher than the window.
+  await field(page, "Recipient name").fill("Mr. Kwame Boakye")
+  await field(page, "Organisation").fill("Boakye Metal")
+  await field(page, "Email").fill("kwame@boakye.example")
+  await field(page, "Subject").fill("A visit")
+  await field(page, "Message").fill(`On [Date]${"\n\nA line.".repeat(40)}`)
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+    })
+    await button(page, "Send").click()
+    await expect(field(page, "Message")).toBeFocused()
+
+    const words = box(page, "Email").getByText("Replace [Date] in the message.")
+
+    await expect(words).toBeInViewport({ ratio: 1 })
+
+    // Clear of the bar at the foot, which lies over the page.
+    const [line, foot] = await Promise.all([
+      words.boundingBox(),
+      page.locator(".look-dock").boundingBox(),
+    ])
+
+    expect(line!.y + line!.height, `at ${viewport.width}px`).toBeLessThan(
+      foot!.y
+    )
+  }
+})
+
 test("a draft that somebody else changed says so and reloads", async ({
   page,
   browser,

@@ -1,16 +1,18 @@
 import Link from "next/link"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookRing } from "@/components/look/ring"
 import { StateChip } from "@/components/projects/state-chip"
-import { Line } from "@/components/table-line"
 import { phaseCode } from "@/lib/phase-changes"
 import { versionName } from "@/lib/phase-state"
 import {
@@ -37,41 +39,43 @@ function StatusCell({
   row: LinkedRow
 }) {
   return (
-    <DataCell label="Status">
-      <Line>{statusNames[status]}</Line>
+    <LookListState label="Status" isLong>
+      <span className="flex flex-wrap items-center gap-2">
+        <LookRing
+          part={status === "finished" ? 1 : status === "started" ? 0.4 : 0}
+        />
+        <span className="text-(--text-body)">{statusNames[status]}</span>
+        {/* A finished project says so by its result, and not a second time. */}
+        {linked && status !== "finished" && <StateChip state={linked.state} />}
+      </span>
       {linked && (
-        <>
+        <span className="[overflow-wrap:anywhere]">
           {mayOpen ? (
             <Link
               href={projectPath(linked.projectId)}
-              className="w-fit text-sm [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+              className="look-press-link"
             >
               {linked.title}
             </Link>
           ) : (
-            <Line typed quiet>
-              {linked.title}
-            </Line>
-          )}
-          <Line quiet className="whitespace-nowrap tabular-nums">
-            {linked.code}
-          </Line>
-          <StateChip state={linked.state} />
-        </>
+            linked.title
+          )}{" "}
+          <span className="whitespace-nowrap tabular-nums">{linked.code}</span>
+        </span>
       )}
       {sentBack &&
         (sentBack.refused ? (
-          <Line quiet>{sentBack.refused}</Line>
+          <span>{sentBack.refused}</span>
         ) : (
           <Link
             href={finishedMachinePath(projectId, result.id)}
             aria-label={`Size and parts list of ${result.id} ${result.name}`}
-            className="w-fit text-sm underline underline-offset-4"
+            className="look-press-link"
           >
             Size and parts list
           </Link>
         ))}
-    </DataCell>
+    </LookListState>
   )
 }
 
@@ -85,14 +89,14 @@ function StartCell({
   whyNone?: string
 }) {
   if (!start) {
-    return <Line>-</Line>
+    return null
   }
 
   const name = `Start ${result.id} ${result.name}`
 
   if (!start.refused) {
     return (
-      <Button asChild className="w-fit">
+      <Button asChild variant="secondary">
         <Link href={startLinkedPath(projectId, result.id)} aria-label={name}>
           Start
         </Link>
@@ -105,7 +109,7 @@ function StartCell({
   return (
     <>
       <Button
-        className="w-fit"
+        variant="secondary"
         disabled
         aria-label={name}
         aria-describedby={whyNone ? NOTE_ID : reasonId}
@@ -114,9 +118,9 @@ function StartCell({
       </Button>
       {/* The note above the table says it once for all of them. */}
       {!whyNone && (
-        <Line quiet>
-          <span id={reasonId}>{start.refused}</span>
-        </Line>
+        <span id={reasonId} className="@4xl:max-w-44">
+          {start.refused}
+        </span>
       )}
     </>
   )
@@ -135,76 +139,82 @@ export function ResultsTable({
   whyNone?: string
 }) {
   return (
-    <div className="@container relative flex flex-col gap-6">
+    <>
       {whyNone && (
         <p id={NOTE_ID} className="note-panel text-sm">
           {whyNone}
         </p>
       )}
-      <TableBox title="Results">
+      <LookBlock title="Results" count={rows.length || undefined}>
         {rows.length === 0 ? (
-          <EmptyState
-            size="inline"
-            className="p-4"
-            title="Nothing to start yet"
-          />
+          <EmptyState title="Nothing to start yet" />
         ) : (
-          <DataTable
+          <LookList
             label="Results"
-            columns={["ID", "Result", "Becomes", "From", "Status", "Start"]}
-            widths={widthsOf([
-              "short",
-              "long",
-              "standard",
-              "text",
-              "text",
-              "short",
-            ])}
-            keepsLast
+            columns={{
+              name: "Result",
+              state: "Status",
+              facts: ["Becomes", "From"],
+              action: "Start",
+            }}
+            template="minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr) max-content"
           >
             {rows.map((row) => {
               const { result, phase, version, isGone } = row
 
               return (
-                <DataRow key={`${phase.workbook} ${result.id}`}>
-                  <DataCell label="ID">
-                    <Line className="whitespace-nowrap tabular-nums">
-                      {result.id}
-                    </Line>
-                  </DataCell>
-                  <DataCell label="Result">
-                    <Line typed>{result.name}</Line>
-                    <Line typed quiet>
-                      {result.duty}
-                    </Line>
-                  </DataCell>
-                  <DataCell label="Becomes">
-                    <Line>{routes[result.track].name}</Line>
-                  </DataCell>
-                  <DataCell label="From">
-                    <Line>{phaseTitle(phase)}</Line>
-                    {isGone ? (
-                      <Line quiet>No longer in {phaseCode(phase)}</Line>
-                    ) : (
-                      versionName(version) && (
-                        <Line quiet>{versionName(version)}</Line>
-                      )
-                    )}
-                  </DataCell>
-                  <StatusCell projectId={projectId} row={row} />
-                  <DataCell label="Start">
-                    <StartCell
-                      projectId={projectId}
-                      row={row}
-                      whyNone={whyNone}
-                    />
-                  </DataCell>
-                </DataRow>
+                <LookListRow
+                  key={`${phase.workbook} ${result.id}`}
+                  name={
+                    <LookListName label="Result">
+                      <span className="look-list-title">{result.name}</span>
+                      <span className="[overflow-wrap:anywhere]">
+                        <span className="whitespace-nowrap tabular-nums">
+                          {result.id}
+                        </span>
+                        {result.duty && <> {result.duty}</>}
+                      </span>
+                    </LookListName>
+                  }
+                  state={<StatusCell projectId={projectId} row={row} />}
+                  facts={
+                    <>
+                      <LookListFact label="Becomes" says>
+                        {routes[result.track].name}
+                      </LookListFact>
+                      <LookListFact label="From" says>
+                        <span>{phaseTitle(phase)}</span>
+                        {isGone ? (
+                          <span className="text-muted-foreground">
+                            No longer in {phaseCode(phase)}
+                          </span>
+                        ) : (
+                          versionName(version) && (
+                            <span className="text-muted-foreground">
+                              {versionName(version)}
+                            </span>
+                          )
+                        )}
+                      </LookListFact>
+                    </>
+                  }
+                  action={
+                    <LookListAction label="Start">
+                      {row.start && (
+                        <StartCell
+                          projectId={projectId}
+                          row={row}
+                          whyNone={whyNone}
+                        />
+                      )}
+                    </LookListAction>
+                  }
+                />
               )
             })}
-          </DataTable>
+          </LookList>
         )}
-      </TableBox>
-    </div>
+      </LookBlock>
+    </>
   )
 }

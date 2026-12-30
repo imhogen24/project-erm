@@ -1,4 +1,10 @@
 import {
+  isGridPick,
+  itemGridOf,
+  pickText,
+} from "@imhogen/engine/fields/item-grid"
+
+import {
   makeConceptPhase,
   recordOf,
   setAnswers,
@@ -116,6 +122,52 @@ test("the supervisor's limits, the cost and the scores decide who wins, at once"
   await expect(row(page, PUGH, /^Total/)).toContainText(/4\.79.*4\.79.*3\.59/)
   await expect(page.getByText("C1 and C2 have the same total.")).toBeVisible()
   await expect(table(page, "Result").getByText("Winner")).toHaveCount(0)
+})
+
+test("a missing pick stays marked until it is picked, also after a pick beside it", async ({
+  page,
+}) => {
+  const { project, leader } = await makeConceptPhase()
+  const { payload } = (await recordOf(project.id, SYNTHESIS))!
+  const { own, cells } = itemGridOf(payload.path)
+
+  const { "MR-01": first, "MR-02": second, ...rest } = cells.C1!
+
+  await setAnswers(project.id, SYNTHESIS, {
+    ...payload,
+    path: { own, cells: { ...cells, C1: rest } },
+  })
+
+  const [pickOne, pickTwo] = [first, second].map((picked) =>
+    Object.values(picked!).filter(isGridPick).map(pickText).join("")
+  )
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/phases/02B`)
+  await page
+    .getByRole("link", { name: "2 answers missing", exact: true })
+    .press("Enter")
+  await expect(page).toHaveURL(/\?missing=path\./)
+
+  const pick = (matrixRow: string) =>
+    box(page, "Morph option path", `C1 Option, ${matrixRow}`)
+
+  // The phone's copy of the grid is in the page too, hidden.
+  const says = page
+    .getByText("C1: choose an option for MR-01.")
+    .filter({ visible: true })
+
+  const choose = async (matrixRow: string, name: string) => {
+    await pick(matrixRow).press("Enter")
+    await page.getByRole("option", { name }).press("Enter")
+    await expect(pick(matrixRow)).toHaveText(name)
+  }
+
+  await expect(says.first()).toBeVisible({ timeout: 30_000 })
+  await choose("MR-02", pickTwo!)
+  await expect(says.first()).toBeVisible()
+  await choose("MR-01", pickOne!)
+  await expect(says).toHaveCount(0)
 })
 
 test("a new concept is picked for before it is saved, and removing one moves nothing", async ({

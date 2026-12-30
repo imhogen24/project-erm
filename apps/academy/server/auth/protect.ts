@@ -15,6 +15,7 @@ import {
   SHARED_API_PREFIX,
   SHARED_PATH,
 } from "@/lib/project-paths"
+import { DESIGN_PATH } from "@/lib/design-path"
 import { PLANS_PATH } from "@/lib/website-theme"
 import { isSetUp } from "@/server/accounts/is-set-up"
 import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
@@ -22,7 +23,7 @@ import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
 // session yet. The public website at / and /plans, and the demo at /demo and under /demo/, are
-// open to everyone; the page at / sends on whoever has a session. So is what is
+// open to everyone, and so is the family of parts at /design, which nothing links to; the page at / sends on whoever has a session. So is what is
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
 // Inngest calls its route with no session to list and run the scheduled jobs,
@@ -39,13 +40,14 @@ const open: OpenAddresses = {
     "/api/uploadthing",
     PAYMENT_MESSAGES_PATH,
     "/demo",
+    DESIGN_PATH,
   ],
   under: ["/demo/", PUBLIC_PORTFOLIOS],
 }
 
 // Until a person has set up their account, every page sends them to the form.
 // A confirm link stays open to them: it may be for another account. So does a portfolio
-// page, which is for anyone who has its link.
+// page, which is for anyone who has its link, and the page of the family of parts.
 export function createProxy(auth: Auth, database: Database) {
   return createSharedProxy(auth, {
     open,
@@ -56,6 +58,7 @@ export function createProxy(auth: Auth, database: Database) {
 
       const isFree =
         pathname === WELCOME_PATH ||
+        pathname === DESIGN_PATH ||
         pathname.startsWith(PUBLIC_PORTFOLIOS) ||
         (pathname === "/verify-email" && searchParams.has("token"))
 

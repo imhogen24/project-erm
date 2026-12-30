@@ -9,6 +9,7 @@ import {
 } from "@/components/thesis/review-buttons"
 import { ReviewChip } from "@/components/thesis/review-chip"
 import { dayOf } from "@/lib/project-calendar"
+import { draftedSectionsLabel } from "@/lib/sourced-suggestions"
 import { CHAPTER_REVIEW_ID } from "@/lib/thesis-page"
 import { chapterStatusNames } from "@/lib/thesis-review"
 import { shownToolId } from "@/lib/tool-id"
@@ -19,7 +20,16 @@ import type { ChapterReviewBox } from "@/lib/thesis-shown"
 export function ChapterReview({
   projectId,
   toolId,
-  shown: { status, review, by, at, comment, changedIn, ...shown },
+  shown: {
+    status,
+    review,
+    by,
+    at,
+    comment,
+    changedIn,
+    draftedSections,
+    ...shown
+  },
 }: {
   projectId: string
   toolId: string
@@ -53,6 +63,11 @@ export function ChapterReview({
           <FieldItem label="Date">
             <Line>{at ? shownDay(dayOf(at)) : "-"}</Line>
           </FieldItem>
+          {draftedSections > 0 && (
+            <FieldItem label="Drafted with AI">
+              <Line>{draftedSectionsLabel(draftedSections)}</Line>
+            </FieldItem>
+          )}
           {comment && (
             <div className="col-span-full">
               <FieldItem label="What to change">

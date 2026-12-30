@@ -12,7 +12,7 @@ import {
   writeOnRow,
 } from "./support/data"
 import { makeMinutes, TITLE } from "./support/final-minutes"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 const SHOW = "Show"
 
@@ -222,7 +222,7 @@ test("a Done that was not saved leaves Due in view beside it", async ({
   await signIn(page, leader.email)
   await page.goto("/inbox")
 
-  // Where the words of a late task's date end, and where the kept column starts.
+  // Where the words of a late task's date end, and where its action starts.
   const dateEnds = () =>
     row(page, NOISE)
       .getByText(/\(passed\)/)
@@ -236,9 +236,7 @@ test("a Done that was not saved leaves Due in view beside it", async ({
       })
 
   const actionStarts = async () =>
-    (await table(page)
-      .getByRole("columnheader", { name: "Action", exact: true })
-      .boundingBox())!.x
+    (await row(page, NOISE).getByRole("cell").last().boundingBox())!.x
 
   expect(await dateEnds()).toBeLessThanOrEqual(await actionStarts())
   await context.setOffline(true)
@@ -266,6 +264,92 @@ test("a supervisor has what waits on Phases to review, and the minutes", async (
   await expect(
     page.getByRole("dialog", { name: "Meeting minutes" })
   ).toContainText(TITLE)
+})
+
+test("on a phone a card has no label for an action that is not there", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/inbox")
+
+  const card = row(page, "P1 is ready for review")
+
+  // Every fact has its label, and the place of the action is left out.
+  await expect(card.getByText("Since", { exact: true })).toBeVisible()
+  await expect(card.getByText("Action", { exact: true })).toBeHidden()
+  // By its attribute: a role is not asked of what is hidden.
+  await expect(card.locator('[role="cell"]').last()).toBeHidden()
+
+  // A label stands before what it says, on the same line.
+  const [label, said] = await Promise.all(
+    [0, 1].map((index) =>
+      card
+        .getByRole("cell")
+        .filter({ has: page.getByText("From", { exact: true }) })
+        .locator(":scope > *")
+        .nth(index)
+        .boundingBox()
+    )
+  )
+
+  expect(said!.x).toBeGreaterThanOrEqual(label!.x + label!.width)
+  expect(said!.y).toBe(label!.y)
+})
+
+// A chip in a row: every-screen.spec.ts measures those of every screen.
+test("on a phone a button in a row is as wide as its words, and everything in the row starts at one edge", async ({
+  page,
+}) => {
+  const { supervisor } = await makeSubmittedPhase()
+
+  await page.setViewportSize({ width: 320, height: 844 })
+  await signIn(page, supervisor.email)
+  await page.goto("/reviews")
+
+  const card = page
+    .getByRole("table", { name: "Phases" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: /^Review / }) })
+
+  // How much of its cell this takes.
+  const partOfItsCell = (part: Locator) =>
+    part.evaluate(
+      (element) =>
+        element.getBoundingClientRect().width /
+        element.closest('[role="cell"]')!.getBoundingClientRect().width
+    )
+
+  expect(
+    await partOfItsCell(card.getByRole("link", { name: /^Review / }))
+  ).toBeLessThan(0.5)
+
+  // The name, the first fact and the button start where the row does inside, and what a
+  // fact says ends before the row does.
+  const { starts, ends, inside } = await card.evaluate((element) => {
+    const { left, right } = element.getBoundingClientRect()
+    const { paddingLeft, paddingRight } = getComputedStyle(element)
+
+    const cells = [...element.querySelectorAll('[role="cell"]')].filter(
+      (cell) => cell.checkVisibility()
+    )
+
+    const boxes = cells.map((cell) => cell.getBoundingClientRect())
+
+    return {
+      starts: [boxes[0]!.left, boxes[1]!.left, boxes.at(-1)!.left],
+      ends: Math.max(...boxes.map((box) => box.right)),
+      inside: [
+        left + parseFloat(paddingLeft),
+        right - parseFloat(paddingRight),
+      ],
+    }
+  })
+
+  expect(starts).toEqual(starts.map(() => inside[0]))
+  expect(ends).toBeLessThanOrEqual(inside[1]! + 1)
 })
 
 test("staff on no project have no link, and nothing in it", async ({
@@ -298,4 +382,34 @@ test("on a phone the link is in Menu, and each row is a card", async ({
     await page.emulateMedia({ colorScheme })
     expect(await sidewaysScroll(page)).toBe(0)
   }
+
+  // The choices fill whole lines of one box, each as wide as the others in its line.
+  const box = page.getByRole("radiogroup", { name: SHOW })
+  const { x, width } = (await box.boundingBox())!
+
+  const lines = Map.groupBy(
+    await Promise.all(
+      (await box.getByRole("radio").all()).map(
+        async (each) => (await each.boundingBox())!
+      )
+    ),
+    ({ y }) => Math.round(y)
+  )
+
+  expect(lines.size).toBeLessThanOrEqual(2)
+
+  for (const line of lines.values()) {
+    const last = line.at(-1)!
+
+    expect(line[0]!.x - x).toBeLessThanOrEqual(8)
+    expect(x + width - (last.x + last.width)).toBeLessThanOrEqual(8)
+    expect(Math.abs(line[0]!.width - last.width)).toBeLessThanOrEqual(2)
+  }
+
+  // Not the half circles of a box with one line.
+  expect(
+    await box.evaluate((each) =>
+      parseFloat(getComputedStyle(each).borderRadius)
+    )
+  ).toBeLessThanOrEqual(16)
 })

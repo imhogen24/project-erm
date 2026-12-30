@@ -55,6 +55,7 @@ export function NotificationMenu({
       {unread > 0 && (
         <span
           data-testid="notification-count"
+          data-over={unread > 99 || undefined}
           aria-hidden
           className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground"
         >

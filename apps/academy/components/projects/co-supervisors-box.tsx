@@ -1,18 +1,20 @@
-import { shownDay } from "@imhogen/engine/fields/shown-day"
-
-import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
 import { InviteCoSupervisor } from "@/components/projects/invite-dialogs"
-import { NameCell, RowButtons } from "@/components/projects/team-cells"
+import {
+  hasRowButtons,
+  InviteStatus,
+  PersonName,
+  RowButtons,
+  SinceDay,
+} from "@/components/projects/team-cells"
 import { buttonAfter } from "@/lib/groups"
-import { statusNames } from "@/lib/invitation-fields"
-import { dayOf } from "@/lib/project-calendar"
 import type { TeamRow } from "@/lib/team-row"
 
 const TITLE = "Co-supervisors"
@@ -43,89 +45,76 @@ export function CoSupervisorsBox({
   const removable = coSupervisors.filter(({ status }) => status !== "declined")
 
   return (
-    <TableBox title={TITLE}>
-      {coSupervisors.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          title="No co-supervisors yet"
-          description={
-            mayInvite
-              ? "Press Invite co-supervisor to let another supervisor read and comment."
-              : undefined
-          }
-        />
-      ) : (
-        <DataTable
-          label={TITLE}
-          columns={[
-            "SN",
-            "Name",
-            "Title",
-            "Status",
-            "Since",
-            ...(mayChange ? ["Change"] : []),
-          ]}
-          widths={widthsOf([
-            "serial",
-            "text",
-            "text",
-            "short",
-            "standard",
-            ...(mayChange ? (["text"] as const) : []),
-          ])}
-        >
-          {coSupervisors.map((row, index) => (
-            <DataRow key={row.id}>
-              <DataCell label="SN">
-                <span className="tabular-nums">{index + 1}</span>
-              </DataCell>
-              <NameCell label="Name" row={row} />
-              <DataCell label="Title">
-                <span className="[overflow-wrap:anywhere]">
-                  {row.title ?? "-"}
-                </span>
-              </DataCell>
-              <DataCell label="Status">
-                <span
-                  className={
-                    row.status === "declined" ? "text-destructive" : undefined
-                  }
-                >
-                  {statusNames[row.status]}
-                </span>
-              </DataCell>
-              <DataCell label="Since">
-                <span className="whitespace-nowrap">
-                  {shownDay(dayOf(row.since))}
-                </span>
-              </DataCell>
-              {mayChange && (
-                <DataCell label="Change">
-                  <RowButtons
-                    projectId={projectId}
-                    row={row}
-                    focusAfter={buttonAfter(
-                      removable,
-                      removable.indexOf(row),
-                      mayInvite ? INVITE_ID : nextButtonId
-                    )}
-                  />
-                </DataCell>
-              )}
-            </DataRow>
-          ))}
-        </DataTable>
-      )}
-      {mayInvite && (
-        <div className="border-t border-foreground/20 p-4">
+    <LookBlock
+      title={TITLE}
+      count={coSupervisors.length || undefined}
+      foot={
+        mayInvite && (
           <InviteCoSupervisor
             projectId={projectId}
             buttonId={INVITE_ID}
             titleLabel={titleLabel}
           />
-        </div>
+        )
+      }
+    >
+      {coSupervisors.length === 0 ? (
+        <LookNothing title="No co-supervisors yet" />
+      ) : (
+        <LookList
+          label={TITLE}
+          columns={{
+            name: "Name",
+            state: "Status",
+            facts: ["Title", "Since"],
+            action: mayChange ? "Change" : undefined,
+          }}
+          template={`minmax(0, 1.3fr) minmax(0, 1fr) max-content 7rem ${mayChange ? "minmax(11rem, max-content)" : ""}`}
+        >
+          {coSupervisors.map((row) => (
+            <LookListRow
+              key={row.id}
+              name={<PersonName label="Name" row={row} />}
+              state={
+                <LookListState label="Status">
+                  <InviteStatus status={row.status} />
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListFact label="Title">
+                    {row.title && (
+                      <span className="[overflow-wrap:anywhere]">
+                        {row.title}
+                      </span>
+                    )}
+                  </LookListFact>
+                  <LookListFact label="Since" says>
+                    <SinceDay since={row.since} />
+                  </LookListFact>
+                </>
+              }
+              action={
+                mayChange && (
+                  <LookListAction label="Change">
+                    {hasRowButtons(row) && (
+                      <RowButtons
+                        projectId={projectId}
+                        row={row}
+                        focusAfter={buttonAfter(
+                          removable,
+                          removable.indexOf(row),
+                          mayInvite ? INVITE_ID : nextButtonId
+                        )}
+                      />
+                    )}
+                  </LookListAction>
+                )
+              }
+            />
+          ))}
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

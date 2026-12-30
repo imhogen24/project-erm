@@ -1,23 +1,37 @@
 "use client"
 
+import {
+  ArrowsClockwiseIcon,
+  ArrowUUpLeftIcon,
+  BookOpenIcon,
+  ChatCircleIcon,
+  CheckSquareIcon,
+  ListChecksIcon,
+  NotebookIcon,
+  PencilSimpleIcon,
+  SealCheckIcon,
+  type Icon,
+} from "@phosphor-icons/react"
 import Link from "next/link"
 import { useEffect, useId, useState } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListName,
+  LookListPair,
+  LookListRow,
+} from "@/components/look/list"
 import { SavingSelect } from "@/components/minutes/saving-select"
 import { Line } from "@/components/table-line"
 import { useSend } from "@/components/use-send"
 import { focusFirstOf } from "@/lib/focus"
-import type { InboxAction, InboxRow } from "@/lib/inbox"
+import type { InboxAction, InboxKind, InboxRow } from "@/lib/inbox"
 import { setTaskStatusAction, settleMentionAction } from "@/lib/inbox-actions"
 import { itemStatuses } from "@/lib/minutes/steps"
 import { INBOX_PATH } from "@/lib/project-paths"
@@ -25,8 +39,6 @@ import { INBOX_PATH } from "@/lib/project-paths"
 const TITLE = "Waiting for you"
 
 const TITLE_ID = "inbox-title"
-
-const NO_BREAK = "\u00a0"
 
 const actionId = (rowId: string) => `inbox-action-${rowId}`
 
@@ -70,12 +82,7 @@ function DoneButton({
         Done
       </Button>
       {message && (
-        // It breaks between its words, so it never widens the kept column over Due.
-        <FieldError
-          id={errorId}
-          role="alert"
-          className="w-min min-w-full text-sm"
-        >
+        <FieldError id={errorId} role="alert" className="max-w-52 text-sm">
           {message}
         </FieldError>
       )}
@@ -130,79 +137,119 @@ function StatusList({
   )
 }
 
+const kindIcons = {
+  sent_back: ArrowUUpLeftIcon,
+  open_for_change: PencilSimpleIcon,
+  mark: ArrowsClockwiseIcon,
+  change_request: ArrowsClockwiseIcon,
+  checked_mark: ArrowsClockwiseIcon,
+  phase: SealCheckIcon,
+  thesis: BookOpenIcon,
+  test_plan: ListChecksIcon,
+  minutes: NotebookIcon,
+  mention: ChatCircleIcon,
+  task: CheckSquareIcon,
+} as const satisfies Record<InboxKind, Icon>
+
+// A comment that waits for an answer is lit, and what was written stands in a panel of its
+// own, as a comment does beside its row. Everything else is quiet.
+function Kind({ kind }: { kind: InboxKind }) {
+  const Sign = kindIcons[kind]
+  const isLit = kind === "mention"
+
+  return (
+    <span data-lit={isLit} className="look-kind">
+      <Sign weight={isLit ? "fill" : "regular"} />
+    </span>
+  )
+}
+
 function Row({
-  row: { id, what, path, text, project, from, since, due, action },
-  number,
+  row: { id, kind, what, path, text, project, from, since, due, action },
   onLeave,
 }: {
   row: ShownRow
-  number: number
   onLeave: () => void
 }) {
   return (
-    <DataRow>
-      <DataCell label="SN">
-        <span className="tabular-nums">{number}</span>
-      </DataCell>
-      <DataCell label="What" className="@xl:min-w-40">
-        <Link
-          href={path}
-          className="w-fit [overflow-wrap:anywhere] underline underline-offset-4"
-        >
-          {what}
-        </Link>
-        {text && (
-          <Line quiet typed className="line-clamp-3">
-            {text}
-          </Line>
-        )}
-      </DataCell>
-      <DataCell label="Project">
-        <Line>{project.name}</Line>
-        <Line quiet className="whitespace-nowrap tabular-nums">
-          {project.code}
-        </Line>
-      </DataCell>
-      <DataCell label="From">
-        <Line>{from ?? "-"}</Line>
-      </DataCell>
-      <DataCell label="Since">
-        <Line className="whitespace-nowrap">{since.day}</Line>
-        <Line quiet className="whitespace-nowrap">
-          {since.ago}
-        </Line>
-      </DataCell>
-      <DataCell label="Due">
-        <Line className={due?.isPassed ? "text-destructive" : undefined}>
-          {/* The year may go on to a second line, so on a laptop the column is in view
-              beside the kept Action. */}
-          {due?.day.replace(" ", NO_BREAK) ?? "-"}
-          {due?.isPassed && <span className="sr-only"> (passed)</span>}
-        </Line>
-      </DataCell>
-      <DataCell
-        label="Action"
-        // A card has no empty line for it.
-        className={action ? undefined : "@max-xl:hidden"}
-      >
-        {action?.type === "done" && (
-          <DoneButton
-            id={actionId(id)}
-            commentId={action.commentId}
-            what={what}
-            onLeave={onLeave}
-          />
-        )}
-        {action?.type === "status" && (
-          <StatusList
-            id={actionId(id)}
-            task={action}
-            what={what}
-            onLeave={onLeave}
-          />
-        )}
-      </DataCell>
-    </DataRow>
+    <LookListRow
+      opens
+      name={
+        <LookListName label="What" lead={<Kind kind={kind} />}>
+          <Link href={path} className="look-list-title stretched-link">
+            {what}
+          </Link>
+          {text && (
+            <span className={kind === "mention" ? "look-quote" : undefined}>
+              <Line typed className="line-clamp-3">
+                {text}
+              </Line>
+            </span>
+          )}
+        </LookListName>
+      }
+      facts={
+        <>
+          <LookListPair>
+            <LookListFact label="Project">
+              <span className="[overflow-wrap:anywhere]">
+                <span className="text-(--text-body)">{project.name}</span>{" "}
+                <span className="whitespace-nowrap tabular-nums">
+                  {project.code}
+                </span>
+              </span>
+            </LookListFact>
+            <LookListFact label="From" says>
+              {from && <Line>{from}</Line>}
+            </LookListFact>
+          </LookListPair>
+          <LookListPair>
+            <LookListFact label="Due" says>
+              {due && (
+                <span
+                  className={
+                    due.isPassed
+                      ? "look-bad whitespace-nowrap"
+                      : "whitespace-nowrap"
+                  }
+                >
+                  {due.day}
+                  {due.isPassed && <span className="sr-only"> (passed)</span>}
+                </span>
+              )}
+            </LookListFact>
+            <LookListFact label="Since">
+              <span>
+                <span className="whitespace-nowrap">{since.day}</span>,{" "}
+                {since.ago}
+              </span>
+            </LookListFact>
+          </LookListPair>
+        </>
+      }
+      action={
+        <LookListAction label="Action">
+          {action?.type === "done" && (
+            <DoneButton
+              id={actionId(id)}
+              commentId={action.commentId}
+              what={what}
+              onLeave={onLeave}
+            />
+          )}
+          {action?.type === "status" && (
+            <div className="w-36 max-w-full">
+              <StatusList
+                id={actionId(id)}
+                task={action}
+                what={what}
+                onLeave={onLeave}
+              />
+            </div>
+          )}
+        </LookListAction>
+      }
+    />
   )
 }
 
@@ -254,11 +301,9 @@ export function InboxTable({
   }
 
   return (
-    <TableBox title={TITLE} titleId={TITLE_ID}>
+    <LookBlock title={TITLE} titleId={TITLE_ID} isTitleHidden>
       {shown.length === 0 ? (
         <EmptyState
-          size="inline"
-          className="p-4"
           drawing={isAnyWaiting ? "bracket" : "flange"}
           title={
             isAnyWaiting
@@ -276,30 +321,21 @@ export function InboxTable({
           }
         />
       ) : (
-        <DataTable
+        <LookList
+          isBare
           label={TITLE}
-          columns={["SN", "What", "Project", "From", "Since", "Due", "Action"]}
-          widths={widthsOf([
-            "serial",
-            "long",
-            "text",
-            "standard",
-            "standard",
-            "standard",
-            "short",
-          ])}
-          keepsLast
+          columns={{
+            name: "What",
+            facts: ["Project", "From", "Due", "Since"],
+            action: "Action",
+          }}
+          template="minmax(0, 1.5fr) minmax(0, 1fr) max-content minmax(min-content, auto)"
         >
-          {shown.map((row, index) => (
-            <Row
-              key={row.id}
-              row={row}
-              number={index + 1}
-              onLeave={() => leave(row.id)}
-            />
+          {shown.map((row) => (
+            <Row key={row.id} row={row} onLeave={() => leave(row.id)} />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }

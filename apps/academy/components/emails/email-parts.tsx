@@ -1,11 +1,8 @@
 import type { ReactNode } from "react"
 
-import {
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { Line } from "@/components/table-line"
+import { LookBlock } from "@/components/look/block"
+import { LookDetail, LookDetails } from "@/components/look/details"
+import { LookPanel } from "@/components/look/panel"
 import {
   recipientText,
   stateNames,
@@ -35,19 +32,20 @@ export function Recipient({
 }) {
   return (
     <>
-      <Line typed>{recipientText({ recipientName, organisation })}</Line>
+      <span>{recipientText({ recipientName, organisation })}</span>
       {recipientEmail && (
-        <Line quiet typed>
-          {recipientEmail}
-        </Line>
+        <span className="text-muted-foreground">{recipientEmail}</span>
       )}
     </>
   )
 }
 
-export function Copies({ copies }: { copies: readonly string[] }) {
-  return <Line typed>{copies.length > 0 ? copies.join("\n") : "None"}</Line>
-}
+// Each on a line of its own.
+const Lines = ({ lines }: { lines: readonly string[] }) =>
+  lines.map((line, place) => <span key={place}>{line}</span>)
+
+export const Copies = ({ copies }: { copies: readonly string[] }) =>
+  copies.length > 0 ? <Lines lines={copies} /> : "None"
 
 // The message at reading size, then the lines the app closes every email with.
 export function EmailBody({
@@ -56,16 +54,18 @@ export function EmailBody({
   replyLine,
 }: Pick<EmailShown, "message" | "senderLine"> & { replyLine?: string }) {
   return (
-    <div className="flex max-w-[68ch] flex-col gap-6 p-4 text-base leading-7 [overflow-wrap:anywhere] whitespace-pre-line text-foreground">
-      {message.trim() !== "" && <div>{message}</div>}
-      <p className="text-sm leading-6 text-muted-foreground">
+    <div className="look-letter">
+      {message.trim() !== "" && (
+        <div className="look-letter-body">{message}</div>
+      )}
+      <p className="pt-5 [overflow-wrap:anywhere] whitespace-pre-line first:pt-0">
         {[senderLine, replyLine].filter(Boolean).join("\n")}
       </p>
     </div>
   )
 }
 
-// A draft as the recipient would get it now.
+// A draft as the recipient would get it now: a letter that lies on the page.
 export function EmailPreview({
   email,
   files = [],
@@ -74,36 +74,34 @@ export function EmailPreview({
   files?: readonly { name: string }[]
 }) {
   return (
-    <TableBox title="Preview">
-      <FieldGrid>
-        <FieldItem label="To">
-          <Recipient {...email} />
-        </FieldItem>
-        <FieldItem label="Copies to">
-          <Copies copies={email.copies} />
-        </FieldItem>
-        <FieldItem label="Reply to">
-          <Line typed>{email.replyTo}</Line>
-        </FieldItem>
-        <FieldItem label="Subject">
-          <Line typed>{email.subject || "-"}</Line>
-        </FieldItem>
-        {files.length > 0 && (
-          <FieldItem label="PDFs" wide>
-            <Line typed>{files.map(({ name }) => name).join("\n")}</Line>
-          </FieldItem>
-        )}
-      </FieldGrid>
-      <div className="border-t border-foreground/20">
+    <LookBlock title="Preview">
+      <LookPanel step={3}>
+        <div className="border-b border-(--look-hair) px-5 py-4">
+          <LookDetails>
+            <LookDetail label="To">
+              <Recipient {...email} />
+            </LookDetail>
+            <LookDetail label="Copies to">
+              <Copies copies={email.copies} />
+            </LookDetail>
+            <LookDetail label="Reply to">{email.replyTo}</LookDetail>
+            <LookDetail label="Subject" isWide>
+              <span className="font-medium">{email.subject || "-"}</span>
+            </LookDetail>
+            {files.length > 0 && (
+              <LookDetail label="PDFs">
+                <Lines lines={files.map(({ name }) => name)} />
+              </LookDetail>
+            )}
+          </LookDetails>
+        </div>
         <EmailBody {...email} />
-      </div>
-    </TableBox>
+      </LookPanel>
+    </LookBlock>
   )
 }
 
-// The two boxes of a draft, beside each other where both have room.
+// What is written and how it is going to look, beside each other where both have room.
 export function DraftBoxes({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid items-start gap-6 @4xl:grid-cols-2">{children}</div>
-  )
+  return <div className="look-letter-columns">{children}</div>
 }

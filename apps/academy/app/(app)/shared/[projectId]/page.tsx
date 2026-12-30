@@ -1,20 +1,21 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  FieldGrid,
-  FieldItem,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { StateRing } from "@/components/look/state"
+import { LookBlock } from "@/components/look/block"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookDetail, LookDetails } from "@/components/look/details"
 import { StateChip } from "@/components/projects/state-chip"
-import { Line, LineLink } from "@/components/table-line"
 import { ThesisDownload } from "@/components/thesis/thesis-download"
 import { clientPhaseStateNames } from "@/lib/client-portal"
 import {
@@ -52,7 +53,7 @@ export default async function Page({
           )
         }
         below={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 look-beside">
             <Badge variant="secondary" className="whitespace-normal">
               {project.route}
             </Badge>
@@ -66,66 +67,86 @@ export default async function Page({
           </div>
         }
       >
-        <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Project">
-            <FieldGrid>
-              <FieldItem label="Project leader">
+        <div className="look-page look-phase-page">
+          <LookBlock title="Project">
+            <LookDetails>
+              <LookDetail label="Project leader">
                 <span className="[overflow-wrap:anywhere]">
                   {project.leader}
                 </span>
-              </FieldItem>
-              <FieldItem label="Supervisor">
+              </LookDetail>
+              <LookDetail label="Supervisor">
                 <span className="[overflow-wrap:anywhere]">
                   {project.supervisor ?? "-"}
                 </span>
-              </FieldItem>
-            </FieldGrid>
-          </TableBox>
-          <TableBox title="Phases">
-            <DataTable
+              </LookDetail>
+            </LookDetails>
+          </LookBlock>
+          <LookBlock title="Phases" count={project.phases.length}>
+            <LookList
               label="Phases"
-              columns={["SN", "Phase", "State", "Version", "Approved on"]}
-              widths={widthsOf([
-                "serial",
-                "long",
-                "standard",
-                "short",
-                "standard",
-              ])}
+              columns={{
+                name: "Phase",
+                state: "State",
+                facts: ["Version", "Approved on"],
+              }}
+              template="minmax(0, 1fr) 7rem 8rem 9rem"
+              className="look-list-signs"
             >
               {project.phases.map((phase) => (
-                <DataRow key={phase.sn}>
-                  <DataCell label="SN">
-                    <span className="tabular-nums">{phase.sn}</span>
-                  </DataCell>
-                  <DataCell label="Phase">
-                    {phase.canOpen ? (
-                      <LineLink
-                        href={sharedPhasePath(project.id, phase.workbook)}
-                      >
-                        {phase.name}
-                      </LineLink>
-                    ) : (
-                      <Line>{phase.name}</Line>
-                    )}
-                  </DataCell>
-                  <DataCell label="State">
-                    <span className="status-chip w-fit whitespace-nowrap">
-                      {clientPhaseStateNames[phase.state]}
-                    </span>
-                  </DataCell>
-                  <DataCell label="Version">
-                    <span className="tabular-nums">{phase.version ?? "-"}</span>
-                  </DataCell>
-                  <DataCell label="Approved on">
-                    <span className="whitespace-nowrap">
-                      {phase.approvedOn ? shownDay(phase.approvedOn) : "-"}
-                    </span>
-                  </DataCell>
-                </DataRow>
+                <LookListRow
+                  key={phase.sn}
+                  opens={phase.canOpen}
+                  isQuiet={!phase.canOpen}
+                  name={
+                    <LookListName
+                      label="Phase"
+                      lead={
+                        <StateRing
+                          kind="phase"
+                          is={
+                            phase.state === "not_approved"
+                              ? "not_open"
+                              : phase.state
+                          }
+                        />
+                      }
+                    >
+                      {phase.canOpen ? (
+                        <Link
+                          href={sharedPhasePath(project.id, phase.workbook)}
+                          className="look-list-title stretched-link"
+                        >
+                          {phase.name}
+                        </Link>
+                      ) : (
+                        <span className="look-list-title">{phase.name}</span>
+                      )}
+                    </LookListName>
+                  }
+                  state={
+                    <LookListState label="State">
+                      <span>{clientPhaseStateNames[phase.state]}</span>
+                    </LookListState>
+                  }
+                  facts={
+                    <>
+                      <LookListFact label="Version" says>
+                        {phase.version && <span>{phase.version}</span>}
+                      </LookListFact>
+                      <LookListFact label="Approved on">
+                        {phase.approvedOn && (
+                          <span className="whitespace-nowrap">
+                            {shownDay(phase.approvedOn)}
+                          </span>
+                        )}
+                      </LookListFact>
+                    </>
+                  }
+                />
               ))}
-            </DataTable>
-          </TableBox>
+            </LookList>
+          </LookBlock>
         </div>
       </PageSheet>
     </AppFrame>

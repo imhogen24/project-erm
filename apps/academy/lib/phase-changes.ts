@@ -91,16 +91,34 @@ export function changeRefusal(
 // answered, and for the last phase of the route any request that waits and any mark on
 // another phase that is not closed. An earlier phase that is left out does not count
 // (lib/phase-road.ts), but one on the road that has not opened does.
-export function heldBy(
+//
+// Each says where it is settled: on the page of the phase it names, on this one's own list
+// of data that changed, or on the page Closing fee.
+export type Hold = {
+  why: string
+  at:
+    | { on: "phase" | "request" | "marks"; workbook: Workbook }
+    | { on: "closingFee" }
+}
+
+export const heldBy = (...of: Parameters<typeof holdsOn>): string[] =>
+  holdsOn(...of).map(({ why }) => why)
+
+export function holdsOn(
   project: Project & {
     openMarks: readonly OpenMark[]
     closingFeeOwed?: boolean
   },
   workbook: Workbook,
   step: "submit" | "approve"
-): string[] {
-  const { track, phases, openChanges, openMarks, closingFeeOwed = false } =
-    project
+): Hold[] {
+  const {
+    track,
+    phases,
+    openChanges,
+    openMarks,
+    closingFeeOwed = false,
+  } = project
 
   const route = routes[track].phases
   const road = roadOf(project)
@@ -118,14 +136,15 @@ export function heldBy(
         ? road.includes(phase)
         : state !== "approved"
     })
-    .map((phase) =>
-      openChanges.some(
+    .map((phase): Hold => ({
+      why: openChanges.some(
         (change) =>
           change.workbook === phase.workbook && change.status === "approved"
       )
         ? `${phaseCode(phase)} is open for a change. It must be approved again first.`
-        : `${phaseCode(phase)} is not approved yet.`
-    )
+        : `${phaseCode(phase)} is not approved yet.`,
+      at: { on: "phase", workbook: phase.workbook },
+    }))
 
   const waiting =
     step === "approve" && isLast(track, workbook)
@@ -137,10 +156,10 @@ export function heldBy(
                 change.status === "requested"
             )
           )
-          .map(
-            (phase) =>
-              `Decide the change request for ${phaseCode(phase)} first.`
-          )
+          .map((phase): Hold => ({
+            why: `Decide the change request for ${phaseCode(phase)} first.`,
+            at: { on: "request", workbook: phase.workbook },
+          }))
       : []
 
   const unanswered = route
@@ -152,10 +171,10 @@ export function heldBy(
           !mark.isAnswered
       )
     )
-    .map(
-      (phase) =>
-        `Data from ${phaseCode(phase)} changed. Say what you checked first.`
-    )
+    .map((phase): Hold => ({
+      why: `Data from ${phaseCode(phase)} changed. Say what you checked first.`,
+      at: { on: "marks", workbook },
+    }))
 
   // The last phase writes the thesis from the others, so nothing stays unsettled.
   const unsettled = isLast(track, workbook)
@@ -163,15 +182,20 @@ export function heldBy(
         .filter((phase) =>
           openMarks.some((mark) => mark.workbook === phase.workbook)
         )
-        .map(
-          (phase) =>
-            `${phaseCode(phase)} used data that changed. Settle it first.`
-        )
+        .map((phase): Hold => ({
+          why: `${phaseCode(phase)} used data that changed. Settle it first.`,
+          at: { on: "marks", workbook: phase.workbook },
+        }))
     : []
 
   const closingFee =
     step === "approve" && isLast(track, workbook) && closingFeeOwed
-      ? [changeMessages.closingFeeOwed]
+      ? [
+          {
+            why: changeMessages.closingFeeOwed,
+            at: { on: "closingFee" },
+          } as const,
+        ]
       : []
 
   return [...open, ...waiting, ...unanswered, ...unsettled, ...closingFee]

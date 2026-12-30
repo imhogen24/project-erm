@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { DemoFoot, START_HREF } from "@/components/demo/demo-frame"
+import { DemoFoot } from "@/components/demo/demo-frame"
 import { ControlsPart } from "@/components/design/controls-part"
 import { DesignFrame } from "@/components/design/design-frame"
 import { MessagesPart } from "@/components/design/messages-part"
@@ -19,6 +19,7 @@ import {
   demoPhaseTree,
 } from "@/lib/demo-project"
 import { routes } from "@/lib/project-routes"
+import { START_HREF } from "@/lib/website"
 
 // Nothing leads here, and a search engine leaves it out. It is not in app/robots.ts, as a
 // page that may not be read cannot say so.
@@ -38,7 +39,7 @@ export default function DesignPage() {
       title={DEMO_TITLE}
       mark={routes[DEMO_TRACK].mark}
       foot={<DemoFoot />}
-      start={{ href: START_HREF, label: "Start" }}
+      start={{ href: START_HREF, label: "Start Project" }}
     >
       <PageSheet
         above={<span aria-hidden className="look-no-way-back" />}

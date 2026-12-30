@@ -47,15 +47,12 @@ import {
   academicLevelNames,
   academicLevels,
   GROUP_NAME_LENGTH,
-  isOutputOpen,
-  isResearchFirstOpen,
-  outputNames,
+  outputChoices,
   projectFields,
   projectFormFields,
   projectOutputs,
+  researchFirstChoices,
   teamKinds,
-  yesNo,
-  yesNoNames,
   type ProjectForm as Values,
   type ProjectRules,
 } from "@/lib/project-fields"
@@ -128,9 +125,9 @@ function Question({
   )
 }
 
-type Choice = { value: string; label: string; isOpen?: boolean }
+type Choice = { value: string; label: string }
 
-// One of a few answers, each a tile. One that cannot be picked yet says so.
+// One of a few answers, each a tile.
 function Tiles({
   label,
   value,
@@ -146,7 +143,7 @@ function Tiles({
   onChange: (value: string) => void
   firstRef: (element: HTMLElement | null) => void
 }) {
-  const first = choices.find(({ isOpen = true }) => isOpen)?.value
+  const first = choices[0]?.value
 
   return (
     <RadioGroup
@@ -163,33 +160,20 @@ function Tiles({
       }}
       className="grid gap-2 sm:grid-cols-2"
     >
-      {choices.map((choice) => {
-        const { isOpen = true } = choice
-
-        return (
-          <label key={choice.value} className="tile-choice items-start p-3">
-            <RadioGroupItem
-              ref={choice.value === first ? firstRef : undefined}
-              value={choice.value}
-              id={`${id}-${choice.value}`}
-              aria-label={choice.label}
-              aria-describedby={
-                isOpen ? undefined : `${id}-${choice.value}-closed`
-              }
-              disabled={!isOpen}
-              className="mt-0.5"
-            />
-            <span className="flex min-w-0 flex-col gap-0.5 text-sm">
-              <span className="font-medium">{choice.label}</span>
-              {!isOpen && (
-                <span id={`${id}-${choice.value}-closed`}>
-                  Not available yet
-                </span>
-              )}
-            </span>
-          </label>
-        )
-      })}
+      {choices.map((choice) => (
+        <label key={choice.value} className="tile-choice items-start p-3">
+          <RadioGroupItem
+            ref={choice.value === first ? firstRef : undefined}
+            value={choice.value}
+            id={`${id}-${choice.value}`}
+            aria-label={choice.label}
+            className="mt-0.5"
+          />
+          <span className="flex min-w-0 flex-col gap-0.5 text-sm">
+            <span className="font-medium">{choice.label}</span>
+          </span>
+        </label>
+      ))}
     </RadioGroup>
   )
 }
@@ -465,11 +449,7 @@ export function ProjectForm({
                 <Tiles
                   label={questions.output}
                   value={field.value}
-                  choices={projectOutputs.map((each) => ({
-                    value: each,
-                    label: outputNames[each],
-                    isOpen: isOutputOpen(each, rules),
-                  }))}
+                  choices={outputChoices(rules)}
                   shown={shown}
                   firstRef={field.ref}
                   onChange={(next) => {
@@ -494,11 +474,7 @@ export function ProjectForm({
                   <Tiles
                     label={questions.researchFirst}
                     value={field.value}
-                    choices={yesNo.map((each) => ({
-                      value: each,
-                      label: yesNoNames[each],
-                      isOpen: isResearchFirstOpen(each, chosenOutput, rules),
-                    }))}
+                    choices={researchFirstChoices(chosenOutput, rules)}
                     shown={shown}
                     firstRef={field.ref}
                     onChange={field.onChange}

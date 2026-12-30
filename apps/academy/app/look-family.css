@@ -365,22 +365,14 @@ body:not(:has(.look)) .look-line .look-chip {
   margin-inline-start: calc(-1 * var(--look-space-1));
 }
 
-.look-logo {
-  display: flex;
-  min-height: var(--look-press-normal);
-  align-items: center;
-  border-radius: var(--look-corner-small);
-  padding-inline: var(--look-space-1);
-}
-
 .look-sidebar-head {
   display: flex;
   height: calc(var(--look-place) + var(--look-gap));
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  /* The logo stands over the signs of the menu. */
-  padding-inline: 0.75rem var(--look-space-2);
+  /* The mark stands over the signs of the menu. */
+  padding-inline: var(--look-space-4) var(--look-space-2);
 }
 
 .look-person-face {

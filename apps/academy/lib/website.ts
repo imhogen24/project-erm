@@ -6,9 +6,11 @@ import {
   LEAST_DEPARTMENT_TEAMS,
   shareOf,
 } from "@/lib/closing-fee"
+import { PESEWAS_IN_A_CEDI, pesewasText } from "@/lib/closing-payment"
+import { dividedBetween, splitText } from "@/lib/closing-shares"
 import { NO, YES, type Comparison } from "@/lib/comparison"
 import { priceLines } from "@/lib/plan-passes"
-import { plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
+import { paidPlans, plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
 import { DEMO_PATH } from "@/lib/project-paths"
 import {
   phaseTitle,
@@ -18,8 +20,9 @@ import {
 } from "@/lib/project-routes"
 import { PLANS_PATH } from "@/lib/website-theme"
 
-// The public website's words, marks and rows. What comes from the demo's data is in
-// website-sample.ts. How to take a mark off is in docs/ACADEMY_STUDIOS/_.md.
+// The public website's words and rows, and the switches that say what is on it. What comes
+// from the demo's data is in website-sample.ts. How to make something appear is in
+// docs/ACADEMY_STUDIOS/_.md.
 
 export const siteTitle =
   "IMHOGEN Academy: final-year engineering projects, step by step"
@@ -29,47 +32,92 @@ export const siteDescription =
 
 export const plansTitle = "Plans and prices · IMHOGEN Academy"
 
-export const plansDescription =
-  "Compare Academy Free, Capstone Pro and Studio AI row by row, and see the closing fee a team pays once per project."
+// Search engines show it, so it names a paid plan only once that one is sold.
+export function plansDescriptionOf(onSale: PlansOnSale = plansOnSale): string {
+  const sold = paidPlans.filter((plan) => onSale[plan])
+
+  const start = `Academy is free until the last phase. Then a team pays one closing fee of ${ghsText(closingFees.project)} for its project.`
+
+  return sold.length === 0
+    ? start
+    : `${start} See what ${sold.map((plan) => plans[plan].name).join(" and ")} ${sold.length === 1 ? "adds" : "add"}.`
+}
 
 export const START_HREF = pathAs("/sign-up", "student")
 
 export const SUPERVISOR_HREF = pathAs("/sign-up", "lecturer")
 
-// What has the mark "Coming soon", because the app cannot do it yet. The stage that
-// builds it sets its value to false. A route's mark is `isOpen` in project-routes.ts.
-export const comingSoon = {
+// What works, and so what the public website shows. Something that is false is not on it at
+// all, with no mark and no word about it. The stage that builds it sets it to true. The
+// same for a route is `isOpen` in project-routes.ts.
+export type WhatWorks = {
   // Both follow the one switch in plan-prices.ts.
-  capstonePro: !plansOnSale.capstone_pro,
-  studioAi: !plansOnSale.studio_ai,
+  capstonePro: boolean
+  studioAi: boolean
   // Every route has all its screens, from the first phase to the final approval.
-  everyPhase: false,
-  dataDownload: false,
-  screenPdf: false,
+  everyPhase: boolean
+  dataDownload: boolean
+  screenPdf: boolean
   // The report that is put together from the approved chapters.
-  thesis: false,
-  portfolio: false,
+  thesis: boolean
+  portfolio: boolean
   // Paying the closing fee, and what that unlocks.
-  closingPayment: true,
-  // What a paid plan will add.
-  dataImport: false,
-  meetingCalendar: false,
-  emailBuilder: false,
-  aiHelpers: true,
-  aiMinutesSuggestions: true,
-  ownStandardsLibrary: false,
-  teamOverview: false,
-  clientPortal: false,
-} satisfies Record<string, boolean>
+  closingPayment: boolean
+  // What a paid plan adds.
+  dataImport: boolean
+  meetingCalendar: boolean
+  emailBuilder: boolean
+  aiHelpers: boolean
+  aiMinutesSuggestions: boolean
+  ownStandardsLibrary: boolean
+  teamOverview: boolean
+  clientPortal: boolean
+}
+
+export const whatWorks: WhatWorks = {
+  capstonePro: plansOnSale.capstone_pro,
+  studioAi: plansOnSale.studio_ai,
+  everyPhase: true,
+  dataDownload: true,
+  screenPdf: true,
+  thesis: true,
+  portfolio: true,
+  closingPayment: false,
+  dataImport: true,
+  meetingCalendar: true,
+  emailBuilder: true,
+  aiHelpers: false,
+  aiMinutesSuggestions: false,
+  ownStandardsLibrary: true,
+  teamOverview: true,
+  clientPortal: true,
+}
+
+// The paid plans the public website shows.
+export const plansShown: PlansOnSale = {
+  capstone_pro: whatWorks.capstonePro,
+  studio_ai: whatWorks.studioAi,
+}
+
+// `says` is what a screen reader hears, where that is more than the name. It begins with it.
+export type SiteLink = { name: string; says?: string; href: string }
+
+// The way to the sample project has one name everywhere. A screen reader hears what is
+// explored.
+export const exploreLink = {
+  name: "Explore",
+  says: "Explore the sample project",
+  href: DEMO_PATH,
+}
 
 // The links of the top bar and the phone's Menu, the same on both pages. One with a `#`
 // leads to a section of the landing page. The footer has its own list (website-foot.ts).
-export const siteLinks = [
+export const siteLinks: SiteLink[] = [
   { name: "Routes", href: "/#routes" },
   { name: "Plans", href: PLANS_PATH },
   { name: "Supervisors", href: "/#supervisors" },
-  { name: "Sample project", href: DEMO_PATH },
-] as const
+  exploreLink,
+]
 
 const routeFor: Record<ServiceTrack, string> = {
   "AC-PD": "A machine, device, component or prototype",
@@ -78,16 +126,18 @@ const routeFor: Record<ServiceTrack, string> = {
   "AC-RD": "A question to answer before anything is designed",
 }
 
-// The routes as the website shows them. Takes them as input, so a test can open one.
+// The routes a new project may take, as the website shows them. Takes them as input, so a
+// test can close one.
 export const routeCells = (shown: Record<ServiceTrack, Route> = routes) =>
-  Object.values(shown).map(({ track, name, phases, leavesOut, isOpen }) => ({
-    track,
-    name,
-    isFor: routeFor[track],
-    phases: phases.map(phaseTitle),
-    leavesOut,
-    isComing: !isOpen,
-  }))
+  Object.values(shown)
+    .filter(({ isOpen }) => isOpen)
+    .map(({ track, name, phases, leavesOut }) => ({
+      track,
+      name,
+      isFor: routeFor[track],
+      phases: phases.map(phaseTitle),
+      leavesOut,
+    }))
 
 const planWords: Record<PlanKey, { isFor: string; prices: string[] }> = {
   academy_free: {
@@ -110,7 +160,8 @@ const included = (value: boolean) => (value ? YES : NO)
 
 type Compared = {
   name: string
-  isComing?: boolean
+  // The switch it waits for. One without a switch works.
+  needs?: keyof WhatWorks
   cell: (limits: Limits) => string
 }
 
@@ -136,19 +187,19 @@ const planRows: readonly Compared[] = [
   },
   {
     name: "Every phase, with your supervisor's approval",
-    isComing: comingSoon.everyPhase,
+    needs: "everyPhase",
     cell: () => YES,
   },
   { name: "Supervisor's account", cell: () => "Free" },
   { name: "Standards and methods lookup", cell: () => YES },
   {
     name: "Download your data",
-    isComing: comingSoon.dataDownload,
+    needs: "dataDownload",
     cell: () => YES,
   },
   {
     name: "PDFs of your screens",
-    isComing: comingSoon.screenPdf,
+    needs: "screenPdf",
     cell: ({ pdfWithoutWatermark }) =>
       pdfWithoutWatermark ? "Clean" : "With a watermark",
   },
@@ -158,7 +209,7 @@ const planRows: readonly Compared[] = [
   },
   {
     name: "Import data",
-    isComing: comingSoon.dataImport,
+    needs: "dataImport",
     cell: ({ dataImport }) => included(dataImport),
   },
   {
@@ -167,37 +218,37 @@ const planRows: readonly Compared[] = [
   },
   {
     name: "Meeting calendar",
-    isComing: comingSoon.meetingCalendar,
+    needs: "meetingCalendar",
     cell: ({ meetingCalendar }) => included(meetingCalendar),
   },
   {
     name: "Email builder",
-    isComing: comingSoon.emailBuilder,
+    needs: "emailBuilder",
     cell: ({ emailBuilder }) => included(emailBuilder),
   },
   {
     name: "AI helpers",
-    isComing: comingSoon.aiHelpers,
+    needs: "aiHelpers",
     cell: ({ aiHelpers }) => included(aiHelpers),
   },
   {
     name: "AI suggestions from minutes",
-    isComing: comingSoon.aiMinutesSuggestions,
+    needs: "aiMinutesSuggestions",
     cell: ({ aiMinutesSuggestions }) => included(aiMinutesSuggestions),
   },
   {
     name: "Own standards library",
-    isComing: comingSoon.ownStandardsLibrary,
+    needs: "ownStandardsLibrary",
     cell: ({ ownStandardsLibrary }) => included(ownStandardsLibrary),
   },
   {
     name: "Team overview",
-    isComing: comingSoon.teamOverview,
+    needs: "teamOverview",
     cell: ({ teamOverview }) => included(teamOverview),
   },
   {
     name: "Client portal",
-    isComing: comingSoon.clientPortal,
+    needs: "clientPortal",
     cell: ({ clientPortal }) => included(clientPortal),
   },
 ]
@@ -209,43 +260,43 @@ type ComparedPlan = {
   limits: Limits
 }
 
-// The paid plans that have no mark. Which are on sale is said in plan-prices.ts alone.
-export const plansWithoutMark: PlansOnSale = {
-  capstone_pro: !comingSoon.capstonePro,
-  studio_ai: !comingSoon.studioAi,
-}
+const isShown = (key: PlanKey, paid: PlansOnSale) =>
+  key === "academy_free" || paid[key]
 
-// Takes the plans as input, so a test can change a limit, and which of them have no mark:
-// the public website and the page Plan of a workspace each say so.
+// Academy Free and the paid plans of `paid`, side by side. A row that does not work is left
+// out for every plan, and so is one that no plan shown has. Takes the plans as input, so a
+// test can change a limit, and which paid ones to show: the public website and the page Plan
+// of a workspace each say so.
 export function comparePlans(
   compared: Record<PlanKey, ComparedPlan> = plans,
-  withoutMark: PlansOnSale = plansWithoutMark
+  paid: PlansOnSale = plansShown,
+  works: WhatWorks = whatWorks
 ): Comparison<PlanKey> {
-  const all = Object.values(compared)
+  const shown = Object.values(compared).filter(({ key }) => isShown(key, paid))
 
   return {
-    columns: all.map(({ key, name, shortName }) => ({
+    columns: shown.map(({ key, name, shortName }) => ({
       key,
       name,
       shortName,
-      isComing: key !== "academy_free" && !withoutMark[key],
     })),
     rows: [
-      { name: "For", cells: all.map(({ key }) => planWords[key].isFor) },
+      { name: "For", cells: shown.map(({ key }) => planWords[key].isFor) },
       {
         name: "Price",
-        cells: all.map(({ key }) => planWords[key].prices.join(", ")),
+        cells: shown.map(({ key }) => planWords[key].prices.join(", ")),
       },
-      ...planRows.map(({ name, isComing, cell }) => ({
-        name,
-        isComing,
-        cells: all.map(({ limits }) => cell(limits)),
-      })),
+      ...planRows.flatMap(({ name, needs, cell }) => {
+        const cells = shown.map(({ limits }) => cell(limits))
+        const isThere = needs === undefined || works[needs]
+
+        return isThere && cells.some((each) => each !== NO)
+          ? [{ name, cells }]
+          : []
+      }),
     ],
   }
 }
-
-type PlanLine = { text: string; isComing: boolean }
 
 // The lines a plan may show, by what its limits say. One a plan does not have is empty.
 const lineOf = {
@@ -274,11 +325,11 @@ const lineOf = {
 
 type LineName = keyof typeof lineOf
 
-const isLineComing: Partial<Record<LineName, boolean>> = {
-  pdf: comingSoon.screenPdf,
-  aiHelpers: comingSoon.aiHelpers,
-  library: comingSoon.ownStandardsLibrary,
-  overview: comingSoon.teamOverview,
+const lineNeeds: Partial<Record<LineName, keyof WhatWorks>> = {
+  pdf: "screenPdf",
+  aiHelpers: "aiHelpers",
+  library: "ownStandardsLibrary",
+  overview: "teamOverview",
 }
 
 // Five at most, the ones that tell the plans apart. The rest is on the page Plans.
@@ -288,30 +339,71 @@ const linesShown: Record<PlanKey, readonly LineName[]> = {
   studio_ai: ["projects", "aiHelpers", "library", "overview", "closingFee"],
 }
 
-// The plans in short. Takes the same as comparePlans, for the same reasons. The mark on
-// a plan stands for all its lines, so they have none of their own.
-export function planCells(
+// The plans in short, with only the lines that work. Takes the same as comparePlans, for the
+// same reasons.
+export const planCells = (
   shown: Record<PlanKey, ComparedPlan> = plans,
-  withoutMark: PlansOnSale = plansWithoutMark
-) {
-  return Object.values(shown).map(({ key, name, limits }) => {
-    const isComing = key !== "academy_free" && !withoutMark[key]
-
-    return {
+  paid: PlansOnSale = plansShown,
+  works: WhatWorks = whatWorks
+) =>
+  Object.values(shown)
+    .filter(({ key }) => isShown(key, paid))
+    .map(({ key, name, limits }) => ({
       key,
       name,
       ...planWords[key],
-      isComing,
-      lines: linesShown[key].flatMap((line): PlanLine[] => {
+      lines: linesShown[key].flatMap((line) => {
+        const needs = lineNeeds[line]
         const text = lineOf[line](limits)
 
-        return text === ""
-          ? []
-          : [{ text, isComing: !isComing && (isLineComing[line] ?? false) }]
+        return text === "" || (needs && !works[needs]) ? [] : [text]
       }),
-    }
-  })
+    }))
+
+// What there is from the first day without paying. The pictures beside it are in
+// components/website/scenes/free-scenes.tsx.
+export function freeCells(
+  { activeProjects, studentsInTeam, pdfWithoutWatermark }: Limits = plans
+    .academy_free.limits,
+  works: WhatWorks = whatWorks
+) {
+  const pdf = pdfWithoutWatermark ? "a PDF" : "a PDF with a watermark"
+
+  const cells = [
+    {
+      key: "phases",
+      needs: "everyPhase",
+      name: "Every phase",
+      text: "Each one opens when your supervisor approves the one before.",
+    },
+    {
+      key: "team",
+      needs: undefined,
+      name: lineOf.projects({ ...plans.academy_free.limits, activeProjects }),
+      text: `${lineOf.students({ ...plans.academy_free.limits, studentsInTeam })}, each with a role.`,
+    },
+    {
+      key: "standards",
+      needs: undefined,
+      name: "Standards and methods",
+      text: "Look one up beside your work.",
+    },
+    {
+      key: "data",
+      needs: "dataDownload",
+      name: "Your data",
+      text: works.screenPdf
+        ? `Download your answers, or a screen as ${pdf}.`
+        : "Download your answers.",
+    },
+  ] as const
+
+  return cells.filter(({ needs }) => needs === undefined || works[needs])
 }
+
+// How many students the website shows a fee divided between, the first one before anybody
+// picks another.
+const teamsShown = [4, 3, 2] as const
 
 export const closingFeeRows = [
   { isFor: "One project", fee: closingFees.project },
@@ -327,22 +419,35 @@ export const closingFeeRows = [
   isFor,
   fee: ghsText(fee),
   each: ghsText(shareOf(fee)),
+  splits: teamsShown.map((students) => ({
+    students,
+    shares: dividedBetween(fee * PESEWAS_IN_A_CEDI, students).map(pesewasText),
+    text: splitText(students, fee * PESEWAS_IN_A_CEDI),
+  })),
 }))
 
-export const closingFeeLines = [
-  "It unlocks the final approval, the clean thesis and the portfolio page.",
-  "Teams can split it. Pay with Mobile Money, a card or a department voucher.",
-].map((text) => ({ text, isComing: comingSoon.closingPayment }))
+export type ClosingFeeRow = (typeof closingFeeRows)[number]
 
-export const handInTiles = [
+// What paying it does and how it is paid, once it can be paid.
+export const closingFeeLines = (works: WhatWorks = whatWorks): string[] =>
+  works.closingPayment
+    ? [
+        "It unlocks the final approval, the clean thesis and the portfolio page.",
+        "Teams can split it. Pay with Mobile Money, a card or a department voucher.",
+      ]
+    : []
+
+const handInTiles = [
   {
-    name: "Thesis",
+    key: "thesis",
     text: "One report, put together from your approved work.",
-    isComing: comingSoon.thesis,
   },
   {
-    name: "Portfolio",
+    key: "portfolio",
     text: "A page to share with employers, once your team agrees.",
-    isComing: comingSoon.portfolio,
   },
-]
+] as const
+
+// What a team hands in, by the switch of each.
+export const handInShown = (works: WhatWorks = whatWorks) =>
+  handInTiles.filter(({ key }) => works[key])

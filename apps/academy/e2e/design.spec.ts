@@ -229,7 +229,7 @@ test("a button, a field, a list, a choice and a chip of one step are equally hig
   }
 })
 
-test("Start a design project is as high in the sidebar of the sample as here", async ({
+test("Start Project is as high in the sidebar of the sample as here", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -241,7 +241,7 @@ test("Start a design project is as high in the sidebar of the sample as here", a
 
     const start = page
       .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: "Start a design project" })
+      .getByRole("link", { name: "Start Project" })
 
     heights.push((await start.boundingBox())?.height)
   }

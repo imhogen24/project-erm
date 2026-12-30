@@ -113,7 +113,7 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
     // What is a drawing and no text or sign: a chart, a face, a ring in its large form, the
     // logo, the shape of a page that is read. And what goes over in the next issue.
     const DRAWN =
-      ".look-dial, .look-face, .look-ghost, .look-poster-ring > svg, .look-ring-sheet svg, .look-ring-seat, .look-scale-corners, .look-scale-spaces, .look-surfaces, [data-slot='empty'], .look-logo"
+      ".look-dial, .look-face, .look-ghost, .look-poster-ring > svg, .look-ring-sheet svg, .look-ring-seat, .look-scale-corners, .look-scale-spaces, .look-surfaces, [data-slot='empty'], .look-round-link"
 
     const all = (selector: string) =>
       [...document.querySelectorAll<HTMLElement>(selector)].filter(

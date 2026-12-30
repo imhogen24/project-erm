@@ -149,7 +149,7 @@ test("a button of another height, a chip with a corner of its own, and a text, a
       found.style.cssText = css
     }
 
-    change("aside a", "Start a design project", "height: 35px")
+    change("aside a", "Start Project", "height: 35px")
     change(".look-chip", "Sample project", "border-radius: 5px")
     change("h1", "Cassava", "font-size: 25px")
     change(".look-block-title", "Team", "color: rgb(200, 100, 0)")
@@ -161,7 +161,7 @@ test("a button of another height, a chip with a corner of its own, and a text, a
   const found = await notOfTheFamily(page, scale)
 
   for (const named of [
-    /"Start a design project": height 35px, nearest --look-control-normal \(32px\)/,
+    /"Start Project": height 35px, nearest --look-control-normal \(32px\)/,
     /"Sample project": corner 5px, nearest --look-corner-small \(6px\)/,
     /Cassava.*: text 25px, nearest --look-text-title \(24px\)/,
     /"Team.*: ink rgb\(200, 100, 0\), nearest --look-/,

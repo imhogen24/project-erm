@@ -331,7 +331,7 @@
       animation-timeline: --phases, --phases;
       animation-range:
         contain,
-        cover -20svh cover -19svh;
+        cover -10svh cover -9svh;
     }
 
     .phases-inner {
@@ -584,12 +584,16 @@
       transition: transform 360ms cubic-bezier(0.45, 0, 0.15, 1);
     }
 
+    /* The sentence stands close under its name, so the ring of a name that has the focus
+       lies inside the height of its link. The words keep their place. */
     .phase-link {
       display: inline-flex;
       min-height: 2.5rem;
       flex-direction: row;
       justify-content: flex-start;
       gap: 0.75rem;
+      margin-inline: -0.625rem;
+      padding-inline: 0.625rem;
       font-size: 0.9375rem;
       line-height: 1.5rem;
     }
@@ -613,6 +617,11 @@
 
     .phase-link:hover {
       color: var(--foreground);
+    }
+
+    .phase-link.look-focus:focus-visible {
+      outline-offset: -4px;
+      border-radius: 0.5rem;
     }
 
     .phase-number {

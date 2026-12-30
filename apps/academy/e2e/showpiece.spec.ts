@@ -231,7 +231,17 @@ for (const viewport of [WIDE, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
     await page.goto("/")
     await page.waitForLoadState("networkidle")
-    await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }))
+
+    // As far down as somebody reads the opening: the scene is still a little under the
+    // window. How many pixels that is depends on the words over it.
+    await page.evaluate(() =>
+      scrollBy({
+        top:
+          document.getElementById("phases")!.getBoundingClientRect().top -
+          innerHeight * 1.12,
+        behavior: "instant",
+      })
+    )
     await page.waitForTimeout(500)
     expect([...fetched]).toEqual(["opening"])
 
@@ -280,6 +290,23 @@ for (const viewport of [WIDE, { width: 320, height: 640 }]) {
 
       await expect(words).toHaveCSS("opacity", "1")
       await expect(words).toBeInViewport({ ratio: 1 })
+
+      // The ring around the name stands clear of the sentence, wherever that is.
+      const apart = await words.evaluate((sentence) => {
+        const name = document.activeElement!
+        const { outlineOffset, outlineWidth } = getComputedStyle(name)
+        const reach = parseFloat(outlineOffset) + parseFloat(outlineWidth)
+        const ring = name.getBoundingClientRect()
+        const range = document.createRange()
+
+        range.selectNodeContents(sentence)
+
+        const { top, bottom } = range.getBoundingClientRect()
+
+        return Math.max(top - (ring.bottom + reach), ring.top - reach - bottom)
+      })
+
+      expect(apart, name).toBeGreaterThanOrEqual(2)
     }
 
     await expectFits(page)

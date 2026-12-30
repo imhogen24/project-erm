@@ -543,11 +543,15 @@ for (const width of [320, 360, 375, 390, 430]) {
         words: [...box.querySelectorAll(".stage-word")].map((word) => ({
           word: word.textContent,
           right: word.getBoundingClientRect().right,
+          lines: new Set([...word.getClientRects()].map(({ top }) => top)).size,
         })),
       }))
 
     expect(words.length).toBeGreaterThan(0)
     expect(words.filter(({ right }) => right > edge)).toEqual([])
+    // The number and its unit are one word, which no line breaks.
+    expect(words.map(({ word }) => word)).toContain("800 mm")
+    expect(words.filter(({ lines }) => lines !== 1)).toEqual([])
   })
 }
 

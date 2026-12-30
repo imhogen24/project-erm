@@ -178,10 +178,11 @@ function StandingMachine({ comment }: { comment: Pictures["comment"] }) {
 function Answer({ comment }: { comment: Pictures["comment"] }) {
   const [question, answer] = comment.comments
 
+  // A number and its unit are one word, so no line ends between them.
   const words = answer!.parts
     .map(({ text }) => text)
     .join("")
-    .split(" ")
+    .split(/(?<!\d) | (?!mm\b)/)
 
   return (
     <LookPanel

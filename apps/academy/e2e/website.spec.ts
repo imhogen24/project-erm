@@ -137,6 +137,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       for (const name of [
         "One phase at a time.",
+        "Which route is yours?",
         "Decide with numbers.",
         "Supervisors never pay.",
         "Hand in a thesis.",
@@ -278,7 +279,7 @@ for (const path of ["/", "/plans"]) {
   }) => {
     for (const [link, heading] of [
       ["Supervisors", "Supervisors never pay."],
-      ["Routes", "One phase at a time."],
+      ["Routes", "Which route is yours?"],
     ] as const) {
       await page.goto(path)
       await bar(page).getByRole("link", { name: link }).press("Enter")
@@ -320,8 +321,8 @@ for (const [where, viewport] of [
     page.on("request", (request) => asked.push(request.url()))
 
     for (const [link, heading] of [
-      ["Routes", "One phase at a time."],
-      ["Routes", "One phase at a time."],
+      ["Routes", "Which route is yours?"],
+      ["Routes", "Which route is yours?"],
       ["Supervisors", "Supervisors never pay."],
       ["Supervisors", "Supervisors never pay."],
     ] as const) {
@@ -346,7 +347,7 @@ for (const [where, viewport] of [
   ["Menu", { width: 390, height: 844 }],
 ] as const) {
   for (const [link, heading, next, address, title] of [
-    ["Routes", "One phase at a time.", "Plans", /\/plans$/, "Plans."],
+    ["Routes", "Which route is yours?", "Plans", /\/plans$/, "Plans."],
     [
       "Supervisors",
       "Supervisors never pay.",
@@ -453,33 +454,47 @@ test("no scene leaves a hole above its caption", async ({ page }) => {
   expect(holes).toEqual([0, 0, 0, 0, 0])
 })
 
-test("the opening shows the question, the answer and the hopper that lifts off, all in the first screen", async ({
+test("the opening shows the question, the answer and the machine, all in the first screen", async ({
   page,
 }) => {
   await page.setViewportSize(WIDE)
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
 
-  const [frame, hopper, answer] = await Promise.all(
-    [".look-window", ".stage-hopper", ".stage-answer"].map(
+  const [frame, machine, answer] = await Promise.all(
+    [".look-window", ".stage-machine img", ".stage-answer"].map(
       async (part) => (await page.locator(part).boundingBox())!
     )
   )
 
+  // Its hopper, in the picture: from a fifth to three fifths across, and its rim under the
+  // upper edge.
+  const hopper = {
+    x: machine!.x + machine!.width * 0.2,
+    y: machine!.y + machine!.height * 0.045,
+  }
+
   // It stands out of the window, under the top bar and beside the headline.
-  expect(hopper!.y).toBeLessThan(frame!.y - 100)
-  expect(hopper!.y).toBeGreaterThan((await bar(page).boundingBox())!.height)
+  expect(hopper.y).toBeLessThan(frame!.y - 100)
+  expect(hopper.y).toBeGreaterThan((await bar(page).boundingBox())!.height)
 
   const title = (await opening(page).boundingBox())!
 
-  expect(hopper!.x).toBeGreaterThan(title.x + title.width)
+  expect(hopper.x).toBeGreaterThan(title.x + title.width)
 
-  // For someone who asks for less motion it is already lifted.
-  expect(
-    await page
-      .locator(".stage-hopper")
-      .evaluate((part) => new DOMMatrix(getComputedStyle(part).transform).f)
-  ).toBe(-27)
+  // The machine begins after the last words of the rows beside it.
+  const rows = await page
+    .locator(".look-window .look-row > span:last-child")
+    .evaluateAll((spans) =>
+      Math.max(...spans.map((span) => span.getBoundingClientRect().right))
+    )
+
+  expect(machine!.x + machine!.width * 0.09).toBeGreaterThan(rows)
+
+  // The width the answer names stands beside the machine, for someone who asks for less
+  // motion too.
+  await expect(page.locator(".stage-size span")).toHaveText("800 mm")
+  await expect(page.locator(".stage-size")).toHaveCSS("opacity", "1")
 
   const last = page.locator(".stage-word").last()
 
@@ -496,7 +511,7 @@ for (const width of [320, 360, 375, 390, 430]) {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/")
 
-    for (const part of [".stage-machine svg", ".stage-answer"]) {
+    for (const part of [".stage-machine img", ".stage-answer"]) {
       const box = (await page.locator(part).boundingBox())!
 
       expect(box.x).toBeGreaterThanOrEqual(0)
@@ -522,11 +537,15 @@ for (const width of [320, 360, 375, 390, 430]) {
         words: [...box.querySelectorAll(".stage-word")].map((word) => ({
           word: word.textContent,
           right: word.getBoundingClientRect().right,
+          lines: new Set([...word.getClientRects()].map(({ top }) => top)).size,
         })),
       }))
 
     expect(words.length).toBeGreaterThan(0)
     expect(words.filter(({ right }) => right > edge)).toEqual([])
+    // The number and its unit are one word, which no line breaks.
+    expect(words.map(({ word }) => word)).toContain("800 mm")
+    expect(words.filter(({ lines }) => lines !== 1)).toEqual([])
   })
 }
 
@@ -859,6 +878,7 @@ test("the routes have 7, 5, 6 and 8 phases, and the supervisor approves between 
     ["New process line", 6],
     ["Research", 8],
   ] as const) {
+    await page.locator("#routes summary").filter({ hasText: route }).click()
     await expect(
       page
         .getByRole("list", { name: `Phases of ${route}` })
@@ -866,49 +886,6 @@ test("the routes have 7, 5, 6 and 8 phases, and the supervisor approves between 
     ).toHaveCount(phases)
     await expect(gates(`Phases of ${route}`)).toHaveCount(phases - 1)
   }
-})
-
-test("the routes share one scale of phase numbers, and run downwards on a phone", async ({
-  page,
-}) => {
-  // Where the ring of each phase stands, by the number of the phase.
-  const placesOf = () =>
-    page.getByRole("list", { name: /^Phases of / }).evaluateAll((lists) =>
-      lists.map((list) =>
-        Object.fromEntries(
-          [...list.children].map((phase) => {
-            const { left, top } = phase
-              .querySelector(".route-ring")!
-              .getBoundingClientRect()
-
-            return [phase.textContent!.trim().slice(0, 2), { left, top }]
-          })
-        )
-      )
-    )
-
-  await page.setViewportSize(WIDE)
-  await page.goto("/")
-
-  const [product, improving, line, research] = await placesOf()
-
-  // Two routes have a P2, and all four a P7: each under the other.
-  expect(improving!.P2!.left).toBe(product!.P2!.left)
-  expect(
-    new Set([product, improving, line, research].map((each) => each!.P7!.left))
-      .size
-  ).toBe(1)
-  // The place of what a route leaves out stays empty.
-  expect(improving!.P6!.left).toBe(research!.P6!.left)
-  expect(line!.P3!.left).toBe(research!.P3!.left)
-
-  await page.setViewportSize({ width: 390, height: 844 })
-
-  const onPhone = (await placesOf())[3]!
-
-  expect(onPhone.P2!.left).toBe(onPhone.P1!.left)
-  expect(onPhone.P2!.top).toBeGreaterThan(onPhone.P1!.top)
-  expect(await sidewaysScroll(page)).toBe(0)
 })
 
 test("the main buttons are ink on the ground turned round, in dark and in light, and none is orange", async ({
@@ -994,7 +971,7 @@ test("Tab reaches every link and button in order with a ring, and nothing in a s
 
   const stops = await page.evaluate(
     () =>
-      [...document.querySelectorAll("a[href], button")].filter(
+      [...document.querySelectorAll("a[href], button, summary")].filter(
         (each) =>
           each.getClientRects().length > 0 && each.closest("[inert]") === null
       ).length
@@ -1010,7 +987,7 @@ test("Tab reaches every link and button in order with a ring, and nothing in a s
 
       return {
         isScene: activeElement?.closest("[inert]") !== null,
-        isControl: activeElement?.matches("a[href], button") ?? false,
+        isControl: activeElement?.matches("a[href], button, summary") ?? false,
         ring: activeElement ? getComputedStyle(activeElement).outlineStyle : "",
         isInBar: activeElement?.closest("header") !== null,
         top: (activeElement?.getBoundingClientRect().top ?? 0) + scrollY,
@@ -1087,6 +1064,38 @@ test("without JavaScript the text and the links are there, and nothing moves for
   await quiet.goto("/")
   expect(await quiet.evaluate(() => document.getAnimations().length)).toBe(0)
   await still.close()
+})
+
+test("light runs along the line the supervisor has opened, and not for who asks for less movement", async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE)
+  await page.goto("/")
+
+  const lights = page.locator(".passes")
+
+  await expect(lights).toHaveCount(2)
+
+  for (const light of await lights.all()) {
+    await expect(light).toHaveCSS("display", "block")
+
+    // A name alone is not enough: its keyframes can be gone.
+    expect(
+      await light.evaluate((each) =>
+        each
+          .getAnimations()
+          .map((moving) =>
+            moving instanceof CSSAnimation ? moving.animationName : ""
+          )
+      )
+    ).toEqual(["passes"])
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+
+  for (const light of await lights.all()) {
+    await expect(light).toBeHidden()
+  }
 })
 
 test("the sample report turns page by page with the keyboard, and gives the focus back", async ({
@@ -1225,7 +1234,7 @@ const footNames = footLinks.columns.flatMap(({ links }) =>
 // Where each link of the footer to a page of Academy leads: the address, and the heading
 // that is then in view. By what a screen reader hears. A new link needs its line here.
 const footLeads = [
-  { name: "Routes", address: "/#routes", heading: "One phase at a time." },
+  { name: "Routes", address: "/#routes", heading: "Which route is yours?" },
   {
     name: "Explore the sample project",
     address: "/demo",

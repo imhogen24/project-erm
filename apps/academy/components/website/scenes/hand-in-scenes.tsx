@@ -7,6 +7,7 @@ import {
   MachineSheet,
   Surfaces,
 } from "@/components/website/machine/machine"
+import { MachinePicture } from "@/components/website/machine/machine-picture"
 import { DEMO_TRACK } from "@/lib/demo-project"
 import { routes } from "@/lib/project-routes"
 
@@ -124,7 +125,7 @@ const Bar = ({ className }: { className: string }) => (
   />
 )
 
-// A portfolio page, without a name for the same reason.
+// A portfolio page with a photo of the machine, without a name for the same reason.
 export const PortfolioScene = () => (
   <LookScene className="absolute right-0 bottom-0 left-8 translate-y-6 sm:left-12">
     <div className="flex h-72 flex-col rounded-tl-[0.75rem] border border-(--look-panel-line) bg-(--card) shadow-[0_-1rem_4rem_-1rem_var(--look-shade)]">
@@ -139,12 +140,9 @@ export const PortfolioScene = () => (
           <Bar className="w-22" />
           <Bar className="w-14" />
         </div>
-        <MachineSheet
-          box={[-80, -78, 190, 184]}
-          className="h-52 flex-1 [--draw-width:0.7px]"
-        >
-          <Machine />
-        </MachineSheet>
+        <div className="-mr-10 min-w-0 flex-1">
+          <MachinePicture name="opening" sizes="16rem" />
+        </div>
       </div>
     </div>
   </LookScene>

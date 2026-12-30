@@ -10,6 +10,8 @@ export const DIFFERS = {
     "The landing page has large words and scenes of its own.",
   "app/website.css": "The landing page has large words and scenes of its own.",
   "app/plans.css": "The landing page has large words and scenes of its own.",
+  "app/showpiece.css":
+    "The landing page has large words and scenes of its own.",
   "app/look.css": "The landing page has large words and scenes of its own.",
   "components/look/look-button.tsx": "The button of the landing page.",
   "components/look/frame.tsx": "A part of the landing page.",

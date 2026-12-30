@@ -232,6 +232,8 @@ for (const viewport of sizes) {
       await expect(heading(page, "Practice payment")).toBeVisible({
         timeout: 30_000,
       })
+      // The page is loaded anew, and answers no press before React is there.
+      await page.locator("html[data-hydrated]").waitFor()
       await page.getByRole("button", { name: "Pay", exact: true }).click()
       await expect(heading(page, "Closing fee")).toBeVisible({
         timeout: 30_000,

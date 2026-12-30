@@ -51,7 +51,7 @@ export function WorkTable({
           state: "State",
           facts: ["Phase", "Who", "What is missing", "Due"],
         }}
-        template="minmax(12rem, 2fr) minmax(7rem, 1.2fr) minmax(7rem, 1.3fr) 7rem 7rem 5.5rem"
+        template="minmax(12rem, 2.3fr) minmax(9rem, 1.9fr) minmax(7rem, 1.25fr) 7rem 7rem 5.5rem"
         className="look-list-signs"
       >
         {rows.map((row) => {

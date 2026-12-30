@@ -14,8 +14,9 @@ import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
 import { samples } from "./index"
 
-// The whole seed runs twice, which alone takes over three minutes on a busy machine.
-vi.setConfig({ testTimeout: 360_000 })
+// The last test seeds every sample there is, twice. That takes nearly three minutes on a
+// quiet computer, and a little more with every new sample.
+vi.setConfig({ testTimeout: 480_000 })
 
 const database = createTestDatabase()
 

@@ -549,6 +549,15 @@
     order: 1;
   }
 
+  /* Where nothing follows it, it ends where the band over the list does, however wide its
+     column is, so the states of two lists under each other end on one edge. */
+  .look-list-signs:not(.look-list-lined)
+    > :not(:has(> .look-list-action))
+    .look-list-state.look-list-state:not([data-long="true"]) {
+    align-items: flex-end;
+    text-align: end;
+  }
+
   .look-list .look-list-action {
     order: 2;
     justify-content: flex-end;

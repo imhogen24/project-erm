@@ -120,6 +120,9 @@ test("on a phone every phase of a portfolio has its state and date at one place"
 
     // Under the name of the phase, in every row.
     for (const [name, state] of starts) {
+      // Without words in view there is nothing to measure, and Infinity is Infinity.
+      expect(Number.isFinite(name), `the name at ${width}px`).toBe(true)
+      expect(Number.isFinite(state), `the state at ${width}px`).toBe(true)
       expect(state, `at ${width}px`).toBe(name)
       expect(name, `at ${width}px`).toBe(starts[0]![0])
     }
@@ -256,5 +259,119 @@ test("in a locked table every answer starts where the name of its column does", 
 
   for (const each of starts) {
     expect(each).toBeLessThanOrEqual(2)
+  }
+})
+
+test("the words of a comment in a row start where the row's other words do", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openAs(
+    page,
+    "research.lead@university.example",
+    "/projects/<the id of IGA-2026-013>/phases/04E"
+  )
+
+  const row = page
+    .getByRole("table", { name: "Earlier reviews" })
+    .getByRole("row")
+    .filter({ hasText: "Thesis only" })
+
+  const comment = row.locator(".look-comment")
+
+  expect(
+    await comment.evaluate((each) => {
+      const range = document.createRange()
+
+      range.selectNode(each.lastChild!)
+
+      const name = each
+        .closest('[role="row"]')!
+        .querySelector(".look-list-words")!
+
+      return Math.abs(
+        range.getBoundingClientRect().left - name.getBoundingClientRect().left
+      )
+    })
+  ).toBeLessThanOrEqual(1)
+
+  // Its line is drawn, before the words.
+  const line = await comment.evaluate((each) => {
+    const { width, left, backgroundColor } = getComputedStyle(each, "::before")
+
+    return { width, left: parseFloat(left), backgroundColor }
+  })
+
+  expect(line.width).toBe("2px")
+  expect(line.left).toBeLessThan(0)
+  expect(line.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+})
+
+test("Close project stands on the middle of the facts beside it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openAs(
+    page,
+    "research.lead@university.example",
+    "/projects/<the id of IGA-2026-016>"
+  )
+
+  const button = (await page
+    .getByRole("button", { name: "Close project" })
+    .boundingBox())!
+
+  const facts = (await page
+    .locator(".page-sheet-title .look-facts")
+    .boundingBox())!
+
+  expect(
+    Math.abs(button.y + button.height / 2 - (facts.y + facts.height / 2))
+  ).toBeLessThanOrEqual(1)
+
+  // Its lowest edge hangs over the page below, and still takes the press.
+  await page.mouse.click(
+    button.x + button.width / 2,
+    button.y + button.height - 2
+  )
+  await expect(page.getByRole("dialog")).toBeVisible()
+})
+
+test("the states of Screens and Checks end on one edge at every width", async ({
+  page,
+}) => {
+  await page.goto("/demo/phases/02B")
+  await page.locator("html[data-hydrated]").waitFor()
+
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+
+    const ends = await page
+      .locator(
+        '[role="table"]:is([aria-label="Screens"], [aria-label="Checks"])'
+      )
+      .evaluateAll((lists) =>
+        lists.map((list) =>
+          [...list.querySelectorAll('[role="cell"].look-list-state')].map(
+            (state) => {
+              const range = document.createRange()
+
+              range.selectNode(state.lastChild!)
+
+              return Math.round(range.getBoundingClientRect().right)
+            }
+          )
+        )
+      )
+
+    expect(ends, `${width}`).toHaveLength(2)
+    expect(Math.min(...ends.map(({ length }) => length))).toBeGreaterThan(0)
+
+    const all = ends.flat()
+
+    expect(
+      Math.max(...all) - Math.min(...all),
+      `${width}: ${all.join(", ")}`
+    ).toBeLessThanOrEqual(1)
   }
 })

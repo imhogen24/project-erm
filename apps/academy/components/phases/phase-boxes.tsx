@@ -17,6 +17,7 @@ import {
 import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
+import { screensOfCheck, type StatedCheck } from "@/lib/check-state"
 import { THESIS_PAGE } from "@/lib/gate"
 import {
   CHECKS_ID,
@@ -261,53 +262,21 @@ export function ChecksBox({
   projectId,
   checks,
   isOpened,
-  wasChecked = isOpened,
-  unstarted,
   version,
 }: {
   projectId: string
-  checks: readonly ShownCheck[]
+  checks: readonly StatedCheck<ShownCheck>[]
   isOpened: boolean
-  // Nothing was checked yet in a phase that is not open, nor in one that was
-  // approved without being submitted.
-  wasChecked?: boolean
-  // The screens nobody has started. A check that waits for them alone has nothing wrong
-  // yet, so it is not red.
-  unstarted?: ReadonlySet<string>
   // The earlier version these are of, on that version's page.
   version?: number
 }) {
-  const failed = wasChecked
-    ? checks.filter(({ problem }) => problem !== undefined)
-    : []
+  const failed = checks.filter(
+    ({ is, problem }) => is !== "unchecked" && problem !== undefined
+  )
 
-  const isWaiting = ({
-    screen,
-    alsoScreen,
-    alsoScreens = alsoScreen ? [alsoScreen] : [],
-  }: ShownCheck) =>
-    [screen, ...alsoScreens].every(({ toolId }) => unstarted?.has(toolId))
-
-  const row = (each: ShownCheck) => {
-    const {
-      id,
-      check,
-      found,
-      needed,
-      screen,
-      alsoScreen,
-      alsoScreens = alsoScreen ? [alsoScreen] : [],
-      problem,
-      note,
-    } = each
-
-    const is: StateOf<"check"> = !wasChecked
-      ? "unchecked"
-      : problem === undefined
-        ? "passed"
-        : isWaiting(each)
-          ? "not_yet"
-          : "failed"
+  const row = (each: StatedCheck<ShownCheck>) => {
+    const { id, check, found, needed, problem, note, is, isWaiting } = each
+    const wasChecked = is !== "unchecked"
 
     return (
       <LookListRow
@@ -336,11 +305,11 @@ export function ChecksBox({
               <span>{needed}</span>
             </LookListFact>
             <LookListFact label="Screen">
-              {[screen, ...alsoScreens].map((each) => (
+              {screensOfCheck(each).map((screen) => (
                 <ScreenName
-                  key={each.toolId}
+                  key={screen.toolId}
                   projectId={projectId}
-                  screen={each}
+                  screen={screen}
                   isOpened={isOpened}
                   version={version}
                 />
@@ -352,7 +321,13 @@ export function ChecksBox({
           wasChecked &&
           (problem ?? note) && (
             <LookListText label="Why">
-              <span className={is === "failed" ? "look-ink-full" : undefined}>
+              <span
+                className={
+                  problem !== undefined && !isWaiting
+                    ? "look-ink-full"
+                    : undefined
+                }
+              >
                 {problem ?? note}
               </span>
             </LookListText>
@@ -588,6 +563,9 @@ export function SignOffBox({
                 lead={
                   row.names[0] ? (
                     <LookFace name={row.names[0]} size="large" />
+                  ) : row.isChanged ? (
+                    // Its state has the ring of the row, so the place stays empty.
+                    <span />
                   ) : (
                     <RingSign ring="nobody" className="look-ring-seat" />
                   )
@@ -606,7 +584,7 @@ export function SignOffBox({
             }
             state={
               <LookListState label="Decision">
-                {row.names.length === 0 ? (
+                {row.names.length === 0 && !row.isChanged ? (
                   <span>{row.decision}</span>
                 ) : (
                   <SignatureState row={row} />

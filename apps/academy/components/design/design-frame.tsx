@@ -5,7 +5,6 @@ import Link from "next/link"
 import { useTheme } from "next-themes"
 import {
   useEffect,
-  useRef,
   useState,
   useSyncExternalStore,
   type MouseEvent,
@@ -62,29 +61,38 @@ function LiveNav({ title, mark }: { title: string; mark: ReactNode }) {
 }
 
 // The part of the page that is read now: the last one whose head has passed under the bars.
-function useOpenPart() {
+function openPartOf(page: Window) {
+  const { document } = page
+
+  const isAtEnd =
+    page.innerHeight + page.scrollY >= document.documentElement.scrollHeight - 2
+
+  const passed = designParts.filter(({ id }) => {
+    const part = document.getElementById(id)
+
+    return part && part.getBoundingClientRect().top < 160
+  })
+
+  return (isAtEnd ? designParts : passed).at(-1)?.id ?? designParts[0].id
+}
+
+// The page in the phone. A new one with every page it loads, as the window stays the same and
+// forgets who listens to it.
+type Phone = { page: Window }
+
+// The same of the page here, or of the one in the phone once it is there.
+function useOpenPart(phone: Phone | undefined) {
   const [open, setOpen] = useState<string>(designParts[0].id)
 
   useEffect(() => {
-    const read = () => {
-      const isAtEnd =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2
-
-      const passed = designParts.filter(({ id }) => {
-        const part = document.getElementById(id)
-
-        return part && part.getBoundingClientRect().top < 160
-      })
-
-      setOpen((isAtEnd ? designParts : passed).at(-1)?.id ?? designParts[0].id)
-    }
+    const page = phone?.page ?? window
+    const read = () => setOpen(openPartOf(page))
 
     read()
-    window.addEventListener("scroll", read, { passive: true })
+    page.addEventListener("scroll", read, { passive: true })
 
-    return () => window.removeEventListener("scroll", read)
-  }, [])
+    return () => page.removeEventListener("scroll", read)
+  }, [phone])
 
   return open
 }
@@ -128,11 +136,10 @@ export function DesignFrame({
   start: { href: string; label: string }
   children: ReactNode
 }) {
-  const open = useOpenPart()
   const [isOnPhone, setIsOnPhone] = useState(false)
-  const phone = useRef<HTMLIFrameElement>(null)
-  // The part a tab opened in the phone.
-  const [openOnPhone, setOpenOnPhone] = useState<string>()
+  // Once it has loaded.
+  const [phone, setPhone] = useState<Phone>()
+  const open = useOpenPart(phone)
 
   // The tabs lead to the parts of the page that is seen.
   function leadPhone(event: MouseEvent) {
@@ -141,10 +148,9 @@ export function DesignFrame({
         ? event.target.closest<HTMLAnchorElement>("a.look-tab")
         : null
 
-    if (isOnPhone && tab && phone.current?.contentWindow) {
+    if (phone && tab) {
       event.preventDefault()
-      phone.current.contentWindow.location.hash = tab.hash
-      setOpenOnPhone(tab.hash)
+      phone.page.location.assign(new URL(tab.hash, phone.page.location.href))
     }
   }
 
@@ -169,11 +175,7 @@ export function DesignFrame({
                   href: `#${id}`,
                   label,
                 }))}
-                current={
-                  isOnPhone
-                    ? (openOnPhone ?? `#${designParts[0].id}`)
-                    : `#${open}`
-                }
+                current={`#${open}`}
                 end={
                   <>
                     <LightSwitch />
@@ -183,7 +185,7 @@ export function DesignFrame({
                         isOn={isOnPhone}
                         onChange={(is) => {
                           setIsOnPhone(is)
-                          setOpenOnPhone(undefined)
+                          setPhone(undefined)
                         }}
                       />
                     </span>
@@ -196,8 +198,10 @@ export function DesignFrame({
           {isOnPhone && (
             <div className="look-design-phone">
               <iframe
-                ref={phone}
                 src={DESIGN_PATH}
+                onLoad={({ currentTarget: { contentWindow } }) =>
+                  setPhone(contentWindow ? { page: contentWindow } : undefined)
+                }
                 title="The family on a phone"
                 width={390}
                 height={844}

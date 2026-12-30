@@ -173,3 +173,36 @@ test("a button of another height, a chip with a corner of its own, and a text, a
 
   expect(found).toHaveLength(6)
 })
+
+test("an icon that is only too low, and a long text with a corner, a size and an ink of its own, are found and named", async ({
+  page,
+}) => {
+  await openAs(page, "")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/design")
+  await page.locator("html[data-hydrated]").waitFor()
+
+  expect(await notOfTheFamily(page, scale)).toEqual([])
+
+  await page.evaluate(() => {
+    document.querySelector<SVGElement>("aside .nav-icon")!.style.height = "11px"
+
+    const text = document.querySelector("textarea")!
+
+    text.style.cssText =
+      "border-radius: 3px; font-size: 19px; color: rgb(200, 100, 0)"
+  })
+
+  const found = await notOfTheFamily(page, scale)
+
+  for (const named of [
+    /icon in .* 11px, nearest --look-icon-/,
+    /^textarea.*: corner 3px, nearest --look-corner-/,
+    /^textarea.*: text 19px, nearest --look-text-/,
+    /^textarea.*: ink rgb\(200, 100, 0\), nearest --look-/,
+  ]) {
+    expect(found).toContainEqual(expect.stringMatching(named))
+  }
+
+  expect(found).toHaveLength(4)
+})

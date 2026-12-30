@@ -397,7 +397,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/",
     expect:
-      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in ink and the open one in orange. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
+      'Your projects has a strip above the list, such as "10 waiting for your review", whose Phases to review opens /reviews, the longest waiting first. Each row has a dial with the approved phases in full orange and the open one half as strong. The Overview of Cassava Grater with Interlocked Hopper has "P1 is ready for review" with Review phase under What is next; its student does not have that row.',
   },
   {
     screen: "A table on a phone (RDP-479)",

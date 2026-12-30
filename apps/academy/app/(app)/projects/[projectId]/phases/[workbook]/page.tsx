@@ -47,6 +47,7 @@ import { SubmitPhase } from "@/components/phases/submit-phase"
 import { SubmitThesisOnly } from "@/components/phases/submit-thesis-only"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { Line } from "@/components/table-line"
+import { statedChecks } from "@/lib/check-state"
 import { closingFeeLink } from "@/lib/closing-fee-page"
 import { setupParts, waitOfPhase } from "@/lib/next-step"
 import { changeMessages, isLast } from "@/lib/phase-changes"
@@ -257,6 +258,7 @@ async function PhasePage({
     ? missingToPass(of, { ...view, holds, refusal: thesisPass.refusal })
     : []
 
+  const checks = statedChecks(view.checks, view)
   const mayDecideNow = may.decide && waitingId !== undefined
 
   return (
@@ -289,8 +291,7 @@ async function PhasePage({
         ) : (
           <PhaseGate
             {...gateWords(view, missing.length)}
-            checks={view.wasChecked ? view.checks : []}
-            isJudged={isInReview}
+            checks={checks}
             rows={
               mayDecideNow || !isInReview
                 ? missing
@@ -391,16 +392,8 @@ async function PhasePage({
             {!isSkipped && (
               <ChecksBox
                 projectId={projectId}
-                checks={view.checks}
+                checks={checks}
                 isOpened={isOpened}
-                wasChecked={view.wasChecked}
-                unstarted={
-                  new Set(
-                    view.screens.flatMap(({ toolId, state }) =>
-                      state === "notStarted" ? [toolId] : []
-                    )
-                  )
-                }
               />
             )}
             {!isSkipped && view.failedTests.length > 0 && (
@@ -443,7 +436,7 @@ async function PhasePage({
           <EarlierVersionsBox {...of} versions={view.earlier} />
         )}
         {mayDecideNow && (
-          <DecisionBar checks={view.checks} off={missingMinutes}>
+          <DecisionBar checks={checks} off={missingMinutes}>
             <DecidePhase
               {...of}
               submissionId={waitingId}

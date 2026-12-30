@@ -206,10 +206,12 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
           continue
         }
 
-        const { width } = icon.getBoundingClientRect()
+        const { width, height } = icon.getBoundingClientRect()
+        // The side that is off, where only one is.
+        const off = [width, height].find((side) => !isOn(icons, side))
 
-        if (!isOn(icons, width)) {
-          say(icon, `icon in ${nameOf(element)}`, width, icons)
+        if (off !== undefined) {
+          say(icon, `icon in ${nameOf(element)}`, off, icons)
         }
       }
     }
@@ -235,6 +237,12 @@ export const notOfTheFamily = (page: Page, scale: Scale) =>
       cornerOf(element)
       wordsOf(element)
       iconsOf(element)
+    }
+
+    // A long text is as high as it is long.
+    for (const element of all("textarea")) {
+      cornerOf(element)
+      wordsOf(element)
     }
 
     for (const element of all(

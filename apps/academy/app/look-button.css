@@ -10,8 +10,9 @@
    - link: words that lead somewhere.
 
    Its sizes: `sm` and `icon-sm` in a row or a table, `default` and `icon` everywhere else.
-   `lg` is `default`: large is not a size of a button but of a place (`look-large`), and so
-   is everything a finger presses.
+   `lg` is `default`: large is not a size of a button but of a place, and so is everything a
+   finger presses. The places are a door (`.look-entrance`) and the one line of a page that
+   starts something (`.look-line[data-size="large"]`).
 
    Left out are LookButton, and Menu in the bar of the website, which keep the sizes of the
    landing page until that moves here. */
@@ -67,6 +68,19 @@ body
   &:is([data-size="icon-sm"], [data-size="icon-xs"]) > svg:not(.look-ring) {
     width: var(--look-icon-small);
     height: var(--look-icon-small);
+  }
+
+  /* With hardly any room, such as on a phone with the text twice as large, its words wrap
+     where it stands in a line with others. */
+  @container (max-width: 20rem) {
+    :is(.look-line, .look-gate-actions, .look-poster-moves)
+      > &:not([data-variant="link"], [data-size^="icon"]) {
+      height: auto;
+      min-height: var(--look-press-normal);
+      max-width: 100%;
+      padding-block: 0.25rem;
+      white-space: normal;
+    }
   }
 
   /* ---- The tones ---- */

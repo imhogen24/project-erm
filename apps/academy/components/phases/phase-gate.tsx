@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { LookDial } from "@/components/look/dial"
+import { LookDial, type DialPart } from "@/components/look/dial"
 import { LookDialPanel } from "@/components/look/dial-panel"
 import { LookDock } from "@/components/look/dock"
 import { LookNextRow } from "@/components/look/next-row"
@@ -10,29 +10,28 @@ import { StepWords } from "@/components/projects/next-panel"
 import { canAct, type ProjectStep, type StepReader } from "@/lib/next-step"
 import { GATE_ID, OFF_REASONS_ID } from "@/lib/phase-page"
 import type { Missing } from "@/lib/phase-missing"
+import type { StateOf } from "@/lib/states"
 
-type Check = { problem?: string }
+// How one check of the phase stands (lib/check-state.ts).
+type Check = { is: StateOf<"check"> }
 
-// The checks of a phase as a dial: one arc for each, lit once it passed. One that fails is
-// red only while somebody looks at the work: before that it is not done yet.
-function ChecksDial({
-  checks,
-  isJudged,
-}: {
-  checks: readonly Check[]
-  isJudged: boolean
-}) {
-  const passed = checks.filter(({ problem }) => problem === undefined).length
+const passedOf = (checks: readonly Check[]) =>
+  checks.filter(({ is }) => is === "passed").length
 
+const arcs = {
+  passed: "done",
+  failed: "failed",
+  not_yet: "waiting",
+  unchecked: "waiting",
+} as const satisfies Record<StateOf<"check">, DialPart>
+
+// The checks of a phase as a dial: one arc for each, lit once it passed, and red where its
+// ring in the list is.
+function ChecksDial({ checks }: { checks: readonly Check[] }) {
   return (
-    <LookDial
-      size="large"
-      parts={checks.map(({ problem }) =>
-        problem === undefined ? "done" : isJudged ? "failed" : "waiting"
-      )}
-    >
+    <LookDial size="large" parts={checks.map(({ is }) => arcs[is])}>
       <strong>
-        {passed} of {checks.length}
+        {passedOf(checks)} of {checks.length}
       </strong>
       <span>{checks.length === 1 ? "check" : "checks"} passed</span>
     </LookDial>
@@ -59,7 +58,6 @@ export function PhaseGate({
   headline,
   says,
   checks = [],
-  isJudged = false,
   rows = [],
   keepsOff = false,
   children,
@@ -68,9 +66,8 @@ export function PhaseGate({
   headline: string
   // Who must act, or when it was decided.
   says?: ReactNode
-  // Left out, or empty, while nothing was checked.
+  // Left out while the phase has none. Without a dial while nothing was checked.
   checks?: readonly Check[]
-  isJudged?: boolean
   rows?: readonly Missing[]
   // Whether the rows are why a button of it is off.
   keepsOff?: boolean
@@ -86,7 +83,9 @@ export function PhaseGate({
       headline={headline}
       says={says}
       dial={
-        checks.length > 0 && <ChecksDial checks={checks} isJudged={isJudged} />
+        checks.some(({ is }) => is !== "unchecked") && (
+          <ChecksDial checks={checks} />
+        )
       }
     >
       {rows.length > 0 && (
@@ -148,9 +147,14 @@ export function DecisionBar({
   off: readonly Missing[]
   children: ReactNode
 }) {
-  const failed = checks.filter(({ problem }) => problem !== undefined).length
-
   const [reason] = off
+  const passed = passedOf(checks)
+
+  const is = checks.some((check) => check.is === "failed")
+    ? "failed"
+    : passed < checks.length
+      ? "not_yet"
+      : "passed"
 
   return (
     <LookDock
@@ -168,8 +172,8 @@ export function DecisionBar({
         ) : (
           checks.length > 0 && (
             <a href={`#${GATE_ID}`}>
-              <LookState kind="check" is={failed > 0 ? "failed" : "passed"}>
-                {checks.length - failed} of {checks.length} checks passed
+              <LookState kind="check" is={is}>
+                {passed} of {checks.length} checks passed
               </LookState>
             </a>
           )

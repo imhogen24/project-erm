@@ -167,7 +167,7 @@ export function LookPhaseTree({
             key={phase.id}
             name={phase.label}
             startsOpen={phase === open}
-            title={`${phase.title}, ${phase.stateName}`}
+            title={`${phase.title}, ${wordOf("phase", phase.state)}`}
             icon={<StateRing kind="phase" is={phase.state} />}
           >
             {phase.page && (

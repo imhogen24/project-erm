@@ -76,6 +76,16 @@ test("one press changes the ring and the word of a phase in every place, and kee
       await expect(place).toHaveAttribute("data-ring", ring)
     }
 
+    // What the menu shows no word for, it says to whoever cannot see the ring.
+    for (const folder of [
+      one.getByRole("button", { name: "Concepts" }),
+      page
+        .getByRole("complementary", { name: "Sidebar" })
+        .getByRole("button", { name: "Concepts" }),
+    ]) {
+      await expect(folder).toHaveAccessibleDescription(`P2 Concepts, ${word}`)
+    }
+
     await expect(one.getByRole("status")).toContainText(word)
     await expect(
       one.getByRole("row").filter({ hasText: "P2 Concepts" })
@@ -150,10 +160,28 @@ test("a switch turns all of it light, and the other shows it as on a phone", asy
   await expect(phone.locator("html")).toHaveClass(/\blight\b/)
 
   // A tab leads to its part in the phone.
-  await page.getByRole("link", { name: "Panels" }).click()
+  const tab = (name: string) =>
+    page
+      .getByRole("navigation", { name: "Parts of the family" })
+      .getByRole("link", { name })
+
+  await tab("Panels").click()
   await expect(
     phone.getByRole("heading", { name: "Panels", exact: true })
   ).toBeInViewport()
+  await expect(tab("Panels")).toHaveAttribute("aria-current", "page")
+
+  // And the tabs follow whoever scrolls in it.
+  const scroll = (part: string) =>
+    phone
+      .getByRole("region", { name: part, exact: true })
+      .evaluate((element) => element.scrollIntoView())
+
+  await scroll("Rings")
+  await expect(tab("Rings")).toHaveAttribute("aria-current", "page")
+  await expect(tab("Panels")).not.toHaveAttribute("aria-current")
+  await scroll("Controls")
+  await expect(tab("Controls")).toHaveAttribute("aria-current", "page")
 
   await page.getByRole("switch", { name: "On a phone" }).click()
   await expect(part(page, "Rings")).toBeVisible()
@@ -402,12 +430,14 @@ test("it fits every width, also with the text twice as large", async ({
 }) => {
   await open(page)
 
-  for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 })
-    expect(await sidewaysScroll(page), `at ${width}px`).toBe(0)
+  const fits = async (text: string) => {
+    for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await sidewaysScroll(page), `${text} at ${width}px`).toBe(0)
+    }
   }
 
-  await page.setViewportSize({ width: 390, height: 844 })
+  await fits("text as it is")
   await page.addStyleTag({ content: "html { font-size: 200% !important }" })
-  expect(await sidewaysScroll(page), "with large text").toBe(0)
+  await fits("text twice as large")
 })

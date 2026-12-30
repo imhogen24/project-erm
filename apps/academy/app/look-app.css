@@ -792,11 +792,21 @@ body:not(:has(.look)) {
     color: var(--destructive);
   }
 
-  /* What somebody wrote stands beside a line, as a quotation. */
+  /* What somebody wrote stands beside a line, as a quotation. The line hangs in the space
+     before the words, so they begin where the other words of the row do. It is no border: a
+     cell of a table has none. */
   & .look-comment {
-    border-inline-start: 2px solid var(--look-line-strong);
-    padding-inline-start: 0.625rem;
+    position: relative;
     color: var(--text-body);
+  }
+
+  & .look-comment::before {
+    position: absolute;
+    inset-block: 0.125rem;
+    inset-inline-start: -0.625rem;
+    width: 2px;
+    background: var(--look-line-strong);
+    content: "";
   }
 
   /* Yes or No beside a deliverable: two short words, as wide as a thumb. */
@@ -944,6 +954,19 @@ body:not(:has(.look)) {
 
   & .page-sheet-title {
     gap: 1rem;
+  }
+
+  /* A button beside the facts of a page stands on their middle line. It is higher than they
+     are, so it hangs over them by half of that, and lies over the page below, which would
+     take the press of its lowest edge. */
+  @container (min-width: 42rem) {
+    & .page-sheet-title:has(.look-facts) > .page-sheet-actions {
+      position: relative;
+      z-index: 1;
+      margin-block-end: calc(
+        (var(--look-control-small) - var(--look-press-normal)) / 2
+      );
+    }
   }
 
   & .look-page-title,
@@ -2283,6 +2306,10 @@ body:not(:has(.look)) {
   body:not(:has(.look)) {
     & .look-gate-body[data-dial="true"] {
       display: block;
+    }
+
+    & .look-gate-body > .look-dial[data-size="large"] {
+      max-width: 100%;
     }
   }
 }

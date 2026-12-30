@@ -12,6 +12,7 @@ import {
 } from "@/components/phases/phase-boxes"
 import { PhaseGate } from "@/components/phases/phase-gate"
 import { PhaseStateLine } from "@/components/phases/phase-state-line"
+import { statedChecks } from "@/lib/check-state"
 import { demoPhaseView, isDemoWorkbook } from "@/lib/demo-project"
 import { waitOfPhase } from "@/lib/next-step"
 import { isApproved } from "@/lib/phase-state"
@@ -32,7 +33,8 @@ export default async function DemoPhasePage({
   }
 
   const view = demoPhaseView(workbook)
-  const { phase, state, targetDate, screens, checks, releases, signOffs } = view
+  const { phase, state, targetDate, screens, releases, signOffs } = view
+  const checks = statedChecks(view.checks, view)
 
   return (
     <DemoFrame current={phasePath(DEMO_PROJECT_ID, workbook)}>
@@ -64,12 +66,7 @@ export default async function DemoPhasePage({
                 screens={screens}
                 isOpened
               />
-              <ChecksBox
-                projectId={DEMO_PROJECT_ID}
-                checks={checks}
-                isOpened
-                wasChecked
-              />
+              <ChecksBox projectId={DEMO_PROJECT_ID} checks={checks} isOpened />
             </div>
             <div className="look-column">
               <SignOffBox rows={signOffs} />

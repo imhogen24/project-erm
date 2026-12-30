@@ -90,8 +90,8 @@ export function EarlierVersionsBox({
 }
 
 // The screens of an approved phase or earlier version. With `hrefOf`, links go
-// to that address instead of the team's earlier-version screen; with `isApproved`, rows
-// show the screen alone, as every one of them is approved (for the client's phase page).
+// to that address instead of the team's earlier-version screen; with `isApproved`, every
+// screen says it is approved (for the client's phase page), and else that it is locked.
 export function KeptScreensBox({
   projectId,
   version,
@@ -105,6 +105,8 @@ export function KeptScreensBox({
   hrefOf?: (toolId: string) => string
   isApproved?: boolean
 }) {
+  const is = isApproved ? "approved" : "locked"
+
   const addressOf = (toolId: string) =>
     hrefOf ? hrefOf(toolId) : keptToolPath(projectId!, toolId, version!)
 
@@ -112,8 +114,8 @@ export function KeptScreensBox({
     <LookBlock title="Screens" count={screens.length}>
       <LookList
         label="Screens"
-        columns={{ name: "Screen", state: isApproved ? undefined : "State" }}
-        template={`minmax(0, 1fr)${isApproved ? "" : " max-content"}`}
+        columns={{ name: "Screen", state: "State" }}
+        template="minmax(0, 1fr) max-content"
         className="look-list-signs"
       >
         {screens.map((screen) => (
@@ -123,12 +125,7 @@ export function KeptScreensBox({
             name={
               <LookListName
                 label="Screen"
-                lead={
-                  <StateRing
-                    kind="screen"
-                    is={isApproved ? "approved" : "locked"}
-                  />
-                }
+                lead={<StateRing kind="screen" is={is} />}
               >
                 <ScreenRowName
                   screen={screen}
@@ -137,11 +134,9 @@ export function KeptScreensBox({
               </LookListName>
             }
             state={
-              !isApproved && (
-                <LookListState label="State">
-                  {wordOf("screen", "locked")}
-                </LookListState>
-              )
+              <LookListState label="State">
+                {wordOf("screen", is)}
+              </LookListState>
             }
           />
         ))}

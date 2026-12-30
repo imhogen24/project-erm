@@ -16,6 +16,7 @@
 }
 
 .look-design {
+  container: design / inline-size;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -59,7 +60,8 @@
   line-height: var(--look-line-one);
 }
 
-@media (min-width: 1024px) {
+/* By the room there is and not by the window, so that larger text goes under each other. */
+@container design (min-width: 56rem) {
   .look-spec {
     grid-template-columns: 12rem minmax(0, 1fr);
   }
@@ -84,6 +86,7 @@
 
 .look-poster {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
 
@@ -117,6 +120,9 @@
 
 .look-poster-moves {
   display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--look-space-2);
 }
 
@@ -149,7 +155,9 @@
 /* The bar as it is at the top, without its place in the window. */
 .look-poster .look-place.look-poster-bar {
   position: static;
-  height: var(--look-press-normal);
+  height: auto;
+  min-height: var(--look-press-normal);
+  flex-wrap: wrap;
   margin: 0;
   border: 0;
   padding: 0;
@@ -173,7 +181,7 @@
   color: var(--look-ink-quiet);
 }
 
-@media (min-width: 768px) {
+@container design (min-width: 40rem) {
   .look-poster-places {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -183,7 +191,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@container design (min-width: 56rem) {
   .look-poster {
     grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.2fr);
   }

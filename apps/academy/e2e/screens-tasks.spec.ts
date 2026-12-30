@@ -92,6 +92,8 @@ for (const viewport of sizes) {
       await expect(heading(page, "Create your account")).toBeVisible({
         timeout: 30_000,
       })
+      // The app is a page load of its own, which drops what is typed before it is ready.
+      await page.locator("html[data-hydrated]").waitFor()
       await page.getByLabel("Full name").fill("Efua Quaye")
       await page.getByLabel("Email").fill(email)
       await page.getByLabel("Password").fill(PASSWORD)

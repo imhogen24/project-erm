@@ -73,3 +73,29 @@ test("signing out leads back to Sign in and ends the session", async ({
     "Your final-year engineering project, from first brief to thesis"
   )
 })
+
+for (const path of ["/sign-in", "/sign-up"]) {
+  test(`Show on ${path} works wherever it is pressed`, async ({ page }) => {
+    await page.goto(path)
+
+    const password = page.getByLabel("Password", { exact: true })
+
+    await password.fill("correct-horse-battery")
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+
+      const show = page.getByRole("button", { name: "Show", exact: true })
+      const hide = page.getByRole("button", { name: "Hide", exact: true })
+      const { height } = (await show.boundingBox())!
+
+      // In the middle of its width, as its corners are round.
+      for (const y of [2, height / 2, height - 2]) {
+        await show.click({ position: { x: 25, y } })
+        await expect(password).toHaveAttribute("type", "text")
+        await hide.click({ position: { x: 25, y } })
+        await expect(password).toHaveAttribute("type", "password")
+      }
+    }
+  })
+}

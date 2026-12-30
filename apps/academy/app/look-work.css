@@ -78,6 +78,12 @@
   inset: -0.875rem -0.5rem;
 }
 
+/* Show, in the middle of the password's height. The shared button goes down a pixel while it
+   is pressed, in place of that, so it would jump away from under the pointer. */
+.look-entrance-main input + button:active {
+  translate: 0 -50%;
+}
+
 /* On a phone the machine stands at the foot of the page and runs out of it at the right. */
 .look-entrance-scene {
   position: relative;
@@ -236,6 +242,24 @@
   padding: 0.375rem var(--look-row-inset);
   color: var(--text-body);
   overflow-wrap: anywhere;
+}
+
+/* What some parts of a page have in common, over the first of them. */
+.look-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.look-group-title {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  padding: 0 var(--look-row-inset) 0.25rem;
+  color: var(--look-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
 }
 
 /* A page's parts, with the same space between all of them. */
@@ -439,6 +463,13 @@
   .look-entry-state {
     max-width: 100%;
     order: 3;
+  }
+}
+
+/* A line under a sum at the end of a row does not push the sum in. */
+@container look-list (min-width: 18.01rem) and (max-width: 57.99rem) {
+  .look-list[data-room="large"] .look-entry-state {
+    text-align: end;
   }
 }
 

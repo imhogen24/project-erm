@@ -3,6 +3,7 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { AwaitPayment } from "@/components/closing-fee/await-payment"
 import { PayFee } from "@/components/closing-fee/pay-buttons"
+import { PayParts } from "@/components/closing-fee/pay-parts"
 import { PaymentsBox } from "@/components/closing-fee/payments-box"
 import { SharesBox } from "@/components/closing-fee/shares-box"
 import { LookFigure, LookFigures } from "@/components/look/details"
@@ -47,19 +48,8 @@ async function Plan({
 
   const addWeeks = plan.offers.find(({ how }) => how === "add_weeks")
 
-  // It holds the message of a payment that was refused, so it is there without a purchase.
-  const pay = (
-    <PayFee
-      key="pay"
-      pay={payPurchaseAction.bind(null, workspaceId, purchase?.id ?? "")}
-      path={planPath(workspaceId)}
-      share={purchase?.mayPay ? purchase.own : undefined}
-      left={purchase?.mayPay ? purchase.left : undefined}
-    />
-  )
-
   return (
-    <div className="look-parts">
+    <PayParts>
       {plan.lastTry === "not_through" && (
         <p
           role="alert"
@@ -105,12 +95,16 @@ async function Plan({
           <LookFigure label="Closing fee">{plan.closingFee}</LookFigure>
         </LookFigures>
       </LookPart>
-      {purchase ? (
+      {purchase && (
         <PurchaseBox workspaceId={workspaceId} purchase={purchase}>
-          {pay}
+          <PayFee
+            pay={payPurchaseAction.bind(null, workspaceId, purchase.id)}
+            path={planPath(workspaceId)}
+            share={purchase.mayPay ? purchase.own : undefined}
+            left={purchase.mayPay ? purchase.left : undefined}
+          />
           {change && (
             <BuyPlan
-              key="change"
               workspaceId={workspaceId}
               purchaseId={purchase.id}
               offer={change.offer}
@@ -120,8 +114,6 @@ async function Plan({
             />
           )}
         </PurchaseBox>
-      ) : (
-        pay
       )}
       {purchase?.shares && <SharesBox shares={purchase.shares} />}
       <PlansBox
@@ -130,7 +122,7 @@ async function Plan({
         opens={paidPlanFrom(buy)}
       />
       <PaymentsBox payments={plan.payments} />
-    </div>
+    </PayParts>
   )
 }
 

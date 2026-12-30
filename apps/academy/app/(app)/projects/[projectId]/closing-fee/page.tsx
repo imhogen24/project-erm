@@ -7,6 +7,7 @@ import { AwaitPayment } from "@/components/closing-fee/await-payment"
 import { ChoosePayment } from "@/components/closing-fee/choose-payment"
 import { FEE_STATE_ID } from "@/components/closing-fee/fee-state-id"
 import { PayFee, StartPayment } from "@/components/closing-fee/pay-buttons"
+import { PayParts } from "@/components/closing-fee/pay-parts"
 import { PaymentsBox } from "@/components/closing-fee/payments-box"
 import {
   shareParts,
@@ -61,7 +62,6 @@ function Buttons({
             quiet={fee.mayUseDesign}
           />
         ))}
-      {/* Always there, as it holds the message of a payment that was refused. */}
       <PayFee
         pay={payFeeAction.bind(null, projectId)}
         path={closingFeePath(projectId)}
@@ -172,7 +172,7 @@ async function ClosingFee({
         </span>
       }
     >
-      <div className="look-parts">
+      <PayParts>
         {fee.lastTry === "not_through" && (
           <p
             role="alert"
@@ -193,7 +193,7 @@ async function ClosingFee({
         <Fee projectId={projectId} fee={fee} />
         {fee.shares && <SharesBox shares={fee.shares} />}
         {fee.payments && <PaymentsBox payments={fee.payments} />}
-      </div>
+      </PayParts>
     </PageSheet>
   )
 }

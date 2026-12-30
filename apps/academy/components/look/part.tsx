@@ -6,6 +6,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 // right, then what it holds. No frame and no line around it.
 export function LookPart({
   title,
+  level = 2,
   titleId,
   count,
   note,
@@ -14,6 +15,8 @@ export function LookPart({
   children,
 }: {
   title: string
+  // 3 for a part of a group that has a title of its own.
+  level?: 2 | 3
   // For a part whose title takes the focus once the last of its rows is gone.
   titleId?: string
   count?: number
@@ -23,16 +26,18 @@ export function LookPart({
   className?: string
   children: ReactNode
 }) {
+  const Title = level === 3 ? "h3" : "h2"
+
   return (
     <section aria-label={title} className={cn("look-part-box", className)}>
       <div className="look-part-head">
-        <h2
+        <Title
           id={titleId}
           tabIndex={titleId === undefined ? undefined : -1}
           className="look-part-title"
         >
           {title}
-        </h2>
+        </Title>
         {count !== undefined && (
           <span aria-hidden className="tabular-nums">
             {count}

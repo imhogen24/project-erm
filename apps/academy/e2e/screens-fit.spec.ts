@@ -303,6 +303,34 @@ for (const { email, project, screens } of [
   })
 }
 
+test("the amounts of Payments end on one edge, also over a note", async ({
+  page,
+}) => {
+  const [found] = await withDatabase((database) =>
+    database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-447"))
+  )
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/sign-in")
+  await fillSignIn(page, "fee.lead@university.example", "password")
+  await expect(page).toHaveURL(/\/w\//, { timeout: 30_000 })
+  await page.goto(`/projects/${found!.id}/closing-fee`)
+  await expect(rows(page, "Payments")).toHaveCount(3)
+  await expect(page.getByText(/^GHS 50 paid too much/)).toBeVisible()
+
+  const ends = await rows(page, "Payments")
+    .locator(".look-sum")
+    .evaluateAll((sums) =>
+      sums.map((sum) => Math.round(sum.getBoundingClientRect().right))
+    )
+
+  expect(ends).toHaveLength(3)
+  expect(new Set(ends).size, ends.join(", ")).toBe(1)
+})
+
 test("a finished project's public page and Page not found fit every width", async ({
   page,
 }) => {

@@ -295,7 +295,15 @@ function DraftSheet({
           '[aria-invalid="true"]'
         )
 
-        ;(wrong ?? missingList.current)?.focus()
+        const first = wrong ?? missingList.current
+        const words = wrong?.getAttribute("aria-describedby")
+
+        // To what it needs, under the field: a long text may be higher than the window, and
+        // the bar at the foot lies over the end of the page.
+        first?.focus({ preventScroll: true })
+        ;((words && document.getElementById(words)) || first)?.scrollIntoView({
+          block: "center",
+        })
       })
 
       return false

@@ -2,7 +2,7 @@
 
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 import { Input } from "@imhogen/ui/components/ui/input"
 import {
@@ -92,48 +92,60 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
           className="h-9 bg-background pl-9 text-sm md:text-sm"
         />
       </div>
-      <Select
+      <FilterList
+        name="For"
         value={forWhat}
-        onValueChange={(value) =>
-          go({
-            search: typed,
-            state,
-            forWhat:
-              paymentForFilters.find((filter) => filter.value === value)
-                ?.value ?? forWhat,
-          })
-        }
-      >
-        <SelectTrigger aria-label="For" className="h-9 w-32 text-sm">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {paymentForFilters.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select
+        options={paymentForFilters}
+        onPick={(value) => go({ search: typed, state, forWhat: value })}
+      />
+      <FilterList
+        name="State"
         value={state}
-        onValueChange={(value) =>
-          go({
-            search: typed,
-            forWhat,
-            state:
-              paymentFilters.find((filter) => filter.value === value)?.value ??
-              state,
-          })
+        options={paymentFilters}
+        onPick={(value) => go({ search: typed, forWhat, state: value })}
+      />
+    </div>
+  )
+}
+
+// One pick list with its name before it, as each of them starts on All. Two stand in one
+// line where a phone has the room, and share it.
+function FilterList<Value extends string>({
+  name,
+  value,
+  options,
+  onPick,
+}: {
+  name: string
+  value: Value
+  options: readonly { value: Value; label: string }[]
+  onPick: (value: Value) => void
+}) {
+  const id = useId()
+
+  return (
+    <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 md:flex-none">
+      <label htmlFor={id} className="shrink-0 text-sm text-muted-foreground">
+        {name}
+      </label>
+      <Select
+        value={value}
+        onValueChange={(next) =>
+          onPick(
+            options.find((option) => option.value === next)?.value ?? value
+          )
         }
       >
-        <SelectTrigger aria-label="State" className="h-9 w-36 text-sm">
+        <SelectTrigger
+          id={id}
+          className="h-9 w-full min-w-0 flex-1 text-sm md:w-36 md:flex-none"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {paymentFilters.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>

@@ -45,6 +45,8 @@ import {
   type PortfolioView,
 } from "@/server/portfolio/read-portfolio"
 
+const SHOWS_ID = "what-the-page-shows"
+
 const rolesOf = ({ roles }: PortfolioView["people"][number]) =>
   roles.map((role) => roleNames[role]).join(", ")
 
@@ -177,83 +179,87 @@ export default async function Page({
             </LookPanel>
           )}
           <div className="look-columns">
-            <section
-              aria-label="What the page shows"
-              className="look-parts gap-6!"
-            >
-              <LookPart
-                title="About the project"
-                action={
-                  isLeader && (
-                    <EditAbout
-                      projectId={projectId}
-                      revision={revision}
-                      text={about ?? opened.details.problemStatement}
+            <section aria-labelledby={SHOWS_ID} className="look-group">
+              <h2 id={SHOWS_ID} className="look-group-title">
+                What the page shows
+              </h2>
+              <div className="look-parts gap-6!">
+                <LookPart
+                  title="About the project"
+                  level={3}
+                  action={
+                    isLeader && (
+                      <EditAbout
+                        projectId={projectId}
+                        revision={revision}
+                        text={about ?? opened.details.problemStatement}
+                      />
+                    )
+                  }
+                >
+                  {about ? (
+                    <p className="look-part-words max-w-[70ch] whitespace-pre-line">
+                      {about}
+                    </p>
+                  ) : (
+                    <EmptyState
+                      size="inline"
+                      className="px-2 py-3"
+                      title="No text yet"
                     />
-                  )
-                }
-              >
-                {about ? (
-                  <p className="look-part-words max-w-[70ch] whitespace-pre-line">
-                    {about}
-                  </p>
-                ) : (
-                  <EmptyState
-                    size="inline"
-                    className="px-2 py-3"
-                    title="No text yet"
-                  />
-                )}
-              </LookPart>
-              <LookPart
-                title="Pictures"
-                count={pictures.length || undefined}
-                action={
-                  isLeader &&
-                  offered.length > 0 && (
-                    <EditPictures
-                      projectId={projectId}
-                      revision={revision}
-                      pictures={pictures.map(({ fileId, caption }) => ({
-                        picture: fileId,
-                        caption,
-                      }))}
-                      options={offered.map(({ fileId, name, recordId }) => ({
-                        fileId,
-                        name,
-                        src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
-                      }))}
+                  )}
+                </LookPart>
+                <LookPart
+                  title="Pictures"
+                  level={3}
+                  count={pictures.length || undefined}
+                  action={
+                    isLeader &&
+                    offered.length > 0 && (
+                      <EditPictures
+                        projectId={projectId}
+                        revision={revision}
+                        pictures={pictures.map(({ fileId, caption }) => ({
+                          picture: fileId,
+                          caption,
+                        }))}
+                        options={offered.map(({ fileId, name, recordId }) => ({
+                          fileId,
+                          name,
+                          src: `/api/files/${recordId}?ref=${encodeURIComponent(fileReference(fileId))}&content=1`,
+                        }))}
+                      />
+                    )
+                  }
+                >
+                  {pictures.length > 0 ? (
+                    <ol className="look-gallery grid gap-5 px-2 pt-1 @2xl:grid-cols-2">
+                      {pictures.map(({ id, caption, source }) => (
+                        <li key={id} className="flex min-w-0 flex-col gap-2">
+                          <PictureView
+                            src={publicPicturePath(code, id)}
+                            label={caption}
+                          />
+                          <span className="[overflow-wrap:anywhere]">
+                            <span className="text-foreground">{caption}</span>
+                            <LookUnder>{source}</LookUnder>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <EmptyState
+                      size="inline"
+                      className="px-2 py-3"
+                      title={
+                        isLeader && offered.length === 0
+                          ? "The approved work has no drawings"
+                          : "No pictures yet"
+                      }
                     />
-                  )
-                }
-              >
-                {pictures.length > 0 ? (
-                  <ol className="look-gallery grid gap-5 px-2 pt-1 @2xl:grid-cols-2">
-                    {pictures.map(({ id, caption, source }) => (
-                      <li key={id} className="flex min-w-0 flex-col gap-2">
-                        <PictureView
-                          src={publicPicturePath(code, id)}
-                          label={caption}
-                        />
-                        <span className="[overflow-wrap:anywhere]">
-                          <span className="text-foreground">{caption}</span>
-                          <LookUnder>{source}</LookUnder>
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <EmptyState
-                    size="inline"
-                    className="px-2 py-3"
-                    title={
-                      isLeader && offered.length === 0
-                        ? "The approved work has no drawings"
-                        : "No pictures yet"
-                    }
-                  />
-                )}
-              </LookPart>
+                  )}
+                </LookPart>
+              </div>
             </section>
             <div className="look-parts">
               <NamesBox

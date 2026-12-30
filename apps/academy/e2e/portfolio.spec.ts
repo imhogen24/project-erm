@@ -249,6 +249,17 @@ test("the leader fills and shares the page, a student is named and hides again, 
   await openPortfolio(page, leader.email, project.path)
   await expect(page.getByText("Private", { exact: true })).toBeVisible()
 
+  // The two parts the public page shows stand under a title that says so.
+  const shows = page.getByRole("region", { name: "What the page shows" })
+
+  await expect(
+    shows.getByRole("heading", { name: "What the page shows" })
+  ).toBeInViewport()
+  await expect(shows.getByRole("heading", { level: 3 })).toHaveText([
+    "About the project",
+    "Pictures",
+  ])
+
   // The text starts with the problem statement, and a long one is refused in its place.
   await button(page, "Edit about the project").click()
 

@@ -7,6 +7,7 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
+import { giveVoucher, newFinance } from "./support/vouchers"
 
 const NOT_THROUGH =
   "The payment did not go through. Nothing was taken by Academy. Try again."
@@ -185,6 +186,51 @@ test("a payment that is on its way arrives on the open page, and a stale button 
   await expect(button(page, PAY)).toHaveCount(0)
   await expect(page.getByText("The closing fee is paid already.")).toBeVisible()
   await other.context().close()
+})
+
+test("why a payment was refused stays after a voucher took its panel away", async ({
+  page,
+  browser,
+}) => {
+  test.slow()
+
+  const { project, leader, member, fee } = await makeTeam()
+  const voucher = await giveVoucher(project.id, await newFinance())
+
+  await signIn(page, leader.email)
+  await page.goto(fee)
+  await button(page, "Start payment").click()
+  await page.getByRole("radio", { name: ONE_PAYS }).click()
+  await button(page, "Continue").click()
+  await expect(button(page, PAY)).toBeVisible()
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  })
+
+  const other = await context.newPage()
+
+  await signIn(other, member.email)
+  await other.goto(fee)
+  await expect(button(other, PAY)).toBeVisible()
+
+  await button(page, "Use a voucher").click()
+  await page.getByLabel("Voucher code").fill(voucher.code)
+  await button(page, "Use voucher").click()
+  await expect(chip(page)).toHaveText("Paid")
+
+  // The other student's page is from before.
+  await button(other, PAY).click()
+  await expect(other.getByText(/^A voucher from Mechanical/)).toBeVisible()
+  await expect(button(other, PAY)).toHaveCount(0)
+
+  const refusal = other
+    .getByRole("main")
+    .getByRole("alert")
+    .filter({ hasText: "The closing fee is paid already." })
+
+  await expect(refusal).toBeInViewport({ ratio: 1 })
+  await context.close()
 })
 
 test("a student alone on the team is only asked whether to start", async ({

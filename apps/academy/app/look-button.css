@@ -169,6 +169,20 @@ body
     }
   }
 
+  /* The white button at the end of the phone's bar: as high as a finger needs, and as much of
+     it filled as a normal button is high, like the button of the public bar. After the tones,
+     as each of them fills the whole button. */
+  .look-phone-bar .look-tools > &[data-size="sm"] {
+    height: var(--look-control-large);
+    border: calc((var(--look-control-large) - var(--look-control-normal)) / 2)
+      solid transparent;
+    background-clip: padding-box;
+
+    &:focus-visible {
+      outline-offset: -0.1875rem;
+    }
+  }
+
   /* Off: no fill, a hairline, and its words step back and can still be read. Busy is off for
      a moment: its words say what it does, it keeps the focus and takes no second press. */
   &:not([data-variant="link"]):is(:disabled, [aria-disabled="true"]):not(

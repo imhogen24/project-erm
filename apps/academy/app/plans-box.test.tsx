@@ -37,6 +37,14 @@ describe("the box Compare plans", () => {
     expect(html).not.toMatch(/Studio AI|AI helpers/)
   })
 
+  it("has a tick without a word beside it", () => {
+    const html = drawn({ inForce: "capstone_pro" })
+    const seen = html.replace(/<span class="sr-only">[^<]*/g, "")
+
+    expect(html).toContain('<span class="sr-only">Yes</span>')
+    expect(seen).not.toMatch(/>(Yes|No|-)</)
+  })
+
   it("has the plan of a purchase that waits, also when it is not sold", () => {
     // SAFETY: the box reads only the plan and the ID of a purchase.
     const purchase = { id: "2", plan: "studio_ai" } as PlanView["purchase"]

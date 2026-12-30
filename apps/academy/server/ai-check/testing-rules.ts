@@ -93,6 +93,8 @@ export function rulesOn(
   const material = materialOfScreen({ ...screens, around })!
   const now = snapshotOfScreen(screens)
 
+  const findings = rule.appFindings?.(now.sent) ?? []
+
   const warnings: ScreenWarning[] =
     rule.warnings?.find({ values, around }) ?? []
 
@@ -103,6 +105,7 @@ export function rulesOn(
     kinds,
     around,
     warnings,
+    findings,
     // By kind, as most tests compare them.
     said: (kind: string) =>
       warnings.flatMap((each) => (each.kind === kind ? [each.sentence] : [])),
@@ -111,7 +114,7 @@ export function rulesOn(
     leftOf: (suggestions: readonly ScreenAiSuggested[]) =>
       checkedScreenSuggestions(
         { suggestions: [...suggestions] },
-        { rule, kinds, material, now, findings: [], earlier: [], warnings }
+        { rule, kinds, material, now, findings, earlier: [], warnings }
       ),
   }
 }

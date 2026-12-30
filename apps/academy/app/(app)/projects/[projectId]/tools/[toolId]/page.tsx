@@ -27,6 +27,7 @@ import {
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { ChapterSuggestions } from "@/components/thesis/chapter-suggestions"
 import { DraftWithAi } from "@/components/thesis/draft-with-ai"
+import { SlidesDownload } from "@/components/slides/slides-download"
 import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
 import { ShowMissing } from "@/components/tools/show-missing"
@@ -49,10 +50,11 @@ import {
   type EnteredProject,
 } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
+import { writtenSlides } from "@/lib/slides"
 import { draftedPhasesLine } from "@/lib/sourced-suggestions"
 import { draftedChapter, isChapter, isMarked } from "@/lib/thesis"
 import { CHAPTER_SHEET_ID } from "@/lib/thesis-page"
-import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
+import { DOE_PLAN, isSlides, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { screenAiRights } from "@/server/ai-check/access"
@@ -140,7 +142,10 @@ async function Screen({
       })
     : undefined
 
-  const drafts = isChapter(toolId)
+  // A chapter or the slides, which are drafted from approved work.
+  const hasDrafts = isChapter(toolId) || isSlides(toolId)
+
+  const drafts = hasDrafts
     ? await readDraftSuggestions({
         database: ctx.database,
         actor: ctx.actor,
@@ -223,7 +228,7 @@ async function Screen({
       {review && (
         <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
       )}
-      {isChapter(toolId) && (
+      {hasDrafts && (
         <ChapterSuggestions
           projectId={projectId}
           toolId={toolId}
@@ -233,7 +238,7 @@ async function Screen({
       )}
       {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
       <RowComments comments={comments} tables={commentTablesOf(toolId)}>
-        {isChapter(toolId) ? (
+        {hasDrafts ? (
           <div id={CHAPTER_SHEET_ID} tabIndex={-1} className="outline-none">
             {sheetContent}
           </div>
@@ -348,9 +353,10 @@ export default async function Page({
   // Also after it was sent back or opened for a change. The same for every AI helper here.
   const isPhaseOpen = isOpenPhase(shown.standing.state)
 
-  const chapterToDraft = draftedChapter(toolId)
+  // The phases a draft is made from, none for the whole project.
+  const draftedFrom = isSlides(toolId) ? [] : draftedChapter(toolId)?.from
 
-  const draftRights = chapterToDraft
+  const draftRights = draftedFrom
     ? await screenAiRights(ctx.database, {
         projectId,
         actor: ctx.actor,
@@ -361,12 +367,12 @@ export default async function Page({
       })
     : undefined
 
-  const draftWithAi = draftRights?.mayAsk && chapterToDraft && (
+  const draftWithAi = draftRights?.mayAsk && draftedFrom && (
     <DraftWithAi
       projectId={projectId}
       toolId={toolId}
       sentLine={draftedPhasesLine(
-        chapterToDraft.from.flatMap(
+        draftedFrom.flatMap(
           (workbook) => phaseOfRoute(project.serviceTrack, workbook) ?? []
         )
       )}
@@ -401,9 +407,16 @@ export default async function Page({
     />
   )
 
+  // Everyone on the project may download them, once there is one.
+  const downloadSlides = isSlides(toolId) &&
+    writtenSlides(record?.payload).length > 0 && (
+      <SlidesDownload projectId={projectId} />
+    )
+
   const buttons =
-    draftWithAi || checkWithAi || importData ? (
+    downloadSlides || draftWithAi || checkWithAi || importData ? (
       <>
+        {downloadSlides}
         {draftWithAi}
         {checkWithAi}
         {importData}

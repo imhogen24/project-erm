@@ -34,9 +34,10 @@ it.each(["production", "test"])(
       "04H-P8.1",
       "04H-P8.3",
       ...chapters.map(({ id }) => `04H-${id}`),
+      "04H-SLIDES",
     ]
 
-    expect(screens).toHaveLength(12)
+    expect(screens).toHaveLength(13)
     expect(await loaded(mode)).toEqual({
       screens,
       listed: screens,

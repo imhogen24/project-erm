@@ -63,10 +63,14 @@ export type ShownPick = { code: string; name: string }
 
 export type ShownSourcedSuggestion = {
   id: string
-  // "New section" or "Text for a section".
+  // "New section", "Text for a section" or "New slide".
   title: string
   heading: string
   paragraphs: string[]
+  // Only of a slide, whose paragraphs are its points.
+  isSlide?: true
+  // What to say with it.
+  say?: string
   picks: ShownPick[]
   sources: ShownSource[]
   // Why it can no longer be accepted, or undefined while it can.
@@ -142,7 +146,8 @@ export function whyNotAcceptSection(
 
   if (
     sections.some(
-      (section) => sameHeading(section.heading) === wanted && section.text !== ""
+      (section) =>
+        sameHeading(section.heading) === wanted && section.text !== ""
     )
   ) {
     return sourcedSuggestionMessages.alreadyThere
@@ -150,12 +155,30 @@ export function whyNotAcceptSection(
 
   if (
     rowId !== null &&
-    !sections.some((section) => sameHeading(section.heading) === sameHeading(rowId))
+    !sections.some(
+      (section) => sameHeading(section.heading) === sameHeading(rowId)
+    )
   ) {
     return sourcedSuggestionMessages.rowChanged
   }
 
   return undefined
+}
+
+// The same for a drafted slide, which is always a new one.
+export function whyNotAcceptSlide(
+  { heading, sourcesChanged }: { heading: string; sourcesChanged: boolean },
+  slides: readonly { heading: string }[]
+): string | undefined {
+  if (sourcesChanged) {
+    return sourcedSuggestionMessages.approvedChanged
+  }
+
+  return slides.some(
+    (slide) => sameHeading(slide.heading) === sameHeading(heading)
+  )
+    ? sourcedSuggestionMessages.alreadyThere
+    : undefined
 }
 
 // Every failed test, bad result and skipped phase that appears in no source of the

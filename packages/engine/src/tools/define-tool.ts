@@ -1424,6 +1424,11 @@ const table = z
     // What is said of fewer rows than `leastRows`, in place of "Add at least 12
     // rows.", such as "Add at least one section."
     leastRowsMessage: z.string().min(1).optional(),
+    // The most rows a person may add, such as the 40 slides of Academy's defence, with
+    // what is said in place of adding one more. Only a table drawn as blocks
+    // ("stacked") holds it. The app says what is wrong with more that came another way.
+    mostRows: z.number().int().min(1).optional(),
+    mostRowsMessage: z.string().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
     // Each row has Move up and Move down beside Remove, such as the steps of
@@ -2699,6 +2704,19 @@ const table = z
         code: "custom",
         path: ["leastRowsMessage"],
         message: "Only a table with a least number of rows says so",
+      })
+    }
+
+    if (
+      (value.mostRows === undefined) !==
+        (value.mostRowsMessage === undefined) ||
+      (value.mostRows !== undefined && value.layout !== "stacked")
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["mostRows"],
+        message:
+          "Only a stacked table has a most number of rows, with what it says then",
       })
     }
 

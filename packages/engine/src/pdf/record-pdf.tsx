@@ -128,7 +128,7 @@ function TableBlock({
   id: string
   section: Extract<Section, { kind: "table" }>
 }) {
-  const points = tableSize(section.columns.length)
+  const points = paper.tablePoints ?? tableSize(section.columns.length)
   const size = spaced(points)
 
   const shares = paper.columns(

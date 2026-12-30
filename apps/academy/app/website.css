@@ -46,10 +46,6 @@
   stroke: color-mix(in oklab, var(--look-mark) 60%, var(--foreground));
 }
 
-.draw-dash {
-  stroke-dasharray: 3 3;
-}
-
 .draw-light {
   stroke: var(--look-mark);
 }

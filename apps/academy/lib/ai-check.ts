@@ -350,6 +350,12 @@ export type ScreenAiCheck = {
       isWhyRefused: boolean
     }
   ) => FurtherCheckResult
+  // What a note is about, where only its Why says it, such as the one specification it
+  // names. Two notes with another one are not the same. Read from a stored Why too.
+  noteIdentity?: (
+    note: Pick<CandidateSuggestion, "kind" | "reason">,
+    sent: SentAnswers
+  ) => string | undefined
   // What the practice helper answers where no key is set. Left out, it looks for a few
   // vague words (server/ai/practice.ts).
   practice?: (sent: SentAnswers) => AnsweredSuggestion[]

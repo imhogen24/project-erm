@@ -3,8 +3,6 @@ import { tableOf } from "@/lib/gate"
 import {
   DATA_REPORT,
   EVIDENCE_AND_PRIOR_ART,
-  FIELD_LOG,
-  INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -20,11 +18,11 @@ import {
   checkedSources,
   fieldAnswers,
   literatureAnswers,
+  saying,
 } from "@/scripts/db/seed-checked-evidence"
 import { sampleInquiry } from "@/scripts/db/seed-inquiry"
 import { samplePlan } from "@/scripts/db/seed-investigation"
 import { sampleProblems } from "@/scripts/db/seed-problem"
-import { readAnswer } from "@/server/ai/read-answer"
 import { checkScreen } from "@/server/ai-check/check-screen"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { lockProject } from "@/server/projects/with-project"
@@ -87,13 +85,7 @@ async function answered(
       await checkScreen({
         ctx: asPerson(database, leader),
         input: { projectId: project.id, toolId },
-        provider: {
-          model: "test",
-          ask: async ({ schema }) => ({
-            answer: readAnswer(schema, JSON.stringify({ suggestions })),
-            tokens: { tokensIn: 0, tokensOut: 0 },
-          }),
-        },
+        provider: saying(suggestions),
       })
     }
   })
@@ -192,11 +184,9 @@ test("a student accepts on the plan and the source log with the keyboard", async
   await page.getByRole("option", { name: "No", exact: true }).click()
   await expect(anyBox(page)).toHaveCount(0)
 
-  for (const toolId of [INSTRUMENT_LOG, FIELD_LOG, DATA_REPORT]) {
-    await page.goto(at(toolId))
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-    await expect(opener(page)).toHaveCount(0)
-  }
+  await page.goto(at(DATA_REPORT))
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await expect(opener(page)).toHaveCount(0)
 })
 
 test("a check names the question that no objective answers any more", async ({

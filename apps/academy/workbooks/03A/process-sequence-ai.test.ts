@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
+import { tableOf } from "@/lib/gate"
 import { longestWaitsOf } from "@/lib/longest-waits"
 import { stepsOf } from "@/lib/process-steps"
 import { PROCESS_SEQUENCE } from "@/lib/tool-id"
@@ -100,6 +101,29 @@ describe("P1.3, the longest waits", () => {
     expect(waitsOf(step("STP-08", { valueClass: "BNVA" }))[2]).toEqual([
       "STP-02",
       10,
+    ])
+  })
+
+  it("names a step that waits for its ID by the one it will get, as the page does", () => {
+    const [first, ...others] = tableOf(saved, "steps")
+
+    const added = {
+      ...first,
+      id: "new:1",
+      valueClass: "NVA",
+      wait: 30,
+    }
+
+    const last = others.length + 1
+
+    expect(
+      on({
+        ...saved,
+        lastStep: last,
+        steps: [first!, added, ...others],
+      }).said(LONGEST_WAITS)
+    ).toEqual([
+      `The longest waits at steps without value: STP-${last + 1} 30 min, STP-12 20 min, STP-06 18 min.`,
     ])
   })
 

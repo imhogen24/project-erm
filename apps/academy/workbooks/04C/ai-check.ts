@@ -1,12 +1,11 @@
 import type {
   AppFinding,
-  CandidateSuggestion,
   CheckKind,
   ScreenAiCheck,
   SentAnswers,
   WorkbookAiCheck,
 } from "@/lib/ai-check"
-import { isAtKindPlace, type KindPlaces } from "@/lib/ai-kind-places"
+import { sentRowOf } from "@/lib/ai-rule-parts"
 import { isClosedSearch, keepsSearchWords } from "@/lib/search-strings"
 import { sharedIdentifiers } from "@/lib/source-identifiers"
 import {
@@ -16,6 +15,7 @@ import {
   SOURCE_SCREENING,
 } from "@/lib/tool-id"
 
+import { isInPlace, type PlacesByKind } from "../scope-ai"
 import { evidence, NO_LEGAL_CLAIM, priorArt } from "./evidence-tables"
 import { reviews, searches } from "./search-tables"
 import { INCLUDED, sources } from "./source-table"
@@ -61,12 +61,9 @@ const kinds = {
   },
 } as const satisfies Record<string, CheckKind>
 
-const rowOf = (sent: SentAnswers, { tableKey, rowId }: CandidateSuggestion) =>
-  sent.screen.tables[tableKey]?.find(({ key }) => key === rowId)
-
-const searchPlaces: KindPlaces = {
-  vague_word: { table: reviews.field.key, cells: ["scope"] },
-  [MORE_SEARCH_WORDS]: { table: searches.field.key, cells: ["query"] },
+const searchPlaces: PlacesByKind = {
+  vague_word: { [reviews.field.key]: ["scope"] },
+  [MORE_SEARCH_WORDS]: { [searches.field.key]: ["query"] },
 }
 
 // Once a search was run, its record counts belong to the words that were searched.
@@ -117,7 +114,13 @@ export const searchAiCheck: ScreenAiCheck = {
 
 You may propose a change only for scope of reviews, and for query of a search that was not run yet.`,
   checkSuggestion(suggestion, { sent }) {
-    if (!isAtKindPlace(suggestion, searchPlaces, searchRestsOn)) {
+    // A change also holds the status it rests on, which is not a cell it names.
+    const named =
+      suggestion.mode === "change"
+        ? { ...suggestion, held: suggestion.cells }
+        : suggestion
+
+    if (!isInPlace(searchPlaces, named)) {
       return "drop"
     }
 
@@ -125,7 +128,7 @@ You may propose a change only for scope of reviews, and for query of a search th
       return "keep"
     }
 
-    const { query = "", status } = rowOf(sent, suggestion)?.cells ?? {}
+    const { query = "", status } = sentRowOf(suggestion, sent)?.cells ?? {}
 
     if (status === EXECUTED) {
       return "drop"
@@ -140,11 +143,8 @@ You may propose a change only for scope of reviews, and for query of a search th
   },
 }
 
-const screeningPlaces: KindPlaces = {
-  [SAME_SOURCE_TWICE]: {
-    table: sources.field.key,
-    cells: ["author", "title"],
-  },
+const screeningPlaces: PlacesByKind = {
+  [SAME_SOURCE_TWICE]: { [sources.field.key]: ["author", "title"] },
 }
 
 function identifierFindings({ screen }: SentAnswers): AppFinding[] {
@@ -182,7 +182,7 @@ export const screeningAiCheck: ScreenAiCheck = {
     const { rowId, secondRowId } = suggestion
 
     if (
-      !isAtKindPlace(suggestion, screeningPlaces) ||
+      !isInPlace(screeningPlaces, suggestion) ||
       rowId === null ||
       secondRowId === null
     ) {
@@ -197,15 +197,19 @@ export const screeningAiCheck: ScreenAiCheck = {
   },
 }
 
-const evidencePlaces: KindPlaces = {
+const evidencePlaces: PlacesByKind = {
   does_not_fit_source: {
-    table: evidence.field.key,
-    cells: ["source", "methodology", "findings"],
+    [evidence.field.key]: ["source", "methodology", "findings"],
   },
-  [NO_NUMBER_IN_FINDING]: { table: evidence.field.key, cells: ["findings"] },
+  [NO_NUMBER_IN_FINDING]: { [evidence.field.key]: ["findings"] },
   [LEGAL_OPINION]: {
-    table: priorArt.field.key,
-    cells: ["reference", "mechanism", "window", "strength", "gap"],
+    [priorArt.field.key]: [
+      "reference",
+      "mechanism",
+      "window",
+      "strength",
+      "gap",
+    ],
   },
 }
 
@@ -253,13 +257,13 @@ export const evidenceAiCheck: ScreenAiCheck = {
 - no_number_in_finding (on evidence, cell findings): the finding has no value, or a value without a unit or its conditions.
 - legal_opinion (on priorArt, the cell with the text): only while Legal FTO Claim? is No (Tech Only). The text says whether a patent holds, was infringed, has run out or may be used.`,
   checkSuggestion(suggestion, { sent }) {
-    if (!isAtKindPlace(suggestion, evidencePlaces, evidenceRestsOn)) {
+    if (!isInPlace(evidencePlaces, suggestion)) {
       return "drop"
     }
 
     // One that is marked as a legal claim already stops the phase.
     return suggestion.kind === LEGAL_OPINION &&
-      rowOf(sent, suggestion)?.cells.legalClaim !== NO_LEGAL_CLAIM
+      sentRowOf(suggestion, sent)?.cells.legalClaim !== NO_LEGAL_CLAIM
       ? "drop"
       : "keep"
   },

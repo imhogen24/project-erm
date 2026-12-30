@@ -49,6 +49,13 @@ describe("which screens of 03E have the helper", () => {
   it("is on the instruments and the hazards only", () => {
     expect(screenAiCheckOf(P52)?.rule.sentText).toBeDefined()
     expect(screenAiCheckOf(P53)?.rule.sentText).toBeDefined()
+    // Whole texts are sent, not only names.
+    expect(screenAiCheckOf(P52)?.rule.sentText).toContain(
+      "and the limits, interlocks, hazards and safety layers of P5"
+    )
+    expect(screenAiCheckOf(P53)?.rule.sentText).toContain(
+      "and the limits, interlocks and instruments of P5"
+    )
     expect(screenAiCheckOf(CONTROL_LIMITS)).toBeUndefined()
     expect(screenAiCheckOf(SAFETY_CLOSURE)).toBeUndefined()
   })
@@ -213,6 +220,10 @@ describe("notes on the instruments", () => {
     expect(rated("ip 54")).toHaveLength(1)
     expect(rated("IP5X")).toHaveLength(1)
     expect(rated("IP65 / IP54")).toHaveLength(1)
+    expect(rated("IP65/54")).toHaveLength(1)
+    expect(rated("IP67, 54")).toHaveLength(1)
+    expect(rated("IP65/67")).toEqual([])
+    expect(rated("IP65, 24 V")).toEqual([])
   })
 
   it("keeps Tag letters do not fit on the tag only", () => {

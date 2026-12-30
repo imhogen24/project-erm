@@ -81,10 +81,16 @@ function instrumentWarnings({
 }
 
 // The second digit of an IP rating is how well water is kept out. Of several ratings the
-// lowest counts, and an X stands for one that was not tested.
+// lowest counts, also of one written short, such as IP65/54. An X stands for one that was
+// not tested.
 function waterDigitOf(rating: string): number | undefined {
-  const digits = [...rating.matchAll(/IP[\s-]*[\dX]([\dX])/gi)].map(
-    ([, water]) => Number(water) || 0
+  const ratings =
+    rating.match(
+      /IP[\s-]*[\dX]{2}K?(?:\s*[/,]\s*[\dX]{2}K?(?!\s*[\p{L}\p{N}]))*/giu
+    ) ?? []
+
+  const digits = ratings.flatMap((each) =>
+    [...each.matchAll(/[\dX]([\dX])/gi)].map(([, water]) => Number(water) || 0)
   )
 
   return digits.length === 0 ? undefined : Math.min(...digits)
@@ -153,7 +159,7 @@ const instrumentsAiCheck: ScreenAiCheck = {
 - ${TAG_LETTERS_DO_NOT_FIT} (on ${INSTRUMENTS}, cell tag): flag a tag whose first letter, as ISA-5.1 reads it, stands for another quantity than the instrument measures.
 - For ${TAG_DOES_NOT_MATCH} warnings in <warnings>, say where each tag must be added or corrected.`,
   sentText:
-    "The instruments, sheets and channels, without the drawings, and the names of the machines, limits, interlocks, hazards and safety layers they belong to are sent to Anthropic, an AI service.",
+    "The instruments, sheets and channels, without the drawings, the names of the machines, and the limits, interlocks, hazards and safety layers of P5, without owners and dates, are sent to Anthropic, an AI service.",
   warnings: { find: instrumentWarnings },
   checkSuggestion(suggestion, { sent }) {
     if (suggestion.kind === NOT_TIGHT_ENOUGH) {
@@ -290,7 +296,7 @@ const hazopAiCheck: ScreenAiCheck = {
 - ${DOES_NOT_STOP_CAUSE} (on ${HAZARDS}, cell safeguard): flag a safeguard that has nothing to do with the cause of its row.
 - For ${HAZARD_NOT_CLOSED} warnings in <warnings>, say what to check on the P&ID before the row is closed.`,
   sentText:
-    "The hazards with their risks, and the names of the machines, limits, interlocks and instruments they belong to are sent to Anthropic, an AI service.",
+    "The hazards with their risks, the names of the machines, and the limits, interlocks and instruments of P5, without owners, are sent to Anthropic, an AI service.",
   warnings: { find: hazopWarnings },
   checkSuggestion(suggestion, { sent }) {
     if (!isOnCell(suggestion, HAZARDS, "safeguard")) {

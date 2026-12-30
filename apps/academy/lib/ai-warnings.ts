@@ -222,7 +222,11 @@ export function reconcileScreenAi({
   around: Around
   stored: readonly StoredScreenAiEntry[]
 }): ShownScreenAiEntry[] {
-  const liveWarnings = rule.warnings?.find({ values, around }) ?? []
+  // A live warning that no check stored is never shown, and the rules may take long: this
+  // runs with every key somebody types.
+  const liveWarnings = stored.some(({ entryKind }) => entryKind === "warning")
+    ? (rule.warnings?.find({ values, around }) ?? [])
+    : []
 
   const storedWarningsByIdentity = new Map<
     string,

@@ -3,7 +3,6 @@ import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { aiRequests, type JsonObject } from "@/db/schema"
-import type { AnsweredSuggestion } from "@/lib/ai-check"
 import type { SigningRole } from "@/lib/phase-signers"
 import {
   DATA_REPORT,
@@ -20,8 +19,6 @@ import {
   STAKEHOLDER_CONTEXT,
   SYNTHESIS_AND_GAPS,
 } from "@/lib/tool-id"
-import type { AiProvider } from "@/server/ai/provider"
-import { readAnswer } from "@/server/ai/read-answer"
 import { checkScreen } from "@/server/ai-check/check-screen"
 
 import { handInPhases } from "../hand-in-phases"
@@ -32,6 +29,7 @@ import {
   checkedSources,
   fieldAnswers,
   literatureAnswers,
+  saying,
   type Answers,
 } from "../seed-checked-evidence"
 import {
@@ -80,14 +78,6 @@ const LITERATURE = "IGA-2026-483-2"
 const workspace = "Evidence Studio Team 2026"
 
 const firstSigners: SigningRole[] = ["PL", "DE", "AN"]
-
-const saying = (suggestions: AnsweredSuggestion[]): AiProvider => ({
-  model: "sample",
-  ask: async ({ schema }) => ({
-    answer: readAnswer(schema, JSON.stringify({ suggestions })),
-    tokens: { tokensIn: 0, tokensOut: 0 },
-  }),
-})
 
 // Each screen once. Whatever a person decided since stays.
 async function checkScreens(
@@ -304,7 +294,7 @@ export const checkedEvidenceSample: Sample = {
       loginAs: abla.email,
       path: screen(FIELD_STUDY, INVESTIGATION_PLAN),
       expect:
-        'Check with AI in the top bar, and above the sheet "AI suggestions, 2": Does not fit its source on INV-01, with RQ-02, GAP-02 over RQ-01, GAP-01, and Missing unit on INV-05, a note with only Dismiss. Accept on INV-01 puts RQ-02 and GAP-02 in the sheet. With RQ-02 taken out of every objective, another check adds "No objective answers: RQ-02.", which goes once an objective names it again. P2.3, P2.4 and P2.5 have no button. As supervisor.cl3@university.example the box has no buttons. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'Check with AI in the top bar, and above the sheet "AI suggestions, 2": Does not fit its source on INV-01, with RQ-02, GAP-02 over RQ-01, GAP-01, and Missing unit on INV-05, a note with only Dismiss. Accept on INV-01 puts RQ-02 and GAP-02 in the sheet. With RQ-02 taken out of every objective, another check adds "No objective answers: RQ-02.", which goes once an objective names it again. P2.5 has no button. As supervisor.cl3@university.example the box has no buttons. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
       screen: "AI suggestions on Source & Gap Log (RDP-483)",

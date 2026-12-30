@@ -8,6 +8,8 @@ import {
   SOURCE_LOG,
   SOURCE_SCREENING,
 } from "@/lib/tool-id"
+import type { AiProvider } from "@/server/ai/provider"
+import { readAnswer } from "@/server/ai/read-answer"
 
 import { sampleEvidence } from "./seed-evidence"
 import { sampleSources } from "./seed-investigation"
@@ -96,6 +98,15 @@ export type Answers = readonly [
   toolId: string,
   suggestions: AnsweredSuggestion[],
 ][]
+
+// Gives these answers in place of an AI.
+export const saying = (suggestions: AnsweredSuggestion[]): AiProvider => ({
+  model: "sample",
+  ask: async ({ schema }) => ({
+    answer: readAnswer(schema, JSON.stringify({ suggestions })),
+    tokens: { tokensIn: 0, tokensOut: 0 },
+  }),
+})
 
 export const fieldAnswers: Answers = [
   [

@@ -357,6 +357,11 @@ test("a calendar goes from the leader to the supervisor and back, until the proj
 
   await signIn(page, leader.email)
   await page.goto(`${project.path}/calendar`)
+
+  // A screen reader has the place of every message before there is one: that of the
+  // buttons, of the semester and of each of its seven phases.
+  await expect(page.getByRole("main").getByRole("status")).toHaveCount(9)
+
   await button(page, "Propose to supervisor").click()
   await expect(page.getByText("Pick a target date for P2.")).toBeVisible()
 
@@ -386,12 +391,35 @@ test("a calendar goes from the leader to the supervisor and back, until the proj
   await expect(question(page)).toContainText("not saved yet. Leave anyway?")
   await question(page).getByRole("button", { name: "Stay" }).click()
 
+  // "✓ Saved" never stands beside buttons that are off: until the page has what was saved,
+  // the button that was pressed says that it works.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const dock = document.querySelector(".look-dock")
+
+      if (
+        dock?.textContent?.includes("Saved") &&
+        dock.querySelector("button:disabled")
+      ) {
+        document.body.dataset.savedTooSoon = "true"
+      }
+    }).observe(document.body, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+  })
+
   await button(page, "Save draft").click()
   await expect(page.getByText("✓ Saved")).toBeVisible()
   await button(page, "Propose to supervisor").click()
   await expect(
     page.locator("main").getByText("Waiting for the supervisor")
   ).toBeVisible()
+  expect(
+    await page.evaluate(() => document.body.dataset.savedTooSoon)
+  ).toBeUndefined()
   await expect(page.getByLabel("Target date, P2")).toHaveCount(0)
 
   await asOther(browser, supervisor.email, async (theirs) => {

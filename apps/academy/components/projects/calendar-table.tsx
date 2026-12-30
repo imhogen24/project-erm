@@ -34,11 +34,14 @@ const warningsOf = (facts: CalendarFacts, calendar: CalendarForm) =>
     phases: targetsOf(calendar, facts.phases),
   })
 
-// What does not fit, by what it is about. Its place is always there, so a change is read
-// out.
+// What does not fit, by what it is about. Its place is always there, also for a screen
+// reader, so the first warning is read out too. Without one it takes no room.
 function Warnings({ children }: { children: string[] }) {
   return (
-    <div role="status" className="flex flex-col empty:hidden">
+    <div
+      role="status"
+      className={children.length > 0 ? "flex flex-col" : "sr-only"}
+    >
       {children.map((message) => (
         <span key={message} className="look-bad text-sm">
           {message}

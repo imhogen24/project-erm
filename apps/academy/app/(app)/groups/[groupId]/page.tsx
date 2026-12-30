@@ -127,7 +127,14 @@ export default async function Page({
             }
           >
             {contacts.length === 0 ? (
-              <LookNothing title="No contacts yet" />
+              <LookNothing
+                title="No contacts yet"
+                description={
+                  canChange
+                    ? "Press Add contact to list the first one."
+                    : undefined
+                }
+              />
             ) : (
               <LookList
                 label="Contacts"

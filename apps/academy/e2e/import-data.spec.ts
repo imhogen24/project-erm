@@ -18,6 +18,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
+import { exportButton, exportFile } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 
 const SPEC = "02A-P1.6"
@@ -57,7 +58,7 @@ async function makeSpec() {
 async function exported(page: Page): Promise<File> {
   const started = page.waitForEvent("download")
 
-  await page.getByRole("link", { name: "Export data", exact: true }).click()
+  await exportFile(page, "Data (JSON)")
 
   return dataFile.parse(
     JSON.parse(await readFile(await (await started).path(), "utf8"))
@@ -97,10 +98,10 @@ test("a student sees every change, closes without one, then saves them", async (
 
   const file = changed(await exported(page))
 
-  // Before Export PDF, with the keyboard alone.
+  // Before Export, with the keyboard alone.
   await button(page, "Import data").focus()
   await page.keyboard.press("Tab")
-  await expect(page.getByRole("link", { name: "Export PDF" })).toBeFocused()
+  await expect(exportButton(page)).toBeFocused()
   await page.keyboard.press("Shift+Tab")
   await page.keyboard.press("Enter")
   await expect(chooser(page)).toBeFocused()
@@ -163,7 +164,7 @@ test("a wrong file says what is wrong, until a right one is chosen", async ({
   await button(page, "Import data").click()
 
   const NOT_OURS =
-    "This is not a data file from Academy. Use Export data to get one."
+    "This is not a data file from Academy. Use Export, Data (JSON) to get one."
 
   for (const [content, message] of [
     ["\u0089PNG", NOT_OURS],
@@ -299,18 +300,18 @@ test("only a student on a paid plan has the button, also on a new screen", async
   await signIn(page, leader.email)
   await page.goto(fresh)
   await expect(button(page, "Import data")).toBeVisible()
-  await expect(page.getByRole("link", { name: "Export PDF" })).toHaveCount(0)
+  await expect(exportButton(page)).toHaveCount(0)
 
   await putOnPlan(project.workspace.id, "academy_free")
   await page.goto(path)
-  await expect(page.getByRole("link", { name: "Export PDF" })).toBeVisible()
+  await expect(exportButton(page)).toBeVisible()
   await expect(button(page, "Import data")).toHaveCount(0)
 
   await putOnPlan(project.workspace.id, "capstone_pro")
   await page.context().clearCookies()
   await signIn(page, supervisor.email)
   await page.goto(path)
-  await expect(page.getByRole("link", { name: "Export PDF" })).toBeVisible()
+  await expect(exportButton(page)).toBeVisible()
   await expect(button(page, "Import data")).toHaveCount(0)
 })
 

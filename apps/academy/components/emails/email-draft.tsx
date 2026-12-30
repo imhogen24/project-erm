@@ -11,6 +11,7 @@ import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
+import { useSaveShortcut } from "@imhogen/ui/lib/open-forms"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { LookState, StateRing } from "@/components/look/state"
 import { AskFirst } from "@/components/ask-first"
@@ -212,6 +213,8 @@ function DraftSheet({
       return result
     },
   })
+
+  useSaveShortcut(sheetBox, sheet.saveAsked)
 
   const options = new Map(
     attachable.flatMap(({ items }) =>

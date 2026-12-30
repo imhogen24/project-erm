@@ -296,6 +296,14 @@
   padding: 0.375rem 3.5rem 0.375rem 1rem;
 }
 
+/* Undo and Redo, and beside them how saving goes. */
+.look-drawer-saving {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--look-space-3);
+}
+
 .look-drawer > [data-slot="sheet-close"] {
   top: 0.375rem;
   right: 0.5rem;
@@ -446,17 +454,6 @@
   line-height: var(--look-leading-strong);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-}
-
-/* A day that can no longer be changed is text, as every other answer beside it. */
-.look-drawer[data-slot="sheet-content"]
-  [data-final="true"]
-  button.date-trigger.date-trigger[data-variant][data-size]:disabled {
-  height: var(--look-press-normal);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  padding-inline: 0;
 }
 
 @media (min-width: 768px) {

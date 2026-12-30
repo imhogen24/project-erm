@@ -89,7 +89,12 @@ import {
 import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
-import { withFollowedIds, type GivenIds } from "@imhogen/ui/lib/kept-rows"
+import {
+  withFollowedIds,
+  withOtherIds,
+  type GivenIds,
+} from "@imhogen/ui/lib/kept-rows"
+import { keptPartsOf, useFormSteps } from "@imhogen/ui/lib/use-form-steps"
 import { cn } from "@imhogen/ui/lib/utils"
 import {
   amountOf,
@@ -856,6 +861,7 @@ export function ToolForm({
     isUntouched,
     control: ownControl,
     staysOpen,
+    undo,
   } = useRecordApp()
 
   const rowComments = useRowComments()
@@ -1044,60 +1050,76 @@ export function ToolForm({
 
   const errors = withFound(refused, problems?.(tool.id, named, tool) ?? [])
 
+  // Every sheet saves by itself: each change is handed on, and the saver waits
+  // for typing to stop. Saving never needs the form complete, so a
+  // half-written draft is kept.
+  const save = useRef(onSave)
+
+  useEffect(() => {
+    save.current = onSave
+  })
+
+  // What each date and amount that follows another last followed to.
+  const lastFollowed = useRef<Record<string, string | undefined>>({})
+
+  const lastAmounts = useRef<Record<string, string | undefined>>({})
+
+  // Each table's rows as they last followed, and what each cell followed to,
+  // so a row keeps its own when another is removed (alignApplied).
+  const lastRows = useRef<
+    Record<string, { rows: RawRow[]; applied: AppliedCells[] }>
+  >({})
+
+  const element = useRef<HTMLFormElement>(null)
+
+  const formSteps = useFormSteps({
+    isOn: undo !== undefined && !readOnly,
+    name: idPrefix,
+    form,
+    element,
+    fields: tool.fields,
+    leaves: undo?.leaves,
+    idOf,
+    follows: {
+      read: () => ({
+        fields: { ...lastFollowed.current },
+        amounts: { ...lastAmounts.current },
+        rows: { ...lastRows.current },
+      }),
+      write: ({ fields, amounts, rows }) => {
+        lastFollowed.current = { ...fields }
+        lastAmounts.current = { ...amounts }
+        lastRows.current = { ...rows }
+      },
+    },
+    save: () => save.current(toValues(tool, form.getValues())),
+  })
+
+  const steps = useRef(formSteps)
+
+  useEffect(() => {
+    steps.current = formSteps
+  })
+
   // A row added here takes its ID once it is saved, whatever was typed, added or
   // removed meanwhile.
   useEffect(() => {
-    for (const { table, column } of keptColumnsOf(tool.fields)) {
-      const rows = form.getValues(table)
+    const held = form.getValues()
 
-      // SAFETY: a table's value in the form is its rows.
-      const now = Array.isArray(rows) ? (rows as RawRow[]) : []
-      const idOf = (row: RawRow) => given.get(textOf(row[column]) ?? "")
+    // What was answered for the row meanwhile, and every pick of it, is found by its ID
+    // from now on.
+    const named = withOtherIds(keptPartsOf(tool.fields), held, (id) =>
+      given.get(id)
+    )
 
-      if (now.some((row) => idOf(row) !== undefined)) {
-        form.setValue(
-          table,
-          now.map((row) => ({ ...row, [column]: idOf(row) ?? row[column]! }))
-        )
-
-        // What was answered for the row meanwhile is found by its ID from now on.
-        for (const grid of itemGridsOf(tool.fields)) {
-          if (itemsFollow(grid, table) || rowsFollow(grid, table)) {
-            form.setValue(
-              grid.key,
-              withFollowedIds(
-                grid,
-                table,
-                itemGridOf(form.getValues(grid.key)),
-                (id) => given.get(id)
-              )
-            )
-          }
-        }
+    for (const key of Object.keys(named)) {
+      if (named[key] !== held[key]) {
+        form.setValue(key, named[key]!)
       }
     }
 
-    // So is a pick of the row.
-    const picks = ownIdPicksOf(tool.fields)
-
-    for (const table of new Set(picks.map((pick) => pick.table))) {
-      const rows = form.getValues(table)
-
-      // SAFETY: a table's value in the form is its rows.
-      const now = Array.isArray(rows) ? (rows as RawRow[]) : []
-
-      const isLearnt = (row: RawRow) =>
-        picks.some(
-          (pick) =>
-            pick.table === table && given.has(textOf(row[pick.column]) ?? "")
-        )
-
-      if (now.some(isLearnt)) {
-        form.setValue(
-          table,
-          withPickedIds(picks, table, now, (held) => given.get(held))
-        )
-      }
+    if (given.size > 0) {
+      steps.current.given(given)
     }
   }, [given, form, tool.fields])
 
@@ -1126,15 +1148,6 @@ export function ToolForm({
   function held(): FormValues {
     return toValues(tool, form.getValues())
   }
-
-  // Every sheet saves by itself: each change is handed on, and the saver waits
-  // for typing to stop. Saving never needs the form complete, so a
-  // half-written draft is kept.
-  const save = useRef(onSave)
-
-  useEffect(() => {
-    save.current = onSave
-  })
 
   // A pick of a name or code the source no longer holds, such as a D6.5.1
   // Key D variant whose Key A row was removed, is cleared, and the change
@@ -1172,6 +1185,7 @@ export function ToolForm({
       )
     }
 
+    steps.current.followed()
     save.current(toValues(tool, form.getValues()))
     // The picks are checked only when what they list changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1192,7 +1206,6 @@ export function ToolForm({
     disabled: followers.length === 0,
   })
 
-  const lastFollowed = useRef<Record<string, string | undefined>>({})
   const followedKey = JSON.stringify(followed ?? [])
 
   useEffect(() => {
@@ -1222,6 +1235,7 @@ export function ToolForm({
     }
 
     if (moved) {
+      steps.current.followed()
       save.current(toValues(tool, form.getValues()))
     }
     // The dates move only when what they follow changes.
@@ -1259,12 +1273,6 @@ export function ToolForm({
     name: [...followingTables, ...rowDurations, ...lookedUpTables],
     disabled: followingTables.length === 0,
   })
-
-  // Each table's rows as they last followed, and what each cell followed to,
-  // so a row keeps its own when another is removed (alignApplied).
-  const lastRows = useRef<
-    Record<string, { rows: RawRow[]; applied: AppliedCells[] }>
-  >({})
 
   const followedRowsKey = JSON.stringify(followedRows ?? [])
 
@@ -1306,6 +1314,7 @@ export function ToolForm({
     }
 
     if (moved) {
+      steps.current.followed()
       save.current(toValues(tool, form.getValues()))
     }
     // The dates move only when the rows they follow change.
@@ -1330,7 +1339,6 @@ export function ToolForm({
     followedAmount(follower, amountNow)
   )
 
-  const lastAmounts = useRef<Record<string, string | undefined>>({})
   const amountsKey = JSON.stringify(followedAmounts)
 
   useEffect(() => {
@@ -1356,6 +1364,7 @@ export function ToolForm({
     })
 
     if (moved) {
+      steps.current.followed()
       save.current(toValues(tool, form.getValues()))
     }
     // The amounts move only when what they follow changes.
@@ -1372,8 +1381,12 @@ export function ToolForm({
     // Controller.
     return form.subscribe({
       formState: { values: true },
-      callback: ({ type }) => {
+      callback: ({ type, name }) => {
         if (type === "change") {
+          if (name !== undefined) {
+            steps.current.changed(name)
+          }
+
           save.current(toValues(tool, form.getValues()))
         }
       },
@@ -1784,6 +1797,7 @@ export function ToolForm({
         <TableBox key={field.key} title={title}>
           <fieldset
             disabled={shut(field.key) && !staysUsable}
+            data-field={field.key}
             data-final={shut(field.key)}
             className="min-w-0 border-0 p-0"
           >
@@ -1872,6 +1886,7 @@ export function ToolForm({
       <TableBox key={field.key} title={title}>
         <fieldset
           disabled={shut(field.key) && field.type !== "signature"}
+          data-field={field.key}
           data-final={shut(field.key)}
           className="min-w-0 border-0 p-0"
         >
@@ -1937,6 +1952,7 @@ export function ToolForm({
                           shut(field.key) &&
                           !actsWhenLocked.includes(field.type)
                         }
+                        data-field={field.key}
                         data-final={shut(field.key)}
                         className="min-w-0 border-0 p-0"
                       >
@@ -2057,6 +2073,7 @@ export function ToolForm({
                 disabled={
                   shut(field.key) && !actsWhenLocked.includes(field.type)
                 }
+                data-field={field.key}
                 data-final={shut(field.key)}
                 data-wide={wholeLine.includes(field.type)}
                 className={cn(
@@ -2121,8 +2138,10 @@ export function ToolForm({
 
   return (
     <form
+      ref={element}
       noValidate
       inert={inert}
+      onInputCapture={formSteps.onInputCapture}
       className="@container flex flex-col gap-8"
       onSubmit={(event) => {
         event.preventDefault()

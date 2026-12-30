@@ -36,6 +36,7 @@ import {
   withDatabase,
   writeOnScreen,
 } from "./support/data"
+import { exportButton } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { fillLock, makeThesis } from "./support/thesis"
 
@@ -295,7 +296,7 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
     { timeout: 30_000 }
   )
 
-  // Top bar shows project title, ID, route, Locked and Export PDF (no Export data, no Prepared/Checked by).
+  // Top bar shows project title, ID, route, Locked and Export PDF (no menu of exports, no Prepared/Checked by).
   const header = page.locator('header[aria-label="Document control"]')
 
   await expect(header).toContainText(project.title)
@@ -303,7 +304,7 @@ test("client reads approved phase, screen with drawing and PDF, sees approved v1
   await expect(header).toContainText("Locked")
   await expect(header).not.toContainText("Prepared by")
   await expect(header).not.toContainText("Checked by")
-  await expect(header.getByRole("link", { name: "Export data" })).toHaveCount(0)
+  await expect(exportButton(page)).toHaveCount(0)
 
   const exportPdf = header.getByRole("link", { name: "Export PDF" })
 

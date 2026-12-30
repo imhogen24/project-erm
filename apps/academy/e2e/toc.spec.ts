@@ -44,6 +44,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { makeProcessProject } from "./support/process"
+import { exportFile } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 
 const TAKT_CHART = "Takt time against cycle time"
@@ -212,21 +213,9 @@ test("menu lists all four 03B screens, P2.3 shows WS-05 primary and chart, valid
 
   await expect(legend(page, TAKT_CHART)).toContainText("Takt Time 25")
   await expect(legend(page, TAKT_CHART)).toContainText("Over Takt Time")
-  await expect(point(page, TAKT_CHART, "WS-01")).toHaveText([
-    "16",
-    "25",
-    "No",
-  ])
-  await expect(point(page, TAKT_CHART, "WS-03")).toHaveText([
-    "35",
-    "25",
-    "Yes",
-  ])
-  await expect(point(page, TAKT_CHART, "WS-05")).toHaveText([
-    "48",
-    "25",
-    "Yes",
-  ])
+  await expect(point(page, TAKT_CHART, "WS-01")).toHaveText(["16", "25", "No"])
+  await expect(point(page, TAKT_CHART, "WS-03")).toHaveText(["35", "25", "Yes"])
+  await expect(point(page, TAKT_CHART, "WS-05")).toHaveText(["48", "25", "Yes"])
 
   await expect(field(page, "Primary bottleneck")).toHaveText(
     "WS-05 Hydraulic Press Dewatering"
@@ -272,7 +261,7 @@ test("menu lists all four 03B screens, P2.3 shows WS-05 primary and chart, valid
 
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("link", { name: "Export PDF", exact: true }).click(),
+    exportFile(page, "PDF"),
   ])
 
   const pages = await readPdf(await readFile(await file.path()))
@@ -303,11 +292,7 @@ test("cross-screen updates flow from P2.1 to P2.3 to P2.4, Custom Machine uses u
 
   await page.goto(tocPath)
   await expect(rowOf(page, TAKT_TABLE, "WS-03")).toContainText("1 - Primary")
-  await expect(point(page, TAKT_CHART, "WS-03")).toHaveText([
-    "50",
-    "25",
-    "Yes",
-  ])
+  await expect(point(page, TAKT_CHART, "WS-03")).toHaveText(["50", "25", "Yes"])
   await expect(field(page, "Primary bottleneck")).toHaveText(
     "WS-03 Abrasive Peeling & Manual Trimming"
   )
@@ -354,11 +339,7 @@ test("cross-screen updates flow from P2.1 to P2.3 to P2.4, Custom Machine uses u
   )
 
   // Status Route AC-PD with another Routing Target shows error at once and clears when fixed.
-  await pickOption(
-    page,
-    "Status, row 1",
-    "Route to a custom machine project"
-  )
+  await pickOption(page, "Status, row 1", "Route to a custom machine project")
 
   const routeError = page.getByText(
     "Set Routing Target to the custom machine, or pick another status."
@@ -371,7 +352,9 @@ test("cross-screen updates flow from P2.1 to P2.3 to P2.4, Custom Machine uses u
   // Removing ACT-03 keeps focus sensible and fails CHK-05 naming TOC-03.
   await page.getByRole("button", { name: "Remove ACT-03" }).press("Enter")
   await page.getByRole("button", { name: "Remove", exact: true }).press("Enter")
-  await expect(page.getByRole("button", { name: "Remove ACT-04" })).toBeFocused()
+  await expect(
+    page.getByRole("button", { name: "Remove ACT-04" })
+  ).toBeFocused()
   await expect
     .poll(async () =>
       JSON.stringify((await recordOf(projectId, CONSTRAINT_REPORT))?.payload)
@@ -431,9 +414,7 @@ test("full PG-2 approval unlocks P6 and lets the leader start ACT-02 as a produc
     for (const screenPath of [tocPath, reportPath]) {
       await supPage.goto(screenPath)
       await expect(
-        supPage
-          .getByRole("table")
-          .locator("input:enabled, textarea:enabled")
+        supPage.getByRole("table").locator("input:enabled, textarea:enabled")
       ).toHaveCount(0)
       await expect(
         supPage.getByRole("button", { name: "Add row" })
@@ -454,9 +435,9 @@ test("full PG-2 approval unlocks P6 and lets the leader start ACT-02 as a produc
 
     await studentPage.goto(linkedPath)
     await expect(studentPage.getByText("0 of 1 started")).toBeVisible()
-    await expect(
-      rowOf(studentPage, "Results", "ACT-02")
-    ).toContainText("Abrasive Drum Peeler")
+    await expect(rowOf(studentPage, "Results", "ACT-02")).toContainText(
+      "Abrasive Drum Peeler"
+    )
 
     await rowOf(studentPage, "Results", "ACT-02")
       .getByRole("link", { name: "Start" })
@@ -467,21 +448,13 @@ test("full PG-2 approval unlocks P6 and lets the leader start ACT-02 as a produc
     await studentPage.getByLabel("Semester Duration (Weeks)").fill("16")
 
     // Pick 15 April of next year.
-    await studentPage
-      .getByLabel("Target Defense / Submission Date")
-      .click()
+    await studentPage.getByLabel("Target Defense / Submission Date").click()
 
     const calendar = studentPage.locator('[data-slot="calendar"]')
 
-    await calendar
-      .getByLabel("Choose the Year")
-      .selectOption(String(NEXT_YEAR))
-    await calendar
-      .getByLabel("Choose the Month")
-      .selectOption({ label: "Apr" })
-    await calendar
-      .getByRole("button", { name: /Apr[a-z]* 15[a-z]*,/ })
-      .click()
+    await calendar.getByLabel("Choose the Year").selectOption(String(NEXT_YEAR))
+    await calendar.getByLabel("Choose the Month").selectOption({ label: "Apr" })
+    await calendar.getByRole("button", { name: /Apr[a-z]* 15[a-z]*,/ }).click()
 
     await studentPage
       .getByRole("button", { name: "Create project", exact: true })
@@ -646,9 +619,7 @@ test("with 30 stations only the chart scrolls sideways on a 375px phone, also wi
 
   // Supervisor sees the chart read-only, with no inputs or buttons inside figure.
   await expect(figure(page, TAKT_CHART)).toBeVisible()
-  await expect(
-    figure(page, TAKT_CHART).locator("input, button")
-  ).toHaveCount(0)
+  await expect(figure(page, TAKT_CHART).locator("input, button")).toHaveCount(0)
 
   const box = figure(page, TAKT_CHART).getByRole("region")
 

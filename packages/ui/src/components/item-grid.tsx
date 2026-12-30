@@ -532,6 +532,7 @@ export function ItemGrid({
       ) : (
         <div
           ref={box}
+          data-field={field.key}
           data-final={readOnly}
           role="group"
           aria-label={field.label}

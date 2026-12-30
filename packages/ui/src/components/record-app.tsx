@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react"
 
 import type { RawRow } from "@imhogen/ui/components/field-control"
+import type { LeftCell } from "@imhogen/ui/lib/left-cells"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -65,6 +66,11 @@ export function defaultFileAddress(
 }
 
 export type RecordApp = {
+  // Undo and redo in the form, across its saves. `savedRows` is what becomes of a row an
+  // undo brings back after a save had removed it: a new row with a new ID, or the same
+  // one, for an app whose server still has it. `leaves` are the cells undo never touches,
+  // such as a sign-off. Left out, the form has neither.
+  undo?: { savedRows: "asNew" | "asTheyWere"; leaves?: readonly LeftCell[] }
   // Whether the tool's system cells follow what is typed, such as D1.14's
   // totals.
   hasLiveValues: (toolId: string) => boolean

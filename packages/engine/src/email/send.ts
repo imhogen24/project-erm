@@ -289,7 +289,8 @@ export function lookupFor(settings: EmailSettings): DeliveryLookup {
   return settings.production ? missingKeyLookup : localLookup
 }
 
-// Moves a failed row back to queued, so only one retry sends it.
+// Writes the row of a new email, or nothing when its key is there already. With `atMost`
+// it counts and writes under one lock.
 async function logEmail(
   database: Database,
   { kind, projectId, recordId, key, atMost }: EmailEntry,
@@ -342,6 +343,7 @@ async function logEmail(
   })
 }
 
+// Moves a failed row back to queued, so only one retry sends it.
 async function claimFailed(database: Database, key: string) {
   const [row] = await database
     .update(emailLog)

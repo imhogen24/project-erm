@@ -77,10 +77,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const team = page.getByRole("region", { name: "Team" })
 
       for (const [name, role] of [
-        [
-          "Kwaku Boateng",
-          "PL Project Lead, TE Prototype & Test Engineer",
-        ],
+        ["Kwaku Boateng", "PL Project Lead, TE Prototype & Test Engineer"],
         ["Esi Mansah", "DE Design Lead"],
         ["Yaw Frimpong", "AN Analysis & Simulation Engineer"],
         ["Abena Darkoa", "CA CAD & Drafting Specialist"],
@@ -102,9 +99,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         phases.getByRole("link", { name: "P2 Concepts" })
       ).toHaveAttribute("href", "/demo/phases/02B")
-      await expect(
-        phases.getByRole("link", { name: /P3 Layout/ })
-      ).toHaveCount(0)
+      await expect(phases.getByRole("link", { name: /P3 Layout/ })).toHaveCount(
+        0
+      )
       await expect(phases).toContainText("P3 Layout and calculations")
       await expect(phases).toContainText("P7 Thesis and closing")
       await expect(phases).toContainText("18 Jan 2027")
@@ -113,21 +110,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       // Sidebar frame without signed-in chrome
       const side = sidebar(page)
 
-      await expect(side.getByRole("button", { name: /Notifications/i })).toHaveCount(0)
-      await expect(side.getByRole("button", { name: "Sign out" })).toHaveCount(0)
-      await expect(side.getByRole("link", { name: "Your projects" })).toHaveCount(0)
+      await expect(
+        side.getByRole("button", { name: /Notifications/i })
+      ).toHaveCount(0)
+      await expect(side.getByRole("button", { name: "Sign out" })).toHaveCount(
+        0
+      )
+      await expect(
+        side.getByRole("link", { name: "Your projects" })
+      ).toHaveCount(0)
       await expect(
         side.getByRole("button", { name: "Standards and methods" })
       ).toHaveCount(0)
       await expect(
         side.getByRole("link", { name: "Start Project" })
       ).toHaveAttribute("href", "/sign-up?as=student")
-      await expect(
-        side.getByRole("link", { name: "Sign in" })
-      ).toHaveAttribute("href", "/sign-in")
+      await expect(side.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+        "href",
+        "/sign-in"
+      )
 
       // Closed phase folder says "Not open yet"
-      await side.getByRole("button", { name: "Layout and calculations" }).click()
+      await side
+        .getByRole("button", { name: "Layout and calculations" })
+        .click()
       await expect(side.getByText("Not open yet").first()).toBeVisible()
 
       await expect(page.locator("html")).toHaveClass(
@@ -175,9 +181,7 @@ test("signed out, every demo page and all 14 screens open with no /api/files/, /
 
   for (const screen of DEMO_SCREENS) {
     if (screen.workbook === "02B") {
-      const p2Link = sidebar(page).locator(
-        `a[href="/demo/tools/${screen.id}"]`
-      )
+      const p2Link = sidebar(page).locator(`a[href="/demo/tools/${screen.id}"]`)
 
       if (!(await p2Link.isVisible())) {
         await sidebar(page).getByRole("button", { name: "Concepts" }).click()
@@ -193,8 +197,10 @@ test("signed out, every demo page and all 14 screens open with no /api/files/, /
       "Save",
       "Submit for review",
       "Edit",
+      "Undo",
+      "Redo",
+      "Export",
       "Export PDF",
-      "Export data",
       "Reply",
       "Resolve",
       "Add row",
@@ -228,7 +234,9 @@ test("P1 passes all checks with four approvals, and P2 fails only G-2.7 on RSK-C
 
   const p1Release = page.getByRole("region", { name: "Release list" })
 
-  await expect(p1Release.getByText("Issued", { exact: true }).first()).toBeVisible()
+  await expect(
+    p1Release.getByText("Issued", { exact: true }).first()
+  ).toBeVisible()
   await expect(p1Release.getByText("Pending", { exact: true })).toHaveCount(0)
 
   const p1SignOff = page.getByRole("region", { name: "Sign-off" })
@@ -260,7 +268,9 @@ test("P1 passes all checks with four approvals, and P2 fails only G-2.7 on RSK-C
 
   const p2Release = page.getByRole("region", { name: "Release list" })
 
-  await expect(p2Release.getByText("Pending", { exact: true }).first()).toBeVisible()
+  await expect(
+    p2Release.getByText("Pending", { exact: true }).first()
+  ).toBeVisible()
   await expect(p2Release.getByText("Issued", { exact: true })).toHaveCount(0)
 
   const p2SignOff = page.getByRole("region", { name: "Sign-off" })
@@ -384,9 +394,7 @@ test("Start Project opens sign-up and confirms straight onto Student", async ({
   const email = newEmail()
 
   await page.goto("/demo")
-  await sidebar(page)
-    .getByRole("link", { name: "Start Project" })
-    .click()
+  await sidebar(page).getByRole("link", { name: "Start Project" }).click()
 
   await expect(page).toHaveURL(/\/sign-up\?as=student$/)
   await page.getByLabel("Full name").fill("Demo Student")
@@ -440,10 +448,9 @@ test("at 375px the phone top bar has Menu and Start Project, and no page scrolls
 
   const header = page.locator("header")
 
-  await expect(header.getByRole("link", { name: "Start Project", exact: true })).toHaveAttribute(
-    "href",
-    "/sign-up?as=student"
-  )
+  await expect(
+    header.getByRole("link", { name: "Start Project", exact: true })
+  ).toHaveAttribute("href", "/sign-up?as=student")
   await expect(header.getByRole("button", { name: "Sign out" })).toHaveCount(0)
 
   await header.getByRole("button", { name: "Menu" }).click()
@@ -490,6 +497,8 @@ test("on a phone the chosen concept of a grid is raised, and is no second white 
 
   expect(chosen).not.toBe(await fillOf(concepts.getByRole("button").first()))
   expect(chosen).not.toBe(
-    await fillOf(page.getByRole("link", { name: "Start Project", exact: true }).first())
+    await fillOf(
+      page.getByRole("link", { name: "Start Project", exact: true }).first()
+    )
   )
 })

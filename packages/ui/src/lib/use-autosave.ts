@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from "react"
 
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { KeptColumn } from "@imhogen/engine/fields/kept-ids"
-import type { OwnIdPick } from "@imhogen/engine/fields/own-rows"
+import type { RowPick } from "@imhogen/engine/fields/own-rows"
 import type { ItemGridField } from "@imhogen/engine/tools/define-tool"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import {
   learnIds,
+  savedIdsIn,
   withKnownIds,
+  withNewRows,
+  withRenewed,
   type GivenIds,
+  type SavedIds,
 } from "@imhogen/ui/lib/kept-rows"
 
 export type SaveResult =
@@ -49,8 +53,12 @@ type Shared = {
   // The tool's item grids. One that follows such rows sends the answers of a new row
   // with it.
   grids?: readonly ItemGridField[]
-  // The single picks of such rows by another table, which go with the row they name.
-  picks?: readonly OwnIdPick[]
+  // The picks of such rows in other cells, which go with the row they name.
+  picks?: readonly RowPick[]
+  // The rows the server has as the form opens, for a form with undo. A row that a save
+  // removed and an undo brought back then goes as a new row, for a new ID. Left out, it
+  // goes with the ID it had.
+  renewsFrom?: FormValues
   // Called once everything typed is saved, such as to fetch the record
   // again for what only the server writes, such as a row's sign-off.
   onSaved?: () => void
@@ -74,6 +82,11 @@ type OptionsOf = Shared & {
 export const AUTOSAVE_DELAY = 800
 
 const RETRY_DELAY = 3000
+
+// How long "✓ Saved" is away before it answers a person who saves with nothing to save.
+const ANSWER_DELAY = 150
+
+const noneRenewed: GivenIds = new Map()
 
 // Saves a tool's sheet as it is typed. Each edit saves a moment later; an edit
 // made while a save is on its way is saved right after it. A failure drops
@@ -106,6 +119,7 @@ export function useAutosaveOf({
   kept = [],
   grids = [],
   picks = [],
+  renewsFrom,
   onSaved,
 }: OptionsOf) {
   const [recordId, setRecordId] = useState(savedRecordId)
@@ -144,6 +158,9 @@ export function useAutosaveOf({
   // next save, which may go before the screen is drawn again.
   const [given, setGiven] = useState<GivenIds>(new Map())
   const known = useRef<GivenIds>(new Map())
+  // The IDs of the rows the server has. None for a form that sends every row as it is.
+  const [opened] = useState(() => renewsFrom && savedIdsIn(kept, renewsFrom))
+  const savedIds = useRef<SavedIds | undefined>(opened)
 
   const latest = useRef({ recordId, updatedAt })
   // The record the screen holds, kept even while a save is on its way, so a
@@ -155,6 +172,7 @@ export function useAutosaveOf({
   const newest = useRef<FormValues | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const answer = useRef<ReturnType<typeof setTimeout>>(undefined)
   // The same as `unsaved`, read at once by a save that ends.
   const dirty = useRef(false)
   // False once the screen is gone, so a late failure never tries again.
@@ -175,6 +193,7 @@ export function useAutosaveOf({
       active.current = false
       clearTimeout(timer.current)
       clearTimeout(retry.current)
+      clearTimeout(answer.current)
     }
   }, [])
 
@@ -202,8 +221,19 @@ export function useAutosaveOf({
       while (next) {
         const sent: FormValues = next
 
+        // A row an undo brought back is looked at only here, when it is known what the
+        // server has: a save may have been on its way as it came back.
+        const { values: asked, standIns } = savedIds.current
+          ? withNewRows(
+              { kept, grids, picks },
+              sent,
+              savedIds.current,
+              known.current
+            )
+          : { values: sent, standIns: noneRenewed }
+
         const result = await save({
-          values: withKnownIds(kept, sent, known.current, grids, picks),
+          values: withKnownIds(kept, asked, known.current, grids, picks),
           expectedUpdatedAt: latest.current.updatedAt,
         })
 
@@ -211,8 +241,15 @@ export function useAutosaveOf({
 
         if (result.status === "done") {
           if (result.givenIds) {
-            known.current = learnIds(kept, sent, result.givenIds, known.current)
+            known.current = withRenewed(
+              learnIds(kept, asked, result.givenIds, known.current),
+              standIns
+            )
             setGiven(known.current)
+
+            if (savedIds.current) {
+              savedIds.current = result.givenIds
+            }
           }
 
           latest.current = {
@@ -313,6 +350,28 @@ export function useAutosaveOf({
     return (await saveNow(newest.current)) && !dirty.current
   }
 
+  // Saves at once what is not saved yet, because the person asked for it. With nothing to
+  // save it says "✓ Saved" once more, after a moment without it, so they see an answer.
+  async function saveAsked(): Promise<void> {
+    if (dirty.current) {
+      await flush()
+
+      return
+    }
+
+    if (!(await flush())) {
+      return
+    }
+
+    setMessage(undefined)
+    setSaving("idle")
+    clearTimeout(answer.current)
+    answer.current = setTimeout(
+      () => setSaving((now) => (now === "idle" ? "saved" : now)),
+      ANSWER_DELAY
+    )
+  }
+
   // What the foot of the sheet says: the last message, else how saving went.
   let footLine = message
 
@@ -330,6 +389,7 @@ export function useAutosaveOf({
     changed,
     saveNow,
     flush,
+    saveAsked,
     footLine,
     unsaved,
     given,

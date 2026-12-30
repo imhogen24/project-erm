@@ -10,6 +10,7 @@ import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
 import { settleClosingFee } from "./support/closing-fee"
 import { asPerson, sidewaysScroll, signIn, withDatabase } from "./support/data"
+import { exportButton } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { fillLock, makeThesis } from "./support/thesis"
 
@@ -231,18 +232,13 @@ test("the supervisor gives final approval with the keyboard, Overview updates, a
       studentPage.getByRole("button", { name: /Save/i })
     ).toHaveCount(0)
 
-    // A screen opens read-only with no box to write a comment, and Export PDF / Export data work.
+    // A screen opens read-only with no box to write a comment, and Export works.
     await studentPage.goto(`${project.path}/tools/02G-CH-01`)
     await expect(
       studentPage.getByRole("heading", { name: /Title Sheet/i })
     ).toBeVisible({ timeout: 30_000 })
     await expect(studentPage.getByLabel("Add a comment")).toHaveCount(0)
-    await expect(
-      studentPage.getByRole("link", { name: "Export PDF" })
-    ).toBeVisible()
-    await expect(
-      studentPage.getByRole("link", { name: "Export data" })
-    ).toBeVisible()
+    await expect(exportButton(studentPage)).toBeVisible()
 
     // Thesis page still opens with Export PDF and no mention of closing fee.
     await studentPage.goto(`${project.path}/thesis`)

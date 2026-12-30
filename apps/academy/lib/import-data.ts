@@ -4,7 +4,8 @@ export const MAX_IMPORT_BYTES = 1024 * 1024
 
 export const importMessages = {
   tooLarge: "This file is larger than 1 MB.",
-  notOurs: "This is not a data file from Academy. Use Export data to get one.",
+  notOurs:
+    "This is not a data file from Academy. Use Export, Data (JSON) to get one.",
   otherFormat: "This file has a format this version of Academy cannot read.",
   notRead: "The file could not be read. Choose it again.",
   notSaved: "Your latest changes are not saved yet. Close this and try again.",

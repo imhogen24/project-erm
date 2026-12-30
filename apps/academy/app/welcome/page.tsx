@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 
+import { FormShortcuts } from "@imhogen/ui/components/form-shortcuts"
 import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
 import { LookEntrance } from "@/components/look/entrance"
 import { WelcomeForm } from "@/components/welcome-form"
@@ -37,6 +38,7 @@ export default async function Page({
       leadsHome={false}
       footer={<SignOutButton />}
     >
+      <FormShortcuts />
       <WelcomeForm
         startsAs={
           setUp.isDepartmentContact || setUp.isInvited ? "lecturer" : as

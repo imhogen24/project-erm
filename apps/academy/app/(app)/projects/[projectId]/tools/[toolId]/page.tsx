@@ -9,6 +9,7 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { RecordComments } from "@imhogen/ui/components/record-comments"
 import { RecordForm } from "@imhogen/ui/components/record-form"
 import { RowComments } from "@imhogen/ui/components/row-comments"
+import { StepButtons } from "@imhogen/ui/components/step-buttons"
 import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
@@ -19,6 +20,7 @@ import { ScreenSkeleton } from "@/components/phases/phase-skeleton"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { CheckWithAi } from "@/components/tools/check-with-ai"
+import { ExportMenu } from "@/components/tools/export-menu"
 import { ImportData } from "@/components/tools/import-data"
 import { ScreenAiBox } from "@/components/tools/screen-ai-box"
 import {
@@ -36,6 +38,7 @@ import { VersionNote } from "@/components/tools/version-note"
 import {
   projectPath,
   recordDataPath,
+  recordXlsxPath,
   screenPdfPath,
   toolPath,
   versionPath,
@@ -303,15 +306,29 @@ export default async function Page({
     iteration: control?.iteration,
     control: controlFacts(control),
     // Nothing to download until someone started it.
-    exportHref:
-      recordId &&
-      screenPdfPath({
-        projectId,
-        toolId,
-        recordId,
-        version: shown.version?.number,
-      }),
-    dataHref: recordId && recordDataPath(recordId, shown.version?.number),
+    exportMenu: recordId && (
+      <ExportMenu
+        choices={[
+          {
+            name: "PDF",
+            href: screenPdfPath({
+              projectId,
+              toolId,
+              recordId,
+              version: shown.version?.number,
+            }),
+          },
+          {
+            name: "Excel",
+            href: recordXlsxPath(recordId, shown.version?.number),
+          },
+          {
+            name: "Data (JSON)",
+            href: recordDataPath(recordId, shown.version?.number),
+          },
+        ]}
+      />
+    ),
   }
 
   if (shown.version) {
@@ -417,8 +434,9 @@ export default async function Page({
     )
 
   const buttons =
-    downloadSlides || draftWithAi || checkWithAi || importData ? (
+    can.write || downloadSlides || draftWithAi || checkWithAi || importData ? (
       <>
+        {can.write && <StepButtons />}
         {downloadSlides}
         {draftWithAi}
         {checkWithAi}

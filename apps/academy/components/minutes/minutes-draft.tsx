@@ -1,7 +1,6 @@
 "use client"
 
 import { ArrowLeftIcon } from "@phosphor-icons/react"
-import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 
@@ -10,9 +9,12 @@ import {
   RecordAppProvider,
   type RecordApp,
 } from "@imhogen/ui/components/record-app"
+import { StepButtons } from "@imhogen/ui/components/step-buttons"
 import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { useSaveShortcut } from "@imhogen/ui/lib/open-forms"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
+import { keptPartsOf } from "@imhogen/ui/lib/use-form-steps"
 import { LookState } from "@/components/look/state"
 import { AskFirst } from "@/components/ask-first"
 import { LookDrawerBar } from "@/components/look/drawer"
@@ -40,7 +42,9 @@ import { minutesProblems } from "@/lib/minutes/problems"
 import { textIn } from "@/lib/minutes/rows"
 import {
   heldSignOff,
+  PENDING,
   savedRows,
+  SIGN_OFF,
   SIGNED_TABLE,
   withHeldSignOffs,
   withoutSignOffs,
@@ -53,6 +57,9 @@ import {
   acceptSuggestionAction,
   rejectSuggestionAction,
 } from "@/lib/suggestion-actions"
+
+// What tells this form from the one of the page behind it.
+const FORM = "minutes-"
 
 const STALE = "Someone else saved these minutes. Reload to see their changes."
 
@@ -119,12 +126,17 @@ export function MinutesDraft({
           </Button>
         }
       >
-        <p
-          role="status"
-          className="look-text-small look-ink-quiet min-w-0 [overflow-wrap:anywhere]"
-        >
-          {saying}
-        </p>
+        <div className="look-drawer-saving">
+          {answer?.status === "found" && answer.found.canWrite && (
+            <StepButtons form={FORM} />
+          )}
+          <p
+            role="status"
+            className="look-text-small look-ink-quiet min-w-0 [overflow-wrap:anywhere]"
+          >
+            {saying}
+          </p>
+        </div>
       </LookDrawerBar>
       {answer?.status === "found" ? (
         <MinutesSheet
@@ -226,7 +238,9 @@ function MinutesSheet({
   const sheet = useAutosaveOf({
     recordId: id,
     updatedAt: minutes.savedAt,
-    kept: keptColumnsOf(definition.fields),
+    ...keptPartsOf(definition.fields),
+    // A row removed in a save comes back as a new one.
+    renewsFrom: values,
     staleLine: "Not saved.",
     save: async ({ values: typed, expectedUpdatedAt }) => {
       // SAFETY: a form's values are plain data.
@@ -250,6 +264,8 @@ function MinutesSheet({
   })
 
   const { flush, footLine } = sheet
+
+  useSaveShortcut(region, sheet.saveAsked, canWrite)
 
   // They follow what is typed, so a row changed by hand says so at once.
   const { suggestions } = minutes
@@ -343,6 +359,10 @@ function MinutesSheet({
 
   const app = useMemo(
     (): RecordApp => ({
+      undo: {
+        savedRows: "asNew",
+        leaves: [{ table: SIGNED_TABLE, column: SIGN_OFF, otherwise: PENDING }],
+      },
       hasLiveValues: () => true,
       liveValues: (_form, typed) =>
         minutesSums(
@@ -438,7 +458,7 @@ function MinutesSheet({
             errors={sheet.errors}
             given={sheet.given}
             readOnly={!canWrite}
-            idPrefix="minutes-"
+            idPrefix={FORM}
             submits={false}
             onSave={(typed) => {
               // A status of final minutes is saved by its own list.

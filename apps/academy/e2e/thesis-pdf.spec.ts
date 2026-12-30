@@ -9,6 +9,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { exportFile } from "./support/export"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 import { makeThesisWithWork } from "./support/thesis-work"
@@ -113,8 +114,7 @@ test("a chapter gives itself alone, and there is no button before one is started
     .poll(async () => (await recordOf(project.id, "02G-CH-04")) !== undefined)
     .toBe(true)
 
-  const link = page.getByRole("link", { name: "Export PDF", exact: true })
-  const { name, pages } = await fileOf(page, () => link.click())
+  const { name, pages } = await fileOf(page, () => exportFile(page, "PDF"))
 
   expect(name).toMatch(/^CH-04 Concept Synthesis & Selection - .+\.pdf$/)
   expect(pages).toHaveLength(1)

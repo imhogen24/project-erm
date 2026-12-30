@@ -108,7 +108,13 @@ export async function screenDataOf({
   ctx,
   input,
   now = new Date(),
-}: Asked): Promise<{ name: string[]; data: ScreenData }> {
+}: Asked): Promise<{
+  name: string[]
+  data: ScreenData
+  // The screen it was made of, which only says how its rows lie.
+  tool: ShownScreen["tool"]
+  values: JsonObject
+}> {
   const shown = await screenOfRecord({ ctx, input })
   const { project, tool, values, live } = shown
 
@@ -134,7 +140,7 @@ export async function screenDataOf({
     sha256_hash: payloadHash(payload),
   })
 
-  return { name, data }
+  return { name, data, tool, values }
 }
 
 // The same as a file a person can read too.

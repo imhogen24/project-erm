@@ -1,3 +1,4 @@
+import { exportButton } from "./support/export"
 import { eq } from "drizzle-orm"
 
 import { personProjectRoles, projectDetails, projects } from "@/db/schema"
@@ -902,7 +903,7 @@ test("the head of a screen gives its name the room first, at every width", async
 
   const head = page.locator(".look-tool-head")
 
-  await expect(head.getByRole("link", { name: "Export PDF" })).toBeVisible()
+  await expect(exportButton(page)).toBeVisible()
 
   const laidOut = () =>
     head.evaluate((bar) => {

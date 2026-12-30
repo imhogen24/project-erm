@@ -581,7 +581,7 @@ describe("who may load a file", () => {
     expect(await check(DESIGN_BRIEF, wrong)).toEqual({
       status: "refused",
       message:
-        "This is not a data file from Academy. Use Export data to get one.",
+        "This is not a data file from Academy. Use Export, Data (JSON) to get one.",
     })
     await onPlan("academy_free")
     expect(await check(DESIGN_BRIEF, wrong)).toMatchObject({

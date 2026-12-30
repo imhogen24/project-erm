@@ -17,6 +17,7 @@ import { uploadFiles } from "@/lib/uploadthing"
 const send = uploadThrough(uploadFiles)
 
 const recordAppOf = (around: Around): RecordApp => ({
+  undo: { savedRows: "asNew" },
   hasLiveValues,
   liveValues: (toolId, values) => liveValues(toolId, values, around),
   problems: (toolId, values, tool) =>

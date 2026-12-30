@@ -246,3 +246,31 @@ test("somebody signed in who has not set up their account opens the link of anot
   await expect(heading(page, "Your projects")).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(person.email).first()).toBeVisible()
 })
+
+test("the label Email is as large as on Sign in, on a phone and on a wide screen", async ({
+  page,
+}) => {
+  const sizeOn = async (path: string) => {
+    await page.goto(path)
+
+    return page
+      .locator("main")
+      .getByText("Email", { exact: true })
+      .evaluate((label) => {
+        const { fontSize, lineHeight } = getComputedStyle(label)
+
+        return { fontSize, lineHeight }
+      })
+  }
+
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await sizeOn("/sign-in")).toEqual({
+    fontSize: "13px",
+    lineHeight: "20px",
+  })
+
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await sizeOn("/forgot-password")).toEqual(await sizeOn("/sign-in"))
+  }
+})

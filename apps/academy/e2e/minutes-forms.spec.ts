@@ -164,6 +164,45 @@ test("a kick-off is the usual form over the calendar during the setup, and lists
   await expect(page.getByRole("option", { name: "No issue" })).toHaveCount(0)
 })
 
+test("undo and redo leave the supervisor's sign-off as it is", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, supervisor } = await makeSubmittedPhase()
+  const response = cell(page, "Student Team Response / Evidence", 1)
+  const signOff = cell(page, "Supervisor Sign-Off", 1)
+  const undo = panel(page).getByRole("button", { name: "Undo", exact: true })
+
+  await signIn(page, supervisor.email)
+  await page.goto(project.path)
+  await openNew(page)
+  await create(page, DEFENSE)
+
+  // Alone it is no step.
+  await pick(page, "Supervisor Sign-Off", "Approved")
+  await expect(undo).toBeDisabled()
+  await pick(page, "Supervisor Sign-Off", "Pending")
+
+  await response.fill("0.84 vs 0.52")
+  await pick(page, "Supervisor Sign-Off", "Approved")
+  await saved(page)
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(response).toHaveValue("")
+  await expect(signOff).toContainText("Approved")
+  await page.keyboard.press("ControlOrMeta+Shift+z")
+  await expect(response).toHaveValue("0.84 vs 0.52")
+  await expect(signOff).toContainText("Approved")
+  await page.keyboard.press("ControlOrMeta+z")
+  await expect(response).toHaveValue("")
+  await page.keyboard.press("ControlOrMeta+s")
+  await saved(page)
+
+  await page.reload()
+  await expect(response).toHaveValue("")
+  await expect(signOff).toContainText("Approved")
+})
+
 test("only the supervisor signs off a defense, and a student's change takes it back", async ({
   page,
   browser,

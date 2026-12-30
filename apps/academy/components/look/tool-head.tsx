@@ -16,11 +16,11 @@ const FactWords = ({ fact: { value, badge } }: { fact: Fact }) => (
 )
 
 // A plain link: the browser downloads the file.
-const Download = ({ href, children }: { href: string; children: string }) => (
+const ExportPdf = ({ href }: { href: string }) => (
   <Button asChild variant="secondary">
     <a href={href} download>
       <DownloadSimpleIcon aria-hidden />
-      {children}
+      Export PDF
     </a>
   </Button>
 )
@@ -40,7 +40,7 @@ export function LookToolHead({
   control,
   action,
   exportHref,
-  dataHref,
+  exportMenu,
 }: {
   title: string
   // On /design, where it is an example and not the page's own.
@@ -55,9 +55,10 @@ export function LookToolHead({
   // The facts of the document control. Empty for whoever gets none.
   control: Fact[]
   action?: ReactNode
-  // Left out while there is nothing to download.
+  // Left out while there is nothing to download. For whoever gets only the PDF.
   exportHref?: string
-  dataHref?: string
+  // For whoever gets every file: ExportMenu, in the place of that button.
+  exportMenu?: ReactNode
 }) {
   return (
     <header
@@ -67,11 +68,10 @@ export function LookToolHead({
       <BackLink href={back.href}>{back.name}</BackLink>
       <div className="look-tool-title">
         <Title className="look-page-title">{title}</Title>
-        {(action || exportHref || dataHref) && (
+        {(action || exportHref || exportMenu) && (
           <div className="look-line look-tool-actions">
             {action}
-            {exportHref && <Download href={exportHref}>Export PDF</Download>}
-            {dataHref && <Download href={dataHref}>Export data</Download>}
+            {exportMenu ?? (exportHref && <ExportPdf href={exportHref} />)}
           </div>
         )}
         <div className="look-facts look-tool-facts">

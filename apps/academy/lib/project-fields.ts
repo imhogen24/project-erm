@@ -45,7 +45,7 @@ export const yesNo = ["yes", "no"] as const
 
 export const yesNoNames = { yes: "Yes", no: "No" } as const
 
-export const ROUTE_CLOSED = "This route is not available yet."
+export const ROUTE_CLOSED = "Choose one of the routes shown."
 
 export const NO_GROUP = "Choose the department or association of this team."
 
@@ -266,6 +266,23 @@ export function isResearchFirstOpen(
     : output === undefined ||
         mayTake(trackOf({ output, researchFirst: false }), picks)
 }
+
+// The answers the form offers: one that leads only to a closed route is left out, unless the
+// project already has it.
+export const outputChoices = (picks: Picks) =>
+  projectOutputs.flatMap((value) =>
+    isOutputOpen(value, picks) ? [{ value, label: outputNames[value] }] : []
+  )
+
+export const researchFirstChoices = (
+  output: ProjectOutput | undefined,
+  picks: Picks
+) =>
+  yesNo.flatMap((value) =>
+    isResearchFirstOpen(value, output, picks)
+      ? [{ value, label: yesNoNames[value] }]
+      : []
+  )
 
 const REASON_MISSING = "Say why the project closes."
 

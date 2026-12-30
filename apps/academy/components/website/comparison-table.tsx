@@ -5,8 +5,7 @@ import { useState, type CSSProperties, type ReactNode } from "react"
 
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { cn } from "@imhogen/ui/lib/utils"
-import { ComingSoon } from "@/components/website/coming-soon"
-import { COMING_SOON, YES, type Comparison } from "@/lib/comparison"
+import { YES, type Comparison } from "@/lib/comparison"
 
 function Value({ value }: { value: string }) {
   return value === YES ? (
@@ -18,8 +17,6 @@ function Value({ value }: { value: string }) {
     <span className="tabular-nums">{value}</span>
   )
 }
-
-const WITH_MARK = "flex flex-wrap items-center gap-x-2 gap-y-1"
 
 // A few things side by side, such as the plans, with a column for each. In a box
 // narrower than 48rem, as on a phone, it shows one of them at a time, with a switch over
@@ -54,6 +51,7 @@ export function ComparisonTable({
   // SAFETY: React hands a custom property to the DOM untouched; CSSProperties only
   // leaves it out of its list of known names.
   const template = {
+    "--columns": columns.length,
     "--template": `minmax(8rem, 11rem) repeat(${columns.length}, minmax(0, 1fr))`,
   } as CSSProperties
 
@@ -102,61 +100,44 @@ export function ComparisonTable({
           <div role="columnheader" className="hidden px-4 py-3 @3xl:block">
             {compares}
           </div>
-          {columns.map(({ key, name, isComing }, index) => (
+          {columns.map(({ key, name }, index) => (
             <div
               key={key}
               role="columnheader"
-              aria-label={isComing ? `${name}, ${COMING_SOON}` : name}
+              aria-label={name}
               className={cn(shown(index), CELL, "items-start text-base")}
             >
-              <span className={WITH_MARK}>
-                {name}
-                {isComing && <ComingSoon />}
-              </span>
+              <span>{name}</span>
               {actions[key]}
             </div>
           ))}
         </div>
-        {rows.map((row) => {
-          const rowName = (
-            <>
-              {row.name}
-              {row.isComing && <ComingSoon />}
-            </>
-          )
-
-          return (
+        {rows.map((row) => (
+          <div
+            key={row.name}
+            role="row"
+            className="p-4 not-last:border-b not-last:border-foreground/20 @3xl:grid @3xl:grid-cols-subgrid @3xl:p-0"
+          >
             <div
-              key={row.name}
-              role="row"
-              className="p-4 not-last:border-b not-last:border-foreground/20 @3xl:grid @3xl:grid-cols-subgrid @3xl:p-0"
+              role="rowheader"
+              className="hidden px-4 py-3 text-sm font-medium @3xl:block"
             >
-              <div
-                role="rowheader"
-                className="hidden px-4 py-3 text-sm font-medium @3xl:block"
-              >
-                <span className={WITH_MARK}>{rowName}</span>
-              </div>
-              {columns.map(({ key }, index) => (
-                <div
-                  key={key}
-                  role="cell"
-                  className={cn(shown(index), CELL, "text-sm")}
-                >
-                  <span
-                    className={cn(
-                      WITH_MARK,
-                      "text-xs text-muted-foreground @3xl:hidden"
-                    )}
-                  >
-                    {rowName}
-                  </span>
-                  <Value value={row.cells[index]!} />
-                </div>
-              ))}
+              {row.name}
             </div>
-          )
-        })}
+            {columns.map(({ key }, index) => (
+              <div
+                key={key}
+                role="cell"
+                className={cn(shown(index), CELL, "text-sm")}
+              >
+                <span className="text-xs text-muted-foreground @3xl:hidden">
+                  {row.name}
+                </span>
+                <Value value={row.cells[index]!} />
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   )

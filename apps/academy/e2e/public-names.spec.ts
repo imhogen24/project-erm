@@ -93,7 +93,7 @@ for (const width of [390, 1440]) {
 
     const controls = await page.evaluate(() =>
       [...document.querySelectorAll("a, button")].flatMap((each) => {
-        if (!each.checkVisibility() || each.closest("[inert], #plans")) {
+        if (!each.checkVisibility() || each.closest("[inert]")) {
           return []
         }
 

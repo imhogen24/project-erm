@@ -2,8 +2,6 @@
 // The table itself runs in the browser (components/website/comparison-table.tsx), so
 // what it needs is here, apart from the data it is given.
 
-export const COMING_SOON = "Coming soon"
-
 export const YES = "Yes"
 
 export const NO = "-"
@@ -14,12 +12,10 @@ export type ComparedColumn<Key extends string = string> = {
   name: string
   // One short word for it, on the switch of a phone.
   shortName: string
-  isComing: boolean
 }
 
 export type ComparedRow = {
   name: string
-  isComing?: boolean
   // One for each column, in order.
   cells: string[]
 }

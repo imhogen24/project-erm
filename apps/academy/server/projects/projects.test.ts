@@ -264,7 +264,7 @@ describe("starting a project", () => {
           open,
         }),
         JSON.stringify(form)
-      ).rejects.toMatchObject({ message: "This route is not available yet." })
+      ).rejects.toMatchObject({ message: "Choose one of the routes shown." })
     }
 
     expect(await database.select().from(projects)).toEqual([])
@@ -479,7 +479,7 @@ describe("changing the form", () => {
   it("refuses a closed route, but keeps the project's own", async () => {
     await expect(
       change(id, { output: "new_line" }, { newRoute: "AC-PR-B", open: [] })
-    ).rejects.toMatchObject({ message: "This route is not available yet." })
+    ).rejects.toMatchObject({ message: "Choose one of the routes shown." })
 
     await change(id, { output: "new_line" }, { newRoute: "AC-PR-B" })
     await change(id, { output: "new_line", title: "Line" }, { open: [] })

@@ -108,14 +108,16 @@ const rule: ScreenAiCheck = {
   restsOn: {
     odd_mark: { row: ["reason"], item: ["excuse"], second: ["fault"] },
     odd_title: { second: ["fault"] },
+    odd_pair: { row: ["excuse"], second: ["excuse"] },
   },
-  kinds: ["odd_mark", "odd_title", "plain"],
+  kinds: ["odd_mark", "odd_title", "odd_pair", "plain"],
   instructions: "Look for odd marks.",
 }
 
 const kinds = {
   odd_mark: { name: "Odd mark", fallback: "Look at this mark." },
   odd_title: { name: "Odd title", fallback: "Look at this title." },
+  odd_pair: { name: "Odd pair", fallback: "Look at both." },
   plain: { name: "Plain", fallback: "Look here." },
 } satisfies Record<string, CheckKind>
 
@@ -436,6 +438,39 @@ describe("a place in an item grid", () => {
         faults: [{ id: "FL-1", fault: "Repaired" }],
       })
     ).toEqual([])
+  })
+
+  it("keeps the cells the rule names of a second row in the same table", () => {
+    const pair = {
+      ...title,
+      kind: "odd_pair",
+      secondRow: "BN-2",
+      secondTable: null,
+      quote: "Oak bench",
+    }
+
+    const [kept] = keptOf([pair])
+
+    expect(kept).toMatchObject({ cellKey: "title", secondRowId: "BN-2" })
+    expect(kept!.held).toEqual({
+      title: "Oak bench",
+      excuse: "Old wood",
+      "second:excuse": "",
+    })
+    expect(kept!.secondTableKey).toBeUndefined()
+    expect(shownOf(kept!, values)).toEqual(["BN-1, Title, BN-2"])
+
+    const [one, two] = [
+      { id: "BN-1", title: "Oak bench", excuse: "Old wood" },
+      { id: "BN-2", title: "Steel bench", excuse: "" },
+    ]
+
+    const withSecond = (cells: JsonObject) =>
+      shownOf(kept!, { ...values, benches: [one!, { ...two!, ...cells }] })
+
+    expect(withSecond({ excuse: "New" })).toEqual([])
+    // Its title is no cell the note rests on.
+    expect(withSecond({ title: "Iron bench" })).toHaveLength(1)
   })
 
   it("does not say the same twice, but tells the items apart", () => {

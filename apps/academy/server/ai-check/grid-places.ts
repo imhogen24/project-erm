@@ -187,19 +187,19 @@ export function withFurtherCells(
   context: InternalContext
 ): Placed | undefined {
   const { tableKey, rowId, mode } = placed
-
-  const { row: further = [], linked = [] } =
-    context.rule.restsOn?.[raw.kind] ?? {}
-
+  const rests = context.rule.restsOn?.[raw.kind]
+  const further = rests?.row ?? []
+  const linked = rests?.linked ?? []
   const isElsewhere = (raw.secondTable?.trim() || tableKey) !== tableKey
 
   if (rowId === null) {
     return placed
   }
 
-  // A second row in the same table was looked at with the cells.
+  // A second row in the same table was looked at with the cells, and rests on the same
+  // ones unless the rule names others.
   const second =
-    isElsewhere && raw.secondRow !== null
+    raw.secondRow !== null && (isElsewhere || rests?.second)
       ? secondOf(raw, { rowId, itemId: "" }, context)
       : undefined
 
@@ -217,23 +217,22 @@ export function withFurtherCells(
   const row = context.readTables.get(tableKey)?.get(rowId)
   const named = raw.cells.map(({ cell }) => cell)
 
+  const ownHeld = Object.fromEntries(
+    Object.entries(placed.held).filter(([key]) => named.includes(key))
+  )
+
   return {
     ...placed,
     cellKey: named.find((cell) => !further.includes(cell)) ?? named[0],
-    ...(second && {
+    ...(second?.tableKey !== undefined && {
       secondRowId: second.rowId,
       secondTableKey: second.tableKey,
     }),
     held: {
-      ...placed.held,
+      ...(second ? ownHeld : placed.held),
       ...heldOf(further, asItIs, (key) => row?.cells[key] ?? ""),
       ...heldElsewhere(linked, row, context),
-      ...(second &&
-        heldOf(
-          context.rule.restsOn?.[raw.kind]?.second ?? [],
-          secondRowKey,
-          second.valueOf
-        )),
+      ...(second && heldOf(rests?.second ?? [], secondRowKey, second.valueOf)),
     },
   }
 }

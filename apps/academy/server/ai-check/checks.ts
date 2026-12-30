@@ -74,7 +74,9 @@ export type EarlierScreenSuggestion = Pick<
   | "held"
   | "state"
 > &
-  Partial<Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey">>
+  Partial<
+    Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey" | "reason">
+  >
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -179,6 +181,7 @@ type Comparable = Pick<
   | "held"
   | "itemId"
   | "secondTableKey"
+  | "reason"
 >
 
 // A note about two rows says the same whichever is named first. A change does not: its new
@@ -218,7 +221,11 @@ function inOneOrder(suggestion: Comparable): Comparable {
   }
 }
 
-function isSameSuggestion(one: Comparable, two: Comparable): boolean {
+function isSameSuggestion(
+  one: Comparable,
+  two: Comparable,
+  identityOf: (suggestion: Comparable) => string | undefined
+): boolean {
   const candidate = inOneOrder(one)
   const other = inOneOrder(two)
 
@@ -230,7 +237,8 @@ function isSameSuggestion(one: Comparable, two: Comparable): boolean {
     candidate.secondRowId === other.secondRowId &&
     (candidate.itemId ?? null) === (other.itemId ?? null) &&
     (candidate.secondTableKey ?? null) === (other.secondTableKey ?? null) &&
-    isDeepStrictEqual(candidate.held, other.held)
+    isDeepStrictEqual(candidate.held, other.held) &&
+    identityOf(one) === identityOf(two)
   )
 }
 
@@ -286,6 +294,11 @@ export function checkedScreenSuggestions(
       source === "ai" && (state === "pending" || state === "rejected")
   )
 
+  const identityOf = ({ mode, kind, reason }: Comparable) =>
+    mode === "note" && kind && reason
+      ? rule.noteIdentity?.({ kind, reason }, material.sent)
+      : undefined
+
   const kept: CheckedScreenSuggestion[] = []
   const claimedChangeCells = new Set<string>()
 
@@ -323,7 +336,7 @@ export function checkedScreenSuggestions(
     const isDuplicate =
       candidate.mode !== "addition" &&
       [...activeEarlier, ...kept].some((other) =>
-        isSameSuggestion(candidate, other)
+        isSameSuggestion(candidate, other, identityOf)
       )
 
     if (isDuplicate) {

@@ -11,6 +11,7 @@ import type { AiSuggestion } from "@/db/schema"
 import {
   heldTexts,
   itemRowKey,
+  otherHeldKey,
   linkedCellOf,
   secondRowKey,
   textsHeld,
@@ -74,9 +75,7 @@ export type EarlierScreenSuggestion = Pick<
   | "held"
   | "state"
 > &
-  Partial<
-    Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey" | "reason">
-  >
+  Partial<Pick<AiSuggestion, "cells" | "itemId" | "secondTableKey" | "reason">>
 
 const plain = (text: string) => oneLine(text).toLowerCase()
 
@@ -202,9 +201,10 @@ function inOneOrder(suggestion: Comparable): Comparable {
 
   const second = secondRowKey("")
   const item = itemRowKey("")
+  const other = otherHeldKey("")
 
   const turned = (key: string) => {
-    if (key.startsWith(item) || linkedCellOf(key)) {
+    if (key.startsWith(item) || key.startsWith(other) || linkedCellOf(key)) {
       return key
     }
 
@@ -219,6 +219,39 @@ function inOneOrder(suggestion: Comparable): Comparable {
       Object.entries(held).map(([key, value]) => [turned(key), value])
     ),
   }
+}
+
+// What a note rests on, its own cells apart from the values of other screens.
+function partsOfHeld(held: Comparable["held"]) {
+  const prefix = otherHeldKey("")
+  const entries = Object.entries(held)
+
+  return {
+    own: Object.fromEntries(entries.filter(([key]) => !key.startsWith(prefix))),
+    others: new Map(entries.filter(([key]) => key.startsWith(prefix))),
+  }
+}
+
+// A Why in other words may name one load more, so of the other screens only what both name
+// is compared: a new value there makes it another note, and so does nothing in common.
+function isSameHeld(one: Comparable["held"], two: Comparable["held"]) {
+  const first = partsOfHeld(one)
+  const second = partsOfHeld(two)
+
+  if (!isDeepStrictEqual(first.own, second.own)) {
+    return false
+  }
+
+  if (first.others.size === 0 && second.others.size === 0) {
+    return true
+  }
+
+  const shared = [...first.others].filter(([key]) => second.others.has(key))
+
+  return (
+    shared.length > 0 &&
+    shared.every(([key, value]) => second.others.get(key) === value)
+  )
 }
 
 function isSameSuggestion(
@@ -237,7 +270,7 @@ function isSameSuggestion(
     candidate.secondRowId === other.secondRowId &&
     (candidate.itemId ?? null) === (other.itemId ?? null) &&
     (candidate.secondTableKey ?? null) === (other.secondTableKey ?? null) &&
-    isDeepStrictEqual(candidate.held, other.held) &&
+    isSameHeld(candidate.held, other.held) &&
     identityOf(one) === identityOf(two)
   )
 }
@@ -462,6 +495,32 @@ function checkOne(
 
     if (verdict === "note") {
       candidate = { ...candidate, mode: "note", cells: {} }
+    }
+  }
+
+  // 7. Optional values on other screens that this note rests on.
+  const elsewhere = rule.restsOn?.[candidate.kind]?.elsewhere
+
+  if (elsewhere && candidate.mode === "note") {
+    const readOther = elsewhere(candidate, material.sent)
+    const nowOther = elsewhere(candidate, context.now.sent)
+
+    if (!isDeepStrictEqual(readOther, nowOther)) {
+      return undefined
+    }
+
+    const extra = Object.entries(readOther)
+
+    if (extra.length > 0) {
+      candidate = {
+        ...candidate,
+        held: {
+          ...candidate.held,
+          ...Object.fromEntries(
+            extra.map(([key, value]) => [otherHeldKey(key), value])
+          ),
+        },
+      }
     }
   }
 

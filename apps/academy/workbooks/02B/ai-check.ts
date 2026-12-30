@@ -15,6 +15,8 @@ import { FUNCTION_STRUCTURE, MORPH_MATRIX, TRANSFORMATION } from "@/lib/tool-id"
 
 import { choiceCheck, conceptKinds, synthesisCheck } from "./concepts-ai"
 
+import { organsAiCheck, organsKinds } from "./organs-ai"
+
 // What the AI looks for in Concept Synthesis. Each screen has rules of its own.
 
 const MOST_EVOKED_ADDITIONS = 5
@@ -264,11 +266,12 @@ const morphMatrix: ScreenAiCheck = {
 }
 
 export const aiCheck: WorkbookAiCheck = {
-  kinds,
+  kinds: { ...kinds, ...organsKinds },
   screens: {
     [FUNCTION_STRUCTURE]: functionStructure,
     [MORPH_MATRIX]: morphMatrix,
     [synthesisCheck.toolId]: synthesisCheck,
     [choiceCheck.toolId]: choiceCheck,
+    [organsAiCheck.toolId]: organsAiCheck,
   },
 }

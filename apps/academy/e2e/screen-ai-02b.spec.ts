@@ -2,7 +2,6 @@ import { tableOf } from "@/lib/gate"
 import {
   FUNCTION_STRUCTURE,
   MORPH_MATRIX,
-  ORGANS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
 
@@ -95,7 +94,7 @@ test("who sees the suggestions and the button, and on which screens", async ({
     await expect(checkButton(page)).toBeVisible()
   }
 
-  for (const toolId of [TRANSFORMATION, ORGANS]) {
+  for (const toolId of [TRANSFORMATION]) {
     await open(toolId)
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     await expect(checkButton(page)).toHaveCount(0)

@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm"
 
 import { projects, type AiSuggestion, type Role } from "@/db/schema"
 import {
+  otherHeldKey,
   secondRowKey,
   type AppFinding,
   type StoredScreenAiEntry,
@@ -35,11 +36,14 @@ const placeIn = (
 // app found is on a whole table.
 function placeOfNote(row: AiSuggestion): StoredScreenAiEntry["place"] {
   const second = secondRowKey("")
+  const other = otherHeldKey("")
 
   const cellKey =
     row.source === "ai"
       ? (row.cellKey ??
-        Object.keys(row.held).find((key) => !key.startsWith(second)) ??
+        Object.keys(row.held).find(
+          (key) => !key.startsWith(second) && !key.startsWith(other)
+        ) ??
         null)
       : null
 

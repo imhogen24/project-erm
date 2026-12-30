@@ -1,9 +1,13 @@
+import { shownIds, type KeptColumn } from "@imhogen/engine/fields/kept-ids"
+
 import type {
   CheckKind,
   ScreenAiCheck,
   ScreenAnswers,
   ScreenWarning,
 } from "@/lib/ai-check"
+import { numberOf } from "@/lib/cell-values"
+import { tableOf } from "@/lib/gate"
 import { longestWaitsOf } from "@/lib/longest-waits"
 import { stepsOf } from "@/lib/process-steps"
 import { amountText } from "@/lib/timed-line"
@@ -22,8 +26,26 @@ export const LONGEST_WAITS = "longest_waits"
 
 const STEPS = "steps"
 
+// Its IDs, as `keptId` in columns.ts gives them. Not read from the screen: these rules load
+// before the app defines its screens.
+const kept: KeptColumn = {
+  table: STEPS,
+  column: "id",
+  prefix: "STP-",
+  digits: 2,
+  keptIn: "lastStep",
+}
+
 function processSequenceWarnings({ values }: ScreenAnswers): ScreenWarning[] {
-  const steps = stepsOf(values).filter(({ id }) => id !== "")
+  const rows = tableOf(values, STEPS)
+  // A step that was just added has the ID its save will give it, as the page shows it.
+  const ids = shownIds(kept, rows, numberOf(values.lastStep) ?? 0)
+
+  const steps = stepsOf({
+    ...values,
+    [STEPS]: rows.map((row, index) => ({ ...row, id: ids[index] ?? "" })),
+  })
+
   const longest = longestWaitsOf(steps)
 
   const onSteps = steps.flatMap(

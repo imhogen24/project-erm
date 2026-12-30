@@ -23,6 +23,7 @@ import { aroundTheWork } from "./rdp-488"
 import { suggestedTasks } from "./rdp-478"
 import { suggestedSolutions } from "./rdp-484"
 import { checkedGrater } from "./rdp-481"
+import { framingSample } from "./rdp-482"
 import { questionedScores } from "./rdp-485"
 import { missingSample } from "./rdp-486"
 import { draftedChaptersSample } from "./rdp-497"
@@ -38,6 +39,7 @@ import { prototypeSample } from "./rdp-437"
 import { workshopAiSample } from "./rdp-491"
 import { processAiSample } from "./rdp-492"
 import { hazardAiSample } from "./rdp-493"
+import { readingAiSample } from "./rdp-495"
 import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
@@ -72,6 +74,7 @@ export const samples: Sample[] = [
   suggestedTasks, // RDP-478
   suggestedSolutions, // RDP-484
   checkedGrater, // RDP-481
+  framingSample, // RDP-482
   questionedScores, // RDP-485
   missingSample, // RDP-486
   draftedChaptersSample, // RDP-497
@@ -100,6 +103,7 @@ export const samples: Sample[] = [
   experimentSample, // RDP-442
   proofSample, // RDP-455
   failedProofSample, // RDP-456
+  readingAiSample, // RDP-495
   closingResearch, // RDP-457
   finishedResearch, // RDP-459
   layoutSample, // RDP-397

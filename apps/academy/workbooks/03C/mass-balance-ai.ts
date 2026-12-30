@@ -220,6 +220,10 @@ export const massBalanceAiCheck: ScreenAiCheck = {
   sentText:
     "The streams with their flows, moistures and notes, the balances and their limit, and the design basis and units are sent to Anthropic, an AI service.",
   warnings: { find: massBalanceWarnings },
-  checkSuggestion: ({ kind, quote }) =>
-    kind === WET_DRY_BASIS && isAboutMoisture(quote) ? "keep" : "drop",
+  checkSuggestion: ({ kind, held, quote }, { sent }) =>
+    kind === WET_DRY_BASIS &&
+    Object.keys(held).every((cell) => cell === "notes") &&
+    isAboutMoisture(quote, sent)
+      ? "keep"
+      : "drop",
 }

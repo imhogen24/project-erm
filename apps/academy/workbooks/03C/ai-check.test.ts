@@ -116,6 +116,22 @@ describe("P3.1 Design Basis & BFD", () => {
     ).toEqual([])
   })
 
+  it("drops wet and dry basis on a temperature, and with only the number of an ID", () => {
+    const rules = basisOn(
+      unit("UOP-05", { temperature: "150", function: "Dries UOP-04 cake" })
+    )
+
+    const left = (cell: string, quote: string) =>
+      rules.leftOf([
+        noteAt(WET_DRY_BASIS, ["unitOperations", "UOP-05", cell], { quote }),
+      ])
+
+    expect(left("temperature", "150")).toEqual([])
+    expect(left("function", "Dries UOP-04 cake")).toEqual([])
+    // The same quote with a number of its own, on a cell that may hold a moisture.
+    expect(left("function", "150")).toHaveLength(1)
+  })
+
   it("sends notes and standards, no diagram, and can change no cell", () => {
     const rules = rulesOn(DESIGN_BASIS, {
       ...changed(unit("UOP-04", noBuffer)),
@@ -236,6 +252,21 @@ describe("P3.2 Mass Balance Streams", () => {
         noteAt(WET_DRY_BASIS, at, { why, quote: "moisture on dry basis" }),
       ])
     ).toEqual([])
+  })
+
+  it("drops wet and dry basis on another cell of a stream, and with only its ID", () => {
+    const rules = massOn(
+      stream("S-07", { temperature: 65, notes: "13.6% dry basis, after S-06" })
+    )
+
+    const left = (cell: string, quote: string) =>
+      rules.leftOf([
+        noteAt(WET_DRY_BASIS, ["streams", "S-07", cell], { quote }),
+      ])
+
+    expect(left("temperature", "65")).toEqual([])
+    expect(left("notes", "after S-06")).toEqual([])
+    expect(left("notes", "13.6% dry basis")).toHaveLength(1)
   })
 
   it("lets nothing but notes out, whatever a stream is called", () => {

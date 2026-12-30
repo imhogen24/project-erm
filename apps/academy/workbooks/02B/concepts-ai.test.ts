@@ -28,6 +28,7 @@ import { sampleSpec } from "@/samples/spec"
 import {
   checkedScreenSuggestions,
   type CheckedScreenSuggestion,
+  type EarlierScreenSuggestion,
 } from "@/server/ai-check/checks"
 import { materialOfScreen, snapshotOfScreen } from "@/server/ai-check/material"
 import { placeOf } from "@/server/ai-check/warnings"
@@ -122,6 +123,13 @@ const onChoice = (values: JsonObject) => ({
 type On = ReturnType<typeof onSynthesis> | ReturnType<typeof onChoice>
 
 const keptOf = (on: On, ...suggestions: AnsweredSuggestion[]) =>
+  keptAfter(on, [], ...suggestions)
+
+const keptAfter = (
+  on: On,
+  earlier: EarlierScreenSuggestion[],
+  ...suggestions: AnsweredSuggestion[]
+) =>
   checkedScreenSuggestions(
     { suggestions },
     {
@@ -130,7 +138,7 @@ const keptOf = (on: On, ...suggestions: AnsweredSuggestion[]) =>
       material: materialOfScreen(on)!,
       now: snapshotOfScreen(on),
       findings: [],
-      earlier: [],
+      earlier,
     }
   )
 
@@ -394,6 +402,27 @@ describe("02B-P4.2 Concept Synthesis: what the AI may say", () => {
     ["is empty", ""],
   ])("drops one whose Why %s", (_, why) => {
     expect(keptOf(onSynthesis(synthesis), mayBreak(why))).toEqual([])
+  })
+
+  it("tells two Fixed specifications broken by one option apart", () => {
+    const on = onSynthesis(synthesis)
+    const motor = mayBreak("DS-016 allows at most 1.5 kW.")
+    const other = mayBreak("DS-001 speaks against this motor.")
+
+    const said = (kept: CheckedScreenSuggestion[]) =>
+      kept.map(({ reason }) => reason)
+
+    expect(said(keptOf(on, motor, other))).toEqual([motor.why, other.why])
+
+    // The first was dismissed. Other words about it are the same note.
+    const [first] = keptOf(on, motor)
+    const again = mayBreak("This motor is above DS-016.")
+
+    expect(
+      said(
+        keptAfter(on, [{ ...first!, state: "rejected" }], motor, again, other)
+      )
+    ).toEqual([other.why])
   })
 
   it("drops one that the concept lists as not met already", () => {

@@ -156,8 +156,7 @@ export const aiSuggestions = pgTable(
     // What the AI says to try about a warning, once checked. None where the app's own shows.
     advice: text("advice"),
     // What a warning said as it was dismissed, which may be newer than its reason. It stays
-    // away while it says the same. For a note of the app that follows the answers, what it
-    // named then, as a list.
+    // away while it says the same.
     dismissedSentence: text("dismissed_sentence"),
     cells: jsonb().$type<SuggestedCells>().notNull(),
     // What those cells held when the AI read them, "" for an empty one.

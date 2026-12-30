@@ -375,3 +375,279 @@ test("the states of Screens and Checks end on one edge at every width", async ({
     ).toBeLessThanOrEqual(1)
   }
 })
+
+test.describe("on touch", () => {
+  test.use({ hasTouch: true })
+
+  test("Close project is as plain as the way back beside it, and ends on the page's edge", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openAs(
+      page,
+      "research.lead@university.example",
+      "/projects/<the id of IGA-2026-016>"
+    )
+
+    const button = page.getByRole("button", { name: "Close project" })
+
+    const drawn = await button.evaluate((element) => {
+      const { fontWeight, paddingLeft, paddingRight, backgroundColor } =
+        getComputedStyle(element)
+
+      const range = document.createRange()
+
+      range.selectNodeContents(element)
+
+      return {
+        fontWeight,
+        paddingLeft,
+        paddingRight,
+        backgroundColor,
+        height: element.getBoundingClientRect().height,
+        end: Math.round(range.getBoundingClientRect().right),
+      }
+    })
+
+    const way = page.getByRole("main").getByRole("link").first()
+
+    expect(drawn).toMatchObject({
+      fontWeight: await way.evaluate(
+        (element) => getComputedStyle(element).fontWeight
+      ),
+      paddingLeft: "0px",
+      paddingRight: "0px",
+      backgroundColor: "rgba(0, 0, 0, 0)",
+      height: 44,
+      end: 390 - 16,
+    })
+  })
+})
+
+test("with the text twice as large an approved phase fits the smallest phone, and its number stands clear of its state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await openAs(
+    page,
+    "test.lead@university.example",
+    "/projects/<the id of IGA-2026-008>/phases/02A"
+  )
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" })
+
+  const withdraw = page.getByRole("button", { name: "Withdraw request" })
+  const box = (await withdraw.boundingBox())!
+
+  expect(box.x + box.width).toBeLessThanOrEqual(320)
+  expect(await sidewaysScroll(page)).toBe(0)
+
+  const { number, state } = await page
+    .locator(".look-place")
+    .evaluate((bar) => {
+      const wordsOf = (element: Element) => {
+        const range = document.createRange()
+
+        range.selectNode(element.firstChild!)
+
+        return range.getBoundingClientRect()
+      }
+
+      const link = bar.querySelector(".look-place-link")!
+
+      return {
+        number: {
+          // All of it is in view.
+          isWhole:
+            wordsOf(link).right <= link.getBoundingClientRect().right + 0.5,
+          end: wordsOf(link).right,
+        },
+        state: wordsOf(bar.querySelector(".look-place-state")!).left,
+      }
+    })
+
+  expect(number.isWhole).toBe(true)
+  expect(state - number.end).toBeGreaterThanOrEqual(8)
+})
+
+test("Yes or No in a release list looks as the choice of the family, with no sign beside Yes", async ({
+  page,
+}) => {
+  const lookOf = () =>
+    page
+      .locator(
+        '.look-release .segmented-item[data-state="on"], .look-design-line[data-size="normal"] .segmented-item[data-state="on"]'
+      )
+      .filter({ hasText: "Yes" })
+      .first()
+      .evaluate((item) => {
+        const { width, height } = item.getBoundingClientRect()
+        const { color, backgroundColor, boxShadow } = getComputedStyle(item)
+
+        return {
+          signs: item.querySelectorAll("svg").length,
+          width: Math.round(width),
+          height,
+          color,
+          backgroundColor,
+          boxShadow,
+        }
+      })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openAs(
+    page,
+    "design.lead@university.example",
+    "/projects/<the id of IGA-2026-006>/phases/02A"
+  )
+
+  const inList = await lookOf()
+
+  await page.goto("/design")
+  await page.locator("html[data-hydrated]").waitFor()
+
+  expect(inList.signs).toBe(0)
+  expect(inList).toEqual(await lookOf())
+})
+
+test("Open version 1 has a line under it, as the links in Checks", async ({
+  page,
+}) => {
+  await openAs(
+    page,
+    "test.lead@university.example",
+    "/projects/<the id of IGA-2026-008>/phases/02A"
+  )
+
+  const lineOf = (list: string) =>
+    page
+      .getByRole("table", { name: list })
+      .getByRole("link")
+      .first()
+      .evaluate((link) => {
+        const { textDecorationLine, textDecorationColor, color } =
+          getComputedStyle(link)
+
+        return { textDecorationLine, textDecorationColor, color }
+      })
+
+  const line = await lineOf("Earlier versions")
+
+  expect(line.textDecorationLine).toBe("underline")
+  expect(line).toEqual(await lineOf("Checks"))
+})
+
+test("the word of a phase's state ends on one edge in every list of phases", async ({
+  page,
+}) => {
+  for (const address of ["/demo", "/design"]) {
+    await page.goto(address)
+    await page.locator("html[data-hydrated]").waitFor()
+
+    for (const width of [390, 768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+
+      const lists = await page
+        .getByRole("table", { name: "Phases" })
+        .evaluateAll((all) =>
+          all.map((list) =>
+            [...list.querySelectorAll('[role="cell"].look-list-state')].map(
+              (state) => {
+                const range = document.createRange()
+
+                range.selectNodeContents(
+                  state.querySelector(".look-list-stack")!
+                )
+
+                return range.getBoundingClientRect().right
+              }
+            )
+          )
+        )
+
+      expect(lists.length).toBeGreaterThan(0)
+
+      for (const ends of lists) {
+        expect(ends.length).toBeGreaterThan(1)
+        expect(
+          Math.max(...ends) - Math.min(...ends),
+          `${address} at ${width}px: ${ends.join(", ")}`
+        ).toBeLessThanOrEqual(1)
+      }
+    }
+  }
+})
+
+test("on a phone Yes and No of a release list cover no word of their row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAs(
+    page,
+    "design.lead@university.example",
+    "/projects/<the id of IGA-2026-006>/phases/02A"
+  )
+
+  const covered = () =>
+    page
+      .getByRole("table", { name: "Release list" })
+      .getByRole("row")
+      .filter({ has: page.locator(".segmented") })
+      .evaluateAll((rows) => {
+        const found = rows.flatMap((row) => {
+          const choice = row
+            .querySelector(".segmented")!
+            .getBoundingClientRect()
+
+          return [
+            ...row.querySelectorAll(".look-list-title, .look-list-says > span"),
+          ].flatMap((words) => {
+            const range = document.createRange()
+
+            range.selectNodeContents(words)
+
+            return [...range.getClientRects()].some(
+              ({ left, right, top, bottom }) =>
+                left < choice.right - 1 &&
+                right > choice.left + 1 &&
+                // A line is a little higher than its letters.
+                top < choice.bottom - 4 &&
+                bottom > choice.top + 4
+            )
+              ? [words.textContent]
+              : []
+          })
+        })
+
+        // Where it stands under the name, it stands right under it.
+        const gaps = rows.flatMap((row) => {
+          const choice = row
+            .querySelector(".segmented")!
+            .getBoundingClientRect()
+
+          const name = row
+            .querySelector(".look-list-title")!
+            .getBoundingClientRect()
+
+          return choice.top >= name.bottom ? [choice.top - name.bottom] : []
+        })
+
+        return { rows: rows.length, found, gap: Math.max(0, ...gaps) }
+      })
+
+  for (const size of ["100%", "200%"]) {
+    await page.addStyleTag({
+      content: `html { font-size: ${size} !important }`,
+    })
+
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+
+      const { rows, found, gap } = await covered()
+
+      expect(rows).toBeGreaterThan(0)
+      expect(found, `${size} at ${width}px`).toEqual([])
+      expect(gap, `${size} at ${width}px`).toBeLessThanOrEqual(16)
+      expect(await sidewaysScroll(page)).toBe(0)
+    }
+  }
+})

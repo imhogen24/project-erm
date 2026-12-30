@@ -352,8 +352,10 @@
   z-index: 1;
 }
 
-/* A link on a line of its own in a row, with others right over and under it. */
-.look-press-link {
+/* A link on a line of its own in a row, with others right over and under it, and the one at
+   the end of a row that it opens. */
+.look-press-link,
+.look-list-action > .stretched-link:not([data-variant]) {
   color: var(--look-ink-full);
   text-decoration: underline;
   text-decoration-color: var(--look-line-strong);
@@ -549,9 +551,9 @@
     order: 1;
   }
 
-  /* Where nothing follows it, it ends where the band over the list does, however wide its
-     column is, so the states of two lists under each other end on one edge. */
-  .look-list-signs:not(.look-list-lined)
+  /* It ends on one edge in every row, as with less room, however wide its column is, and
+     so do the states of two lists under each other. */
+  .look-list-signs
     > :not(:has(> .look-list-action))
     .look-list-state.look-list-state:not([data-long="true"]) {
     align-items: flex-end;

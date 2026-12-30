@@ -134,15 +134,18 @@ export function LivePhaseProvider({
       <CommandMenu<AcademyRow>
         title="Search"
         placeholder="Search screens and phases"
+        // Only what leads to a page: the panels of minutes and standards are not here.
         groupsOf={(search) =>
-          commandGroupsOf(source, { minutes: [], records: [] }, search).map(
-            (group) => ({
-              ...group,
-              rows: group.rows.map((row) => ({
-                ...row,
-                sign: row.ring && <RingSign ring={row.ring} />,
-              })),
-            })
+          commandGroupsOf(source, { minutes: [], records: [] }, search).flatMap(
+            (group) => {
+              const rows = group.rows.flatMap((row) =>
+                row.action.kind === "page"
+                  ? [{ ...row, sign: row.ring && <RingSign ring={row.ring} /> }]
+                  : []
+              )
+
+              return rows.length > 0 ? [{ ...group, rows }] : []
+            }
           )
         }
         onPick={({ action }) => {

@@ -83,7 +83,15 @@ async function wrongOn(page: Page, address: string) {
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto(address)
+
+    const answer = await page.goto(address)
+
+    // Another page would be measured in its place, and pass without having been seen.
+    expect(answer?.ok(), `${address} opens`).toBe(true)
+    expect(new URL(page.url()).pathname, `${address} stays`).toBe(
+      address.split(/[?#]/)[0]
+    )
+
     await page.locator("html[data-hydrated]").waitFor()
     // Parts of a page that come after it.
     await expect(page.locator(".look-ghost:not(.look-design *)")).toHaveCount(0)
@@ -128,6 +136,15 @@ test("the screens of the family are among them", () => {
   ]) {
     expect(files).toContain(file)
   }
+})
+
+test("a screen that is not found, or leads to another, is not measured in its place", async ({
+  page,
+}) => {
+  await expect(wrongOn(page, "/demo/nothing")).rejects.toThrow(
+    "/demo/nothing opens"
+  )
+  await expect(wrongOn(page, "/projects")).rejects.toThrow("/projects stays")
 })
 
 test("a button of another height, a chip with a corner of its own, and a text, an ink, an icon and a row between two steps are found and named", async ({

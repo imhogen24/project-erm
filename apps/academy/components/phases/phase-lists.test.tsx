@@ -1,5 +1,6 @@
 // eslint-disable-next-line no-restricted-imports -- React's own, not the app's server/
 import { renderToStaticMarkup } from "react-dom/server"
+import type { ComponentProps } from "react"
 import { describe, expect, it } from "vitest"
 
 import { ChangesBox } from "./change-boxes"
@@ -71,8 +72,9 @@ describe("a request to change a phase", () => {
     screens: [{ toolId: "02A-D1.1", name: "Design Brief" }],
   }
 
-  const drawn = (more: object) =>
-    renderToStaticMarkup(<ChangesBox changes={[{ ...asked, ...more }]} />)
+  const drawn = (
+    more: Partial<ComponentProps<typeof ChangesBox>["changes"][number]>
+  ) => renderToStaticMarkup(<ChangesBox changes={[{ ...asked, ...more }]} />)
 
   it("has one ring before it, with its word at the end", () => {
     expect(ringsOf(drawn({}))).toEqual(["waiting"])

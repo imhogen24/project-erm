@@ -183,8 +183,100 @@ test("a switch turns all of it light, and the other shows it as on a phone", asy
   await scroll("Controls")
   await expect(tab("Controls")).toHaveAttribute("aria-current", "page")
 
+  // After a link was followed in it, a tab brings the family back.
+  await phone.getByRole("link", { name: /^P1 / }).first().click()
+  await expect(phone.getByRole("heading", { level: 1 })).not.toHaveText(
+    "The family"
+  )
+  await tab("Panels").click()
+  await expect(phone.getByRole("heading", { level: 1 })).toHaveText(
+    "The family"
+  )
+  await expect(
+    phone.getByRole("heading", { name: "Panels", exact: true })
+  ).toBeInViewport()
+
   await page.getByRole("switch", { name: "On a phone" }).click()
   await expect(part(page, "Rings")).toBeVisible()
+})
+
+test("every row of its search leads to a page", async ({ page }) => {
+  await open(page)
+  await page.keyboard.press("Control+k")
+
+  const search = page.getByPlaceholder("Search screens and phases")
+  const rows = page.getByRole("option")
+
+  await expect(rows.filter({ hasText: "Overview" })).toHaveCount(1)
+  await expect(rows.filter({ hasText: /^Open / })).toHaveCount(0)
+  await expect(page.getByText("Actions", { exact: true })).toHaveCount(0)
+
+  // The standards are found by what is typed, and their panel is not on this page.
+  for (const typed of ["minutes", "standards", "ISO 12100"]) {
+    await search.fill(typed)
+    await expect(rows).toHaveCount(0)
+  }
+
+  await search.fill("P1")
+  await rows.first().click()
+  await expect(page).toHaveURL(/\/demo\//)
+})
+
+test("a busy button says that it goes on, and one that is off that it cannot be pressed", async ({
+  page,
+}) => {
+  await open(page)
+
+  const cursors = await part(page, "Controls")
+    .locator('button[data-variant][data-size]:not([data-slot^="toggle"])')
+    .evaluateAll((all) =>
+      all.flatMap((button) =>
+        button.matches('[aria-disabled="true"], :disabled')
+          ? [
+              {
+                isBusy: button.matches('[aria-disabled="true"]'),
+                cursor: getComputedStyle(button).cursor,
+              },
+            ]
+          : []
+      )
+    )
+
+  expect(cursors).toHaveLength(8)
+
+  for (const { isBusy, cursor } of cursors) {
+    expect(cursor).toBe(isBusy ? "progress" : "not-allowed")
+  }
+})
+
+test("what is picked in a list and does not fit ends with an ellipsis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+
+  const picked = part(page, "Controls").locator('[data-slot="select-value"]')
+
+  await expect(picked).toHaveCount(3)
+
+  const cutOf = () =>
+    picked.evaluateAll((all) =>
+      all.map((each) => {
+        const { display, textOverflow } = getComputedStyle(each)
+
+        return {
+          isCut: each.scrollWidth > each.clientWidth,
+          // A flex box cuts its words in the middle of a letter, whatever it says.
+          endsWell: display === "block" && textOverflow === "ellipsis",
+        }
+      })
+    )
+
+  // As it is shown they have room.
+  expect(await cutOf()).toEqual(Array(3).fill({ isCut: false, endsWell: true }))
+
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" })
+  expect((await cutOf()).every(({ endsWell }) => endsWell)).toBe(true)
 })
 
 test("a button, a field, a list, a choice and a chip of one step are equally high, on one middle line, with the same space at their sides", async ({

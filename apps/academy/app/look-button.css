@@ -136,16 +136,6 @@ body
     text-decoration-color: var(--look-line-strong);
   }
 
-  /* In the corner of a page on a phone it stands in one line with the way back, and is drawn
-     as plainly. */
-  @media (max-width: 767px) {
-    .look-corner &:is([data-variant="outline"], [data-variant="secondary"]) {
-      border-color: transparent;
-      background: transparent;
-      color: var(--look-quiet);
-    }
-  }
-
   /* Pressed: a step stronger than under the pointer. */
   &:is(
       [data-variant="outline"],
@@ -159,6 +149,26 @@ body
     background: color-mix(in oklab, var(--foreground) 75%, transparent);
   }
 
+  /* In the corner of a page on a phone, such as Close project: plain words, as the way back
+     on the other side of its line, that end where the page does, and still as high as a
+     finger needs. It is said here alone, after every rule it takes back. */
+  @media (max-width: 767px) {
+    .look-corner &:is([data-variant="outline"], [data-variant="secondary"]) {
+      &,
+      &:is(:hover, :active, [aria-expanded="true"], [data-going]) {
+        border-width: 0;
+        background: transparent;
+        padding-inline: 0;
+        color: var(--look-quiet);
+        font-weight: var(--look-weight-normal);
+      }
+
+      &:is(:hover, :active) {
+        color: var(--foreground);
+      }
+    }
+  }
+
   /* Off: no fill, a hairline, and its words step back and can still be read. Busy is off for
      a moment: its words say what it does, it keeps the focus and takes no second press. */
   &:not([data-variant="link"]):is(:disabled, [aria-disabled="true"]):not(
@@ -170,6 +180,10 @@ body
     color: var(--look-off);
     cursor: not-allowed;
     opacity: 1;
+
+    &[aria-disabled="true"] {
+      cursor: progress;
+    }
   }
 
   &[data-variant="ghost"]:is(:disabled, [aria-disabled="true"]):not(
@@ -178,7 +192,8 @@ body
     border-color: transparent;
   }
 
-  &[aria-disabled="true"][data-variant] {
+  /* Words that are busy, which have no look of being off. */
+  &[data-variant="link"][aria-disabled="true"] {
     cursor: progress;
   }
 }

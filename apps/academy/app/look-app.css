@@ -274,18 +274,28 @@ body:not(:has(.look)) {
     border-radius: var(--look-corner-small);
   }
 
-  & .look-place-state {
+  /* On the phase's own page its number is all its name, and is never cut. With the text
+     twice as large the words after it give way. */
+  & .look-place[data-own="true"] .look-place-link {
     flex-shrink: 0;
+  }
+
+  & .look-place-state {
+    min-width: 0;
     padding-inline-end: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* On a phone there is no room for it beside the name of a screen: it is read out. */
+  /* On a phone there is no room for it beside the name of a screen: it is read out, from
+     where its ring stands. */
   @media (max-width: 767px) {
     & .look-place:not([data-own="true"]) .look-place-state {
       position: absolute;
       width: 1px;
       height: 1px;
+      margin-inline-start: 0.5rem;
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
@@ -346,16 +356,19 @@ body:not(:has(.look)) {
     font-weight: var(--look-weight-normal);
   }
 
-  /* A face is as high as the controls of its step, and its letters fill it the same. */
+  /* A face is as high as the controls of its step. In the small one two letters of a step
+     do not fit, so they are as large as its circle holds: a named exception, `DRAWN` in
+     e2e/support/family-lists.ts. */
   & .look-face {
-    --face-size: var(--look-control-small);
-    width: var(--face-size);
-    height: var(--face-size);
-    font-size: calc(var(--face-size) * 0.4);
+    width: var(--look-control-small);
+    height: var(--look-control-small);
+    font-size: calc(var(--look-control-small) * 0.46);
   }
 
   & .look-face[data-size="large"] {
-    --face-size: var(--look-control-normal);
+    width: var(--look-control-normal);
+    height: var(--look-control-normal);
+    font-size: var(--look-text-small);
   }
 
   /* ---- The dial, and the panel What is next ---- */
@@ -809,16 +822,6 @@ body:not(:has(.look)) {
     content: "";
   }
 
-  /* Yes or No beside a deliverable: two short words, as wide as a thumb. */
-  & .look-release .segmented-item[data-tone="good"] .segmented-icon {
-    color: inherit;
-  }
-
-  & .look-release .segmented-item {
-    min-width: 2.75rem;
-    padding-inline: 0.625rem;
-  }
-
   & .look-changed {
     display: flex;
     flex-direction: column;
@@ -848,8 +851,30 @@ body:not(:has(.look)) {
         );
       }
 
+      /* So that they still stand beside the name on the smallest phone. */
+      & .look-list-name {
+        flex-basis: 8rem;
+      }
+
       & .look-list-facts {
-        padding-inline-end: 6.5rem;
+        padding-inline-end: 6.75rem;
+      }
+    }
+  }
+
+  /* With the text twice as large they have a line of their own, and cover nothing. */
+  @container list (max-width: 17rem) {
+    & .look-release .look-list-row:has(.segmented) {
+      & .look-list-state {
+        margin-block: 0;
+      }
+
+      & .look-list-name {
+        flex-basis: auto;
+      }
+
+      & .look-list-facts {
+        padding-inline-end: 0;
       }
     }
   }
@@ -1548,27 +1573,6 @@ body:not(:has(.look)) {
     box-shadow: inset 0 0 0 1px var(--look-panel-line);
   }
 
-  /* Close project on a phone: plain words, as the way back on its other side, and still as
-     high as a finger needs. */
-  @media (max-width: 767px) {
-    & .look-corner button[data-variant][data-size]:not([data-slot^="toggle"]) {
-      &,
-      &:hover,
-      &[aria-expanded="true"] {
-        background: transparent;
-        box-shadow: none;
-        padding-inline: 0;
-        color: var(--look-quiet);
-        font-size: var(--look-text-small);
-        font-weight: var(--look-weight-normal);
-      }
-
-      &:hover {
-        color: var(--foreground);
-      }
-    }
-  }
-
   /* ---- Fields ---- */
 
   & :is(.select-trigger, .system-value) {
@@ -1587,6 +1591,13 @@ body:not(:has(.look)) {
     border-radius: var(--look-corner-small);
     box-shadow: none;
     transition: border-color var(--look-quick) ease;
+  }
+
+  /* What is picked and does not fit ends with an ellipsis. As a flex box it was cut in the
+     middle of a letter; one with a mark before its words stays one. */
+  & .select-trigger > [data-slot="select-value"]:not(:has(> *)) {
+    display: block;
+    text-overflow: ellipsis;
   }
 
   /* The one being typed in is unmistakable. */

@@ -69,7 +69,7 @@ export function ReleaseChoice({
         <SegmentedChoice
           label={`Checked by the team, ${item} ${deliverable}, required`}
           value={shown ? YES : NO}
-          choices={[{ value: YES, tone: "good" }, { value: NO }]}
+          choices={[{ value: YES }, { value: NO }]}
           onChange={(answer) => void pick(answer)}
         />
       ) : (

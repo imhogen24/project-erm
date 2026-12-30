@@ -7,6 +7,7 @@ import {
   DRAWS,
   isLeftOut,
   isUnder,
+  MEASURES,
   NOT_YET,
 } from "@/e2e/support/family-lists"
 import { scale } from "@/e2e/support/scale"
@@ -133,24 +134,65 @@ function declarationsOf(sheet: string) {
   return all
 }
 
+const LENGTH = /(?<![\w.-])\d*\.?\d+(?:rem|px|em|vh|svh|dvh)\b/
+
+const usedIn = (value: string) =>
+  [...value.matchAll(/var\((--[\w-]+)/g)].map(([, used]) => used!)
+
+// A size that was first given to a name of its own, also over a second name.
+function numberBehind(
+  name: string,
+  given: ReadonlyMap<string, readonly string[]>,
+  seen: readonly string[] = []
+): string | undefined {
+  if (scale.all.includes(name) || name in MEASURES || seen.includes(name)) {
+    return
+  }
+
+  for (const value of given.get(name) ?? []) {
+    const found = LENGTH.test(value)
+      ? value
+      : usedIn(value)
+          .map((used) => numberBehind(used, given, [...seen, name]))
+          .find((each) => each !== undefined)
+
+    if (found !== undefined) {
+      return found
+    }
+  }
+}
+
 function wrongInSheet(sheet: string) {
   const wrong: string[] = []
+  const all = declarationsOf(sheet)
+  const given = namesOf([...allDeclarations, ...all])
 
-  for (const { selector, name, value } of declarationsOf(sheet)) {
+  for (const { selector, name, value } of all) {
     const isDrawn = Object.keys(DRAWS).some((start) => selector.includes(start))
 
     // The window is no step, and what is read out only is one pixel.
     const plain = value.replaceAll(/\b100[sd]?vh\b/g, "")
 
-    if (
-      SIZED.test(name) &&
-      !isDrawn &&
-      plain !== "1px" &&
-      /(?<![\w.-])\d*\.?\d+(?:rem|px|em|vh|svh|dvh)\b/.test(plain)
-    ) {
+    if (SIZED.test(name) && !isDrawn && plain !== "1px" && LENGTH.test(plain)) {
       wrong.push(
         `${selector}: ${name} is ${value}, which is no name of the scale`
       )
+    }
+
+    if (scale.all.includes(name) && LENGTH.test(value)) {
+      wrong.push(`${selector}: ${name} is given ${value} outside the scale`)
+    }
+
+    if (SIZED.test(name) && !isDrawn) {
+      for (const used of usedIn(value)) {
+        const number = numberBehind(used, given)
+
+        if (number !== undefined) {
+          wrong.push(
+            `${selector}: ${name} takes ${used}, which is ${number} and no name of the scale`
+          )
+        }
+      }
     }
 
     if (
@@ -171,6 +213,23 @@ function wrongInSheet(sheet: string) {
 
   return wrong
 }
+
+// What each name is given, wherever it is.
+function namesOf(all: readonly { name: string; value: string }[]) {
+  const given = new Map<string, string[]>()
+
+  for (const { name, value } of all) {
+    if (name.startsWith("--")) {
+      given.set(name, [...(given.get(name) ?? []), value])
+    }
+  }
+
+  return given
+}
+
+const allDeclarations = sheets.flatMap((sheet) =>
+  declarationsOf(readFileSync(sheet, "utf8"))
+)
 
 const known = new Set([
   ...scale.all,
@@ -238,6 +297,28 @@ describe("the stylesheets", () => {
       `)
     ).toHaveLength(4)
   })
+
+  it("fails for a number that was first given to a name", () => {
+    expect(
+      wrongInSheet(`
+        .look-bar { --my-height: 2.1rem; height: var(--my-height); }
+        .look-tab { --my-line: var(--my-height); min-height: calc(var(--my-line) * 2); }
+      `)
+    ).toEqual([
+      ".look-bar: height takes --my-height, which is 2.1rem and no name of the scale",
+      ".look-tab: min-height takes --my-line, which is 2.1rem and no name of the scale",
+    ])
+
+    expect(
+      wrongInSheet(
+        ".look-bar { --my-height: var(--look-control-small); height: var(--my-height); }"
+      )
+    ).toEqual([])
+
+    expect(wrongInSheet(".look-bar { --look-control-small: 2.1rem; }")).toEqual(
+      [".look-bar: --look-control-small is given 2.1rem outside the scale"]
+    )
+  })
 })
 
 describe("the lists of what is left out", () => {
@@ -249,6 +330,10 @@ describe("the lists of what is left out", () => {
         (place) => !all.some((file) => isUnder(file, place))
       )
     ).toEqual([])
+
+    const given = namesOf(allDeclarations)
+
+    expect(Object.keys(MEASURES).filter((name) => !given.has(name))).toEqual([])
   })
 
   it("do not name what this family was made for", () => {

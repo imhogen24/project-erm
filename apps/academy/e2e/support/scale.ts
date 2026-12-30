@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { DRAWN } from "./family-lists"
+
 // The steps of the family, read from the one place where they have their names,
 // app/look-scale.css. A step that is added there is known to both tests.
 const css = readFileSync(join(process.cwd(), "app/look-scale.css"), "utf8")
@@ -30,6 +32,8 @@ export const scale = {
   inks: [...startingWith("--look-ink-"), ...startingWith("--look-tone-")],
   row: "--look-row-one",
   line: "--look-line-one",
+  // What is not measured against them.
+  drawn: Object.keys(DRAWN).join(", "),
 } as const
 
 export type Scale = typeof scale

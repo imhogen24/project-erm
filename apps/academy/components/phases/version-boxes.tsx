@@ -76,7 +76,7 @@ export function EarlierVersionsBox({
               <LookListAction label="Open">
                 <Link
                   href={versionPath(projectId, workbook, number)}
-                  className="stretched-link look-ink-full"
+                  className="stretched-link"
                 >
                   Open version {number}
                 </Link>

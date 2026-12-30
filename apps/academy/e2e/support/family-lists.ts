@@ -27,6 +27,33 @@ export const DRAWS = {
   ".look-ring-sheet": "The rings of /design, large enough to study.",
 } as const satisfies Record<string, string>
 
+// What is drawn and no text or sign of a step, by its selector, each with what it is. It is
+// not measured in e2e/family.spec.ts.
+export const DRAWN = {
+  ".look-dial": "A chart: how far a project or a phase is.",
+  ".look-face:not([data-size='large'])":
+    "The small face is as high as a chip, 24px, and two letters of 13px do not fit in its circle. They are 11px. Whose face it is stands in words beside it, or in the list of the team.",
+  ".look-ghost": "The bars of what is still being read.",
+  ".look-poster-ring > svg": "The ring of /design as large as a poster.",
+  ".look-ring-sheet svg": "The rings of /design, large enough to study.",
+  ".look-ring-seat": "The ring of a free place, as large as a face.",
+  ".look-round-link": "The logo.",
+  ".look-scale-corners": "The corners of the scale, drawn on /design.",
+  ".look-scale-spaces": "The spaces of the scale, drawn on /design.",
+  ".look-surfaces": "The surfaces, drawn on /design.",
+  "[data-slot='empty']": "It goes over with the screens of NOT_YET.",
+} as const satisfies Record<string, string>
+
+// Names that hold a measure of the frame and are no step of a control, a text or a corner,
+// each with what it is as high as. Any other name for a number has to be in look-scale.css.
+export const MEASURES = {
+  "--look-phone-bar":
+    "The bar over a page below 1280px, which others stand under.",
+  "--look-place":
+    "The slim bar that says where you are, which others stand under.",
+  "--look-gap": "The edge of the ground around the page beside the sidebar.",
+} as const satisfies Record<string, string>
+
 // Screens and parts that go over in the next issue, which empties this list.
 export const NOT_YET: readonly string[] = [
   "app/look-work.css",

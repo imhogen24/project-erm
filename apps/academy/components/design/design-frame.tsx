@@ -141,7 +141,8 @@ export function DesignFrame({
   const [phone, setPhone] = useState<Phone>()
   const open = useOpenPart(phone)
 
-  // The tabs lead to the parts of the page that is seen.
+  // The tabs lead to the parts of the page that is seen, also after a link in the phone led
+  // away from it.
   function leadPhone(event: MouseEvent) {
     const tab =
       event.target instanceof Element
@@ -150,7 +151,9 @@ export function DesignFrame({
 
     if (phone && tab) {
       event.preventDefault()
-      phone.page.location.assign(new URL(tab.hash, phone.page.location.href))
+      phone.page.location.assign(
+        new URL(`${DESIGN_PATH}${tab.hash}`, phone.page.location.origin)
+      )
     }
   }
 

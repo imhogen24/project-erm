@@ -65,9 +65,7 @@ export function ChangeRequestedBox({
     <div id={CHANGE_REQUEST_ID} tabIndex={-1} className="outline-none">
       <LookBlock
         title="Change requested"
-        foot={
-          children && <div className="flex flex-wrap gap-2">{children}</div>
-        }
+        foot={children && <div className="look-line">{children}</div>}
       >
         <LookDetails>
           <LookDetail label="What needs to change, and why" isWide>
@@ -141,6 +139,7 @@ export function ChangesBox({ changes }: { changes: Change[] }) {
       >
         {changes.map(({ result, decided, ...change }) => {
           const is = decided?.as ?? "waiting"
+
           const putBack =
             result?.kind === "put_back" ? result.reason : undefined
 

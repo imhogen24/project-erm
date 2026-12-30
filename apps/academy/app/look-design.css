@@ -379,7 +379,8 @@
   }
 
   & > [data-slot="select-trigger"] {
-    width: 14rem;
+    width: 16rem;
+    max-width: 100%;
   }
 }
 

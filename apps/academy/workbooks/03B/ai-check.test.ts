@@ -151,6 +151,10 @@ describe("P2.2 Time Study & OEE", () => {
 
     expect(at(29.9)).toEqual({ said: [], problem: undefined })
     expect(at(30)).toEqual({ said: [], problem: undefined })
+    // One decimal would say 100.0%, which looks allowed.
+    expect(at(30.01).said).toEqual([
+      expect.stringMatching(/^WS-04 has a performance of 100\.03\d*%\.$/),
+    ])
     expect(at(31.26)).toEqual({
       said: ["WS-04 has a performance of 104.2%."],
       problem: "Performance above 100%: WS-04.",

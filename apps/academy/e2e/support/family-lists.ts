@@ -65,6 +65,8 @@ export const MEASURES = {
     "The bar over a page below 1280px, which others stand under.",
   "--look-place":
     "The slim bar that says where you are, which others stand under.",
+  "--look-bar":
+    "The bar with the logo, on the landing page and before sign-in.",
   "--look-gap": "The edge of the ground around the page beside the sidebar.",
 } as const satisfies Record<string, string>
 

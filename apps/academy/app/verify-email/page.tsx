@@ -80,7 +80,7 @@ export default async function Page({
   return (
     <LookEntrance
       title="Check your email"
-      stage="drums"
+      stage="bench"
       footer={<Link href="/sign-in">Back to sign in</Link>}
     >
       <p>

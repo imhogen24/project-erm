@@ -1,0 +1,165 @@
+/* The pages before the app opens (components/look/entrance.tsx): where the form stands, the
+   panel beside it and the machine in that. How large a control is there stands in
+   look-family.css, under `.look-entrance`. */
+
+:root {
+  /* The form: its fields and its button are as wide as this. */
+  --look-entrance: 23.75rem;
+}
+
+.look-entrance {
+  display: grid;
+  min-height: 100svh;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  color: var(--look-quiet);
+}
+
+.look-entrance-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+/* The logo stands where it does on the landing page. */
+.look-entrance-bar {
+  display: flex;
+  height: var(--look-bar);
+  flex-shrink: 0;
+  align-items: center;
+  padding-inline: calc(var(--look-edge) + var(--look-inset));
+}
+
+/* One space between all that stands in the form, the same as between its fields. */
+.look-entrance-main {
+  display: flex;
+  width: 100%;
+  max-width: calc(var(--look-entrance) + 2 * var(--look-edge));
+  flex-direction: column;
+  gap: var(--look-space-6);
+  margin-inline: auto;
+  padding: var(--look-space-4) var(--look-edge) var(--look-space-6);
+  font-size: var(--look-text-normal);
+  line-height: var(--look-line-one);
+}
+
+.look-entrance-main > .look-page-title {
+  color: var(--look-ink-full);
+}
+
+/* What Send the link again will say takes no room before it says it. */
+.look-entrance-main [role="status"]:empty {
+  margin-top: calc(-1 * var(--look-space-3));
+}
+
+/* The way on under a form is as high as a finger needs, and moves nothing around it. */
+.look-entrance-foot a,
+.look-entrance-main p a {
+  position: relative;
+  color: var(--foreground);
+  font-weight: var(--look-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.look-entrance-foot a::after,
+.look-entrance-main p a::after {
+  content: "";
+  position: absolute;
+  inset: -0.875rem -0.5rem;
+}
+
+/* Show, in the middle of the password's height. The shared button goes down a pixel while it
+   is pressed, in place of that, so it would jump away from under the pointer. */
+.look-entrance-main input + button:active {
+  translate: 0 -50%;
+}
+
+/* ---- The machine ---- */
+
+/* On a phone: what the form leaves of the window, and nothing of its own. */
+.look-entrance-scene {
+  margin: 0 var(--look-gap) var(--look-gap);
+  container: look-entrance / size;
+}
+
+/* The panel of the app, with its edge, its corners and its light. */
+.look-entrance-panel {
+  display: none;
+  height: 100%;
+  place-items: center;
+  overflow: clip;
+  border: 1px solid var(--look-panel-line);
+  border-radius: var(--look-corner-large);
+  background:
+    radial-gradient(
+      70% 60% at 62% 58%,
+      var(--look-glow),
+      color-mix(in oklab, var(--look-glow) 40%, transparent) 50%,
+      transparent
+    ),
+    var(--look-panel-2);
+  box-shadow: inset 0 1px 0 var(--look-glint);
+}
+
+/* A smaller machine would be a crumb: without the room for it there is none. */
+@container look-entrance (min-height: 12rem) {
+  .look-entrance-panel {
+    display: grid;
+  }
+}
+
+/* As large as the panel lets it be whole. */
+.look-entrance-picture {
+  display: grid;
+  width: min(100cqw, 96cqh);
+  user-select: none;
+  pointer-events: none;
+}
+
+.look-entrance-picture > * {
+  grid-area: 1 / 1;
+  align-self: center;
+  /* A phase has more air over it than under its plate. */
+  translate: 0 -5%;
+}
+
+.look-entrance-picture > [data-of="opening"] {
+  translate: 0 -1.5%;
+}
+
+.look-entrance-picture[data-change="waiting"] > [data-picture="now"],
+.look-entrance-picture[data-change="done"] > [data-picture="before"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .look-entrance-picture > * {
+    transition: opacity 600ms ease;
+  }
+}
+
+/* ---- Two halves ---- */
+
+@media (min-width: 1024px) {
+  .look-entrance {
+    grid-template: auto / repeat(2, minmax(0, 1fr));
+  }
+
+  .look-entrance-side {
+    min-height: 100svh;
+  }
+
+  /* As much under it as the logo takes over it, so it stands in the middle of the window. */
+  .look-entrance-main {
+    flex: 1;
+    justify-content: center;
+    padding-block: 0 var(--look-bar);
+  }
+
+  .look-entrance-scene {
+    position: sticky;
+    top: var(--look-gap);
+    height: calc(100svh - 2 * var(--look-gap));
+    margin: var(--look-gap) var(--look-gap) var(--look-gap) 0;
+  }
+}

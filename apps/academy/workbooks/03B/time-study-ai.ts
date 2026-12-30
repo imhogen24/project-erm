@@ -6,7 +6,7 @@ import type {
   ScreenWarning,
 } from "@/lib/ai-check"
 import { workedCellsOf } from "@/lib/ai-worked-cells"
-import { isTooFast, studyTotals } from "@/lib/capacity-screens"
+import { isTooFast, performanceText, studyTotals } from "@/lib/capacity-screens"
 import { percentText } from "@/lib/process-steps"
 import {
   amountText,
@@ -97,7 +97,7 @@ function timeStudyWarnings({ values, around }: ScreenAnswers): ScreenWarning[] {
               kind: FASTER_THAN_POSSIBLE,
               place: at(OEE, id, "ideal"),
               key: id,
-              sentence: `${id} has a performance of ${percentText(performance)}.`,
+              sentence: `${id} has a performance of ${performanceText(performance ?? 0)}.`,
             },
           ]
         : []),

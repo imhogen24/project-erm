@@ -1,4 +1,5 @@
 import type { CheckedStream, UnitBalance } from "@/lib/mass-balance"
+import { rounded } from "@/lib/project-limits"
 import { INTERNAL, UNBALANCED } from "@/workbooks/03C/mass-balance-tables"
 
 // Two units that do not close, each by the same amount of the same material, most likely
@@ -16,7 +17,8 @@ export type SameGap = {
 
 const parts: readonly Part[] = ["water", "drySolids"]
 
-const toOneDecimal = (value: number) => Math.round(value * 10) / 10
+// Of 24.65 on both sides, what subtracting leaves behind may round one up and one down.
+const toOneDecimal = (value: number) => Math.round(rounded(value) * 10) / 10
 
 export function sameGapsOf(
   streams: readonly CheckedStream[],

@@ -2,20 +2,18 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
-import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
 import { ChangeToLecturer } from "@/components/groups/change-to-lecturer"
 import { AddAssociation, AddDepartment } from "@/components/groups/group-forms"
+import { LookBlock, LookNothing } from "@/components/look/block"
+import {
+  LookList,
+  LookListFact,
+  LookListName,
+  LookListRow,
+} from "@/components/look/list"
 import { groupName, groupPath, GROUPS_PATH } from "@/lib/groups"
 import { amStaff } from "@/lib/my-groups"
 import { requireSession } from "@/lib/session"
@@ -35,72 +33,57 @@ type Listed = {
 // One box: its groups, each opening its page, and the button that adds one.
 function GroupsBox({ title, one, many, groups, searched, add }: Listed) {
   const isDepartments = one === "department"
-  const nameColumn = isDepartments ? "Department" : "Association"
-
-  const columns = [
-    "SN",
-    nameColumn,
-    ...(isDepartments ? ["University"] : []),
-    "Contacts",
-  ]
-
-  const kinds: ColumnKind[] = [
-    "serial",
-    "text",
-    ...(isDepartments ? (["long"] as const) : []),
-    "short",
-  ]
+  const name = isDepartments ? "Department" : "Association"
 
   return (
-    <TableBox title={title}>
+    <LookBlock title={title} count={groups.length || undefined} foot={add}>
       {groups.length === 0 ? (
-        <EmptyState
-          size="inline"
-          className="p-4"
-          drawing={searched ? "bracket" : "flange"}
+        <LookNothing
           title={searched ? `No ${many} match the search` : `No ${many} yet`}
-          description={
-            searched ? undefined : `Press Add ${one} to list the first one.`
-          }
         />
       ) : (
-        <DataTable label={title} columns={columns} widths={widthsOf(kinds)}>
-          {groups.map((group, index) => (
-            <DataRow key={group.id}>
-              <DataCell label="SN">
-                <span className="tabular-nums">{index + 1}</span>
-              </DataCell>
-              <DataCell label={nameColumn}>
-                <Link
-                  href={groupPath(group.id)}
-                  className="w-fit [overflow-wrap:anywhere] underline-offset-4 hover:underline"
-                >
-                  {groupName(group)}
-                </Link>
-              </DataCell>
-              {isDepartments && (
-                <DataCell label="University">
-                  <span className="[overflow-wrap:anywhere]">
-                    {group.university}
-                  </span>
-                </DataCell>
-              )}
-              <DataCell label="Contacts">
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    group.contacts === 0 && "text-destructive"
+        <LookList
+          label={title}
+          columns={{ name, facts: ["Contacts"] }}
+          template="minmax(0, 1fr) max-content"
+        >
+          {groups.map((group) => (
+            <LookListRow
+              key={group.id}
+              opens
+              name={
+                <LookListName label={name}>
+                  <Link
+                    href={groupPath(group.id)}
+                    className="look-list-title stretched-link"
+                  >
+                    {groupName(group)}
+                  </Link>
+                  {isDepartments && (
+                    <span className="[overflow-wrap:anywhere]">
+                      {group.university}
+                    </span>
                   )}
-                >
-                  {group.contacts}
-                </span>
-              </DataCell>
-            </DataRow>
+                </LookListName>
+              }
+              facts={
+                <LookListFact label="Contacts" says>
+                  <span
+                    className={
+                      group.contacts === 0
+                        ? "look-bad tabular-nums"
+                        : "tabular-nums"
+                    }
+                  >
+                    {group.contacts}
+                  </span>
+                </LookListFact>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-      <div className="border-t border-foreground/20 p-4">{add}</div>
-    </TableBox>
+    </LookBlock>
   )
 }
 
@@ -135,12 +118,12 @@ export default async function Page({
         toolbar={
           <ListSearch
             label="Search departments and associations"
-            placeholder="Search by name or university"
+            placeholder="Name or university"
             query={search}
           />
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page">
           <GroupsBox
             title="Departments"
             one="department"

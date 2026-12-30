@@ -133,7 +133,7 @@ test("the supervisor opens only the thesis, whose page lists the test", async ({
 
   await signIn(page, supervisor.email)
   await page.goto("/reviews")
-  await expect(row(page, "Waiting for you", project.title)).toContainText(
+  await expect(row(page, "Phases", project.title)).toContainText(
     "For a thesis-only pass"
   )
   await page.goto(phase)

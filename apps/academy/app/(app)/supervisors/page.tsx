@@ -2,21 +2,22 @@ import { isEngineError } from "@imhogen/engine/errors"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { notFound } from "next/navigation"
 
-import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
-import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
+import { LookBlock, LookNothing } from "@/components/look/block"
 import {
-  ProjectCell,
-  SupervisorCell,
-  TeamCell,
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListPair,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import { LookWait } from "@/components/look/wait"
+import {
+  ProjectFact,
+  SupervisorName,
+  TeamFact,
 } from "@/components/supervisors/cells"
 import {
   DecisionButtons,
@@ -59,130 +60,123 @@ function focusAfter(requests: WaitingRequest[], index: number): string[] {
     .concat(DECIDED_ID)
 }
 
-function emailWords(isUniversityEmail: boolean | undefined) {
-  if (isUniversityEmail === undefined) {
-    return "-"
-  }
-
-  return isUniversityEmail ? "University email" : "Other email"
+// How long it has waited, and since when.
+function WaitingFact({ since, now }: { since: Date; now: Date }) {
+  return (
+    <LookListFact label="Waiting">
+      <LookWait since={since} now={now} />
+      <span className="whitespace-nowrap">{dayOf(since)}</span>
+    </LookListFact>
+  )
 }
 
 function WaitingBox({
   title,
   requests,
+  now,
   saysWhy = false,
 }: {
   title: string
   requests: WaitingRequest[]
+  now: Date
   // Why each is here, for what waits for IMHOGEN.
   saysWhy?: boolean
 }) {
-  const columns = [
-    "SN",
-    "Project",
-    "Team",
-    "Supervisor",
-    "Email",
-    "Waiting",
-    ...(saysWhy ? ["Why it is here"] : []),
-    "Decision",
-  ]
-
-  const kinds: ColumnKind[] = [
-    "serial",
-    "text",
-    "text",
-    "text",
-    "standard",
-    "standard",
-    ...(saysWhy ? (["standard"] as const) : []),
-    "short",
-  ]
-
   return (
-    <TableBox title={title}>
+    <LookBlock title={title} count={requests.length || undefined}>
       {requests.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title="Nobody is waiting" />
+        <LookNothing title="Nobody is waiting" />
       ) : (
-        <DataTable
+        <LookList
           label={title}
-          columns={columns}
-          widths={widthsOf(kinds)}
-          keepsLast
+          columns={{
+            name: "Supervisor",
+            state: "Email",
+            facts: [
+              "Project",
+              "Team",
+              "Waiting",
+              ...(saysWhy ? ["Why it is here"] : []),
+            ],
+            action: "Decision",
+          }}
+          template="minmax(0, 1fr) minmax(0, 1.1fr) 12rem 8.5rem 10rem"
         >
           {requests.map((request, index) => (
-            <DataRow key={request.id}>
-              <DataCell label="SN">
-                <span className="tabular-nums">{index + 1}</span>
-              </DataCell>
-              <ProjectCell project={request.project} />
-              <TeamCell team={request} />
-              <SupervisorCell supervisor={request.supervisor} />
-              <DataCell label="Email">
-                <Line
-                  className={cn(
-                    request.isUniversityEmail === false && "text-destructive"
+            <LookListRow
+              key={request.id}
+              name={<SupervisorName supervisor={request.supervisor} />}
+              state={
+                <LookListState label="Email">
+                  {request.isUniversityEmail !== undefined && (
+                    <span
+                      data-open={!request.isUniversityEmail}
+                      className="status-chip"
+                    >
+                      {request.isUniversityEmail
+                        ? "University email"
+                        : "Other email"}
+                    </span>
                   )}
-                >
-                  {emailWords(request.isUniversityEmail)}
-                </Line>
-              </DataCell>
-              <DataCell label="Waiting">
-                <Line>{request.waited}</Line>
-                <Line quiet className="whitespace-nowrap">
-                  {dayOf(request.askedAt)}
-                </Line>
-              </DataCell>
-              {saysWhy && (
-                <DataCell label="Why it is here">
-                  <Line>
-                    {request.imhogenReason &&
-                      imhogenReasonNames[request.imhogenReason]}
-                  </Line>
-                </DataCell>
-              )}
-              <DataCell label="Decision">
-                <DecisionButtons
-                  requestId={request.id}
-                  supervisor={request.supervisor.name}
-                  titleLabel={
-                    listNames[
-                      request.teamKind === "university_course"
-                        ? "department"
-                        : "association"
-                    ].personTitle
-                  }
-                  asks={request.asks}
-                  focusAfter={focusAfter(requests, index)}
-                />
-              </DataCell>
-            </DataRow>
+                </LookListState>
+              }
+              facts={
+                <>
+                  <LookListPair>
+                    <ProjectFact project={request.project} />
+                    <TeamFact team={request} />
+                  </LookListPair>
+                  <LookListPair>
+                    <WaitingFact since={request.askedAt} now={now} />
+                    {saysWhy && (
+                      <LookListFact label="Why it is here">
+                        {request.imhogenReason &&
+                          imhogenReasonNames[request.imhogenReason]}
+                      </LookListFact>
+                    )}
+                  </LookListPair>
+                </>
+              }
+              action={
+                <LookListAction label="Decision">
+                  <DecisionButtons
+                    requestId={request.id}
+                    supervisor={request.supervisor.name}
+                    titleLabel={
+                      listNames[
+                        request.teamKind === "university_course"
+                          ? "department"
+                          : "association"
+                      ].personTitle
+                    }
+                    asks={request.asks}
+                    focusAfter={focusAfter(requests, index)}
+                  />
+                </LookListAction>
+              }
+            />
           ))}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }
-
-const TYPED = "[overflow-wrap:anywhere] whitespace-pre-line"
 
 function WhyReplaced({ why }: Pick<ReplacementSeen, "why">) {
   switch (why.kind) {
     case "asked":
       return (
         <>
-          <Line>{replacementReasonNames[why.reason]}</Line>
-          {why.details && (
-            <Line quiet className={TYPED}>
-              {why.details}
-            </Line>
-          )}
+          <span className="text-(--text-body)">
+            {replacementReasonNames[why.reason]}
+          </span>
+          {why.details && <Line typed>{why.details}</Line>}
         </>
       )
     case "declined":
     case "refused":
     case "unanswered":
-      return <Line className="text-destructive">{lastChosenText(why)}</Line>
+      return <Line className="look-bad">{lastChosenText(why)}</Line>
   }
 }
 
@@ -195,82 +189,79 @@ const focusAfterReplacing = (teams: ReplacementSeen[], index: number) =>
 
 function ToReplaceBox({
   teams,
+  now,
   saysWith,
 }: {
   teams: ReplacementSeen[]
+  now: Date
   // Whom each waits for, for staff, who see them all.
   saysWith: boolean
 }) {
   const title = "Supervisors to replace"
 
   return (
-    <TableBox title={title}>
+    <LookBlock title={title} count={teams.length || undefined}>
       {teams.length === 0 ? (
-        <EmptyState size="inline" className="p-4" title="Nobody to replace" />
+        <LookNothing title="Nobody to replace" />
       ) : (
-        <DataTable
+        <LookList
           label={title}
-          columns={[
-            "SN",
-            "Project",
-            "Team",
-            "Supervisor",
-            "Reason",
-            "Asked by",
-            "Waiting",
-            ...(saysWith ? ["With"] : []),
-            "Decision",
-          ]}
-          widths={widthsOf([
-            "serial",
-            "text",
-            "text",
-            "text",
-            "text",
-            "standard",
-            "standard",
-            ...(saysWith ? (["standard"] as const) : []),
-            "short",
-          ])}
-          keepsLast
+          columns={{
+            name: "Supervisor",
+            facts: [
+              "Project",
+              "Team",
+              "Reason",
+              "Asked by",
+              "Waiting",
+              ...(saysWith ? ["With"] : []),
+            ],
+            action: "Decision",
+          }}
+          template="minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) 12rem minmax(10rem, max-content)"
         >
           {teams.map((team, index) => {
             const focusAfter = focusAfterReplacing(teams, index)
 
             return (
-              <DataRow key={team.id}>
-                <DataCell label="SN">
-                  <span className="tabular-nums">{index + 1}</span>
-                </DataCell>
-                <ProjectCell project={team.project} />
-                <TeamCell team={team} />
-                <SupervisorCell supervisor={team.supervisor} />
-                <DataCell label="Reason" className="@xl:min-w-48">
-                  <WhyReplaced why={team.why} />
-                </DataCell>
-                <DataCell label="Asked by">
-                  <Line>{team.why.kind === "asked" ? team.why.by : "-"}</Line>
-                </DataCell>
-                <DataCell label="Waiting">
-                  <Line>{team.waited}</Line>
-                  <Line quiet className="whitespace-nowrap">
-                    {dayOf(team.waitingSince)}
-                  </Line>
-                </DataCell>
-                {saysWith && (
-                  <DataCell label="With">
-                    <Line>
-                      {team.waitsFor === "imhogen" ? "IMHOGEN" : "The contact"}
-                    </Line>
-                    {team.imhogenReason && (
-                      <Line quiet>
-                        {imhogenReasonNames[team.imhogenReason]}
-                      </Line>
-                    )}
-                  </DataCell>
-                )}
-                <DataCell label="Decision">
-                  <div className="flex gap-2 @xl:flex-col">
+              <LookListRow
+                key={team.id}
+                name={<SupervisorName supervisor={team.supervisor} />}
+                facts={
+                  <>
+                    <LookListPair>
+                      <ProjectFact project={team.project} />
+                      <TeamFact team={team} />
+                    </LookListPair>
+                    <LookListPair>
+                      <LookListFact label="Reason">
+                        <WhyReplaced why={team.why} />
+                      </LookListFact>
+                      <LookListFact label="Asked by" says>
+                        {team.why.kind === "asked" && team.why.by}
+                      </LookListFact>
+                    </LookListPair>
+                    <LookListPair>
+                      <WaitingFact since={team.waitingSince} now={now} />
+                      {saysWith && (
+                        <LookListFact label="With" says>
+                          <span>
+                            {team.waitsFor === "imhogen"
+                              ? "IMHOGEN"
+                              : "The contact"}
+                          </span>
+                          {team.imhogenReason && (
+                            <Line quiet>
+                              {imhogenReasonNames[team.imhogenReason]}
+                            </Line>
+                          )}
+                        </LookListFact>
+                      )}
+                    </LookListPair>
+                  </>
+                }
+                action={
+                  <LookListAction label="Decision">
                     <ReplaceSupervisor
                       projectId={team.projectId}
                       project={team.project.name}
@@ -288,65 +279,63 @@ function ToReplaceBox({
                         focusAfter={focusAfter}
                       />
                     )}
-                  </div>
-                </DataCell>
-              </DataRow>
+                  </LookListAction>
+                }
+              />
             )
           })}
-        </DataTable>
+        </LookList>
       )}
-    </TableBox>
+    </LookBlock>
   )
 }
 
 function DecidedBox({ requests }: { requests: DecidedRequest[] }) {
   return (
     // Takes the focus once the last waiting request is decided.
-    <div id={DECIDED_ID} tabIndex={-1} className="outline-none">
-      <TableBox title="Decided">
-        {requests.length === 0 ? (
-          <EmptyState
-            size="inline"
-            className="p-4"
-            title="Nothing decided yet"
-          />
-        ) : (
-          <DataTable
-            label="Decided"
-            columns={["SN", "Project", "Supervisor", "Result", "Decided"]}
-            widths={widthsOf(["serial", "text", "text", "long", "standard"])}
-          >
-            {requests.map((request, index) => (
-              <DataRow key={request.id}>
-                <DataCell label="SN">
-                  <span className="tabular-nums">{index + 1}</span>
-                </DataCell>
-                <ProjectCell project={request.project} />
-                <SupervisorCell supervisor={request.supervisor} />
-                <DataCell label="Result">
-                  {request.reason ? (
-                    <>
-                      <Line className="text-destructive">{request.result}</Line>
-                      <Line quiet className="whitespace-pre-line">
-                        {request.reason}
-                      </Line>
-                    </>
-                  ) : (
-                    <Line>{request.result}</Line>
-                  )}
-                </DataCell>
-                <DataCell label="Decided">
-                  <Line className="whitespace-nowrap">
-                    {dayOf(request.decidedAt)}
-                  </Line>
-                  <Line quiet>{request.decidedBy ?? "On the list"}</Line>
-                </DataCell>
-              </DataRow>
-            ))}
-          </DataTable>
-        )}
-      </TableBox>
-    </div>
+    <LookBlock
+      id={DECIDED_ID}
+      title="Decided"
+      count={requests.length || undefined}
+      isQuiet
+    >
+      {requests.length === 0 ? (
+        <LookNothing title="Nothing decided yet" />
+      ) : (
+        <LookList
+          label="Decided"
+          columns={{
+            name: "Supervisor",
+            facts: ["Project", "Result", "Decided"],
+          }}
+          template="minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.2fr) 10rem"
+        >
+          {requests.map((request) => (
+            <LookListRow
+              key={request.id}
+              name={<SupervisorName supervisor={request.supervisor} />}
+              facts={
+                <>
+                  <ProjectFact project={request.project} />
+                  <LookListFact label="Result">
+                    <Line className={request.reason ? "look-bad" : undefined}>
+                      {request.result}
+                    </Line>
+                    {request.reason && <Line typed>{request.reason}</Line>}
+                  </LookListFact>
+                  <LookListFact label="Decided">
+                    <span className="whitespace-nowrap">
+                      {dayOf(request.decidedAt)}
+                    </span>
+                    <span>{request.decidedBy ?? "On the list"}</span>
+                  </LookListFact>
+                </>
+              }
+            />
+          ))}
+        </LookList>
+      )}
+    </LookBlock>
   )
 }
 
@@ -372,15 +361,18 @@ export default async function Page() {
   const { isStaff, forImhogen, forContact, toReplace, decided, count } =
     await readRequests()
 
+  const now = new Date()
+
   return (
     <AppFrame current={SUPERVISORS_PATH}>
       <PageSheet
         title="Supervisors to confirm or replace"
         below={<p className="text-sm text-muted-foreground">{count} waiting</p>}
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page">
           {isStaff && (
             <WaitingBox
+              now={now}
               title="Waiting for IMHOGEN"
               requests={forImhogen}
               saysWhy
@@ -389,8 +381,9 @@ export default async function Page() {
           <WaitingBox
             title={isStaff ? "Waiting for a contact" : "Waiting for you"}
             requests={forContact}
+            now={now}
           />
-          <ToReplaceBox teams={toReplace} saysWith={isStaff} />
+          <ToReplaceBox now={now} teams={toReplace} saysWith={isStaff} />
           <DecidedBox requests={decided} />
         </div>
       </PageSheet>

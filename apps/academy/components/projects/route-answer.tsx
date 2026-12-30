@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { LookDetail } from "@/components/look/details"
 import { questions } from "@/components/projects/form-section"
 import { RouteSummary } from "@/components/projects/route-summary"
 import { outputNames } from "@/lib/project-fields"
@@ -14,12 +15,9 @@ export function Answer({
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">{label}</span>
-      <span className="[overflow-wrap:anywhere] whitespace-pre-line text-[var(--text-body)]">
-        {children}
-      </span>
-    </div>
+    <LookDetail label={label}>
+      <span className="whitespace-pre-line text-foreground">{children}</span>
+    </LookDetail>
   )
 }
 

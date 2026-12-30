@@ -653,7 +653,6 @@ for (const colorScheme of ["dark", "light"] as const) {
     const context = await browser.newContext({ colorScheme })
     const page = await context.newPage()
 
-    await page.emulateMedia({ colorScheme })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/demo")
 

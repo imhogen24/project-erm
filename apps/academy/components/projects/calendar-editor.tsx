@@ -4,16 +4,13 @@ import { useState } from "react"
 
 import { DatePicker } from "@imhogen/ui/components/date-picker"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
-import {
-  ActionButton,
-  SheetActions,
-} from "@imhogen/ui/components/sheet-actions"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
+import { LookDock } from "@/components/look/dock"
 import {
   CalendarFields,
   CalendarTable,
-  CalendarWarnings,
   type CalendarFacts,
 } from "@/components/projects/calendar-table"
 import {
@@ -58,9 +55,11 @@ export function CalendarEditor({
   facts,
   saved,
   seen,
+  today,
 }: {
   projectId: string
   facts: CalendarFacts
+  today: string
   // As the server holds it, empty for a project with none.
   saved: CalendarForm
   seen?: Seen
@@ -169,6 +168,7 @@ export function CalendarEditor({
       <LeaveGuard active={isDirty && !busy} flush={async () => false} />
       <CalendarFields
         facts={facts}
+        calendar={form}
         startLabel={
           <label htmlFor={START_ID}>Semester Project Start Date *</label>
         }
@@ -183,10 +183,10 @@ export function CalendarEditor({
         />
         {error("startDate", START_ID)}
       </CalendarFields>
-      <CalendarWarnings facts={facts} calendar={form} />
       <CalendarTable
         facts={facts}
         calendar={form}
+        today={today}
         target={({ number }, value) => {
           const id = targetId(number)
           const field = `P${number}`
@@ -210,9 +210,9 @@ export function CalendarEditor({
           )
         }}
       />
-      {refused && <FieldError role="alert">{refused}</FieldError>}
-      <SheetActions message={message}>
-        <ActionButton
+      <LookDock message={message} refusal={refused}>
+        <Button
+          type="button"
           variant="ghost"
           disabled={
             isBusy || form.startDate === "" || form.startDate >= facts.defence
@@ -222,21 +222,23 @@ export function CalendarEditor({
           }
         >
           Spread the phases again
-        </ActionButton>
-        <ActionButton
+        </Button>
+        <Button
+          type="button"
           variant="secondary"
           disabled={isBusy}
           onClick={() => void send("saving", saveCalendarAction)}
         >
           {busy === "saving" ? "Saving…" : "Save draft"}
-        </ActionButton>
-        <ActionButton
+        </Button>
+        <Button
+          type="button"
           disabled={isBusy}
           onClick={() => void send("proposing", proposeCalendarAction)}
         >
           {busy === "proposing" ? "Proposing…" : "Propose to supervisor"}
-        </ActionButton>
-      </SheetActions>
+        </Button>
+      </LookDock>
     </>
   )
 }

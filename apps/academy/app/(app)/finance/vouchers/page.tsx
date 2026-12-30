@@ -50,7 +50,7 @@ export default async function Page({
         toolbar={
           <ListSearch
             label="Search vouchers"
-            placeholder="Search by department, university or code"
+            placeholder="Name, university or code"
             query={search}
           />
         }

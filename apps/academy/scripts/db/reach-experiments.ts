@@ -2,6 +2,7 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { createFakeTransport } from "@imhogen/engine/email"
 
 import type { Database } from "@/db"
+import type { JsonObject } from "@/db/schema"
 import {
   ANALYSIS_AND_NCR,
   DOE_PLAN,
@@ -80,6 +81,7 @@ export async function reachExperiments(
     by,
     team,
     isDisproved = false,
+    answers = {},
   }: {
     requestId: string
     // As handInPhases takes it: only for a project that is no sample.
@@ -89,6 +91,8 @@ export async function reachExperiments(
     team?: readonly SeedPerson[]
     // Whether the tests refute the hypothesis the idea depends on.
     isDisproved?: boolean
+    // Other answers than the usual ones of P6.2 and P6.3, by the ID of the screen.
+    answers?: Readonly<Record<string, JsonObject>>
   }
 ): Promise<void> {
   const reached = await handInPhases(database, idOf, {
@@ -170,7 +174,7 @@ export async function reachExperiments(
     {
       by,
       toolId: PRE_TEST,
-      values: samplePreTest,
+      values: answers[PRE_TEST] ?? samplePreTest,
       drawings: [{ field: "rigPhoto", picture: "dryer-test-rig" }],
     },
   ])
@@ -185,7 +189,9 @@ export async function reachExperiments(
       {
         by,
         toolId: RAW_TEST_DATA,
-        values: isDisproved ? refutingTestData : sampleTestData,
+        values:
+          answers[RAW_TEST_DATA] ??
+          (isDisproved ? refutingTestData : sampleTestData),
       },
       {
         by,

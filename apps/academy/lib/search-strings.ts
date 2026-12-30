@@ -58,3 +58,25 @@ export function keepsSearchWords(before: string, after: string): boolean {
     [...was.loose].every((word) => is.loose.has(word))
   )
 }
+
+// Whether a search has a word or a quoted phrase that the one before does not.
+export function addsSearchWords(before: string, after: string): boolean {
+  const was = wordsOf(before)
+  const is = wordsOf(after)
+  const known = new Set([...was.quoted, ...was.loose])
+
+  return [...is.quoted, ...is.loose].some(
+    (words) => words !== "" && !known.has(words)
+  )
+}
+
+const exclusionsIn = (search: string) =>
+  (
+    plain(search)
+      .replace(QUOTED, " ")
+      .match(/\bnot\b/g) ?? []
+  ).length
+
+// Whether a search leaves out more than the one before. A NOT in quotes is text.
+export const excludesMore = (before: string, after: string): boolean =>
+  exclusionsIn(after) > exclusionsIn(before)

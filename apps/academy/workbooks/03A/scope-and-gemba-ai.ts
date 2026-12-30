@@ -54,7 +54,7 @@ const inOneLine = (text: string) =>
   text.trim().replace(/\s+/g, " ").toLowerCase()
 
 // The row that takes in, with the one just before it as its second row and a quote from
-// that one.
+// what that one hands over, or to whom.
 function isHandover(
   { rowId, secondRowId, quote }: CandidateSuggestion,
   { screen }: SentAnswers
@@ -65,8 +65,8 @@ function isHandover(
   return (
     before !== undefined &&
     before.key === secondRowId &&
-    Object.values(before.cells).some((held) =>
-      inOneLine(held).includes(inOneLine(quote))
+    [before.cells.output, before.cells.customer].some((held) =>
+      inOneLine(held ?? "").includes(inOneLine(quote))
     )
   )
 }

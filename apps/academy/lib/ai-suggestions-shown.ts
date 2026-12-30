@@ -14,6 +14,8 @@ import { z } from "zod"
 
 import type { SuggestedCells } from "@/db/ai-lists"
 import {
+  otherHeldKey,
+  linkedCellOf,
   secondRowKey,
   type NotedItems,
   type ScreenProposal,
@@ -21,7 +23,7 @@ import {
   type ShownScreenProposal,
   type StoredScreenAiEntry,
 } from "@/lib/ai-check"
-import { tableOf } from "@/lib/gate"
+import { tableOf, type GateWork } from "@/lib/gate"
 
 // What a screen check proposes and notes, as the page shows and applies it: pure, for the
 // browser and the server. Knows no workbook: what a suggestion is about comes with it
@@ -124,29 +126,59 @@ export function notedItemsIn(
 
 const second = secondRowKey("")
 
+const otherScreen = otherHeldKey("")
+
 // Whether the cells a suggestion is about hold what the AI read, and those of its second
 // row too. Exactly, as the checks compare it: once a note is hidden, a new one may come.
+// What it rests on from another screen is judged on the server, at the next check.
 const holdsStill = (
   held: SuggestedCells,
   row: JsonObject,
   secondRow: JsonObject | undefined
 ) =>
-  Object.entries(held).every(([key, was]) =>
-    key.startsWith(second)
-      ? secondRow !== undefined &&
-        screenTextIn(secondRow, key.slice(second.length)) === was
-      : screenTextIn(row, key) === was
+  Object.entries(held).every(
+    ([key, was]) =>
+      key.startsWith(otherScreen) ||
+      (key.startsWith(second)
+        ? secondRow !== undefined &&
+          screenTextIn(secondRow, key.slice(second.length)) === was
+        : screenTextIn(row, key) === was)
   )
+
+type Records = GateWork["records"]
+
+// Whether the row on another screen that a note rests on still says what the AI read. A
+// screen that is not among the records says nothing.
+function holdsElsewhere(
+  held: SuggestedCells,
+  row: JsonObject,
+  records: Records
+) {
+  return Object.entries(held).every(([key, was]) => {
+    const to = linkedCellOf(key)
+    const screen = to && records[to.toolId]
+
+    if (!to || !screen) {
+      return true
+    }
+
+    const picked = rowById(screen, to.table, screenTextIn(row, to.cell))
+
+    return picked !== undefined && screenTextIn(picked.row, to.column) === was
+  })
+}
 
 type StoredNote = Extract<StoredScreenAiEntry, { entryKind: "note" }>
 
 // Whether a waiting note still applies to its row as it is now. One about the items of a
 // list goes as soon as one of the texts does, and one about a cell once the cell changed.
-// For a field outside a table, `row` is the answers of the screen.
+// For a field outside a table, `row` is the answers of the screen. `records` are those of
+// the screens around it, for a note that rests on a row of one.
 export function isNoteActive(
   { place, held = {}, items }: Pick<StoredNote, "place" | "held" | "items">,
   row: JsonObject | undefined,
-  secondRow?: JsonObject
+  secondRow?: JsonObject,
+  records: Records = {}
 ): boolean {
   if (place.type === "gridCell") {
     return true
@@ -160,7 +192,11 @@ export function isNoteActive(
     return notedItemsIn(items, row[place.column]) !== undefined
   }
 
-  return holdsStill(held, row, secondRow)
+  const own = Object.fromEntries(
+    Object.entries(held).filter(([key]) => !linkedCellOf(key))
+  )
+
+  return holdsStill(own, row, secondRow) && holdsElsewhere(held, row, records)
 }
 
 const capitalised = (word: string) =>

@@ -33,6 +33,8 @@ export const DRAWS = {
 // not measured in e2e/family.spec.ts.
 export const DRAWN = {
   ".look-dial": "A chart: how far a project or a phase is.",
+  ".look-entrance-main > .look-heading":
+    "The title of a page before the app opens, in the size of the landing page. It goes over with components/look/entrance.tsx.",
   ".look-face:not([data-size='large'])":
     "The small face is as high as a chip, 24px, and two letters of 13px do not fit in its circle. They are 11px. Whose face it is stands in words beside it, or in the list of the team.",
   ".drawing-preview": "A drawing or a picture that somebody put in.",

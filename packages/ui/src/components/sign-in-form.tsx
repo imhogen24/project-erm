@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { EnvelopeSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react"
@@ -31,9 +32,12 @@ type Values = z.infer<ReturnType<typeof schemaWith>>
 
 export function SignInForm({
   exampleEmail,
+  forgotPasswordPath,
 }: {
   // Shown in the empty email field, and named when an address is refused.
   exampleEmail: string
+  // Where somebody asks for a new password. Left out, there is no link to it.
+  forgotPasswordPath?: string
 }) {
   const router = useRouter()
   const [failed, setFailed] = useState<string | null>(null)
@@ -131,6 +135,12 @@ export function SignInForm({
             </Field>
           )}
         />
+        {forgotPasswordPath && (
+          // Outside the field, whose label names the input alone.
+          <p>
+            <Link href={forgotPasswordPath}>Forgot your password?</Link>
+          </p>
+        )}
         <Button
           type="submit"
           size="lg"

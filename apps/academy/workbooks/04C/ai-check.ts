@@ -6,7 +6,12 @@ import type {
   WorkbookAiCheck,
 } from "@/lib/ai-check"
 import { sentRowOf } from "@/lib/ai-rule-parts"
-import { isClosedSearch, keepsSearchWords } from "@/lib/search-strings"
+import {
+  addsSearchWords,
+  excludesMore,
+  isClosedSearch,
+  keepsSearchWords,
+} from "@/lib/search-strings"
 import { sharedIdentifiers } from "@/lib/source-identifiers"
 import {
   EVIDENCE_AND_PRIOR_ART,
@@ -137,7 +142,10 @@ You may propose a change only for scope of reviews, and for query of a search th
     const given = suggestion.cells.query
 
     return given === undefined ||
-      (isClosedSearch(given) && keepsSearchWords(query, given))
+      (isClosedSearch(given) &&
+        keepsSearchWords(query, given) &&
+        addsSearchWords(query, given) &&
+        !excludesMore(query, given))
       ? "keep"
       : "drop"
   },

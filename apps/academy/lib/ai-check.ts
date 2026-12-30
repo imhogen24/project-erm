@@ -130,6 +130,23 @@ export type RestsOn = {
   second?: readonly string[]
   // Of the row its item is, where the items are rows of a table of the same screen.
   item?: readonly string[]
+  // Values of other screens, such as a load's design load, by a key of their own. A pure
+  // function. The next check judges them, and lets a waiting note go once one changed.
+  elsewhere?: (
+    note: Pick<CandidateSuggestion, "rowId" | "reason">,
+    sent: SentAnswers
+  ) => SuggestedCells
+  // Of the row on another screen that a cell of its own row picks. Only for a note at a
+  // cell of a table, without a second row.
+  linked?: readonly LinkedCell[]
+}
+
+export type LinkedCell = {
+  // Of the note's own row, with the ID of the other one.
+  cell: string
+  toolId: string
+  table: string
+  column: string
 }
 
 // A list or a table the AI may add to. A kind that adds does nothing else.
@@ -218,6 +235,29 @@ export const secondRowKey = (cell: string) => `second:${cell}`
 
 // The same for a cell of the row its item is.
 export const itemRowKey = (cell: string) => `item:${cell}`
+
+// The key in `held` for a value on another screen that a note rests on (such as a load's
+// design load). Checked on the server at the next check, and ignored in the browser.
+export const otherHeldKey = (key: string) => `other:${key}`
+
+const LINKED = "linked:"
+
+// The same for a cell of a row on another screen. The key says where that is, so a note can
+// be compared with the records alone. No key and no ID of a screen has a slash.
+export const linkedCellKey = ({ cell, toolId, table, column }: LinkedCell) =>
+  `${LINKED}${[cell, toolId, table, column].join("/")}`
+
+export function linkedCellOf(key: string): LinkedCell | undefined {
+  if (!key.startsWith(LINKED)) {
+    return undefined
+  }
+
+  const [cell = "", toolId = "", table = "", column = ""] = key
+    .slice(LINKED.length)
+    .split("/")
+
+  return { cell, toolId, table, column }
+}
 
 const textList = z.array(z.string()).catch([])
 

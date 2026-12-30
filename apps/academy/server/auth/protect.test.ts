@@ -55,6 +55,9 @@ describe("what a signed-out person can open in Academy", () => {
       "/sign-in",
       "/sign-up",
       "/verify-email",
+      "/forgot-password",
+      "/reset-password",
+      "/reset-password?token=some-token",
       "/api/auth/sign-up/email",
       "/demo",
       "/design",
@@ -109,6 +112,7 @@ describe("what a signed-out person can open in Academy", () => {
       "/welcome",
       "/nothing",
       "/sign-up/more",
+      "/reset-password/some-token",
       "/invite/token",
       "/demonstration",
       "/design/more",
@@ -168,7 +172,7 @@ describe("someone signed in who has not set up their account", () => {
     expect(await sentTo("/design", cookie)).toBeNull()
   })
 
-  it("is sent to the form from every page, but not from signing out or a confirm link", async () => {
+  it("is sent to the form from every page, but not from signing out, a confirm link or a reset link", async () => {
     const { cookie } = await signedIn()
 
     for (const path of [
@@ -178,6 +182,9 @@ describe("someone signed in who has not set up their account", () => {
       "/sign-in",
       "/sign-up",
       "/verify-email",
+      "/forgot-password",
+      "/forgot-password?token=some-token",
+      "/reset-password",
       "/demo",
       "/demo/tools/02A-P1.6",
     ]) {
@@ -189,6 +196,7 @@ describe("someone signed in who has not set up their account", () => {
       "/welcome?as=lecturer",
       "/api/auth/sign-out",
       "/verify-email?token=another-account",
+      "/reset-password?token=another-account",
     ]) {
       expect(await sentTo(path, cookie)).toBeNull()
     }
@@ -221,7 +229,14 @@ describe("someone signed in who has not set up their account", () => {
       },
     })
 
-    for (const path of ["/", "/nothing", "/sign-in"]) {
+    for (const path of [
+      "/",
+      "/nothing",
+      "/sign-in",
+      "/forgot-password",
+      "/reset-password",
+      "/reset-password?token=another-account",
+    ]) {
       expect(await sentTo(path, cookie)).toBeNull()
     }
   })

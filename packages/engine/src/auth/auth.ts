@@ -8,7 +8,8 @@ import {
   createAuthMiddleware,
 } from "better-auth/api"
 import { setSessionCookie } from "better-auth/cookies"
-import { eq } from "drizzle-orm"
+import { and, eq, isNotNull } from "drizzle-orm"
+import type { PgTable } from "drizzle-orm/pg-core"
 import { z } from "zod"
 
 import type { Database } from "../db"
@@ -20,8 +21,15 @@ import {
   verifications,
   type AccessAction,
 } from "../db/schema"
-import type { EmailLogRow } from "../email/send"
+import type { EmailLimit, EmailLogRow } from "../email/send"
+import { isEngineError } from "../errors/engine-error"
 import { personName, type NameRules } from "../fields/person-name"
+import {
+  askWithEmailAlone,
+  RESET_LINK,
+  RESET_LINK_MINUTES,
+  RESET_LINKS_AT_MOST,
+} from "./password-reset"
 import {
   BROWSER_KEY_SECONDS,
   confirmWaitingSignUp,
@@ -34,6 +42,9 @@ import {
   replaceWaitingSignUp,
 } from "./waiting-sign-up"
 
+// Better-Auth's address for saving the password of a reset link.
+const RESET_PASSWORD = "/reset-password"
+
 // The requests where a person ends a session on purpose. A session that ran out
 // is cleaned up by other requests and writes nothing.
 const SESSION_ENDING_PATHS = new Set([
@@ -41,6 +52,7 @@ const SESSION_ENDING_PATHS = new Set([
   "/revoke-session",
   "/revoke-sessions",
   "/revoke-other-sessions",
+  RESET_PASSWORD,
 ])
 
 // The email with the link that confirms an address, for the app to send in its
@@ -51,6 +63,38 @@ export type ConfirmEmail = {
   link: string
   // The email's key in the email log.
   key: string
+  // Given when somebody forgot the password, for the app to pass on to sendEmail.
+  atMost?: EmailLimit
+}
+
+// The email with the link to choose a new password. The app makes the link to
+// its own page from the token, and logs neither.
+export type ResetEmail = Omit<ConfirmEmail, "link" | "atMost"> & {
+  token: string
+  atMost: EmailLimit
+}
+
+// Lets a person who forgot the password choose a new one.
+export type PasswordReset = {
+  // Only for an account with a password and a confirmed email.
+  sendResetEmail: (email: ResetEmail) => Promise<Pick<EmailLogRow, "status">>
+  // Runs once the password is saved and the sessions have ended. An error in it
+  // changes neither.
+  afterPasswordChanged: (person: {
+    id: string
+    name: string
+    email: string
+  }) => Promise<Pick<EmailLogRow, "status">>
+}
+
+// How many requests one network address may make, by the address asked for,
+// counted in the app's own table. Every other address keeps Better-Auth's limit.
+export type RequestLimits = {
+  // With Better-Auth's columns: key, count and lastRequest.
+  table: PgTable
+  rules: Record<string, { window: number; max: number }>
+  // Left out, only in production.
+  enabled?: boolean
 }
 
 export type AuthConfig = {
@@ -70,6 +114,10 @@ export type AuthConfig = {
   runAfterAnswer?: (task: Promise<unknown>) => void
   // What the app does once a person's email is confirmed.
   afterEmailConfirmed?: (personId: string) => Promise<void>
+  // Left out, asking for a reset link is refused.
+  passwordReset?: PasswordReset
+  // Left out, Better-Auth's own limits count in memory.
+  requestLimits?: RequestLimits
 }
 
 // The same as an invite's.
@@ -154,17 +202,95 @@ export function createAuth(database: Database, config: AuthConfig) {
   // token.
   async function sendLink(
     person: { id: string; name: string; email: string },
-    link: string
+    link: string,
+    atMost?: EmailLimit
   ) {
     const sent = await config.sendConfirmEmail({
       to: person.email,
       name: person.name,
       link: await markedLink(database, config.secret, person, link),
       key: `verify_email:${person.id}:${randomUUID()}`,
+      atMost,
     })
 
     if (sent.status === "failed") {
       throw new Error("The confirm-email link was not sent")
+    }
+  }
+
+  // Runs behind the answer to whoever forgot a password, which is the same
+  // whatever happens here.
+  async function sendResetLink(
+    { id, name, email }: { id: string; name: string; email: string },
+    token: string,
+    baseURL: string
+  ) {
+    const [person] = await database
+      .select({ emailVerified: people.emailVerified })
+      .from(people)
+      .innerJoin(accounts, eq(accounts.personId, people.id))
+      .where(
+        and(
+          eq(people.id, id),
+          eq(accounts.providerId, "credential"),
+          isNotNull(accounts.password)
+        )
+      )
+
+    // Without a password there is nothing to reset, such as for the system
+    // person.
+    if (!person) {
+      return
+    }
+
+    // Somebody else may have signed up with the address, which the confirm link
+    // is safe against and a reset link is not.
+    if (!person.emailVerified) {
+      const link = new URL(`${baseURL}/verify-email`)
+
+      link.searchParams.set("callbackURL", "/")
+      await sendLink({ id, name, email }, link.toString(), RESET_LINKS_AT_MOST)
+
+      return
+    }
+
+    await config.passwordReset?.sendResetEmail({
+      to: email,
+      name,
+      token,
+      key: `password_reset:${id}:${randomUUID()}`,
+      atMost: RESET_LINKS_AT_MOST,
+    })
+  }
+
+  // The password is saved by now, so nothing here may fail the request.
+  async function afterReset(person: {
+    id: string
+    name: string
+    email: string
+  }) {
+    try {
+      // Better-Auth keeps the person's ID as the value of each reset link. A
+      // waiting sign-up's row holds something else.
+      await database
+        .delete(verifications)
+        .where(eq(verifications.value, person.id))
+    } catch {
+      console.error(`Older reset links were not deleted: ${person.id}`)
+    }
+
+    const tell = async () => {
+      try {
+        await config.passwordReset?.afterPasswordChanged(person)
+      } catch {
+        console.error(`Nobody was told of a changed password: ${person.id}`)
+      }
+    }
+
+    if (config.runAfterAnswer) {
+      config.runAfterAnswer(tell())
+    } else {
+      await tell()
     }
   }
 
@@ -345,10 +471,31 @@ export function createAuth(database: Database, config: AuthConfig) {
         session: sessions,
         account: accounts,
         verification: verifications,
+        ...(config.requestLimits && { rateLimit: config.requestLimits.table }),
       },
     }),
     hooks: { before, after },
-    plugins: [{ id: "confirm-sign-up", endpoints: { confirmSignUp } }],
+    plugins: [
+      { id: "confirm-sign-up", endpoints: { confirmSignUp } },
+      {
+        id: "forgot-password",
+        onRequest: async (request) =>
+          config.passwordReset && askWithEmailAlone(request),
+      },
+    ],
+    rateLimit: config.requestLimits && {
+      enabled: config.requestLimits.enabled,
+      storage: "database",
+      customRules: config.requestLimits.rules,
+    },
+    // Whoever reads the database cannot open a reset link with it. Every other
+    // row stays as it was.
+    verification: config.passwordReset && {
+      storeIdentifier: {
+        default: "plain",
+        overrides: { [RESET_LINK]: "hashed" },
+      },
+    },
     session: { fields: { userId: "personId" } },
     account: { fields: { userId: "personId" } },
     // Sign-up makes client accounts only. Staff come by invite, which writes
@@ -370,6 +517,22 @@ export function createAuth(database: Database, config: AuthConfig) {
       requireEmailVerification: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
+      ...(config.passwordReset && {
+        resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
+        revokeSessionsOnPasswordReset: true,
+        sendResetPassword: async ({ user, url, token }) => {
+          try {
+            // The app's own page is opened, never what the request asked for.
+            await sendResetLink(user, token, url.split("/reset-password/")[0]!)
+          } catch (error) {
+            // One more than the limit is left out in silence.
+            if (!isEngineError(error, "LIMIT_EXCEEDED")) {
+              console.error(`A link was not sent to somebody: ${user.id}`)
+            }
+          }
+        },
+        onPasswordReset: ({ user }) => afterReset(user),
+      }),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -425,7 +588,16 @@ export function createAuth(database: Database, config: AuthConfig) {
         },
         delete: {
           before: async (session, context) => {
-            if (context?.path && SESSION_ENDING_PATHS.has(context.path)) {
+            // A reset takes the rows of sessions that ran out away as well.
+            const ranOut =
+              context?.path === RESET_PASSWORD &&
+              session.expiresAt <= new Date()
+
+            if (
+              context?.path &&
+              SESSION_ENDING_PATHS.has(context.path) &&
+              !ranOut
+            ) {
               await logSession(database, "signed_out", session.userId)
             }
           },

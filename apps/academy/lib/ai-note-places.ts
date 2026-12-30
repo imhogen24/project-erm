@@ -14,7 +14,7 @@ import type {
 } from "@imhogen/engine/tools/define-tool"
 
 import type { SuggestedCells, WarningPlace } from "@/db/ai-lists"
-import { itemRowKey, secondRowKey } from "@/lib/ai-check"
+import { itemRowKey, otherHeldKey, secondRowKey } from "@/lib/ai-check"
 import { screenTextIn } from "@/lib/ai-suggestions-shown"
 import { tableOf } from "@/lib/gate"
 
@@ -135,8 +135,10 @@ const SECOND = secondRowKey("")
 
 const ITEM = itemRowKey("")
 
+const ELSEWHERE = otherHeldKey("")
+
 // Whether every cell a note rests on holds what the AI read. For a note in a grid, or with
-// its second row in another table.
+// its second row in another table. The next check judges what it rests on elsewhere.
 export function isPlacedNoteActive(
   { place, held = {} }: { place: WarningPlace; held?: SuggestedCells },
   tool: ToolDefinition,
@@ -176,5 +178,7 @@ export function isPlacedNoteActive(
     return textNow(tool, values, { ...place, itemId }, key)
   }
 
-  return Object.entries(held).every(([key, was]) => now(key) === was)
+  return Object.entries(held).every(
+    ([key, was]) => key.startsWith(ELSEWHERE) || now(key) === was
+  )
 }

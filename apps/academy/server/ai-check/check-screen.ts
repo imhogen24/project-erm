@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util"
+
 import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
@@ -5,7 +7,11 @@ import { EngineError, isEngineError } from "@imhogen/engine/errors"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import { aiSuggestions } from "@/db/schema"
-import { screenCheckMessages, type WorkbookAiCheck } from "@/lib/ai-check"
+import {
+  otherHeldKey,
+  screenCheckMessages,
+  type WorkbookAiCheck,
+} from "@/lib/ai-check"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { AiError, type AiTokens } from "@/server/ai/ai-error"
 import { currentAi, type AiProvider } from "@/server/ai/provider"
@@ -230,6 +236,50 @@ const store = (
         }
       }
 
+      // Lapse waiting AI notes whose referenced values on other screens have changed.
+      const lapsedIds = new Set<string>()
+      const { restsOn } = resolved.rule
+
+      if (restsOn) {
+        const otherPrefix = otherHeldKey("")
+
+        for (const entry of earlier) {
+          if (
+            entry.source !== "ai" ||
+            entry.state !== "pending" ||
+            entry.mode !== "note" ||
+            entry.kind === null ||
+            entry.reason === null
+          ) {
+            continue
+          }
+
+          const storedOther = Object.fromEntries(
+            Object.entries(entry.held).flatMap(([key, value]) =>
+              key.startsWith(otherPrefix)
+                ? [[key.slice(otherPrefix.length), value]]
+                : []
+            )
+          )
+
+          const currentOther =
+            restsOn[entry.kind]?.elsewhere?.(
+              { rowId: entry.rowId, reason: entry.reason },
+              nowSnapshot.sent
+            ) ?? {}
+
+          if (!isDeepStrictEqual(storedOther, currentOther)) {
+            await decide(
+              transaction,
+              { id: entry.id, by: actor, now },
+              { state: "lapsed" }
+            )
+            lapsedIds.add(entry.id)
+          }
+        }
+      }
+
+      const activeEarlier = earlier.filter(({ id }) => !lapsedIds.has(id))
       const findings = resolved.rule.appFindings?.(nowSnapshot.sent) ?? []
 
       const checkedAi = checkedScreenSuggestions(answer, {
@@ -238,11 +288,11 @@ const store = (
         material,
         now: nowSnapshot,
         findings,
-        earlier,
+        earlier: activeEarlier,
         warnings: failing,
       })
 
-      const checkedApp = newAppFindings(findings, earlier)
+      const checkedApp = newAppFindings(findings, activeEarlier)
       const all = [...warnings, ...checkedAi, ...checkedApp]
 
       if (all.length === 0) {

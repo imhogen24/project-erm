@@ -175,7 +175,10 @@ export function withStarts<Row extends DatedPhase>(
   }))
 }
 
-// What does not fit. The leader may propose the calendar all the same.
+// What does not fit, with the number of the phase whose date it is about, or none for the
+// semester as a whole. The leader may propose the calendar all the same.
+export type CalendarWarning = { phase?: number; message: string }
+
 export function calendarWarnings({
   start,
   defence,
@@ -186,18 +189,18 @@ export function calendarWarnings({
   defence: string
   weeks: number
   phases: readonly DatedPhase[]
-}): string[] {
+}): CalendarWarning[] {
   if (!start) {
     return []
   }
 
-  const warnings: string[] = []
+  const warnings: CalendarWarning[] = []
   const semesterEnd = plus(start, weeks * WEEK)
 
   if (semesterEnd > defence) {
-    warnings.push(
-      `The ${weeks} weeks end on ${shownDay(semesterEnd)}, after the defence on ${shownDay(defence)}.`
-    )
+    warnings.push({
+      message: `The ${weeks} weeks end on ${shownDay(semesterEnd)}, after the defence on ${shownDay(defence)}.`,
+    })
   }
 
   for (const phase of withStarts(start, phases)) {
@@ -206,14 +209,20 @@ export function calendarWarnings({
       phase.target &&
       daysBetween(phase.start, phase.target) < WEEK
     ) {
-      warnings.push(`P${phase.number} has less than a week.`)
+      warnings.push({
+        phase: phase.number,
+        message: `P${phase.number} has less than a week.`,
+      })
     }
   }
 
-  const last = phases.at(-1)?.target
+  const last = phases.at(-1)
 
-  if (last && last > defence) {
-    warnings.push("The last phase ends after the defence.")
+  if (last?.target && last.target > defence) {
+    warnings.push({
+      phase: last.number,
+      message: "The last phase ends after the defence.",
+    })
   }
 
   return warnings

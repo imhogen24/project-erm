@@ -230,7 +230,9 @@ body:not(:has(.look)) {
     top: 0;
     z-index: 30;
     display: flex;
-    height: var(--look-phone-bar);
+    min-height: var(--look-phone-bar);
+    /* In a second line only for whoever has the text much larger. */
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding-inline: 0.75rem 0.375rem;
@@ -800,14 +802,26 @@ body:not(:has(.look)) {
     opacity: 1;
   }
 
+  & .look-phone-bar .look-tools {
+    flex-wrap: wrap;
+  }
+
+  /* In so many lines it would cover too much of what scrolls under it. */
+  @media (max-width: 17rem) {
+    & .look-phone-bar {
+      position: static;
+    }
+  }
+
   & .look-phone-bar .look-tools > a[data-size="sm"] {
     height: 2.5rem;
     margin-inline: 0.25rem 0.375rem;
   }
 
-  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. */
+  /* The phone's Menu: nearly as wide as the screen, its rows made for a thumb. NavMenu keeps
+     16px free at each side. */
   & [data-slot="popover-content"][aria-label="Menu"] {
-    width: min(24rem, calc(100vw - 1rem));
+    width: min(24rem, calc(100vw - 2rem));
     padding: 0.5rem 0;
   }
 
@@ -1465,6 +1479,7 @@ body:not(:has(.look)) {
 
     & .look-choices .segmented-item {
       flex: 1 1 30%;
+      min-width: max-content;
       border-radius: 0.625rem;
       padding-inline: 0.25rem;
     }

@@ -222,7 +222,7 @@ test("a Done that was not saved leaves Due in view beside it", async ({
   await signIn(page, leader.email)
   await page.goto("/inbox")
 
-  // Where the words of a late task's date end, and where the kept column starts.
+  // Where the words of a late task's date end, and where its action starts.
   const dateEnds = () =>
     row(page, NOISE)
       .getByText(/\(passed\)/)
@@ -236,9 +236,7 @@ test("a Done that was not saved leaves Due in view beside it", async ({
       })
 
   const actionStarts = async () =>
-    (await table(page)
-      .getByRole("columnheader", { name: "Action", exact: true })
-      .boundingBox())!.x
+    (await row(page, NOISE).getByRole("cell").last().boundingBox())!.x
 
   expect(await dateEnds()).toBeLessThanOrEqual(await actionStarts())
   await context.setOffline(true)
@@ -285,21 +283,23 @@ test("on a phone a card has no label for an action that is not there", async ({
   // By its attribute: a role is not asked of what is hidden.
   await expect(card.locator('[role="cell"]').last()).toBeHidden()
 
-  // Each label stands over what it says, at the same edge.
-  for (const cell of await card
-    .getByRole("cell")
-    .filter({ visible: true })
-    .all()) {
-    const [label, said] = await Promise.all(
-      [0, 1].map((index) => cell.locator(":scope > *").nth(index).boundingBox())
+  // A label stands before what it says, on the same line.
+  const [label, said] = await Promise.all(
+    [0, 1].map((index) =>
+      card
+        .getByRole("cell")
+        .filter({ has: page.getByText("From", { exact: true }) })
+        .locator(":scope > *")
+        .nth(index)
+        .boundingBox()
     )
+  )
 
-    expect(said!.x).toBe(label!.x)
-    expect(said!.y).toBeGreaterThanOrEqual(label!.y + label!.height)
-  }
+  expect(said!.x).toBeGreaterThanOrEqual(label!.x + label!.width)
+  expect(said!.y).toBe(label!.y)
 })
 
-test("on a phone a button and a chip in a card are as wide as their words, and a card is as wide inside as the shared part makes it", async ({
+test("on a phone a button and a chip in a row are as wide as their words, and everything in the row starts at one edge", async ({
   page,
 }) => {
   const { supervisor } = await makeSubmittedPhase()
@@ -309,7 +309,7 @@ test("on a phone a button and a chip in a card are as wide as their words, and a
   await page.goto("/reviews")
 
   const card = page
-    .getByRole("table", { name: "Waiting for you" })
+    .getByRole("table", { name: "Phases" })
     .getByRole("row")
     .filter({ has: page.getByRole("link", { name: /^Review / }) })
 
@@ -325,34 +325,30 @@ test("on a phone a button and a chip in a card are as wide as their words, and a
     await partOfItsCell(card.getByRole("link", { name: /^Review / }))
   ).toBeLessThan(0.5)
 
-  // The look takes no room from a cell: its label and every line in it start at the
-  // cell's own edge, and the cell is as wide as the card is inside.
-  for (const name of ["Project", "Submitted"]) {
-    const cell = card.getByRole("cell").filter({
-      has: page.locator(":scope > :first-child", { hasText: name }),
-    })
+  // The name, the first fact and the button start where the row does inside, and what a
+  // fact says ends before the row does.
+  const { starts, ends, inside } = await card.evaluate((element) => {
+    const { left, right } = element.getBoundingClientRect()
+    const { paddingLeft, paddingRight } = getComputedStyle(element)
 
-    const { lines, inside, room } = await cell.evaluate((element) => {
-      const row = element.parentElement!
-      const { paddingLeft, paddingRight } = getComputedStyle(row)
-      const { left, width } = element.getBoundingClientRect()
+    const cells = [...element.querySelectorAll('[role="cell"]')].filter(
+      (cell) => cell.checkVisibility()
+    )
 
-      return {
-        lines: [...element.children].map(
-          (line) => line.getBoundingClientRect().left - left
-        ),
-        inside: width,
-        room:
-          row.getBoundingClientRect().width -
-          parseFloat(paddingLeft) -
-          parseFloat(paddingRight),
-      }
-    })
+    const boxes = cells.map((cell) => cell.getBoundingClientRect())
 
-    expect(lines.length, name).toBeGreaterThan(2)
-    expect(lines, name).toEqual(lines.map(() => 0))
-    expect(Math.abs(inside - room), name).toBeLessThan(1)
-  }
+    return {
+      starts: [boxes[0]!.left, boxes[1]!.left, boxes.at(-1)!.left],
+      ends: Math.max(...boxes.map((box) => box.right)),
+      inside: [
+        left + parseFloat(paddingLeft),
+        right - parseFloat(paddingRight),
+      ],
+    }
+  })
+
+  expect(starts).toEqual(starts.map(() => inside[0]))
+  expect(ends).toBeLessThanOrEqual(inside[1]! + 1)
 
   // The phase it opens has a table with a state in every card.
   await card.getByRole("link", { name: /^Review / }).click()

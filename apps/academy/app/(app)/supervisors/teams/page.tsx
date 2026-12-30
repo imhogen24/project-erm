@@ -3,18 +3,19 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import {
-  DataCell,
-  DataRow,
-  DataTable,
-  TableBox,
-} from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { LookBlock } from "@/components/look/block"
 import {
-  ProjectCell,
-  SupervisorCell,
-  TeamCell,
+  LookList,
+  LookListAction,
+  LookListFact,
+  LookListRow,
+  LookListState,
+} from "@/components/look/list"
+import {
+  ProjectName,
+  SupervisorFact,
+  TeamFact,
 } from "@/components/supervisors/cells"
 import { ReplaceSupervisor } from "@/components/supervisors/replace-dialog"
 import { Line } from "@/components/table-line"
@@ -31,31 +32,23 @@ import {
   type TeamStatus,
 } from "@/server/supervisors/read-teams"
 
-function WaitingCell({ waiting }: Pick<SupervisedTeam, "waiting">) {
-  return (
-    <DataCell label="Phase waiting">
-      {waiting ? (
-        <Line className={waiting.isLong ? "text-destructive" : undefined}>
-          P{waiting.phase}, {waiting.text}
-        </Line>
-      ) : (
-        <Line>-</Line>
-      )}
-    </DataCell>
-  )
-}
-
 function Status({ status }: { status: TeamStatus }) {
   switch (status.kind) {
     case "in_place":
       return <Line>In place</Line>
     case "asked":
-      return <Line>Replacement asked</Line>
+      return (
+        <span data-open className="status-chip whitespace-normal">
+          Replacement asked
+        </span>
+      )
     case "waiting":
       return (
         <>
-          <Line>Waiting for {status.name} to accept</Line>
-          <Line quiet className="whitespace-nowrap">
+          <Line className="text-(--text-body)">
+            Waiting for {status.name} to accept
+          </Line>
+          <Line className="whitespace-nowrap">
             {shownDay(dayOf(status.since))}
           </Line>
         </>
@@ -63,7 +56,7 @@ function Status({ status }: { status: TeamStatus }) {
     case "declined":
     case "refused":
     case "unanswered":
-      return <Line className="text-destructive">{lastChosenText(status)}</Line>
+      return <Line className="look-bad">{lastChosenText(status)}</Line>
   }
 }
 
@@ -76,54 +69,61 @@ const focusAfter = (teams: SupervisedTeam[], index: number) =>
 
 function TeamsTable({ teams }: { teams: SupervisedTeam[] }) {
   return (
-    <DataTable
+    <LookList
       label="Teams"
-      columns={[
-        "SN",
-        "Project",
-        "Team",
-        "Supervisor",
-        "Phase waiting",
-        "Status",
-        "Decision",
-      ]}
-      widths={widthsOf([
-        "serial",
-        "text",
-        "text",
-        "text",
-        "standard",
-        "text",
-        "short",
-      ])}
-      keepsLast
+      isBare
+      columns={{
+        name: "Project",
+        state: "Status",
+        facts: ["Team", "Supervisor", "Phase waiting"],
+        action: "Decision",
+      }}
+      template="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 8.75rem 7rem minmax(5rem, max-content)"
     >
       {teams.map((team, index) => (
-        <DataRow key={team.projectId}>
-          <DataCell label="SN">
-            <span className="tabular-nums">{index + 1}</span>
-          </DataCell>
-          <ProjectCell project={team.project} />
-          <TeamCell team={team} />
-          <SupervisorCell supervisor={team.supervisor} />
-          <WaitingCell waiting={team.waiting} />
-          <DataCell label="Status">
-            <Status status={team.status} />
-          </DataCell>
-          <DataCell label="Decision">
-            <ReplaceSupervisor
-              projectId={team.projectId}
-              project={team.project.name}
-              supervisor={team.supervisor?.name}
-              titleLabel={supervisorLabels(team.teamKind).title}
-              {...team.replace}
-              isNeeded={isToChoose(team.status)}
-              focusAfter={focusAfter(teams, index)}
-            />
-          </DataCell>
-        </DataRow>
+        <LookListRow
+          key={team.projectId}
+          name={<ProjectName project={team.project} />}
+          state={
+            <LookListState
+              label="Status"
+              isLong={team.status.kind !== "in_place"}
+            >
+              <Status status={team.status} />
+            </LookListState>
+          }
+          facts={
+            <>
+              <TeamFact team={team} />
+              <SupervisorFact supervisor={team.supervisor} />
+              <LookListFact label="Phase waiting">
+                {team.waiting && (
+                  <span
+                    data-long={team.waiting.isLong}
+                    className="look-long-wait"
+                  >
+                    P{team.waiting.phase}, {team.waiting.text}
+                  </span>
+                )}
+              </LookListFact>
+            </>
+          }
+          action={
+            <LookListAction label="Decision">
+              <ReplaceSupervisor
+                projectId={team.projectId}
+                project={team.project.name}
+                supervisor={team.supervisor?.name}
+                titleLabel={supervisorLabels(team.teamKind).title}
+                {...team.replace}
+                isNeeded={isToChoose(team.status)}
+                focusAfter={focusAfter(teams, index)}
+              />
+            </LookListAction>
+          }
+        />
       ))}
-    </DataTable>
+    </LookList>
   )
 }
 
@@ -149,29 +149,25 @@ export default async function Page({
         toolbar={
           <ListSearch
             label="Search teams and supervisors"
-            placeholder="Search by project or supervisor"
+            placeholder="Project or supervisor"
             query={search}
           />
         }
       >
-        <div className="@container relative flex flex-col gap-6">
+        <div className="look-page">
           {/* Takes the focus when no row is left. */}
-          <div id={TEAMS_ID} tabIndex={-1} className="outline-none">
-            <TableBox title="Teams">
-              {teams.length === 0 ? (
-                <EmptyState
-                  size="inline"
-                  className="p-4"
-                  drawing={search === "" ? "flange" : "bracket"}
-                  title={
-                    search === "" ? "No teams yet" : "No teams match the search"
-                  }
-                />
-              ) : (
-                <TeamsTable teams={teams} />
-              )}
-            </TableBox>
-          </div>
+          <LookBlock id={TEAMS_ID} title="Teams" count={teams.length}>
+            {teams.length === 0 ? (
+              <EmptyState
+                drawing={search === "" ? "flange" : "bracket"}
+                title={
+                  search === "" ? "No teams yet" : "No teams match the search"
+                }
+              />
+            ) : (
+              <TeamsTable teams={teams} />
+            )}
+          </LookBlock>
         </div>
       </PageSheet>
     </AppFrame>

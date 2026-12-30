@@ -409,7 +409,7 @@ export async function fillSignIn(page: Page, email: string, password: string) {
 export async function signIn(
   page: Page,
   email: string,
-  opens = "Your projects"
+  opens: string | RegExp = "Your projects"
 ) {
   await page.goto("/sign-in")
   await fillSignIn(page, email, PASSWORD)

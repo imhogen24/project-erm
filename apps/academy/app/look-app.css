@@ -2047,7 +2047,8 @@ body:not(:has(.look)) {
         [data-slot="popover-anchor"]
       ),
     & textarea,
-    & :is(.select-trigger, .date-trigger, [data-slot="command-input"]) {
+    & :is(.select-trigger, .date-trigger, [data-slot="command-input"]),
+    & button.date-trigger.date-trigger[data-variant][data-size] {
       font-size: var(--look-text-strong);
     }
 

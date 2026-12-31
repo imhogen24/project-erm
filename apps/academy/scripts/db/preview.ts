@@ -84,6 +84,13 @@ const screens: Preview[] = [
       'The same dark look, signed in or out: "Plans." and "Every project starts on Academy Free." with the switch 16 weeks or 32 weeks, on 32 at first with what it saves. Under it Academy Free, Capstone Pro and Studio AI side by side, each with one Start Project, white for Academy Free alone; the switch changes the two prices and nothing else. Then Compare the plans, open, in five groups, where a tick or a short line stands alone and the names of the plans stay in view; then The closing fee (`/plans#closing-fee`) in three cells, GHS 200, 320 and 150, and one last button. On a phone the plans stand under each other, and the comparison shows the one picked over it. Routes and Supervisors in the top bar lead to those sections of the landing page.',
   },
   {
+    screen: "Upgrade and the three plans (RDP-525)",
+    loginAs: KWAKU,
+    path: "/w/<the id of KNUST MechEng Capstone 2026, from the address of Your projects>/plan",
+    expect:
+      "On Your projects and in the project the menu has the button Upgrade over Inbox, on a phone too, and it opens this page, which does not repeat it. Plans has Academy Free with the chip Your plan, Capstone Pro and Studio AI, each with its lines and its prices for 32 and 16 weeks, as on /plans, the buttons Buy Capstone Pro (white) and Buy Studio AI, and one line about the closing fee, GHS 200. Compare plans has every row of /plans. As overview.owner@university.example, on Studio AI, and as supervisor.cl3@university.example there is no Upgrade. Check light, dark, the keyboard alone, 390px and 320px.",
+  },
+  {
     screen: "About (RDP-514)",
     path: "/about",
     expect:

@@ -118,8 +118,6 @@ export type PlanView = {
   endNote?: PlanEndNote
   activeProjects: string
   closingFee: string
-  // The plans that can be bought here and now, whoever reads the page.
-  sold: PaidPlan[]
   // What this person may buy, and with which button.
   offers: { how: Offer; offer: PlanOffer }[]
   // How many students there are to split a price, when there are two or more.

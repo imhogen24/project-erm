@@ -181,24 +181,36 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
     )
     .toBe(3)
 
+  // The reference of the drawing of PID-03, a new one each time it is saved.
+  const drawingOf = async () =>
+    z
+      .object({
+        sheets: z.array(
+          z.object({
+            id: z.string(),
+            drawing: z.object({ scene: z.string() }),
+          })
+        ),
+      })
+      .parse((await recordOf(project.id, "03E-P5.2"))?.payload)
+      .sheets.find(({ id }) => id === "PID-03")!.drawing.scene
+
   await page.reload()
   await sheet.getByRole("button", { name: /^Edit/ }).click()
   await expect(canvas).toBeVisible({ timeout: 60_000 })
 
-  // The drawing of PID-03, as the canvas read it.
-  const { sheets } = z
-    .object({
-      sheets: z.array(
-        z.object({ id: z.string(), drawing: z.object({ scene: z.string() }) })
-      ),
-    })
-    .parse((await recordOf(project.id, "03E-P5.2"))?.payload)
+  // Edit opened what was drawn: saved again, it still holds the picture.
+  const before = await drawingOf()
+
+  await dialog.getByRole("button", { name: "Save and close" }).click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await expect.poll(drawingOf, { timeout: 15_000 }).not.toBe(before)
 
   const reloaded = await sceneAt(
     page,
     project.id,
     "03E-P5.2",
-    sheets.find(({ id }) => id === "PID-03")!.drawing.scene
+    await drawingOf()
   )
 
   const picture = reloaded.elements.find(

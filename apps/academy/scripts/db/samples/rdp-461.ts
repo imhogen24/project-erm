@@ -100,7 +100,7 @@ export const endingPlanSample: Sample = {
       loginAs: "plan.lead@university.example",
       path: splitPlanPath,
       expect:
-        'In the panel Purchase, Cancel purchase (secondary) opens "Cancel the purchase of Capstone Pro?" and says "IMHOGEN will refund GHS 200 to the 2 people who paid." Confirming cancels the purchase, moves focus to Plan, and Compare plans offers Buy Capstone Pro and Buy Studio AI again. Reset the database afterwards.',
+        'In the panel Purchase, Cancel purchase (secondary) opens "Cancel the purchase of Capstone Pro?" and says "IMHOGEN will refund GHS 200 to the 2 people who paid." Confirming cancels the purchase, moves focus to Plan, and Plans offers Buy Capstone Pro and Buy Studio AI again. Reset the database afterwards.',
     },
     {
       screen: "Finance Payments, plans filter and refunding a plan (RDP-461)",

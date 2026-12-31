@@ -135,7 +135,8 @@ const PlanGhost = () => (
   </LookLoading>
 )
 
-// The plan a workspace is on, and where its members buy a larger one for 16 or 32 weeks.
+// The plan a workspace is on, all three plans with their prices, and where its members buy a
+// larger one for 16 or 32 weeks.
 // The owner or a leader starts the purchase, and then any member pays, or each student
 // their share. Someone who comes back from the payment page reads here how it went.
 export default async function Page({

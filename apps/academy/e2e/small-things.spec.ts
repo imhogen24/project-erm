@@ -262,6 +262,29 @@ test("in a locked table every answer starts where the name of its column does", 
   }
 })
 
+test("on a phone a day that can no longer be changed is as large as the answers beside it", async ({
+  page,
+}) => {
+  const lecturer = "supervisor.cl3@university.example"
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAs(
+    page,
+    lecturer,
+    "/projects/<the id of IGA-2026-015>/tools/03A-P1.2"
+  )
+
+  const day = page.locator(".date-trigger:disabled").first()
+
+  await expect(day).toBeVisible()
+  await expect(day).toHaveCSS("font-size", "16px")
+  await expect(
+    page
+      .locator('[data-final="true"] :is(input, textarea):disabled:visible')
+      .first()
+  ).toHaveCSS("font-size", "16px")
+})
+
 test("the words of a comment in a row start where the row's other words do", async ({
   page,
 }) => {

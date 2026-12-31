@@ -294,7 +294,7 @@ const isShown = (key: PlanKey, paid: PlansOnSale) =>
 
 // Academy Free and the paid plans of `paid`, side by side. A row that does not work is left
 // out for every plan, and so is one that no plan shown has. Takes the plans as input, so a
-// test can change a limit, and which paid ones to show: the page Plan of a workspace says so.
+// test can change a limit, and which paid ones to show.
 export function comparePlans(
   compared: Record<PlanKey, ComparedPlan> = plans,
   paid: PlansOnSale = allPlans,
@@ -331,7 +331,8 @@ export function comparePlans(
   }
 }
 
-// Every row of the three plans as the public website compares them, in its groups.
+// Every row of the three plans as the public website and the page Plan of a workspace compare
+// them, in the order of their groups.
 export function publicComparison(): Comparison<PlanKey> {
   const { columns, rows } = comparePlans(plans, allPlans, publicWorks)
 
@@ -494,6 +495,17 @@ export const closingFeeRows = [
   fee: ghsText(fee),
   each: ghsText(shareOf(fee)),
 }))
+
+// The closing fee in one line, for the page Plan of a workspace.
+export function closingFeeLine(
+  shown: Record<PlanKey, ComparedPlan> = plans
+): string {
+  const including = Object.values(shown)
+    .filter(({ limits }) => !limits.paysClosingFee)
+    .map(({ name }) => name)
+
+  return `The closing fee is ${ghsText(closingFees.project)} for one project. ${including.join(" and ")} include it.`
+}
 
 // What paying it does and how it is paid, once it can be paid.
 export const closingFeeParts = (

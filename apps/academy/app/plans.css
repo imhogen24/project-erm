@@ -59,6 +59,56 @@
   white-space: nowrap;
 }
 
+/* The plans on the page Plan of a workspace: the same cells, in the sizes of the app. */
+.plans-here {
+  --look-pad: 1rem;
+  /* Its cells lie on a panel, where the line of the public pages is too faint. */
+  --look-line: var(--look-panel-line);
+
+  padding-top: 0.5rem;
+
+  & .look-lit {
+    background: var(--look-fill);
+  }
+
+  & .look-frame {
+    margin-inline: 0;
+    border: 1px solid var(--look-line);
+    border-radius: var(--look-radius);
+  }
+
+  & .look-caption {
+    font-size: var(--look-text-strong);
+    line-height: var(--look-leading-strong);
+  }
+
+  & .look-body {
+    font-size: var(--look-text-normal);
+    line-height: var(--look-line-one);
+  }
+
+  & .look-body:not(.look-name) {
+    color: var(--look-quiet);
+  }
+
+  & .plan-price {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    letter-spacing: -0.03em;
+  }
+
+  & .plan-button > button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* A plan without a button keeps the room of one, so its lines start beside the others'. */
+  .plans-here .plan-button {
+    min-height: var(--look-press-normal);
+  }
+}
+
 /* ---- The comparison ---- */
 
 /* It scrolls with the page, so what stays in view stops under the top bar. A frame that

@@ -138,6 +138,7 @@ test("/ opens the workspace joined first, and the sidebar switches to the other"
     "Plan",
     first.name,
     second.name,
+    "Upgrade",
   ])
 
   await link(second.name).click()
@@ -163,6 +164,7 @@ test("on a phone one menu has the same links and switches workspace", async ({
     "Plan",
     first.name,
     second.name,
+    "Upgrade",
   ])
   await menu(page).getByRole("link", { name: second.name }).click()
 

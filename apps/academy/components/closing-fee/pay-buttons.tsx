@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
+import { Agreement } from "@/components/agreement"
 import { AskFirst } from "@/components/ask-first"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import type { PayWhat } from "@/lib/closing-choice"
 import { startPaymentAction } from "@/lib/closing-fee-actions"
 import type { SaveResult } from "@/lib/run-change"
+import { REFUNDS_PATH, TERMS_PATH } from "@/lib/website-theme"
 
 import { useRefused } from "./pay-parts"
 
@@ -45,7 +47,8 @@ export function StartPayment({
 
 // Leads to the payment page, for the person's own share or for all that is left. The
 // button that was pressed keeps the focus while it is busy, so it is not `disabled`. Why a
-// payment was refused stands over the page's parts (`PayParts`).
+// payment was refused stands over the page's parts (`PayParts`). Under the buttons is what a
+// person agrees to by paying.
 export function PayFee({
   pay: openPage,
   path,
@@ -138,21 +141,30 @@ export function PayFee({
   ]
 
   return (
-    <div className="flex min-w-0 flex-wrap gap-2">
-      {buttons.map(({ what, label, shown }, place) => (
-        <Button
-          key={what}
-          id={place === 0 ? PAY_ID : undefined}
-          variant={quiet || place > 0 ? "secondary" : "default"}
-          aria-disabled={busy !== undefined}
-          className="aria-disabled:cursor-wait aria-disabled:opacity-50"
-          onClick={() => void pay(what, shown)}
-        >
-          <span aria-live="polite">
-            {busy === what ? "Opening the payment page…" : label}
-          </span>
-        </Button>
-      ))}
-    </div>
+    <>
+      <div className="flex min-w-0 flex-wrap gap-2">
+        {buttons.map(({ what, label, shown }, place) => (
+          <Button
+            key={what}
+            id={place === 0 ? PAY_ID : undefined}
+            variant={quiet || place > 0 ? "secondary" : "default"}
+            aria-disabled={busy !== undefined}
+            className="aria-disabled:cursor-wait aria-disabled:opacity-50"
+            onClick={() => void pay(what, shown)}
+          >
+            <span aria-live="polite">
+              {busy === what ? "Opening the payment page…" : label}
+            </span>
+          </Button>
+        ))}
+      </div>
+      <Agreement
+        before="By paying you agree to the "
+        first={{ text: "terms of service", href: TERMS_PATH }}
+        between=" and the "
+        second={{ text: "refund policy", href: REFUNDS_PATH }}
+        className="w-full"
+      />
+    </>
   )
 }

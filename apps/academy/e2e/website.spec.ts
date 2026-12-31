@@ -1230,9 +1230,12 @@ for (const width of [320, 360, 375, 768, 1440]) {
 
 const foot = (page: Page) => page.getByRole("contentinfo")
 
-const footNames = footLinks.columns.flatMap(({ links }) =>
-  links.map(({ name, says }) => says ?? name)
-)
+const footAll = [
+  ...footLinks.columns.flatMap(({ links }) => links),
+  ...footLinks.row,
+]
+
+const footNames = footAll.map(({ name, says }) => says ?? name)
 
 // Where each link of the footer to a page of Academy leads: the address, and the heading
 // that is then in view. By what a screen reader hears. A new link needs its line here.
@@ -1270,15 +1273,22 @@ const footLeads = [
     address: "/plans#closing-fee",
     heading: "The closing fee.",
   },
+  { name: "About", address: "/about", heading: "About Academy." },
+  { name: "Questions", address: "/faq", heading: "Questions." },
+  { name: "Terms", address: "/terms-of-service", heading: "Terms of service." },
+  { name: "Privacy", address: "/privacy-policy", heading: "Privacy policy." },
+  {
+    name: "Refunds",
+    address: "/delivery-and-refund-policy",
+    heading: "Delivery and refund policy.",
+  },
 ]
 
 for (const path of ["/", "/plans"]) {
   test(`every link of the footer of ${path} to a page of Academy leads to the right place`, async ({
     page,
   }) => {
-    const inside = footLinks.columns.flatMap(({ links }) =>
-      links.filter(({ href }) => href.startsWith("/"))
-    )
+    const inside = footAll.filter(({ href }) => href.startsWith("/"))
 
     expect(inside.map(({ name, says }) => says ?? name).sort()).toEqual(
       footLeads.map(({ name }) => name).sort()

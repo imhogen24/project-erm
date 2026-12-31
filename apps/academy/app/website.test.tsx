@@ -13,7 +13,7 @@ import { PlansSection } from "@/components/website/plans-section"
 import { reportPages } from "@/components/website/report-pages"
 import { Website } from "@/components/website/website"
 import { env } from "@/env"
-import { closingFeeLines, whatWorks } from "@/lib/website"
+import { closingFeeParts, whatWorks } from "@/lib/website"
 import { routes } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
 import { themeOf, websiteTheme } from "@/lib/website-theme"
@@ -182,19 +182,22 @@ describe("the comparison", () => {
 })
 
 describe("the closing fee", () => {
-  const PAYING = /unlocks|split it|Mobile Money|voucher/
+  const PAYING = /unlocks|split it|Mobile Money|voucher|refund policy/i
 
   it("says how it is paid only once it can be", async () => {
-    const lines = closingFeeLines({ ...whatWorks, closingPayment: true })
+    const parts = closingFeeParts({ ...whatWorks, closingPayment: true })
 
     expect(await plansPage()).not.toMatch(PAYING)
     expect(await landing()).not.toMatch(PAYING)
 
-    const open = renderToStaticMarkup(<ClosingFees lines={lines} />)
+    const open = renderToStaticMarkup(<ClosingFees parts={parts} />)
 
-    for (const line of lines) {
-      expect(open).toContain(line)
+    for (const { name, says } of parts) {
+      expect(open).toContain(name)
+      expect(open).toContain(says)
     }
+
+    expect(open).toContain('href="/delivery-and-refund-policy"')
   })
 
   it("says the three fees and what each student pays", async () => {
@@ -474,6 +477,11 @@ it("tells search engines of the website and the demo, at the app's address", () 
   expect(sitemap().map(({ url }) => url)).toEqual([
     address("/"),
     address("/plans"),
+    address("/about"),
+    address("/faq"),
+    address("/terms-of-service"),
+    address("/privacy-policy"),
+    address("/delivery-and-refund-policy"),
     address("/demo"),
   ])
   expect(robots().sitemap).toBe(address("/sitemap.xml"))

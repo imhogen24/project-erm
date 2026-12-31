@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./support/test"
 
 // One action has one name on every public page: Start Project, Explore, Supervisor account.
 
-const PAGES = ["/", "/plans", "/demo"]
+const PAGES = ["/", "/plans", "/about", "/terms-of-service", "/demo"]
 
 const LONG_NAMES =
   /start a design project|explore the sample project|join as a supervisor|preview a sample report/i

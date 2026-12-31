@@ -52,6 +52,11 @@ describe("what a signed-out person can open in Academy", () => {
     for (const path of [
       "/",
       "/plans",
+      "/about",
+      "/faq",
+      "/terms-of-service",
+      "/privacy-policy",
+      "/delivery-and-refund-policy",
       "/sign-in",
       "/sign-up",
       "/verify-email",
@@ -118,6 +123,7 @@ describe("what a signed-out person can open in Academy", () => {
       "/demonstration",
       "/design/more",
       "/plans/capstone-pro",
+      "/terms-of-service/more",
       "/projects/demo",
       "/projects/some-id/portfolio",
       "/portfolio",
@@ -165,6 +171,20 @@ describe("someone signed in who has not set up their account", () => {
 
     expect(await sentTo("/p/sampgrater22", cookie)).toBeNull()
     expect(await sentTo("/projects/some-id/portfolio", cookie)).toBe("/welcome")
+  })
+
+  it("still opens the pages of text, such as the terms, before the account is set up", async () => {
+    const { cookie } = await signedIn()
+
+    for (const path of [
+      "/about",
+      "/faq",
+      "/terms-of-service",
+      "/privacy-policy",
+      "/delivery-and-refund-policy",
+    ]) {
+      expect(await sentTo(path, cookie), path).toBeNull()
+    }
   })
 
   it("still opens the family of parts, which is for anyone who knows its address", async () => {

@@ -210,11 +210,11 @@
     align-items: center;
   }
 
+  /* Each link stands under a column. */
   .look-foot-row {
-    display: flex;
+    display: grid;
     grid-column: 1 / -1;
-    flex-wrap: wrap;
-    gap: 0 1.5rem;
+    grid-template-columns: subgrid;
   }
 
   @media (min-width: 768px) {

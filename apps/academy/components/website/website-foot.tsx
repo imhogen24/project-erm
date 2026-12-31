@@ -45,8 +45,8 @@ function FootColumn({ title, links }: { title: string; links: FootLink[] }) {
   )
 }
 
-// The end of both public pages: the round mark alone at the left, then the links in
-// columns that fill the width, and a quiet row under them once there is a link for it.
+// The end of every public page: the round mark alone at the left, then the links in
+// columns that fill the width, and a quiet row under them.
 export function WebsiteFoot({
   columns = footLinks.columns,
   row = footLinks.row,

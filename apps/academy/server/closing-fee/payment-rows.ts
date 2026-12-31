@@ -8,13 +8,14 @@ import {
   type ProjectStatus,
 } from "@/db/schema"
 import { pesewasText } from "@/lib/closing-payment"
+import { PAYMENT_EXPIRES_AFTER_HOURS } from "@/lib/payment-expiry"
 
 import { isOfProject, type ProjectPayment } from "./payment-owner"
 
 const HOUR_MS = 60 * 60 * 1000
 
 // After this long nobody asks about a charge again, and an unfinished one has expired.
-export const ASKED_FOR_MS = 72 * HOUR_MS
+export const ASKED_FOR_MS = PAYMENT_EXPIRES_AFTER_HOURS * HOUR_MS
 
 // The payment of a project that has not ended. It has at most one.
 export async function paymentOf(

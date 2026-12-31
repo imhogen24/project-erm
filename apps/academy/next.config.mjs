@@ -7,6 +7,19 @@ const nextConfig = {
   ...(process.env.TEST_BUILD === "1" && {
     typescript: { ignoreBuildErrors: true },
   }),
+  // The addresses that IMHOGEN's documents and its own website name for pages of Academy.
+  // These run before the sign-in check, so they lead on for everybody.
+  redirects: () =>
+    [
+      ["/pricing", "/plans"],
+      ["/academy/pricing", "/plans"],
+      ["/academy/about", "/about"],
+      ["/academy/delivery-and-refund-policy", "/delivery-and-refund-policy"],
+    ].map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: true,
+    })),
   // Import data sends a file of up to 1 MB with what goes with it, and the default for all
   // of it is 1 MB.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },

@@ -11,7 +11,7 @@ import {
 } from "@/lib/plan-prices"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import {
-  closingFeeLines,
+  closingFeeParts,
   closingFeeRows,
   comparePlans,
   handInShown,
@@ -418,15 +418,18 @@ describe("the closing fee", () => {
     ])
   })
 
-  it("says what it unlocks and how it is paid only once it can be paid", () => {
-    const linesWith = (closingPayment: boolean) =>
-      closingFeeLines({ ...whatWorks, closingPayment })
+  it("says what it unlocks, how a team splits it and what a voucher does only once it can be paid", () => {
+    const partsWith = (closingPayment: boolean) =>
+      closingFeeParts({ ...whatWorks, closingPayment })
 
-    expect(linesWith(false)).toEqual([])
-    expect(linesWith(true)).toEqual([
-      "It unlocks the final approval, the clean thesis and the portfolio page.",
-      "Teams can split it. Pay with Mobile Money, a card or a department voucher.",
+    expect(partsWith(false)).toEqual([])
+    expect(partsWith(true).map(({ name }) => name)).toEqual([
+      "What it unlocks",
+      "Split it",
+      "How to pay",
+      "Department voucher",
     ])
+    expect(partsWith(true)[3]!.says).toContain("at least 10 teams")
   })
 
   it("has two decimals only when needed", () => {

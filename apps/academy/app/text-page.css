@@ -1,0 +1,272 @@
+/* A page of text of the public website (components/website/text-page.tsx): about, the
+   questions and the policies. The colours, spaces and type are those of look.css and
+   look-scale.css. */
+
+.text-page {
+  /* Text that is read for minutes is lighter than the grey of a caption. */
+  --text-page-ink: color-mix(
+    in oklab,
+    var(--foreground) 78%,
+    var(--background)
+  );
+  /* From one section to the next. */
+  --text-page-between: var(--look-space-12);
+  display: grid;
+  gap: var(--look-space-8);
+  padding-block: var(--look-space-12) var(--look-section);
+}
+
+.text-page-day {
+  padding-top: var(--look-space-3);
+  font-size: var(--look-text-strong);
+  line-height: var(--look-leading-strong);
+}
+
+/* ---- The sections of the page ---- */
+
+.text-page-nav {
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+/* On a phone a line each, as high as a finger needs. */
+.text-page-nav a {
+  display: flex;
+  min-height: var(--look-control-large);
+  align-items: center;
+}
+
+/* ---- The text ---- */
+
+.text-page-words {
+  max-width: 44rem;
+  color: var(--text-page-ink);
+  font-size: var(--look-text-strong);
+  line-height: 1.75rem;
+  overflow-wrap: break-word;
+}
+
+.text-page-words p {
+  text-wrap: pretty;
+}
+
+.text-page-words > section,
+.text-page-part {
+  /* A link to it stops with the heading clear of the top bar. */
+  scroll-margin-top: calc(var(--look-bar) + var(--look-space-8));
+}
+
+.text-page-words > * + * {
+  margin-top: var(--text-page-between);
+}
+
+.text-page-words p + p,
+.text-page-words p + :is(dl, table),
+.text-page-words :is(dl, table) + p {
+  margin-top: var(--look-space-4);
+}
+
+.text-page-words h2 {
+  margin-bottom: var(--look-space-4);
+  color: var(--foreground);
+  font-size: var(--look-text-title);
+  line-height: var(--look-leading-title);
+  font-weight: var(--look-weight-strong);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.text-page-part {
+  margin-top: var(--look-space-8);
+}
+
+h2 + .text-page-part {
+  margin-top: var(--look-space-6);
+}
+
+.text-page-words h3 {
+  margin-bottom: var(--look-space-2);
+  color: var(--foreground);
+  font-size: var(--look-text-strong);
+  line-height: var(--look-leading-strong);
+  font-weight: var(--look-weight-strong);
+}
+
+.text-page-words h3 a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--look-quiet);
+  text-underline-offset: 0.25rem;
+}
+
+.text-page-link {
+  border-radius: var(--look-corner-small);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--look-quiet);
+  text-underline-offset: 0.25rem;
+}
+
+.text-page-link:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* ---- Names with what is said of each, and the table ---- */
+
+.text-page-facts {
+  border-block: 1px solid var(--look-line);
+}
+
+.text-page-facts > div {
+  padding-block: var(--look-space-4);
+}
+
+.text-page-facts > div + div {
+  border-top: 1px solid var(--look-line);
+}
+
+.text-page-facts dt,
+.text-page-table th {
+  color: var(--foreground);
+  font-weight: var(--look-weight-medium);
+}
+
+.text-page-table {
+  display: block;
+  width: 100%;
+  border-block: 1px solid var(--look-line);
+  text-align: start;
+}
+
+.text-page-table :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+}
+
+/* On a phone a row is a block: its name, then how and when, each after the name of its
+   column. The header is then only read out. */
+@media (max-width: 767px) {
+  .text-page-table :is(tbody, tr, th) {
+    display: block;
+  }
+
+  .text-page-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .text-page-table tbody tr {
+    padding-block: var(--look-space-4);
+  }
+
+  .text-page-table tbody tr + tr {
+    border-top: 1px solid var(--look-line);
+  }
+
+  .text-page-table td {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    padding-top: var(--look-space-1);
+  }
+
+  .text-page-column {
+    color: var(--look-quiet);
+  }
+}
+
+@media (min-width: 768px) {
+  .text-page {
+    padding-top: calc(var(--look-space-8) + var(--look-space-12));
+  }
+
+  .text-page-facts > div {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: var(--look-space-6);
+  }
+
+  .text-page-table {
+    display: table;
+    border-collapse: collapse;
+    font-size: var(--look-text-normal);
+    line-height: var(--look-leading-strong);
+    table-layout: fixed;
+  }
+
+  .text-page-table tr + tr,
+  .text-page-table tbody {
+    border-top: 1px solid var(--look-line);
+  }
+
+  .text-page-table :is(th, td) {
+    padding: var(--look-space-3) var(--look-space-6) var(--look-space-3) 0;
+  }
+
+  .text-page-table thead th {
+    color: var(--look-quiet);
+  }
+
+  .text-page-column {
+    display: none;
+  }
+}
+
+/* The same columns as the footer, so the text starts on the line of its second one. */
+@media (min-width: 1024px) {
+  .text-page {
+    --text-page-between: calc(var(--look-space-8) + var(--look-space-12));
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 7.5rem;
+    gap: var(--text-page-between) var(--look-space-6);
+  }
+
+  .text-page > header {
+    grid-column: 1 / -1;
+  }
+
+  .text-page-nav {
+    position: sticky;
+    top: calc(var(--look-bar) + var(--look-space-8));
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .text-page-nav > p {
+    padding-bottom: var(--look-space-2);
+  }
+
+  .text-page-nav a {
+    min-height: var(--look-control-normal);
+    padding-block: var(--look-space-1);
+  }
+
+  .text-page-words {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ---- What somebody agrees to by pressing a button ---- */
+
+.look-agreement {
+  color: var(--look-quiet);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+  text-wrap: pretty;
+}
+
+/* Over the way to sign in, whose room for a finger ends between the two. */
+.look-entrance-foot > .look-agreement {
+  margin-bottom: var(--look-space-4);
+}
+
+.look-entrance-foot > .look-agreement a::after {
+  content: none;
+}
+
+.look-agreement a {
+  border-radius: var(--look-corner-small);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}

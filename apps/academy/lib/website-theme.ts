@@ -5,7 +5,26 @@ export const websiteTheme: "dark" | "light" | undefined = "dark"
 
 export const PLANS_PATH = "/plans"
 
-const websitePaths: readonly string[] = ["/", PLANS_PATH]
+export const ABOUT_PATH = "/about"
+
+export const QUESTIONS_PATH = "/faq"
+
+export const TERMS_PATH = "/terms-of-service"
+
+export const PRIVACY_PATH = "/privacy-policy"
+
+export const REFUNDS_PATH = "/delivery-and-refund-policy"
+
+// The pages of text (lib/texts/). Everybody may read them, whatever their account is like.
+export const TEXT_PATHS: readonly string[] = [
+  ABOUT_PATH,
+  QUESTIONS_PATH,
+  TERMS_PATH,
+  PRIVACY_PATH,
+  REFUNDS_PATH,
+]
+
+const websitePaths: readonly string[] = ["/", PLANS_PATH, ...TEXT_PATHS]
 
 export const themeOf = (path: string) =>
   websitePaths.includes(path) ? websiteTheme : undefined

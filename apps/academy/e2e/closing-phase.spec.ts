@@ -15,7 +15,6 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 180_000 })
 
@@ -121,7 +120,6 @@ test("the last phase goes from its open points to a shared portfolio", async ({
   const lock = `${project.path}/tools/${PORTFOLIO_LOCK}`
   const phase = `${project.path}/phases/02G`
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
   await page.goto(lock)
   await expect(

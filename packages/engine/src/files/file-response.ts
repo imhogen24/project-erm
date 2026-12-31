@@ -20,6 +20,19 @@ function extended(name: string) {
   )
 }
 
+// The Content-Disposition of a file: downloaded, or shown in the page, under its name.
+// The plain name keeps to ASCII for old browsers; filename* holds it whole.
+export function dispositionOf(
+  disposition: "attachment" | "inline",
+  fileName: string
+) {
+  const ascii = fileName
+    .replaceAll(/[^\x20-\x7e]/g, "_")
+    .replaceAll(/["\\]/g, "'")
+
+  return `${disposition}; filename="${ascii}"; filename*=UTF-8''${extended(fileName)}`
+}
+
 // A file sent to the browser: downloaded, or shown in the page, such as in a
 // preview panel. Never cached, since it is one person's view.
 export function fileResponse(
@@ -34,15 +47,10 @@ export function fileResponse(
     headers?: Record<string, string>
   }
 ) {
-  // The plain name keeps to ASCII for old browsers; filename* holds it whole.
-  const ascii = file.fileName
-    .replaceAll(/[^\x20-\x7e]/g, "_")
-    .replaceAll('"', "'")
-
   return new Response(new Uint8Array(file.content), {
     headers: {
       "Content-Type": contentType,
-      "Content-Disposition": `${disposition}; filename="${ascii}"; filename*=UTF-8''${extended(file.fileName)}`,
+      "Content-Disposition": dispositionOf(disposition, file.fileName),
       "Cache-Control": "private, no-store",
       ...headers,
     },

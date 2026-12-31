@@ -1,7 +1,7 @@
+import { countIn } from "./support/canvas"
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeSimulationPhase } from "./support/simulation"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -119,7 +119,9 @@ test("menu lists all three simulation screens, and Mesh & Parity follows typing,
 
   await page.goto(`${project.path}/phases/02D`)
   await expect(check(page, "G-4.3")).toContainText("Refine the mesh: MSH-01.")
-  await expect(check(page, "G-4.4")).toContainText("More than 5% apart: PAR-01.")
+  await expect(check(page, "G-4.4")).toContainText(
+    "More than 5% apart: PAR-01."
+  )
 
   // Restore valid values, then check wrong-answer messages and clear them.
   await page.goto(toolOf(project, MESH_PARITY))
@@ -164,11 +166,15 @@ test("menu lists all three simulation screens, and Mesh & Parity follows typing,
     .getByRole("button", { name: "Remove", exact: true })
     .press("Enter")
   await expect(page.getByText("Add at least 5 rows.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Remove MSH-04" })).toBeFocused()
+  await expect(
+    page.getByRole("button", { name: "Remove MSH-04" })
+  ).toBeFocused()
 
   // Add the fifth row back for SIM-05, then rename SIM-05 on P4.1.
   await table(page, MESH)
-    .locator("xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]")
+    .locator(
+      "xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]"
+    )
     .getByRole("button", { name: "Add row" })
     .first()
     .click()
@@ -214,9 +220,7 @@ test("supervisor limits, phase submission and approval lock P4 and open P5", asy
 
   await page.goto(`${project.path}/limits`)
 
-  const meshRow = page
-    .getByRole("row")
-    .filter({ hasText: "Mesh change limit" })
+  const meshRow = page.getByRole("row").filter({ hasText: "Mesh change limit" })
 
   const parityRow = page
     .getByRole("row")
@@ -327,23 +331,6 @@ test("canvas saves and reopens a picture, and 375px light and dark have no sidew
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await standInForUploadThing(page, leader.id, project.id)
-
-  const scenes: string[] = []
-
-  page.on("request", (request) => {
-    if (
-      request.url().startsWith("https://ingest.e2e.test/") &&
-      request.method() === "PUT"
-    ) {
-      const body = request.postDataBuffer()?.toString("utf8") ?? ""
-      const start = body.search(/\{\s*"type"\s*:\s*"excalidraw"/)
-
-      if (start >= 0) {
-        scenes.push(body.slice(start, body.lastIndexOf("}") + 1))
-      }
-    }
-  })
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, MESH_PARITY))
@@ -377,26 +364,23 @@ test("canvas saves and reopens a picture, and 375px light and dark have no sidew
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect.poll(drawing, { timeout: 15_000 }).not.toBe(before)
 
-  const scene = scenes.at(-1)!
+  const pictures = () =>
+    countIn(page, project.id, MESH_PARITY, "meshCanvas", "image")
 
-  expect(scene).toMatch(/"type":\s*"image"/)
+  const drawn = await pictures()
 
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({ contentType: "application/json", body: scene })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
+  expect(drawn).toBeGreaterThan(0)
+
   await page.reload()
   await edit.click()
   await expect(canvas).toBeVisible({ timeout: 30_000 })
 
-  const saved = scenes.length
+  const saved = await drawing()
 
   await dialog.getByRole("button", { name: "Save and close" }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
-  await expect.poll(() => scenes.length).toBeGreaterThan(saved)
-  expect(scenes.at(-1)).toMatch(/"type":\s*"image"/)
-  await page.unroute("**/api/files/**")
+  await expect.poll(drawing, { timeout: 15_000 }).not.toBe(saved)
+  expect(await pictures()).toBe(drawn)
 
   await page.setViewportSize({ width: 375, height: 800 })
 

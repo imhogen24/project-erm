@@ -29,7 +29,6 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 async function makeFullReview({ withCanvas = true } = {}) {
   const made = await makeReadyProject({ output: "research", researchFirst: "" })
@@ -247,9 +246,7 @@ test("lists all four 04C screens, filters P3.3 sources, and reacts to LIT-05, EV
   await keeps(project.id, SOURCE_SCREENING, /"stage":"Pending"/)
 
   await page.goto(toolOf(project, EVIDENCE_AND_PRIOR_ART))
-  await expect(
-    page.getByText("LIT-05 is not one of the options")
-  ).toBeVisible()
+  await expect(page.getByText("LIT-05 is not one of the options")).toBeVisible()
   await expect(total(page, "Citations verified")).toHaveText("7 of 8")
 
   await page.goto(`${project.path}/phases/04C`)
@@ -269,18 +266,10 @@ test("can place a picture on the P3.3 canvas and keeps it after a reload", async
     path.join(process.cwd(), "public", "seed-files", "prisma-flow.png")
   )
 
-  await standInForUploadThing(page, leader.id, project.id)
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: picture })
-  )
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, EVIDENCE_AND_PRIOR_ART))
@@ -300,7 +289,11 @@ test("can place a picture on the P3.3 canvas and keeps it after a reload", async
   await dialog.getByTitle(/^Insert image/).click()
   await (
     await fileChooserPromise
-  ).setFiles({ name: "prisma-flow.png", mimeType: "image/png", buffer: picture })
+  ).setFiles({
+    name: "prisma-flow.png",
+    mimeType: "image/png",
+    buffer: picture,
+  })
 
   const box = (await canvas.boundingBox())!
 
@@ -364,7 +357,14 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
   await signIn(page, leader.email)
   await page.goto(`${project.path}/phases/04C`)
 
-  for (const id of ["CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06"]) {
+  for (const id of [
+    "CHK-01",
+    "CHK-02",
+    "CHK-03",
+    "CHK-04",
+    "CHK-05",
+    "CHK-06",
+  ]) {
     await expect(checkRow(page, id)).toContainText("Passed")
   }
 
@@ -401,16 +401,19 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
   await signIn(page, supervisor.email)
   await page.goto(`${project.path}/phases/04C`)
   await page.getByRole("button", { name: "Approve" }).click()
-  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Approve" })
+    .click()
   await expect(page).toHaveURL(/\/reviews$/)
 
   await page.goto(`${project.path}/phases/04C`)
   await expect(page.getByText("Approved").first()).toBeVisible()
   await page.goto(`${project.path}/phases/04D`)
   await expect(page.getByText("Open").first()).toBeVisible()
-  await expect(
-    page.getByRole("table", { name: "Screens" })
-  ).toContainText("P4.1 Criteria & Weights")
+  await expect(page.getByRole("table", { name: "Screens" })).toContainText(
+    "P4.1 Criteria & Weights"
+  )
 })
 
 test("on a phone each row is a card and nothing scrolls sideways in light and dark", async ({

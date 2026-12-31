@@ -1,9 +1,7 @@
-import { z } from "zod"
-
+import { countIn } from "./support/canvas"
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeFullLayoutPhase } from "./support/layout-rest"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -12,11 +10,6 @@ const PRELIM = "02C-P5a.5"
 const SPEC = "02C-P5b.1-2"
 
 const CAD_DFMA = "02C-S02.3.3"
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aK1EAAAAASUVORK5CYII=",
-  "base64"
-)
 
 const toolOf = (project: { path: string }, toolId: string) =>
   `${project.path}/tools/${toolId}`
@@ -304,55 +297,7 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
 }) => {
   const { project, leader } = await makeFullLayoutPhase()
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
-
-  // Capture every Excalidraw scene uploaded during Save and close so we can serve
-  // the exact saved scene back after reload and verify it round-trips intact.
-  const uploadedScenes: string[] = []
-
-  const sceneSchema = z.object({
-    elements: z
-      .array(
-        z.object({
-          type: z.string().optional(),
-          isDeleted: z.boolean().optional(),
-        })
-      )
-      .optional(),
-  })
-
-  const hasRectangle = (sceneJson: string | undefined) => {
-    if (!sceneJson) {
-      return false
-    }
-
-    const parsed = sceneSchema.parse(JSON.parse(sceneJson))
-
-    return (
-      parsed.elements?.some(
-        (element) => element.type === "rectangle" && !element.isDeleted
-      ) ?? false
-    )
-  }
-
-  page.on("request", (request) => {
-    if (
-      request.url().startsWith("https://ingest.e2e.test/") &&
-      request.method() === "PUT"
-    ) {
-      const body = request.postDataBuffer()?.toString("utf8") ?? ""
-      const match = /\{\s*"type"\s*:\s*"excalidraw"/.exec(body)
-
-      if (match) {
-        const end = body.lastIndexOf("}")
-
-        if (end > match.index) {
-          uploadedScenes.push(body.slice(match.index, end + 1))
-        }
-      }
-    }
-  })
 
   for (const [toolId, label, key] of [
     [PRELIM, "Preliminary dimensional layout", "layoutSketch"],
@@ -361,8 +306,9 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
     const drawing = async () =>
       JSON.stringify((await recordOf(project.id, toolId))?.payload[key])
 
+    const rectangles = () => countIn(page, project.id, toolId, key, "rectangle")
+
     const before = await drawing()
-    const scenesBefore = uploadedScenes.length
 
     await page.goto(toolOf(project, toolId))
     await page.getByRole("button", { name: `Edit ${label}` }).click()
@@ -385,30 +331,22 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect.poll(drawing, { timeout: 15_000 }).not.toBe(before)
 
-    const savedScene = uploadedScenes.slice(scenesBefore).at(-1)
+    const drawn = await rectangles()
 
-    expect(hasRectangle(savedScene)).toBe(true)
+    expect(drawn).toBeGreaterThan(0)
 
-    await page.route("**/api/files/**", (route) =>
-      route.request().url().includes("content=1")
-        ? route.fulfill({ contentType: "application/json", body: savedScene! })
-        : route.fulfill({ contentType: "image/png", body: PIXEL })
-    )
     await page.reload()
     await page.getByRole("button", { name: `Edit ${label}` }).click()
     await expect(canvas).toBeVisible({ timeout: 30_000 })
 
     // Re-save without drawing anything new: the re-uploaded scene must still hold
     // the rectangle that was loaded back from storage.
-    const scenesBeforeResave = uploadedScenes.length
+    const saved = await drawing()
 
     await page.getByRole("button", { name: "Save and close" }).click()
     await expect(page.getByRole("dialog")).toHaveCount(0)
-    await expect
-      .poll(() => uploadedScenes.length, { timeout: 15_000 })
-      .toBeGreaterThan(scenesBeforeResave)
-    expect(hasRectangle(uploadedScenes.at(-1))).toBe(true)
-    await page.unroute("**/api/files/**")
+    await expect.poll(drawing, { timeout: 15_000 }).not.toBe(saved)
+    expect(await rectangles()).toBe(drawn)
   }
 
   for (const [width, colorScheme] of [

@@ -55,7 +55,7 @@ async function upload(name: string, contentType: string) {
       key: `round-trip-${name}-${crypto.randomUUID()}`,
       name,
       contentType,
-      storage: "uploadthing",
+      storage: "r2",
       size: 2048,
       uploadedBy: team.kwaku,
       projectId: team.id,

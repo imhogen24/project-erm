@@ -8,14 +8,8 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 import { makeResearchThesis, makeThesis } from "./support/thesis"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const PHONE = { width: 375, height: 812 }
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-)
 
 const section = (heading: string, text = "It works.") => ({ heading, text })
 
@@ -119,14 +113,6 @@ test("a canvas moves with its section and asks what it shows", async ({
     "CH-08": { sections: [section("Build"), { heading: "Rig" }] },
   })
 
-  await standInForUploadThing(page, leader.id, project.id)
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
   await signIn(page, leader.email)
   await page.goto(`${project.path}/tools/02G-CH-08`)
   await expect(block(page, 2)).toContainText(

@@ -19,7 +19,7 @@ import { closeProject } from "@/server/projects/close-project"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { openProject } from "@/server/projects/with-project"
 import { askForReplacement } from "@/server/supervisors/ask-for-replacement"
-import { uploadRefusal } from "@/server/files/upload-router"
+import { uploadRefusal } from "@/server/files/upload-refusal"
 
 import { phaseStatesOf } from "./phase-states"
 import { countReviews, listReviews } from "./read-reviews"

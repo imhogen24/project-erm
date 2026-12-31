@@ -5,13 +5,10 @@ import {
 } from "@imhogen/engine/comments/comments"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { getDocumentControl } from "@imhogen/engine/document-control"
-import { recordRoutes } from "@imhogen/engine/files/record-routes"
 import { createRecord } from "@imhogen/engine/records/create-record"
 import { refusal } from "@imhogen/engine/records/record-result"
 import { getRecordScreen } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
-import { NextRequest } from "next/server"
-import { createRouteHandler } from "uploadthing/next"
 import {
   afterAll,
   afterEach,
@@ -39,7 +36,8 @@ import { phaseTreeOf } from "@/lib/phase-tree"
 import { chaptersOf } from "@/lib/thesis"
 import type { ProjectForm } from "@/lib/project-fields"
 import { toolPath } from "@/lib/project-paths"
-import { uploadRefusal } from "@/server/files/upload-router"
+import { uploadRefusal } from "@/server/files/upload-refusal"
+import { startUploads } from "@/server/files/uploads"
 import { changeForm } from "@/server/projects/change-form"
 import { closeProject } from "@/server/projects/close-project"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
@@ -85,8 +83,6 @@ let id: string
 beforeEach(async () => {
   who = await world.setUp()
   id = await world.start(who.kwaku, who.workspace)
-  // None in tests, whatever the computer has.
-  vi.stubEnv("UPLOADTHING_TOKEN", "")
 })
 
 afterEach(() => {
@@ -122,31 +118,21 @@ async function upload(
 ) {
   const type = route === "drawingFiles" ? "image/png" : "image/jpeg"
 
-  const { POST } = createRouteHandler({
-    router: recordRoutes({
+  const response = await startUploads(
+    new Request("http://localhost/api/uploads", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        kind: route,
+        projectId: id,
+        toolId,
+        files: [{ name: "photo", size: 2048, type }],
+      }),
+    }),
+    {
       session: async () => (actor ? { user: { id: actor } } : null),
       database: () => database,
-      refusal: uploadRefusal,
-    }),
-    config: { logLevel: "None" },
-  })
-
-  const response = await POST(
-    new NextRequest(
-      `http://localhost/api/uploadthing?actionType=upload&slug=${route}`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-uploadthing-package": "@uploadthing/react",
-          "x-uploadthing-version": "7.7.4",
-        },
-        body: JSON.stringify({
-          files: [{ name: "photo", size: 2048, type, lastModified: 0 }],
-          input: { projectId: id, toolId },
-        }),
-      }
-    )
+    }
   )
 
   return z.object({ message: z.string() }).parse(await response.json()).message
@@ -364,7 +350,11 @@ describe("the state of a phase", () => {
     ).resolves.toMatchObject({ payload: { problemStatement: "More" } })
     await expect(start(who.kwaku, MASTER_SPEC)).resolves.toBeDefined()
 
-    // Past every check of who, where and when: only the storage is missing.
+    // Past every check of who, where and when: only the storage is missing, as on a
+    // deployed app without the settings of R2.
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("R2_BUCKET", "")
+
     for (const route of [
       "recordFiles",
       "largeFiles",
@@ -373,7 +363,7 @@ describe("the state of a phase", () => {
       expect(await upload(who.kwaku, route)).toBe(NO_STORAGE)
     }
 
-    vi.stubEnv("UPLOADTHING_TOKEN", "set")
+    vi.stubEnv("NODE_ENV", "test")
     expect(
       await uploadRefusal(database, who.kwaku, {
         projectId: id,

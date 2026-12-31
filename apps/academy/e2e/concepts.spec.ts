@@ -5,7 +5,6 @@ import {
   signIn,
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 // Each project is taken through its first phase before the test starts.
 test.describe.configure({ timeout: 60_000 })
@@ -19,11 +18,6 @@ const MATRIX = "02B-P4.1"
 const ORGANS = "02B-P4.4-4.5"
 
 const SCREENS = [PROCESS, FUNCTIONS, MATRIX, ORGANS]
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-)
 
 const toolOf = (project: { path: string }, toolId: string) =>
   `${project.path}/tools/${toolId}`
@@ -342,7 +336,6 @@ test("a drawing is made on each of the four canvases, saved and opened again", a
 
   const { project, leader } = await makeConceptPhase()
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
 
   for (const [toolId, label, key] of [
@@ -381,18 +374,9 @@ test("a drawing is made on each of the four canvases, saved and opened again", a
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect.poll(drawing, { timeout: 15_000 }).not.toBe(before)
 
-    // What the app reads back from the storage.
-    await page.route("**/api/files/**", (route) =>
-      route.request().url().includes("content=1")
-        ? route.fulfill({
-            json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-          })
-        : route.fulfill({ contentType: "image/png", body: PIXEL })
-    )
     await page.reload()
     await page.getByRole("button", { name: `Edit ${label}` }).click()
     await expect(canvas).toBeVisible({ timeout: 30_000 })
-    await page.unroute("**/api/files/**")
   }
 })
 

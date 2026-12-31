@@ -514,7 +514,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
     expect:
-      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. A changed drawing is saved too, and is there after a reload. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
   },
   {
     screen: "Life Phase Analysis (RDP-378)",
@@ -640,7 +640,7 @@ const screens: Preview[] = [
     loginAs: AMA_OSEI,
     path: "/projects/<the id of IGA-2026-018>/tools/04A-P1.2",
     expect:
-      "P1.2 Stakeholder & Context: STK-01 to STK-05 with Stakeholders aligned 5 of 5, BND-01 to BND-04 with Boundaries locked 4 of 4, and the drawing of the studied system, which opens again with Edit. Alignment of STK-03 on Pending shows 4 of 5 at once. Saving a changed drawing needs an UPLOADTHING_TOKEN. Check light, dark, the keyboard alone and 375px, where each row is a card.",
+      "P1.2 Stakeholder & Context: STK-01 to STK-05 with Stakeholders aligned 5 of 5, BND-01 to BND-04 with Boundaries locked 4 of 4, and the drawing of the studied system, which opens again with Edit. Alignment of STK-03 on Pending shows 4 of 5 at once. A changed drawing is saved too, and is there after a reload. Check light, dark, the keyboard alone and 375px, where each row is a card.",
   },
   {
     screen: "Aims, Questions & Hypotheses (RDP-396)",

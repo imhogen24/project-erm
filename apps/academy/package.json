@@ -33,7 +33,7 @@
     "@imhogen/engine": "workspace:*",
     "@imhogen/ui": "workspace:*",
     "@phosphor-icons/react": "catalog:",
-    "@uploadthing/react": "catalog:",
+    "aws4fetch": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "inngest": "catalog:",
@@ -43,7 +43,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
-    "uploadthing": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

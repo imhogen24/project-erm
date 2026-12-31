@@ -216,7 +216,7 @@ async function writeEmails(at: At) {
 
     if (isSent) {
       // Stored in seed storage so View and Download read from public/seed-files/ without
-      // UploadThing, including on a deployed preview.
+      // another storage, including on a deployed preview.
       await database.transaction(async (transaction) => {
         const [stored] = await transaction
           .insert(files)

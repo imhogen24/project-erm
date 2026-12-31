@@ -1,7 +1,10 @@
+import { z } from "zod"
+
 import { controlPhaseRecords } from "@/scripts/db/seed-controls"
 import { atKnust } from "@/scripts/db/seed-data"
 import { fillScreens } from "@/scripts/db/seed-screens"
 
+import { addPicture, sceneAt } from "./support/canvas"
 import {
   makeApprovedLine,
   recordOf,
@@ -10,18 +13,12 @@ import {
 } from "./support/data"
 import { expectTablesFitPhone } from "./support/fits"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const INDEX = "ISA-5.1 master instrument & control index"
 
 const SHEETS = "P&ID sheets"
 
 const CHANNELS = "PLC I/O sizing & spare capacity"
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-)
 
 // A line whose P4 is approved, with every screen of P5 complete.
 async function makeInstrumentedLine() {
@@ -144,33 +141,6 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  const uploaded = await standInForUploadThing(page, leader.id, project.id)
-  const loadedScenes: string[] = []
-
-  await page.route("**/api/files/**", (route) => {
-    const url = new URL(route.request().url())
-    const ref = url.searchParams.get("ref") ?? ""
-    const id = ref.startsWith("file:") ? ref.slice(5) : ref
-    const stored = uploaded.get(id)
-
-    if (stored) {
-      if (url.searchParams.get("content") === "1") {
-        loadedScenes.push(stored.body.toString("utf8"))
-      }
-
-      return route.fulfill({
-        contentType: stored.contentType,
-        body: stored.body,
-      })
-    }
-
-    return url.searchParams.get("content") === "1"
-      ? route.fulfill({
-          contentType: "application/json",
-          body: '{"type":"excalidraw","version":2,"elements":[],"files":{}}',
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  })
   await signIn(page, leader.email)
   await page.goto(screen)
   await page.getByRole("button", { name: "Add row" }).nth(1).press("Enter")
@@ -200,18 +170,7 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
   const dialog = page.getByRole("dialog")
   const canvas = dialog.locator("canvas.interactive")
 
-  await expect(canvas).toBeVisible({ timeout: 60_000 })
-
-  const box = (await canvas.boundingBox())!
-  const chooser = page.waitForEvent("filechooser")
-
-  await dialog.getByTitle(/^Insert image/).click()
-  await (
-    await chooser
-  ).setFiles({ name: "pid.png", mimeType: "image/png", buffer: PIXEL })
-  await page.mouse.click(box.x + 400, box.y + 250)
-  await dialog.getByRole("button", { name: "Save and close" }).click()
-  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await addPicture(page, dialog, 400)
   await expect
     .poll(
       async () =>
@@ -223,23 +182,31 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
     .toBe(3)
 
   await page.reload()
-  loadedScenes.length = 0
   await sheet.getByRole("button", { name: /^Edit/ }).click()
   await expect(canvas).toBeVisible({ timeout: 60_000 })
-  await expect.poll(() => loadedScenes.length).toBeGreaterThan(0)
 
-  // SAFETY: Excalidraw serializes the scene as JSON with elements and files.
-  const reloaded = JSON.parse(loadedScenes.at(-1)!) as {
-    elements: { type?: string; isDeleted?: boolean; fileId?: string }[]
-    files: Record<string, { mimeType?: string; dataURL?: string }>
-  }
+  // The drawing of PID-03, as the canvas read it.
+  const { sheets } = z
+    .object({
+      sheets: z.array(
+        z.object({ id: z.string(), drawing: z.object({ scene: z.string() }) })
+      ),
+    })
+    .parse((await recordOf(project.id, "03E-P5.2"))?.payload)
+
+  const reloaded = await sceneAt(
+    page,
+    project.id,
+    "03E-P5.2",
+    sheets.find(({ id }) => id === "PID-03")!.drawing.scene
+  )
 
   const picture = reloaded.elements.find(
     (element) => element.type === "image" && !element.isDeleted
   )
 
   expect(picture?.fileId).toBeTruthy()
-  expect(reloaded.files[picture!.fileId!]).toMatchObject({
+  expect(reloaded.files?.[picture!.fileId!]).toMatchObject({
     mimeType: "image/png",
   })
 

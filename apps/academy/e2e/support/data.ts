@@ -1155,7 +1155,7 @@ export async function addUpload(
       .insert(files)
       .values({
         ...file,
-        storage: "uploadthing",
+        storage: "r2",
         size: 2048,
         uploadedBy: personId,
         projectId,

@@ -319,7 +319,9 @@ test("supervisor limits, phase submission and approval lock P4 and open P5", asy
   await expect(page.getByText("Approved").first()).toBeVisible()
 
   await page.goto(`${project.path}/phases/02E`)
-  await expect(page.getByText("Open").first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
 })
 
 test("canvas saves and reopens a picture, and 375px light and dark have no sideways scroll", async ({

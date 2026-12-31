@@ -14,6 +14,13 @@ it("says what is kept of feedback and who reads it", () => {
   }
 })
 
+it("names the open and pinned pages", () => {
+  expect(textOf(true)).toContain("Your open and pinned pages")
+  expect(textOf(true)).toContain(
+    "Which screens and minutes you have open in a project, when you opened and last looked at them, and the pages you pinned to your menu. Only you see them in Academy."
+  )
+})
+
 it("speaks of quotes only while they can be published", () => {
   expect(textOf(false)).not.toMatch(/quote/i)
   expect(textOf(true)).toContain("whether you allow a quote")

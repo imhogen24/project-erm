@@ -1,14 +1,7 @@
 import { cache } from "react"
 
-import {
-  groupFullName,
-  groupName,
-  groupPath,
-  GROUPS_PATH,
-  SUPERVISORS_PATH,
-  TEAMS_PATH,
-} from "@/lib/groups"
 import { requireSession } from "@/lib/session"
+import { supervisorLinksOf, type SupervisorLink } from "@/lib/supervisor-links"
 import { getDatabase } from "@/server/database"
 import { isStaff } from "@/server/staff/is-staff"
 import { groupsOf } from "@/server/supervisors/groups-of"
@@ -38,40 +31,14 @@ const countMyRequests = cache(async () => {
   })
 })
 
-export type SupervisorLink = {
-  href: string
-  label: string
-  // The whole name on hover: two universities can both have a Mechanical.
-  title?: string
-  // How many requests wait, only on the waiting list's link.
-  waiting?: number
-  // The link to the teams whose supervisor they may replace.
-  isTeams?: boolean
-}
-
 // The links of the menu's Supervisors group. None for someone who confirms no
 // supervisors, who sees no such group.
 export async function listSupervisorLinks(): Promise<SupervisorLink[]> {
   const [staff, groups] = await Promise.all([amStaff(), listMyGroups()])
 
-  if (!staff && groups.length === 0) {
-    return []
-  }
-
-  return [
-    {
-      href: SUPERVISORS_PATH,
-      label: "Waiting list",
-      waiting: await countMyRequests(),
-    },
-    { href: TEAMS_PATH, label: "Teams", isTeams: true },
-    ...(staff
-      ? [{ href: GROUPS_PATH, label: "Departments and associations" }]
-      : []),
-    ...groups.map((group) => ({
-      href: groupPath(group.id),
-      label: groupName(group),
-      title: groupFullName(group),
-    })),
-  ]
+  return supervisorLinksOf({
+    staff,
+    groups,
+    waiting: staff || groups.length > 0 ? await countMyRequests() : 0,
+  })
 }

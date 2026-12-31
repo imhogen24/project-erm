@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 
 import { sidebarCookie, type SidebarState } from "@imhogen/ui/lib/sidebar-state"
+import { KeptPagesProvider } from "@/components/kept-pages/kept-provider"
 import { MinutesProvider } from "@/components/minutes/minutes-provider"
 import { StandardsProvider } from "@/components/standards/standards-provider"
 import { requireSession } from "@/lib/session"
@@ -21,7 +22,9 @@ export default async function Layout({
   return (
     <div data-sidebar={sidebar} className="contents">
       <StandardsProvider>
-        <MinutesProvider>{children}</MinutesProvider>
+        <MinutesProvider>
+          <KeptPagesProvider>{children}</KeptPagesProvider>
+        </MinutesProvider>
       </StandardsProvider>
     </div>
   )

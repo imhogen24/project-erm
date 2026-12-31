@@ -1110,7 +1110,7 @@
 @media (min-height: 38rem) {
   .look-dock {
     position: sticky;
-    bottom: 0;
+    bottom: var(--look-window-foot);
     z-index: 5;
     margin-inline: calc(-1 * var(--look-gutter));
     padding-inline: calc(var(--look-gutter) + var(--look-row-inset));
@@ -1119,7 +1119,7 @@
 
   /* What gets the focus is never under it. */
   :root:has(.look-dock) {
-    scroll-padding-bottom: 8rem;
+    scroll-padding-bottom: calc(8rem + var(--look-window-foot));
   }
 }
 

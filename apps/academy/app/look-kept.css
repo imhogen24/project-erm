@@ -1,0 +1,365 @@
+/* What a person keeps at hand: the strip of open screens at the foot of the window, the
+   button Pin in the slim bar, and the groups Pinned and Open in the menus. How they look and
+   why is in docs/UI_CONTEXT/_.md, "The strip of open screens" and "Pinned pages". */
+
+:root {
+  /* What stands at the foot of the window under the page: nothing, or the strip. Whatever
+     else stays in view down there stands over it by this much. */
+  --look-window-foot: 0px;
+}
+
+/* ---- The strip ---- */
+
+.look-open {
+  /* As far in as every other first word of a page, with the edge of the panel. */
+  padding-inline: calc(var(--look-start) - var(--look-side-normal) + 1px);
+  background: var(--look-ground);
+  color: var(--look-ink-quiet);
+  font-size: var(--look-text-small);
+  line-height: var(--look-line-one);
+}
+
+.look-open-line {
+  display: flex;
+}
+
+/* As wide as a name needs, and narrower together once there are many. */
+.look-open-entry {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: var(--look-press-normal);
+  flex: 0 1 14rem;
+  align-items: center;
+  border-radius: 0 0 var(--look-corner-normal) var(--look-corner-normal);
+  padding-inline-end: var(--look-space-1);
+  container-type: inline-size;
+}
+
+/* The page goes on into the entry of the open one: the same ground, and no line between. */
+.look-open-entry[data-open="true"] {
+  min-width: min(7rem, 25%);
+  background: var(--look-panel-2);
+  color: var(--look-ink-full);
+}
+
+.look-open-entry[data-open="true"]::before {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--look-panel-line);
+  border-top: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.look-open-entry:not([data-open="true"]):is(:hover, :has([data-going])) {
+  background: var(--look-hover);
+  color: var(--look-ink-full);
+}
+
+.look-open-entry:not([data-open="true"]):has([data-going]) {
+  background: var(--look-fill-hover);
+}
+
+.look-open-link {
+  display: flex;
+  min-width: 0;
+  height: var(--look-press-normal);
+  flex: 1;
+  align-items: center;
+  gap: var(--look-space-2);
+  border-radius: var(--look-corner-small);
+  padding-inline-start: var(--look-side-normal);
+}
+
+.look-open-link:focus-visible {
+  outline-offset: -0.25rem;
+}
+
+/* ---- The strip in the frame ---- */
+
+.look-open-frame {
+  display: none;
+}
+
+/* With a mouse from the width of a tablet, and with a finger from where eight entries still
+   have a name and a Close each. Never in a low window, such as over the keyboard of a phone.
+   Everywhere else the group Open is in the menu. */
+@media (min-height: 38rem) and (min-width: 768px) and (pointer: fine),
+  (min-height: 38rem) and (min-width: 1024px) {
+  :root:has(.look-open-frame) {
+    --look-window-foot: calc(var(--look-press-normal) + var(--look-gap));
+    /* What gets the focus is never under it. A browser brings only the line that is typed in
+       clear of this, so it has room for the rest of a field of two lines. */
+    scroll-padding-bottom: calc(
+      var(--look-window-foot) + var(--look-space-12) + var(--look-space-4)
+    );
+  }
+
+  /* With buttons at the foot of the page, what gets the focus is over both. */
+  :root:has(.look-open-frame):has(.look-dock) {
+    scroll-padding-bottom: calc(8rem + var(--look-window-foot));
+  }
+
+  .look-open-frame {
+    position: sticky;
+    bottom: 0;
+    z-index: 12;
+    display: block;
+    height: var(--look-window-foot);
+    margin-inline: var(--look-gap);
+    /* The lower edge of the page, between its two round corners. */
+    background:
+      linear-gradient(var(--look-panel-line) 0 0) var(--look-corner-large) 0 /
+        calc(100% - 2 * var(--look-corner-large)) 1px no-repeat,
+      var(--look-ground);
+  }
+
+  /* The round corners themselves, which a longer page goes on under. */
+  .look-open-frame::before,
+  .look-open-frame::after {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 0;
+    width: var(--look-corner-large);
+    height: var(--look-corner-large);
+    background:
+      radial-gradient(
+        circle at 100% 0,
+        transparent calc(var(--look-corner-large) - 1.5px),
+        var(--look-panel-line) calc(var(--look-corner-large) - 1px)
+          calc(var(--look-corner-large) - 0.5px),
+        transparent var(--look-corner-large)
+      ),
+      radial-gradient(
+        circle at 100% 0,
+        var(--look-panel-2) calc(var(--look-corner-large) - 0.5px),
+        var(--look-ground) var(--look-corner-large)
+      );
+    content: "";
+    pointer-events: none;
+  }
+
+  .look-open-frame::after {
+    right: 0;
+    left: auto;
+    transform: scaleX(-1);
+  }
+
+  .look-open-group {
+    display: none;
+  }
+
+  body:not(:has(.look)):has(.look-open-frame) .look-main {
+    min-height: calc(100svh - var(--look-phone-bar) - var(--look-window-foot));
+    margin-bottom: 0;
+    border-bottom: 0;
+  }
+
+  @media (min-width: 1280px) {
+    body:not(:has(.look)):has(.look-open-frame) .look-main {
+      min-height: calc(100svh - var(--look-window-foot));
+    }
+
+    .look-open-frame {
+      margin-inline-start: var(--look-sidebar);
+    }
+
+    [data-sidebar="closed"] .look-open-frame {
+      margin-inline-start: var(--look-gap);
+    }
+  }
+}
+
+/* ---- Close and Unpin ---- */
+
+.look-kept-button {
+  flex-shrink: 0;
+}
+
+/* With a mouse they show where it is, and on the open entry. A finger sees them always. */
+@media (hover: hover) and (pointer: fine) {
+  .look-open-entry:not([data-open="true"], :hover)
+    .look-kept-button:not(:focus-visible),
+  .look-kept-row:not(:hover) .look-kept-button:not(:focus-visible) {
+    opacity: 0;
+  }
+
+  /* In a narrow entry the name has all the room, and gives some up for Close. */
+  @container (max-width: 8.99rem) {
+    .look-open-entry:not([data-open="true"]) .look-kept-button {
+      position: absolute;
+      right: var(--look-space-1);
+      pointer-events: none;
+    }
+
+    .look-open-entry:not([data-open="true"]):is(:hover, :focus-within) {
+      & .look-open-link {
+        padding-inline-end: var(--look-press-small);
+      }
+
+      & .look-kept-button {
+        pointer-events: auto;
+      }
+    }
+  }
+}
+
+/* A narrow entry gives its space to the name. */
+@container (max-width: 8.99rem) {
+  .look-open-link {
+    gap: 0.375rem;
+    padding-inline-start: var(--look-side-small);
+  }
+}
+
+/* Where not even the number of a screen has room, as with the text twice as large, it goes
+   before the ring, which says the same on most of them, and before Close, which an entry has
+   once it is open. */
+@container (max-width: 4.5rem) {
+  .look-open-entry:not([data-open="true"]) {
+    & .look-open-link {
+      padding-inline: 0;
+      margin-inline-end: 0;
+    }
+
+    & .look-ring,
+    & .look-kept-button {
+      display: none;
+    }
+
+    /* The whole words that fit on its one line, so no two names run together. */
+    & .truncate {
+      height: var(--look-line-one);
+      text-overflow: clip;
+      white-space: normal;
+    }
+  }
+}
+
+@container (max-width: 6.5rem) {
+  .look-open-entry[data-open="true"] .look-ring {
+    display: none;
+  }
+}
+
+/* With a finger, the name goes on up to the cross itself, over the empty side of Close. */
+@media (pointer: coarse) {
+  @container (max-width: 8.99rem) {
+    .look-open-link {
+      margin-inline-end: calc(-1 * var(--look-space-3));
+    }
+  }
+}
+
+/* ---- The groups of the menu ---- */
+
+.look-kept {
+  display: contents;
+}
+
+.look-kept > .nav-section {
+  flex-shrink: 0;
+  padding-block: 0 var(--look-space-4);
+}
+
+/* What is pinned stays where it is while the menu scrolls, where that leaves room for the
+   rest: up to five, and not in a low window. */
+@media (min-height: 38rem) {
+  .look-sidebar .look-pinned[data-many="false"] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--look-ground);
+  }
+}
+
+.look-kept-row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--look-corner-small);
+  padding-inline-end: var(--look-space-1);
+}
+
+.look-kept-row:hover {
+  background: var(--look-hover);
+}
+
+.look-kept-row:has(> [aria-current="page"], > [data-going]) {
+  background: var(--look-fill-hover);
+}
+
+body:not(:has(.look)) .look-kept-row > .nav-link {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+}
+
+/* The page that is open. Its row below has the fill that says where somebody is. */
+body:not(:has(.look)) .look-kept-row > .nav-link[data-here] {
+  color: var(--look-ink-full);
+}
+
+/* Of another project: its name under that of the page. */
+body:not(:has(.look)) .look-kept-row > .nav-link:has(.look-kept-of) {
+  min-height: var(--look-control-large);
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
+
+.look-kept-of {
+  overflow: hidden;
+  flex-basis: 100%;
+  padding-inline-start: calc(var(--look-icon-small) + var(--look-space-2));
+  color: var(--look-ink-quiet);
+  font-size: var(--look-text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Pin, in the slim bar ---- */
+
+.look-pin-words {
+  display: none;
+}
+
+.look-pin[aria-pressed="true"] {
+  color: var(--look-ink-full);
+}
+
+/* Its words stand after the sign, where nothing has to move for them. */
+@media (hover: hover) and (pointer: fine) {
+  .look-pin:is(:hover, :focus-visible):not([aria-disabled="true"]) {
+    & .look-pin-words {
+      display: inline;
+    }
+  }
+}
+
+.look-pin-reason {
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: var(--look-space-1) var(--look-space-2);
+  color: var(--look-ink-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where the bar is short the reason has a line of its own under the names. */
+@media (max-width: 1279px) {
+  body:not(:has(.look)) .look-place:has(.look-pin-reason) {
+    display: grid;
+    height: auto;
+    grid-template-columns: repeat(6, minmax(0, max-content)) minmax(0, 1fr);
+    grid-template-rows: var(--look-place) auto;
+  }
+
+  .look-pin-reason {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 0 var(--look-space-2) var(--look-space-3);
+    white-space: normal;
+  }
+}

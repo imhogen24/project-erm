@@ -14,7 +14,7 @@ const toolOf = (project: { path: string }, toolId: string) =>
 const phaseOf = (project: { path: string }) => `${project.path}/phases/03A`
 
 const total = (page: Page, name: string) =>
-  page.getByLabel(name, { exact: true })
+  page.locator("output").and(page.getByLabel(name, { exact: true }))
 
 const stepTable = (page: Page) =>
   page.getByRole("table", { name: "Current-state process sequence" })

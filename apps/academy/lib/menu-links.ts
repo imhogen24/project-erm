@@ -1,7 +1,7 @@
 import { GIVE_FEEDBACK_PATH } from "@/lib/app-feedback"
-import type { SupervisorLink } from "@/lib/my-groups"
 import { standardsPath } from "@/lib/own-standards"
 import { planPath } from "@/lib/plan-page"
+import type { SupervisorLink } from "@/lib/supervisor-links"
 import { teamsPath } from "@/lib/team-overview"
 import {
   calendarPath,

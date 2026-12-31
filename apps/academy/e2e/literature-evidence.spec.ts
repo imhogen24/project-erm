@@ -410,7 +410,9 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
   await page.goto(`${project.path}/phases/04C`)
   await expect(page.getByText("Approved").first()).toBeVisible()
   await page.goto(`${project.path}/phases/04D`)
-  await expect(page.getByText("Open").first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
   await expect(page.getByRole("table", { name: "Screens" })).toContainText(
     "P4.1 Criteria & Weights"
   )

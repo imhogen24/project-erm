@@ -76,6 +76,10 @@ export const privacyPage = ({
               says: "Requirements, scores of concepts, calculations, pictures and drawings you upload, comments, the project emails your team sends from Academy, and the minutes of meetings, with who was there, the time zone of the meeting, and whether everyone agreed to a recording.",
             },
             {
+              name: "Your open and pinned pages",
+              says: "Which screens and minutes you have open in a project, when you opened and last looked at them, and the pages you pinned to your menu. Only you see them in Academy.",
+            },
+            {
               name: "Your payments",
               says: "What was paid for (a closing fee, Capstone Pro, Studio AI or a department voucher), who has paid their share, and the reference of each payment. Paystack alone handles the details of your card or your Mobile Money account.",
             },

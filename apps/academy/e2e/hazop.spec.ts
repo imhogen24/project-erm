@@ -310,7 +310,9 @@ test("full P5 submission, supervisor review, comments, PDFs and opening P6", asy
     page.getByText("Approved", { exact: true }).first()
   ).toBeVisible()
   await page.goto(p6)
-  await expect(page.getByText("Open", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByRole("main").getByText("Open", { exact: true }).first()
+  ).toBeVisible()
 })
 
 test("keyboard row management, light/dark themes and 375px mobile layout", async ({

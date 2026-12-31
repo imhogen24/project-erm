@@ -16,6 +16,8 @@ import { MinutesPanel } from "@/components/minutes/minutes-panel"
 type Minutes = {
   open: () => void
   openOne: (minutesId: string) => void
+  // The minutes somebody is looking at now.
+  shown?: string
   // The project whose page is open. A page nobody may see names none.
   setHere: (projectId: string | undefined) => void
 }
@@ -31,6 +33,9 @@ export const useOpenMinutes = () => useContext(MinutesContext).open
 
 // Opens the panel on one set of minutes, by its ID. The way back leads to the list.
 export const useOpenOneMinutes = () => useContext(MinutesContext).openOne
+
+// The ID of the minutes the panel shows now, none while it is closed or shows a list.
+export const useShownMinutes = () => useContext(MinutesContext).shown
 
 const PARAM = "minutes"
 
@@ -125,9 +130,10 @@ export function MinutesProvider({ children }: { children: ReactNode }) {
         setIsOpen(true)
         show(id)
       },
+      shown: isOpen ? openId : undefined,
       setHere,
     }),
-    [openId, show]
+    [isOpen, openId, show]
   )
 
   return (

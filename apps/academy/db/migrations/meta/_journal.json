@@ -365,6 +365,13 @@
       "when": 1798696654111,
       "tag": "0051_app_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798710592761,
+      "tag": "0052_kept_pages",
+      "breakpoints": true
     }
   ]
 }

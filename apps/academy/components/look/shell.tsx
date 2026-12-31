@@ -26,7 +26,8 @@ function Logo({ isAhead }: { isAhead: boolean }) {
 
 // The app window of the landing page, for real: the sidebar straight on the ground from
 // 1280px, a bar with Menu below that, and the page as one panel a step lighter, under a slim
-// bar that says where you are. Both menus hold the same links.
+// bar that says where you are, with what somebody has open under it. Both menus hold the
+// same links.
 //
 // What it is given sits in fragments with a key: a part that arrives after the page starts
 // to hydrate would otherwise make React draw the whole page again.
@@ -37,7 +38,9 @@ export function LookShell({
   menuFoot,
   end,
   place,
+  pin,
   tabs,
+  open,
   children,
 }: {
   nav: ReactNode
@@ -50,9 +53,13 @@ export function LookShell({
   // In place of the look and Sign out in the phone's bar, on a page without a person.
   end?: ReactNode
   place?: Place
+  // Beside the name of the page, for a person who keeps pages in their menu.
+  pin?: ReactNode
   // The places of what the page is about, as LookTabs, in a bar of their own under the one
   // that says where you are.
   tabs?: ReactNode
+  // What somebody has open, at the foot of the window (LookOpenStrip).
+  open?: ReactNode
   children: ReactNode
 }) {
   const isSignedIn = end === undefined
@@ -93,10 +100,11 @@ export function LookShell({
         <Fragment key="foot">{foot}</Fragment>
       </aside>
       <div className="look-main">
-        <LookPlace place={place} />
+        <LookPlace place={place} pin={pin} />
         {tabs && <div className="look-view">{tabs}</div>}
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
+      <Fragment key="open">{open}</Fragment>
     </>
   )
 }

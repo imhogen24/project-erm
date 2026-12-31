@@ -531,6 +531,13 @@ const screens: Preview[] = [
       'Eight cycles from 4 Jan to 26 Apr 2027. Cycle 1 has Weeks 1–2, P1 (AG-1), 9 planned and 8 finished. The chip Now is on one cycle, whose work is under the table. Cycle 2 shows its own work, all Not open yet, and a reload keeps it. On IGA-2026-001, as student.lead@university.example, it says "The calendar is not agreed yet" with Open calendar.',
   },
   {
+    screen: "Open screens and pinned pages (RDP-513)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/calendar",
+    expect:
+      'At the foot of the window are P1.1 Design Brief, P1.6 Master Design Spec and P2.2 Cycle Execution Plan with their rings, and one press opens each: the page then goes on into its entry. Close on the open one leads to its neighbour. A screen opened from the menu stands last. In the menu, under Search, Pinned has P1.6 Master Design Spec and Calendar, also on Your projects, there with the name of the project. The pushpin beside Calendar in the slim bar says "Unpin this page". At 390px there is no strip, and Menu has Pinned and Open. Check light, dark and the keyboard alone.',
+  },
+  {
     screen: "Design Brief (RDP-378)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",

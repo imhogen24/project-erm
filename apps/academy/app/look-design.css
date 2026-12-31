@@ -417,6 +417,71 @@
   padding: var(--look-space-2);
 }
 
+/* ---- The strip and the pins ---- */
+
+.look-design-strips,
+.look-design-pins {
+  display: grid;
+  min-width: 0;
+  gap: var(--look-space-6);
+}
+
+/* Under a piece of the page it belongs to, as at the foot of the window. */
+.look-design-strip {
+  border-top: 1px solid var(--look-panel-line);
+  border-radius: 0 0 var(--look-corner-normal) var(--look-corner-normal);
+  padding: 0 var(--look-space-3) var(--look-space-2);
+}
+
+.look-design-strip .look-open-line {
+  margin-top: -1px;
+}
+
+/* With a finger, eight entries are never on less than the width of a tablet on its side. */
+@media (pointer: coarse) {
+  .look-design-strips {
+    overflow-x: auto;
+  }
+
+  .look-design-strip:has(.look-open-entry:nth-child(8)) {
+    min-width: 62rem;
+  }
+}
+
+/* On a phone there is no strip, here as in the app. */
+.look-design-strips-phone {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .look-design-strip {
+    display: none;
+  }
+
+  .look-design-strips-phone {
+    display: block;
+  }
+}
+
+.look-design-menus {
+  display: grid;
+  align-items: start;
+  gap: var(--look-space-6);
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+
+.look-design-menus .look-kept {
+  display: block;
+  border-radius: var(--look-corner-normal);
+  background: var(--look-ground);
+  padding-top: var(--look-space-3);
+}
+
+/* Here it is shown at every width. */
+.look-design-menus .look-open-group {
+  display: flex;
+}
+
 /* ---- As on a phone ---- */
 
 .look-design-phone-switch {

@@ -4,6 +4,7 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { DemoFoot } from "@/components/demo/demo-frame"
 import { ControlsPart } from "@/components/design/controls-part"
 import { DesignFrame } from "@/components/design/design-frame"
+import { KeptPart } from "@/components/design/kept-part"
 import { MessagesPart } from "@/components/design/messages-part"
 import { OnePhase } from "@/components/design/one-phase"
 import { PanelsPart } from "@/components/design/panels-part"
@@ -18,6 +19,7 @@ import {
   DEMO_TRACK,
   demoPhaseTree,
 } from "@/lib/demo-project"
+import { demoKept } from "@/lib/demo-kept"
 import { routes } from "@/lib/project-routes"
 import { START_HREF } from "@/lib/website"
 
@@ -62,6 +64,7 @@ export default function DesignPage() {
           <ColoursPart />
           <ControlsPart phases={names} />
           <RowsPart />
+          <KeptPart {...demoKept()} />
           <PanelsPart phases={names} team={DEMO_TEAM} problem={DEMO_PROBLEM} />
           <MessagesPart />
         </div>

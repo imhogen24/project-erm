@@ -58,6 +58,30 @@ async function imageId(file: File) {
   ).join("")
 }
 
+// Excalidraw shows a picture before it has read its file. A scene saved in between would
+// hold a picture without its file, so saving waits for it, though never for long: a file
+// that was lost earlier does not come.
+async function picturesRead(api: ExcalidrawImperativeAPI) {
+  const until = Date.now() + 5000
+
+  const reading = () => {
+    const files = api.getFiles()
+
+    return api
+      .getSceneElements()
+      .some(
+        (element) =>
+          element.type === "image" &&
+          element.status !== "error" &&
+          !(element.fileId && files[element.fileId])
+      )
+  }
+
+  while (reading() && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+}
+
 // The Excalidraw canvas, loaded only in the browser (DrawingField). Its own
 // toolbar is the one part of the ERM not drawn with shadcn
 // (docs/UI_CONTEXT/_.md).
@@ -79,6 +103,8 @@ export default function DrawingCanvas({
     onReady({
       changed: () => opened !== undefined && versionOf(api) !== opened,
       async files() {
+        await picturesRead(api)
+
         const elements = api.getSceneElements()
 
         if (!sceneHasContent(elements)) {

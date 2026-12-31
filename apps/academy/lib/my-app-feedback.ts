@@ -1,6 +1,6 @@
 import { cache } from "react"
 
-import { RECEIVED_FEEDBACK_PATH } from "@/lib/app-feedback"
+import { imhogenLinksOf } from "@/lib/imhogen-links"
 import type { ImhogenLink } from "@/lib/menu-links"
 import { amStaff } from "@/lib/my-groups"
 import { myContext } from "@/lib/projects"
@@ -24,11 +24,5 @@ export const listImhogenLinks = cache(async (): Promise<ImhogenLink[]> => {
 
   const { database } = await myContext()
 
-  return [
-    {
-      href: RECEIVED_FEEDBACK_PATH,
-      label: "Received feedback",
-      count: await countNewFeedback(database),
-    },
-  ]
+  return imhogenLinksOf(await countNewFeedback(database))
 })

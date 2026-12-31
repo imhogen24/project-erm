@@ -4,6 +4,12 @@ import { CommandMenuButton } from "@imhogen/ui/components/command-menu"
 import { AppNav } from "@/components/app-nav"
 import { AcademyCommandMenu } from "@/components/command/academy-command-menu"
 import { InboxLink } from "@/components/inbox/inbox-link"
+import { KeptPagesHere } from "@/components/kept-pages/kept-here"
+import {
+  KeptMenu,
+  OpenStrip,
+  PinButton,
+} from "@/components/kept-pages/kept-parts"
 import { LookPerson } from "@/components/look/person"
 import { LookShell } from "@/components/look/shell"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -15,7 +21,9 @@ import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { hasMeetingsLink } from "@/lib/meetings-page"
 import { appLinks, projectLinks } from "@/lib/menu-links"
+import { pagesOfApp, pagesOfProject } from "@/lib/menu-pages"
 import { readMyInbox } from "@/lib/my-inbox"
+import { loadMyKept } from "@/lib/my-kept-pages"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
 import { listImhogenLinks, mayGiveFeedback } from "@/lib/my-app-feedback"
@@ -168,6 +176,22 @@ export async function AppFrame({
     toolPath: (toolId) => toolPath(inside?.project.id ?? "", toolId),
   })
 
+  // What this person has open here and pinned, with the page itself, by what it is.
+  const here = inside && {
+    id: inside.project.id,
+    name: inside.project.name,
+    pages: pagesOfProject(inside.project.id, {
+      links: inside.pages,
+      tree: inside.phases,
+    }),
+  }
+
+  const kept = await loadMyKept(here)
+
+  const page = (here?.pages ?? pagesOfApp(links, entered?.workspace)).find(
+    ({ href }) => href === place?.page.href
+  )
+
   // Search and the foot stay in view while a long menu scrolls between them.
   const nav = (
     <>
@@ -176,6 +200,7 @@ export async function AppFrame({
       </div>
       {inside ? (
         <ProjectNav
+          top={<KeptMenu />}
           projectId={inside.project.id}
           title={inside.project.name}
           mark={routes[inside.project.serviceTrack].mark}
@@ -185,7 +210,12 @@ export async function AppFrame({
           pages={inside.pages}
         />
       ) : (
-        <AppNav entered={entered} current={current} links={links} />
+        <AppNav
+          top={<KeptMenu />}
+          entered={entered}
+          current={current}
+          links={links}
+        />
       )}
       <div className="nav-section shrink-0 pt-2 pb-0">
         {links.inbox && (
@@ -200,19 +230,23 @@ export async function AppFrame({
     <AcademyCommandMenu source={commandSourceOf({ links, projects, inside })}>
       {project && <MinutesHere projectId={project.project.id} />}
       {standardsPlace && <StandardsHere {...standardsPlace} />}
-      <LookShell
-        nav={nav}
-        bells={{
-          sidebar: <NotificationBell variant="popover" />,
-          bar: <NotificationBell variant="sheet" />,
-        }}
-        foot={
-          <LookPerson name={session.user.name} email={session.user.email} />
-        }
-        place={place}
-      >
-        {children}
-      </LookShell>
+      <KeptPagesHere kept={kept} page={page}>
+        <LookShell
+          nav={nav}
+          bells={{
+            sidebar: <NotificationBell variant="popover" />,
+            bar: <NotificationBell variant="sheet" />,
+          }}
+          foot={
+            <LookPerson name={session.user.name} email={session.user.email} />
+          }
+          place={place}
+          pin={<PinButton />}
+          open={<OpenStrip />}
+        >
+          {children}
+        </LookShell>
+      </KeptPagesHere>
     </AcademyCommandMenu>
   )
 }

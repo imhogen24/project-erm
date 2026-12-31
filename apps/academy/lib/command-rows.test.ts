@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { screenPdfPath } from "@/lib/project-paths"
-import type { SupervisorLink } from "@/lib/my-groups"
 import type { Standard } from "@/lib/standards"
 
 import {
@@ -11,6 +10,7 @@ import {
   type CommandExtras,
   type ScreenHere,
 } from "./command-rows"
+import type { SupervisorLink } from "@/lib/supervisor-links"
 
 const ID = "p-1"
 

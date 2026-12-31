@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import { cn } from "@imhogen/ui/lib/utils"
 import { LookSearchField } from "@/components/look/search-field"
 import {
   paymentFilters,
@@ -102,15 +103,18 @@ export function PaymentFilters({ query }: { query: PaymentsQuery }) {
 
 // One pick list with its name before it, as each of them starts on All. Two stand in one
 // line where a phone has the room, and share it.
-function FilterList<Value extends string>({
+export function FilterList<Value extends string>({
   name,
   value,
   options,
+  isWide = false,
   onPick,
 }: {
   name: string
   value: Value
   options: readonly { value: Value; label: string }[]
+  // For options of two long words, such as Association contact.
+  isWide?: boolean
   onPick: (value: Value) => void
 }) {
   const id = useId()
@@ -130,7 +134,10 @@ function FilterList<Value extends string>({
       >
         <SelectTrigger
           id={id}
-          className="w-full min-w-0 flex-1 md:w-36 md:flex-none"
+          className={cn(
+            "w-full min-w-0 flex-1 md:flex-none",
+            isWide ? "md:w-48" : "md:w-36"
+          )}
         >
           <SelectValue />
         </SelectTrigger>

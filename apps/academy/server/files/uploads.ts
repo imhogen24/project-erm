@@ -1,4 +1,5 @@
 import type { Database } from "@imhogen/engine/db"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import { recordUpload } from "@imhogen/engine/files/uploads"
 import {
   whoUploads,
@@ -8,14 +9,16 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { files } from "@/db/schema"
+import { feedbackMessages } from "@/lib/app-feedback"
 import { refusals } from "@/lib/screen-refusals"
 import { getAuth } from "@/server/auth"
+import { screenshotRefusal } from "@/server/app-feedback/screenshot"
 import { getDatabase } from "@/server/database"
 
 import { fileStorage } from "./file-storage"
 import { minutesAfter, readSigned, signText } from "./signed-text"
 import { finishedKey, newKeys } from "./storage-keys"
-import { checkFiles, uploadKindSchema } from "./upload-limits"
+import { checkFiles, screenKindSchema } from "./upload-limits"
 import { uploadRefusal } from "./upload-refusal"
 
 // How long an upload can be finished after it was asked for.
@@ -35,8 +38,13 @@ const signedIn: UploadChecks["session"] = (headers) =>
 const screenSchema = z.object({
   projectId: z.uuid(),
   toolId: z.string().min(1),
-  kind: uploadKindSchema,
+  kind: screenKindSchema,
 })
+
+// The picture beside somebody's feedback about Academy belongs to no project.
+const screenshotSchema = z.object({ kind: z.literal("feedbackScreenshot") })
+
+type Target = z.output<typeof screenSchema> | z.output<typeof screenshotSchema>
 
 const fileSchema = z.object({
   // Any name a computer gives a file, made whole where half a character is left.
@@ -58,14 +66,25 @@ const fileSchema = z.object({
   size: z.int().nonnegative(),
 })
 
-const startSchema = screenSchema.extend({ files: z.array(fileSchema).min(1) })
+const asked = { files: z.array(fileSchema).min(1) }
 
-// What a ticket holds: who sends which file to which screen, and its key.
-const ticketSchema = screenSchema.extend({
+const startSchema = z.discriminatedUnion("kind", [
+  screenSchema.extend(asked),
+  screenshotSchema.extend(asked),
+])
+
+// What a ticket holds: who sends which file, its key, its kind and, but for a screenshot,
+// to which screen. So a ticket of one kind never finishes another.
+const ticketFields = {
   personId: z.string(),
   key: z.string(),
   ...fileSchema.shape,
-})
+}
+
+const ticketSchema = z.discriminatedUnion("kind", [
+  screenSchema.extend(ticketFields),
+  screenshotSchema.extend(ticketFields),
+])
 
 const finishSchema = z.object({ ticket: z.string() })
 
@@ -90,6 +109,42 @@ async function bodyOf<Body>(
   return schema.safeParse(body).data
 }
 
+// Who uploads this, and the project it is for if it is for one, or why they may not.
+async function whoSends(
+  target: Target,
+  headers: Headers,
+  { session, database, now }: Required<Asking>
+): Promise<{ personId: string; projectId?: string } | { refused: string }> {
+  if (target.kind !== "feedbackScreenshot") {
+    const { projectId, toolId } = target
+
+    return whoUploads({ session, database, refusal: uploadRefusal }, headers, {
+      projectId,
+      toolId,
+    })
+  }
+
+  const person = await session(headers)
+
+  const refused = person
+    ? await screenshotRefusal(database(), person.user.id, now)
+    : refusals.noRight
+
+  return person && refused === undefined
+    ? { personId: person.user.id }
+    : { refused: refused ?? refusals.noRight }
+}
+
+// What goes into the ticket of the target.
+const placeOf = (target: Target): JsonObject =>
+  target.kind === "feedbackScreenshot"
+    ? { kind: target.kind }
+    : {
+        kind: target.kind,
+        projectId: target.projectId,
+        toolId: target.toolId,
+      }
+
 // Answers POST /api/uploads: for each file an address of the storage to send it to, the
 // headers to send with it, and the ticket that finishes it.
 export async function startUploads(
@@ -102,22 +157,21 @@ export async function startUploads(
     return refuse(NOT_UNDERSTOOD, 400)
   }
 
-  const { projectId, toolId, kind } = asked
-
-  const who = await whoUploads(
-    { session, database, refusal: uploadRefusal },
-    request.headers,
-    { projectId, toolId }
-  )
+  const who = await whoSends(asked, request.headers, { session, database, now })
 
   if ("refused" in who) {
     return refuse(who.refused, 403)
   }
 
-  const checked = checkFiles(kind, asked.files)
+  const checked = checkFiles(asked.kind, asked.files)
 
   if ("refused" in checked) {
-    return refuse(checked.refused, 400)
+    return refuse(
+      asked.kind === "feedbackScreenshot"
+        ? feedbackMessages.picture
+        : checked.refused,
+      400
+    )
   }
 
   const storage = fileStorage()
@@ -134,7 +188,7 @@ export async function startUploads(
         ...(await storage.uploadAddress(key, file, now)),
         ticket: signText(
           TICKET,
-          { personId: who.personId, projectId, toolId, kind, key, ...file },
+          { personId: who.personId, ...placeOf(asked), key, ...file },
           minutesAfter(now, TICKET_MINUTES)
         ),
       }
@@ -163,7 +217,7 @@ export async function finishUpload(
     return refuse("This upload can no longer be finished.", 403)
   }
 
-  const { personId, projectId, toolId, name, type, size } = ticket
+  const { personId, name, type, size } = ticket
   const key = finishedKey(ticket.key)
 
   const [saved] = await database()
@@ -176,11 +230,11 @@ export async function finishUpload(
   }
 
   // Again, so nothing arrives in a phase that was submitted meanwhile.
-  const who = await whoUploads(
-    { session, database, refusal: uploadRefusal },
-    request.headers,
-    { projectId, toolId }
-  )
+  const who = await whoSends(ticket, request.headers, {
+    session,
+    database,
+    now,
+  })
 
   if ("refused" in who) {
     return refuse(who.refused, 403)
@@ -204,7 +258,7 @@ export async function finishUpload(
       database(),
       personId,
       { key, name, size, contentType: type },
-      projectId
+      who.projectId
     )
   )
 }

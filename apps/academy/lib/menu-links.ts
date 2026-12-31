@@ -1,3 +1,4 @@
+import { GIVE_FEEDBACK_PATH } from "@/lib/app-feedback"
 import type { SupervisorLink } from "@/lib/my-groups"
 import { standardsPath } from "@/lib/own-standards"
 import { planPath } from "@/lib/plan-page"
@@ -32,6 +33,7 @@ export type WorkLink = {
     | "reviews"
     | "invitations"
     | "shared"
+    | "feedback"
     | "teams"
     | "standards"
     | "plan"
@@ -46,6 +48,9 @@ export type WorkspaceLink = { id: string; href: string; label: string }
 // A page of IMHOGEN's finance staff.
 export type FinanceLink = { href: string; label: string }
 
+// A page of the staff who run Academy, with how many wait behind it.
+export type ImhogenLink = { href: string; label: string; count: number }
+
 export type AppLinks = {
   // Where Your projects leads.
   home: string
@@ -54,6 +59,7 @@ export type AppLinks = {
   inbox?: { href: string; label: string; count: number }
   supervisors: SupervisorLink[]
   finance: FinanceLink[]
+  imhogen: ImhogenLink[]
   workspaces: WorkspaceLink[]
 }
 
@@ -66,6 +72,8 @@ export function appLinks({
   workspaces,
   supervisorLinks,
   financeLinks = [],
+  imhogenLinks = [],
+  givesFeedback = false,
   isOnProject,
   isShared = false,
   isSetUp = true,
@@ -84,6 +92,10 @@ export function appLinks({
   supervisorLinks: SupervisorLink[]
   // None for someone who is not finance staff.
   financeLinks?: FinanceLink[]
+  // None for someone who is not IMHOGEN's staff.
+  imhogenLinks?: ImhogenLink[]
+  // Whether they have a student's or a lecturer's account, which `isSetUp` does not say.
+  givesFeedback?: boolean
   // Whether they hold a role on any project.
   isOnProject: boolean
   // Whether they are or ever were a client of a project.
@@ -132,6 +144,10 @@ export function appLinks({
     work.push({ key: "shared", href: SHARED_PATH, label: "Shared with me" })
   }
 
+  if (givesFeedback) {
+    work.push({ key: "feedback", href: GIVE_FEEDBACK_PATH, label: "Feedback" })
+  }
+
   if (openWorkspace !== undefined) {
     if (hasTeamOverview) {
       work.push({
@@ -160,6 +176,7 @@ export function appLinks({
     }),
     supervisors: supervisorLinks,
     finance: financeLinks,
+    imhogen: imhogenLinks,
     // Only someone in more than one has the group.
     workspaces:
       workspaces.length > 1

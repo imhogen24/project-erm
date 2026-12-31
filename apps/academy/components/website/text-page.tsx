@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react"
 
 import { LookLink } from "@/components/look/look-link"
 import { LookHeading } from "@/components/look/section"
+import { OnThisPage } from "@/components/website/on-this-page"
 import { WebsitePage } from "@/components/website/website-page"
 import {
   longDay,
@@ -146,15 +147,12 @@ export function TextPage({
             <p id="on-this-page" className="look-name">
               On this page
             </p>
-            <ul>
-              {numbered.map(({ id, title: name }) => (
-                <li key={id}>
-                  <LookLink href={`#${id}`} className="look-link look-focus">
-                    {name}
-                  </LookLink>
-                </li>
-              ))}
-            </ul>
+            <OnThisPage
+              sections={numbered.map(({ id, title: name }) => ({
+                id,
+                title: name,
+              }))}
+            />
           </nav>
           <div className="text-page-words">
             {intro.length > 0 && (

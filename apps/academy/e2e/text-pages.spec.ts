@@ -88,6 +88,36 @@ for (const width of [375, 1440]) {
   })
 }
 
+test("the list On this page shows which section is being read", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/privacy-policy")
+
+  const list = page.getByRole("navigation", { name: "On this page" })
+  const read = list.locator('[aria-current="location"]')
+
+  // At the top nobody reads a section yet.
+  await expect(read).toHaveCount(0)
+  await list.getByRole("link", { name: /^3\. / }).click()
+  await expect(read).toHaveText(/^3\. /)
+
+  const inkOf = (name: RegExp) =>
+    list
+      .getByRole("link", { name })
+      .evaluate((link) => getComputedStyle(link).color)
+
+  await page.mouse.move(700, 500)
+  await expect
+    .poll(async () => (await inkOf(/^3\. /)) === (await inkOf(/^2\. /)))
+    .toBe(false)
+
+  await page.keyboard.press("End")
+  await expect(read).toHaveText("Contact")
+  await page.keyboard.press("Home")
+  await expect(read).toHaveCount(0)
+})
+
 test("the sections are reached by the keyboard, and a question has an address to share", async ({
   page,
 }) => {

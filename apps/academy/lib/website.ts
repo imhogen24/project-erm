@@ -66,6 +66,8 @@ export type WhatWorks = {
   ownStandardsLibrary: boolean
   teamOverview: boolean
   clientPortal: boolean
+  // Words from feedback, shown to the public with their writer's role and institution.
+  publicQuotes: boolean
 }
 
 export const whatWorks: WhatWorks = {
@@ -83,6 +85,7 @@ export const whatWorks: WhatWorks = {
   ownStandardsLibrary: true,
   teamOverview: true,
   clientPortal: true,
+  publicQuotes: false,
 }
 
 // The public website always shows all three plans.

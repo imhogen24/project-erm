@@ -4,6 +4,7 @@ import { stateLabel } from "@imhogen/ui/components/state-badge"
 import type { MinutesState } from "@/db/minutes-lists"
 import type { ProjectEmailState } from "@/db/project-email-lists"
 import type { CalendarStatus, InvitationStatus } from "@/db/project-lists"
+import type { AppFeedbackState, QuoteState } from "@/lib/app-feedback"
 import type { ClosingFeeState } from "@/lib/closing-payment"
 import type { ShareState } from "@/lib/closing-shares"
 import type { FinanceState } from "@/lib/finance-payments"
@@ -253,6 +254,18 @@ export const states = {
     asked_again: { ring: "open", word: "Asked again" },
     closed: { ring: "approved", word: "Closed" },
   } satisfies Record<FeedbackStatus, Shown>,
+  // What somebody said of Academy itself, as IMHOGEN's staff see it.
+  app_feedback: {
+    new: { ring: "not_started", word: "New" },
+    reviewed: { ring: "approved", word: "Reviewed" },
+    published: { ring: "approved", word: "Published" },
+  } satisfies Record<AppFeedbackState, Shown>,
+  // Whether the public may read words of it, as its writer sees it.
+  quote: {
+    none: { ring: "not_open", word: "Not a quote" },
+    allowed: { ring: "waiting", word: "Allowed, not published" },
+    published: { ring: "approved", word: "Published" },
+  } satisfies Record<QuoteState, Shown>,
   test_plan: {
     not_asked: { ring: "open", word: "Not approved yet" },
     waiting: { ring: "waiting", word: "Waits for the supervisor" },

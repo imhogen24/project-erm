@@ -228,14 +228,14 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/groups",
     expect:
-      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has one group, Supervisors, with Waiting list, 3 after it, Teams, and Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
+      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has two groups: Supervisors, with Waiting list, 3 after it, Teams, and Departments and associations; and IMHOGEN, with Received feedback. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "A contact's own page (RDP-368)",
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm or replace. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
+      'Leads to Supervisors to confirm or replace. The menu has Work with Invitations, 1 after it, and Feedback, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -257,6 +257,27 @@ const screens: Preview[] = [
     path: "/finance/vouchers",
     expect:
       'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then four figures (Used 0 of 10, Teams paid for, Amount, Each team GHS 150), Teams with "No team has used it yet", History with Created, and the box Voucher with reference BANK-2026-1187. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
+  },
+  {
+    screen: "Feedback about Academy (RDP-518)",
+    loginAs: KWAKU,
+    path: "/feedback/give",
+    expect:
+      'Feedback is in Work. Your role is Student already. Picking Automated Cassava Peeler & Grater Prototype puts Product design in Part of Academy and brings Phase. Send with only a rating says "Write what works well or what needs to improve." under both texts, and keeps the rating. A sent one is in Your feedback, under the one that is there with parts-list.png. academy@imhogen.com stands beside the form, or under it on a phone. As ops@imhogen.example and finance@imhogen.example this says "Page not found", with no link in the menu. Nothing speaks of a quote while whatWorks.publicQuotes is off. Check light, dark, the keyboard alone, 375px and 320px.',
+  },
+  {
+    screen: "Received feedback (RDP-518)",
+    loginAs: AMA,
+    path: "/feedback/received",
+    expect:
+      'In the group IMHOGEN of the menu, with the number of new ones after it, and in Ctrl+K. Three samples: 3 received, 4.0 on average. State on New leaves two and the average follows, and searching "phone" leaves one. As finance@imhogen.example or a student it says "Page not found".',
+  },
+  {
+    screen: "One piece of feedback (RDP-518)",
+    loginAs: AMA,
+    path: "/feedback/received/<the id of student.lead@university.example>",
+    expect:
+      'New with "4 Mildly agree", both texts, the screenshot, which opens in a new tab, who wrote it, and History. Mark as reviewed makes it Reviewed, takes one off the number in the menu and adds a line to History.',
   },
   {
     screen: "Payments (RDP-450)",

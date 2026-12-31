@@ -111,6 +111,21 @@ describe.each([
     },
     change: "action = 'stopped'",
   },
+  {
+    table: "app_feedback_history",
+    add: async () => {
+      const feedback = await insert(
+        "INSERT INTO app_feedback (form_id, person_id, role, part, rating, works_well, to_improve) VALUES (gen_random_uuid(), $1, 'student', 'research', 4, 'The checks', '')",
+        [person]
+      )
+
+      return insert(
+        "INSERT INTO app_feedback_history (feedback_id, actor_id, action) VALUES ($1, $2, 'sent')",
+        [feedback, person]
+      )
+    },
+    change: "action = 'reviewed'",
+  },
 ])("a line in $table", ({ table, add, change }) => {
   it("cannot be changed", async () => {
     const id = await add()

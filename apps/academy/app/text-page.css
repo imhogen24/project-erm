@@ -241,6 +241,11 @@ h2 + .text-page-part {
     padding-block: var(--look-space-1);
   }
 
+  /* The section being read, only here, where the list stays in view. */
+  .text-page-nav a[aria-current="location"] {
+    color: var(--foreground);
+  }
+
   .text-page-words {
     grid-column: 2 / -1;
   }

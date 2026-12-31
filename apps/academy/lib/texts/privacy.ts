@@ -1,5 +1,6 @@
 import { contact } from "@/lib/contact"
 import { roleNames, teamRoles } from "@/lib/role-names"
+import { whatWorks } from "@/lib/website"
 import { PRIVACY_PATH, REFUNDS_PATH, TERMS_PATH } from "@/lib/website-theme"
 
 import { REUSE } from "./facts"
@@ -31,10 +32,13 @@ const ai: TextSection = {
 
 // The page /privacy-policy. `asksAi` is whether requests really go to Anthropic
 // (server/ai/ai-mode.ts); without that nothing is sent, and nothing is said of it.
+// `hasQuotes` is whether words from feedback can be published at all.
 export const privacyPage = ({
   asksAi,
+  hasQuotes = whatWorks.publicQuotes,
 }: {
   asksAi: boolean
+  hasQuotes?: boolean
 }): TextPageContent => ({
   path: PRIVACY_PATH,
   title: "Privacy policy.",
@@ -69,6 +73,10 @@ export const privacyPage = ({
             {
               name: "Your payments",
               says: "What was paid for (a closing fee, Capstone Pro, Studio AI or a department voucher), who has paid their share, and the reference of each payment. Paystack alone handles the details of your card or your Mobile Money account.",
+            },
+            {
+              name: "Your feedback",
+              says: `How you rate Academy, what you write about it, the screenshot you add${hasQuotes ? ", and whether you allow a quote" : ""}. The staff of ${contact.company} read it.${hasQuotes ? " A quote on the Academy website shows your words with your role and institution, never your name. You can take your permission back on the page Feedback at any time." : ""}`,
             },
             {
               name: "Your sign-ins",

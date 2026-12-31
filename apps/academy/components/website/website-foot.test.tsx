@@ -4,7 +4,7 @@ import { expect, test } from "vitest"
 
 import { WebsiteFoot } from "@/components/website/website-foot"
 import { siteLinks } from "@/lib/website"
-import { footLinks } from "@/lib/website-foot"
+import { footLinks, quotesLink } from "@/lib/website-foot"
 
 const links = [
   ...footLinks.columns.flatMap((column) => column.links),
@@ -88,7 +88,24 @@ test("About is last in the column Academy, and the row has the questions and the
     { name: "Privacy", href: "/privacy-policy" },
     { name: "Refunds", href: "/delivery-and-refund-policy" },
   ])
-  expect(renderToStaticMarkup(<WebsiteFoot />)).toMatch(
+  expect(renderToStaticMarkup(<WebsiteFoot hasQuotes={false} />)).toMatch(
     /look-foot-row.*href="\/faq".*href="\/privacy-policy"/
   )
+})
+
+test("Feedback is last in the quiet row, only while there is a quote, and moves no other link", () => {
+  const hrefs = (hasQuotes: boolean) =>
+    [
+      ...renderToStaticMarkup(<WebsiteFoot hasQuotes={hasQuotes} />).matchAll(
+        /href="([^"]+)"/g
+      ),
+    ].map(([, href]) => href)
+
+  expect(quotesLink).toEqual({ name: "Feedback", href: "/feedback" })
+  expect(hrefs(false)).not.toContain("/feedback")
+  expect(hrefs(true)).toEqual([...hrefs(false), "/feedback"])
+  expect(hrefs(true).slice(-2)).toEqual([
+    "/delivery-and-refund-policy",
+    "/feedback",
+  ])
 })

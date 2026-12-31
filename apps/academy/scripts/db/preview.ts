@@ -93,7 +93,13 @@ const screens: Preview[] = [
     screen: "Questions and answers (RDP-514)",
     path: "/faq",
     expect:
-      "Three groups of questions, every answer open, each with an address of its own, such as /faq#locked-phases. While whatWorks.closingPayment is off nothing says how to pay or how to split the fee.",
+      "Three groups of questions, every answer open, each with an address of its own, such as /faq#locked-phases. While whatWorks.closingPayment is off nothing says how to pay or how to split the fee. Before Contact is one quiet line, Was this page helpful?, with Helpful, Partly helpful and Unhelpful (RDP-519). An answer gives way to Thank you., also without JavaScript, and ops@imhogen.example reads the counts under Received feedback.",
+  },
+  {
+    screen: "Quotes from feedback (RDP-519)",
+    path: "/feedback",
+    expect:
+      "In their own words., with the newest quote on one sheet of white paper, lit from its right foot, and the other in a row under it: the shorter a quote, the larger. We changed the guard once is a student's, with View project to /p/sampgrater22; the supervisor's has no such link. Role, institution and part, and no name anywhere. Feedback stands in the footer after Refunds. /academy/feedback leads here. After portfolio.lead@university.example and supervisor.cl3@university.example press Take back on /feedback/give, this is Page not found signed out and the link in the footer is gone; student.lead@university.example then lands on /feedback/give, ops@imhogen.example on /feedback/received, and finance@imhogen.example gets Page not found. ops@imhogen.example can publish the quote of Prof. Akua Sarpong, and all is back. Check dark, light, the keyboard alone, 375px and 320px. Reset the database afterwards.",
   },
   {
     screen: "Terms of service (RDP-514)",
@@ -256,14 +262,14 @@ const screens: Preview[] = [
     loginAs: KWAKU,
     path: "/feedback/give",
     expect:
-      'Feedback is in Work. Your role is Student already. Picking Automated Cassava Peeler & Grater Prototype puts Product design in Part of Academy and brings Phase. Send with only a rating says "Write what works well or what needs to improve." under both texts, and keeps the rating. A sent one is in Your feedback, under the one that is there with parts-list.png. academy@imhogen.com stands beside the form, or under it on a phone. As ops@imhogen.example and finance@imhogen.example this says "Page not found", with no link in the menu. Nothing speaks of a quote while whatWorks.publicQuotes is off. Check light, dark, the keyboard alone, 375px and 320px.',
+      'Feedback is in Work. Your role is Student already. Picking Automated Cassava Peeler & Grater Prototype puts Product design in Part of Academy and brings Phase. Send with only a rating says "Write what works well or what needs to improve." under both texts, and keeps the rating. A sent one is in Your feedback, under the one that is there with parts-list.png. academy@imhogen.com stands beside the form, or under it on a phone. As ops@imhogen.example and finance@imhogen.example this says "Page not found", with no link in the menu. With the project picked and What works well filled in, a tick box asks whether it may be a quote on the website. As department.contact@university.example the quote is Allowed, not published, with Take back. Check light, dark, the keyboard alone, 375px and 320px.',
   },
   {
     screen: "Received feedback (RDP-518)",
     loginAs: AMA,
     path: "/feedback/received",
     expect:
-      'In the group IMHOGEN of the menu, with the number of new ones after it, and in Ctrl+K. Three samples: 3 received, 4.0 on average. State on New leaves two and the average follows, and searching "phone" leaves one. As finance@imhogen.example or a student it says "Page not found".',
+      'In the group IMHOGEN of the menu, with the number of new ones after it, and in Ctrl+K. Five samples: 5 received, 4.2 on average, two of them Published. State on New leaves two and the average follows, and searching "parts list" leaves one. Under the list is Questions page, once somebody answered on /faq: each answer in the last 30 days and in all. As finance@imhogen.example or a student it says "Page not found".',
   },
   {
     screen: "One piece of feedback (RDP-518)",

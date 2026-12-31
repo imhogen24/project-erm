@@ -12,6 +12,8 @@ export const DIFFERS = {
   "app/plans.css": "The landing page has large words and scenes of its own.",
   "app/showpiece.css":
     "The landing page has large words and scenes of its own.",
+  "app/quotes.css":
+    "The words of people on /feedback are large, and larger the shorter they are.",
   "app/look.css": "The landing page has large words and scenes of its own.",
   "components/look/frame.tsx": "A part of the landing page.",
   "app/look-scale.css": "Here the sizes get their names.",
@@ -42,6 +44,8 @@ export const DRAWN = {
     "The large words of the landing page.",
   ".look :is(h2, h3):is(.look-name, .look-caption, .look-body)":
     "The names between the large words and the text of the landing page.",
+  ".quote-words":
+    "The words of people on /feedback: the shorter a quote, the larger it is.",
   ".look-scene": "The scenes of the landing page, each a drawing of the app.",
   ".look-ghost": "The bars of what is still being read.",
   ".look-poster-ring > svg": "The ring of /design as large as a poster.",

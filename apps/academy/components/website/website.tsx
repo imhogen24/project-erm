@@ -84,14 +84,15 @@ function SceneCell({
   )
 }
 
-// The public website at /: no database read, no form and no cookie. The top level waits
+// The public website at /: no form and no cookie, and of the database only whether there is a
+// quote, which the page asks. The top level waits
 // for the sample's data, so everything under it is drawn at once.
-export async function Website() {
+export async function Website({ hasQuotes }: { hasQuotes: boolean }) {
   const pictures = await readPictures()
   const { specification, scores, checks, comment, approval } = samplePieces
 
   return (
-    <WebsitePage>
+    <WebsitePage hasQuotes={hasQuotes}>
       <MachineParts />
       <Opening {...pictures} />
       <MachinePhasesScene />

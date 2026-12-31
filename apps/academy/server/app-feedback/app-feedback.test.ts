@@ -702,9 +702,9 @@ describe("while quotes are off", () => {
 
     await publish(feedbackId)
 
-    // As the app calls them: the switch is off.
-    const staff = { ctx: ctx(who.ama), input: { feedbackId } }
-    const writer = { ctx: ctx(who.kwaku), input: { feedbackId } }
+    const hasQuotes = false
+    const staff = { ctx: ctx(who.ama), input: { feedbackId }, hasQuotes }
+    const writer = { ctx: ctx(who.kwaku), input: { feedbackId }, hasQuotes }
 
     for (const step of [
       () => allowQuote(writer),

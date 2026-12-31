@@ -1,5 +1,5 @@
 import { seedFiles } from "@imhogen/engine/files/storage"
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, isNull } from "drizzle-orm"
 import { afterAll, expect, it } from "vitest"
 
 import { appFeedback, files, people } from "@/db/schema"
@@ -35,6 +35,8 @@ it("has a new one with a screenshot that opens, a reviewed one and one that allo
     .from(appFeedback)
     .innerJoin(people, eq(people.id, appFeedback.personId))
     .leftJoin(files, eq(files.id, appFeedback.fileId))
+    // The published ones are those of seed-quotes.ts.
+    .where(isNull(appFeedback.quote))
     .orderBy(asc(people.email))
 
   expect(rows).toEqual([

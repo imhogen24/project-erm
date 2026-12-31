@@ -1,7 +1,12 @@
 import { contact } from "@/lib/contact"
 import { roleNames, teamRoles } from "@/lib/role-names"
 import { whatWorks } from "@/lib/website"
-import { PRIVACY_PATH, REFUNDS_PATH, TERMS_PATH } from "@/lib/website-theme"
+import {
+  PRIVACY_PATH,
+  QUESTIONS_PATH,
+  REFUNDS_PATH,
+  TERMS_PATH,
+} from "@/lib/website-theme"
 
 import { REUSE } from "./facts"
 import {
@@ -71,6 +76,10 @@ export const privacyPage = ({
               says: "Requirements, scores of concepts, calculations, pictures and drawings you upload, comments, the project emails your team sends from Academy, and the minutes of meetings, with who was there, the time zone of the meeting, and whether everyone agreed to a recording.",
             },
             {
+              name: "Your open and pinned pages",
+              says: "Which screens and minutes you have open in a project, when you opened and last looked at them, and the pages you pinned to your menu. Only you see them in Academy.",
+            },
+            {
               name: "Your payments",
               says: "What was paid for (a closing fee, Capstone Pro, Studio AI or a department voucher), who has paid their share, and the reference of each payment. Paystack alone handles the details of your card or your Mobile Money account.",
             },
@@ -81,6 +90,14 @@ export const privacyPage = ({
             {
               name: "Your sign-ins",
               says: "The internet address and the browser of each sign-in.",
+            },
+            {
+              name: "Your answer about the questions page",
+              says: [
+                "If you answer the question at the end of the page ",
+                { text: "Questions", href: QUESTIONS_PATH },
+                ", Academy counts the answer without knowing who gave it. To stop misuse it keeps a code made from your network address for about a day, never the address itself.",
+              ],
             },
           ],
         },

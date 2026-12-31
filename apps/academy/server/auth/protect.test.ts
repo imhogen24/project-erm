@@ -57,6 +57,7 @@ describe("what a signed-out person can open in Academy", () => {
       "/terms-of-service",
       "/privacy-policy",
       "/delivery-and-refund-policy",
+      "/feedback",
       "/sign-in",
       "/sign-up",
       "/verify-email",
@@ -124,6 +125,9 @@ describe("what a signed-out person can open in Academy", () => {
       "/design/more",
       "/plans/capstone-pro",
       "/terms-of-service/more",
+      "/feedback/give",
+      "/feedback/received",
+      "/feedback/received/some-id",
       "/projects/demo",
       "/projects/some-id/portfolio",
       "/portfolio",
@@ -185,6 +189,14 @@ describe("someone signed in who has not set up their account", () => {
     ]) {
       expect(await sentTo(path, cookie), path).toBeNull()
     }
+  })
+
+  it("still opens the quotes, but no page to give or read feedback", async () => {
+    const { cookie } = await signedIn()
+
+    expect(await sentTo("/feedback", cookie)).toBeNull()
+    expect(await sentTo("/feedback/give", cookie)).toBe("/welcome")
+    expect(await sentTo("/feedback/received", cookie)).toBe("/welcome")
   })
 
   it("still opens the family of parts, which is for anyone who knows its address", async () => {

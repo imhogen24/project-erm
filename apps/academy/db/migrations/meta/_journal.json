@@ -372,6 +372,13 @@
       "when": 1798710592761,
       "tag": "0052_kept_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798714635671,
+      "tag": "0053_page_ratings",
+      "breakpoints": true
     }
   ]
 }

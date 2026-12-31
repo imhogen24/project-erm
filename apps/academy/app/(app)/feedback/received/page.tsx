@@ -1,5 +1,6 @@
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { QuestionsPageRatings } from "@/components/app-feedback/questions-page-ratings"
 import { ReceivedFeedback } from "@/components/app-feedback/received-feedback"
 import { ReceivedFilters } from "@/components/app-feedback/received-filters"
 import { LookGhostList, LookLoading } from "@/components/look/ghost"
@@ -12,20 +13,27 @@ import {
 } from "@/lib/app-feedback"
 import { myContext, orNotFound } from "@/lib/projects"
 import { whatWorks } from "@/lib/website"
+import { QUESTIONS_PATH } from "@/lib/website-theme"
 import { requireFeedbackStaff } from "@/server/app-feedback/lock-feedback"
 import { listReceivedFeedback } from "@/server/app-feedback/read-feedback"
+import { readPageRatings } from "@/server/page-ratings/read-ratings"
 
 async function readReceived(query: FeedbackQuery) {
-  const found = await listReceivedFeedback({
-    ctx: await myContext(),
-    input: query,
-  })
+  const ctx = await myContext()
+
+  const [found, ratings] = await Promise.all([
+    listReceivedFeedback({ ctx, input: query }),
+    readPageRatings({ ctx, input: { page: QUESTIONS_PATH } }),
+  ])
 
   return (
-    <ReceivedFeedback
-      {...found}
-      isNarrowed={receivedFeedbackAddress(query) !== RECEIVED_FEEDBACK_PATH}
-    />
+    <>
+      <ReceivedFeedback
+        {...found}
+        isNarrowed={receivedFeedbackAddress(query) !== RECEIVED_FEEDBACK_PATH}
+      />
+      <QuestionsPageRatings ratings={ratings} />
+    </>
   )
 }
 

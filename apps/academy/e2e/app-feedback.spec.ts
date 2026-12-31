@@ -100,6 +100,7 @@ test("a student sends feedback with a screenshot, and staff read and review it",
   await file.setInputFiles(picture(shot))
   await expect(page.getByText(`${shot} is attached`)).toBeAttached()
   await expect(page.getByText("Use a PNG")).toHaveCount(0)
+  // About no project, so nobody can check who says it.
   await expect(page.locator("main")).not.toContainText(/quote/i)
 
   await send(page).click()
@@ -152,13 +153,21 @@ test("a student sends feedback with a screenshot, and staff read and review it",
   await expect(list.getByRole("row")).toHaveCount(2)
   await expect(staff.locator(".look-figures")).toContainText("4.0")
   await staff.getByRole("combobox", { name: "State" }).click()
-  await expect(staff.getByRole("option")).toHaveText(["All", "New", "Reviewed"])
+  await expect(staff.getByRole("option")).toHaveText([
+    "All",
+    "New",
+    "Reviewed",
+    "Published",
+  ])
   await staff.getByRole("option", { name: "New" }).click()
   await expect(staff).toHaveURL(/state=new/)
   await list.getByRole("link", { name: words }).click()
 
   await expect(staff.locator("main")).toContainText(student.email)
-  await expect(staff.locator("main")).not.toContainText(/quote/i)
+  await expect(staff.locator("main")).toContainText("Not given")
+  await expect(
+    staff.getByRole("button", { name: "Publish quote" })
+  ).toHaveCount(0)
   expect((await staff.request.get(address!)).status()).toBe(200)
 
   await staff.getByRole("button", { name: "Mark as reviewed" }).click()

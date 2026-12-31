@@ -15,12 +15,19 @@ import { planCells, publicComparison, START_HREF } from "@/lib/website"
 import { PLANS_PATH } from "@/lib/website-theme"
 
 // The public page /plans: the three plans, every row of them, and the closing fee. It reads
-// no session, no cookie and no database. Takes what is on sale, so a test can sell one.
-export function PlansPage({ onSale = plansOnSale }: { onSale?: PlansOnSale }) {
+// no session, no cookie and no database. Takes what is on sale, so a test can sell one, and
+// whether there is a quote for the footer to lead to.
+export function PlansPage({
+  hasQuotes,
+  onSale = plansOnSale,
+}: {
+  hasQuotes: boolean
+  onSale?: PlansOnSale
+}) {
   const cells = planCells()
 
   return (
-    <WebsitePage current={PLANS_PATH}>
+    <WebsitePage current={PLANS_PATH} hasQuotes={hasQuotes}>
       <div className="look-width pt-12 pb-(--look-section) md:pt-20">
         <PassLengthChoice>
           <div className="look-text flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between md:pb-10">

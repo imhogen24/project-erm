@@ -9,6 +9,7 @@ import {
   PLANS_PATH,
   PRIVACY_PATH,
   QUESTIONS_PATH,
+  QUOTES_PATH,
   REFUNDS_PATH,
   TERMS_PATH,
 } from "@/lib/website-theme"
@@ -82,3 +83,6 @@ export const footLinks: Foot = {
     { name: "Refunds", href: REFUNDS_PATH },
   ],
 }
+
+// Last in the quiet row, and there only while a quote is published.
+export const quotesLink: FootLink = { name: "Feedback", href: QUOTES_PATH }

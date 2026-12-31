@@ -2,9 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
+import { Agreement } from "@/components/agreement"
 import { LookEntrance } from "@/components/look/entrance"
 import { personaFrom } from "@/lib/account-details"
 import { EXAMPLE_EMAIL, NAME_RULES, pathAs } from "@/lib/auth-page"
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/website-theme"
 
 export const metadata: Metadata = {
   title: "Create your account · IMHOGEN Academy",
@@ -26,7 +28,15 @@ export default async function Page({
       stage="bench"
       footer={
         <>
-          Have an account? <Link href="/sign-in">Sign in</Link>
+          <Agreement
+            before="By creating an account you agree to the "
+            first={{ text: "terms of service", href: TERMS_PATH }}
+            between=". See the "
+            second={{ text: "privacy policy", href: PRIVACY_PATH }}
+          />
+          <p>
+            Have an account? <Link href="/sign-in">Sign in</Link>
+          </p>
         </>
       }
     >

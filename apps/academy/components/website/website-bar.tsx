@@ -38,7 +38,7 @@ function BarLinks({
   )
 }
 
-// The top bar of both public pages. It stays in view, and the page blurs behind it. Its
+// The top bar of the public pages. It stays in view, and the page blurs behind it. Its
 // button is the page's main one, always at hand.
 export function WebsiteBar({ current }: { current?: string }) {
   return (

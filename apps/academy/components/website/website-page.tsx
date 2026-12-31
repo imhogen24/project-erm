@@ -5,7 +5,7 @@ import { WebsiteBar } from "@/components/website/website-bar"
 import { WebsiteFoot } from "@/components/website/website-foot"
 import { websiteTheme } from "@/lib/website-theme"
 
-// What both public pages share: the look, the top bar and the footer. The class of the look
+// What the public pages share: the look, the top bar and the footer. The class of the look
 // is here too, for a visitor without JavaScript: only a script can put it on <html>.
 export function WebsitePage({
   current,

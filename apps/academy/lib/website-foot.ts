@@ -4,20 +4,26 @@ import {
   SUPERVISOR_HREF,
   type SiteLink,
 } from "@/lib/website"
-import { PLANS_PATH } from "@/lib/website-theme"
+import {
+  ABOUT_PATH,
+  PLANS_PATH,
+  PRIVACY_PATH,
+  QUESTIONS_PATH,
+  REFUNDS_PATH,
+  TERMS_PATH,
+} from "@/lib/website-theme"
 
 export type FootLink = SiteLink
 
 export type Foot = {
   columns: { title: string; links: FootLink[] }[]
-  // The quiet row under the columns, for Privacy and Terms once Academy has such pages.
-  // Without a link the row is not there.
+  // The quiet row under the columns: the questions and the policies.
   row: FootLink[]
 }
 
 const COMPANY = "https://www.imhogen.com"
 
-// Every link of the footer of the public website, the same on both pages. What it shares
+// Every link of the footer of the public website, the same on every page. What it shares
 // with the top bar has the same name there (siteLinks in website.ts). A link leads only to
 // what exists.
 export const footLinks: Foot = {
@@ -29,6 +35,7 @@ export const footLinks: Foot = {
         exploreLink,
         { name: "Thesis and portfolio", href: "/#hand-in" },
         { name: "Supervisors", href: "/#supervisors" },
+        { name: "About", href: ABOUT_PATH },
       ],
     },
     {
@@ -68,5 +75,10 @@ export const footLinks: Foot = {
       ],
     },
   ],
-  row: [],
+  row: [
+    { name: "Questions", href: QUESTIONS_PATH },
+    { name: "Terms", href: TERMS_PATH },
+    { name: "Privacy", href: PRIVACY_PATH },
+    { name: "Refunds", href: REFUNDS_PATH },
+  ],
 }

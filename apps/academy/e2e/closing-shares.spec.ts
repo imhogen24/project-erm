@@ -20,6 +20,9 @@ const button = (page: Page, name: string) =>
 
 const chip = (page: Page) => page.locator("main .look-state").first()
 
+const agreement = (page: Page) =>
+  page.getByText("By paying you agree to the terms of service")
+
 const shares = (page: Page) => page.getByRole("region", { name: "Shares" })
 
 async function as(page: Page, email: string, path: string) {
@@ -75,6 +78,7 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
   await expect(dialog).toBeHidden()
   await expect(button(page, "Pay my share, GHS 100")).toBeFocused()
   await expect(shares(page)).toContainText("0 of 2 shares paid")
+  await expect(agreement(page)).toBeVisible()
 
   // Beside Change, Use a voucher and the two that pay, the title stays on one line.
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -105,6 +109,7 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
 
   await as(page, supervisor.email, fee)
   await expect(shares(page)).toContainText("Maame Asiedu")
+  await expect(agreement(page)).toHaveCount(0)
   await expect(page.locator("main").getByRole("button")).toHaveCount(0)
 
   await as(page, observer.email, fee)
@@ -116,10 +121,18 @@ test("the leader splits the fee with the keyboard, changes it, and each pays a s
   await expect(shares(page)).toBeVisible()
   expect(await sidewaysScroll(page)).toBe(0)
 
+  // The line under the buttons stays in their panel, which would cut it off.
+  const line = (await agreement(page).boundingBox())!
+
+  const panel = (await page.getByRole("region", { name: "Fee" }).boundingBox())!
+
+  expect(line.x + line.width).toBeLessThan(panel.x + panel.width)
+
   await button(page, "Pay all that is left, GHS 100").click()
   await practise(page, "Pay")
   await expect(chip(page)).toHaveText("Paid")
   await expect(shares(page)).toHaveCount(0)
+  await expect(agreement(page)).toHaveCount(0)
 })
 
 test("a design uses what its research paid, and the focus goes to the state", async ({

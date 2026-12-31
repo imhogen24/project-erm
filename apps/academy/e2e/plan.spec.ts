@@ -91,6 +91,20 @@ test("the owner starts a purchase with the keyboard, changes it, and the team pa
   await page.keyboard.press("Enter")
   await expect(dialog).toBeHidden()
   await expect(button(page, "Pay my share, GHS 200")).toBeFocused()
+
+  // What paying agrees to stands with the buttons, each policy in a tab of its own.
+  for (const [name, href] of [
+    ["terms of service", "/terms-of-service"],
+    ["refund policy", "/delivery-and-refund-policy"],
+  ] as const) {
+    const link = page.getByRole("link", {
+      name: `${name} (opens in a new tab)`,
+    })
+
+    await expect(link).toHaveAttribute("href", href)
+    await expect(link).toHaveAttribute("target", "_blank")
+  }
+
   await expect(box(page, "Purchase")).toContainText("Not paid")
   await expect(box(page, "Shares")).toContainText("0 of 2 shares paid")
 

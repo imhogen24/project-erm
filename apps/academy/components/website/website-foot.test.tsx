@@ -6,7 +6,10 @@ import { WebsiteFoot } from "@/components/website/website-foot"
 import { siteLinks } from "@/lib/website"
 import { footLinks } from "@/lib/website-foot"
 
-const links = footLinks.columns.flatMap((column) => column.links)
+const links = [
+  ...footLinks.columns.flatMap((column) => column.links),
+  ...footLinks.row,
+]
 
 const isOutside = (href: string) => /^[a-z]+:/.test(href)
 
@@ -25,19 +28,13 @@ const COMPANY = [
 
 test("a link to another website is one of the company's addresses, to the letter", () => {
   expect(
-    links
-      .map(({ href }) => href)
-      .filter(isOutside)
-      .sort()
+    links.flatMap(({ href }) => (isOutside(href) ? [href] : [])).sort()
   ).toEqual([...COMPANY].sort())
 })
 
 test("the footer has every page of Academy that stands open to a visitor", () => {
   expect(
-    links
-      .map(({ href }) => href)
-      .filter((href) => !isOutside(href))
-      .sort()
+    links.flatMap(({ href }) => (isOutside(href) ? [] : [href])).sort()
   ).toEqual(
     [
       "/#routes",
@@ -49,6 +46,11 @@ test("the footer has every page of Academy that stands open to a visitor", () =>
       "/sign-up?as=lecturer",
       "/#hand-in",
       "/plans#closing-fee",
+      "/about",
+      "/faq",
+      "/terms-of-service",
+      "/privacy-policy",
+      "/delivery-and-refund-policy",
     ].sort()
   )
 })
@@ -69,13 +71,24 @@ test("no two links have the same name, and nothing of the company's says it star
   }
 })
 
-test("the quiet row is there with its first link, and not before", () => {
-  const privacy = { name: "Privacy", href: "/privacy" }
-
-  expect(footLinks.row).toEqual([])
-  expect(renderToStaticMarkup(<WebsiteFoot />)).not.toContain("look-foot-row")
-
-  expect(renderToStaticMarkup(<WebsiteFoot row={[privacy]} />)).toMatch(
-    /look-foot-row.*href="\/privacy"/
+test("About is last in the column Academy, and the row has the questions and the policies", () => {
+  expect(footLinks.columns.map(({ links: each }) => each.length)).toEqual([
+    5, 5, 5, 4,
+  ])
+  expect(footLinks.columns[0]!.links.map(({ name }) => name)).toEqual([
+    "Routes",
+    "Explore",
+    "Thesis and portfolio",
+    "Supervisors",
+    "About",
+  ])
+  expect(footLinks.row).toEqual([
+    { name: "Questions", href: "/faq" },
+    { name: "Terms", href: "/terms-of-service" },
+    { name: "Privacy", href: "/privacy-policy" },
+    { name: "Refunds", href: "/delivery-and-refund-policy" },
+  ])
+  expect(renderToStaticMarkup(<WebsiteFoot />)).toMatch(
+    /look-foot-row.*href="\/faq".*href="\/privacy-policy"/
   )
 })

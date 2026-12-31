@@ -107,7 +107,7 @@ export const exploreLink = {
   href: DEMO_PATH,
 }
 
-// The links of the top bar and the phone's Menu, the same on both pages. One with a `#`
+// The links of the top bar and the phone's Menu, the same on every page. One with a `#`
 // leads to a section of the landing page. The footer has its own list (website-foot.ts).
 export const siteLinks: SiteLink[] = [
   { name: "Routes", href: "/#routes" },
@@ -496,11 +496,27 @@ export const closingFeeRows = [
 }))
 
 // What paying it does and how it is paid, once it can be paid.
-export const closingFeeLines = (works: WhatWorks = whatWorks): string[] =>
+export const closingFeeParts = (
+  works: WhatWorks = whatWorks
+): { name: string; says: string }[] =>
   works.closingPayment
     ? [
-        "It unlocks the final approval, the clean thesis and the portfolio page.",
-        "Teams can split it. Pay with Mobile Money, a card or a department voucher.",
+        {
+          name: "What it unlocks",
+          says: "The final approval, the thesis without a watermark, and sharing your portfolio page.",
+        },
+        {
+          name: "Split it",
+          says: "The Project Lead starts the payment and chooses to split it. It is divided equally between the students on the team, and each gets an email and a notification that lead to the payment. Everyone on the team sees who has paid, and any student can pay what is left.",
+        },
+        {
+          name: "How to pay",
+          says: "With Mobile Money (MTN, Telecel, AirtelTigo) or a bank card, through Paystack.",
+        },
+        {
+          name: "Department voucher",
+          says: `A department that pays for at least ${LEAST_DEPARTMENT_TEAMS} teams gets one code. The Project Lead types it in, and it pays the whole closing fee of that project.`,
+        },
       ]
     : []
 

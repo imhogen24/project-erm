@@ -110,6 +110,59 @@ describe("sending a file to the disk", () => {
     expect(await diskStore.sizeOf(address.key)).toBeUndefined()
   })
 
+  // A request whose body comes in parts, or has none, that says it has the right size.
+  const putParts = (
+    { url, headers }: Address,
+    body: ReadableStream<Uint8Array> | null
+  ) => {
+    const init = {
+      method: "PUT",
+      headers: { ...headers, "content-length": String(file.size) },
+      body,
+      duplex: "half",
+    }
+
+    return putStoredFile(new Request(at(url), init), NOW)
+  }
+
+  it("keeps every part of a file, in order", async () => {
+    const address = await addressFor()
+
+    const parts = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const part of ["the", " by", "tes"]) {
+          controller.enqueue(new TextEncoder().encode(part))
+        }
+
+        controller.close()
+      },
+    })
+
+    expect((await putParts(address, parts)).status).toBe(200)
+    expect((await diskStore.read(address.key)).toString()).toBe(BYTES)
+  })
+
+  it("stops reading at the first part too many", async () => {
+    const address = await addressFor()
+    const stopped = vi.fn()
+
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => controller.enqueue(new Uint8Array(file.size)),
+      cancel: stopped,
+    })
+
+    expect((await putParts(address, endless)).status).toBe(400)
+    expect(stopped).toHaveBeenCalledOnce()
+    expect(await diskStore.sizeOf(address.key)).toBeUndefined()
+  })
+
+  it("refuses a request without a body", async () => {
+    const address = await addressFor()
+
+    expect((await putParts(address, null)).status).toBe(400)
+    expect(await diskStore.sizeOf(address.key)).toBeUndefined()
+  })
+
   it("refuses a changed signature and one made for something else", async () => {
     const { headers, url, key } = await addressFor()
     const { url: other } = await addressFor()

@@ -143,18 +143,28 @@ export const diskStore: UploadStorage = {
 
 class WrongSizeError extends Error {}
 
-// Passes the bytes on as they come in, and stops at the first one too many.
-async function* upTo(size: number, body: AsyncIterable<Uint8Array>) {
+// Passes the bytes on as they come in, and stops at the first one too many. It reads with
+// the reader, because the TypeScript of `next build` does not let a web stream be looped over.
+async function* upTo(size: number, body: ReadableStream<Uint8Array> | null) {
+  const reader = body?.getReader()
   let arrived = 0
 
-  for await (const chunk of body) {
-    arrived += chunk.length
+  try {
+    for (
+      let part = await reader?.read();
+      part && !part.done;
+      part = await reader?.read()
+    ) {
+      arrived += part.value.length
 
-    if (arrived > size) {
-      throw new WrongSizeError()
+      if (arrived > size) {
+        throw new WrongSizeError()
+      }
+
+      yield part.value
     }
-
-    yield chunk
+  } finally {
+    await reader?.cancel()
   }
 
   if (arrived !== size) {
@@ -187,10 +197,7 @@ export async function takeUpload(
 
   try {
     const isNew = await place(file.key, (part) =>
-      pipeline(
-        upTo(file.size, request.body ?? Readable.from([])),
-        createWriteStream(part)
-      )
+      pipeline(upTo(file.size, request.body), createWriteStream(part))
     )
 
     return new Response(null, { status: isNew ? 200 : 412 })

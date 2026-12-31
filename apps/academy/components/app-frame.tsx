@@ -26,6 +26,7 @@ import { readMyInbox } from "@/lib/my-inbox"
 import { loadMyKept } from "@/lib/my-kept-pages"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
+import { listImhogenLinks, mayGiveFeedback } from "@/lib/my-app-feedback"
 import { listFinanceLinks } from "@/lib/my-vouchers"
 import { placeOf } from "@/lib/place"
 import { INVITATIONS_PATH, newProjectPath, toolPath } from "@/lib/project-paths"
@@ -67,6 +68,8 @@ export async function AppFrame({
     workspaces,
     supervisorLinks,
     financeLinks,
+    imhogenLinks,
+    givesFeedback,
     projects,
     invitations,
     reviews,
@@ -84,6 +87,8 @@ export async function AppFrame({
     listMyWorkspaces(),
     listSupervisorLinks(),
     listFinanceLinks(),
+    listImhogenLinks(),
+    mayGiveFeedback(),
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
@@ -112,6 +117,8 @@ export async function AppFrame({
     workspaces,
     supervisorLinks,
     financeLinks,
+    imhogenLinks,
+    givesFeedback,
     isOnProject: projects.length > 0,
     isShared,
     isSetUp: setUp,
@@ -141,6 +148,7 @@ export async function AppFrame({
         ...links.work,
         ...links.supervisors,
         ...links.finance,
+        ...links.imhogen,
         ...(links.inbox ? [links.inbox] : []),
         // Without a link while none waits, but its page can be open.
         { href: INVITATIONS_PATH, label: "Invitations" },

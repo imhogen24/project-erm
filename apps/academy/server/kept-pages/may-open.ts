@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm"
 
 import { meetingMinutes, personProjectRoles } from "@/db/schema"
 import { FINANCE_LINKS } from "@/lib/finance-links"
+import { imhogenLinksOf } from "@/lib/imhogen-links"
 import type { KeptPage } from "@/lib/kept-pages"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { pagesOfApp, pagesOfProject } from "@/lib/menu-pages"
@@ -13,6 +14,7 @@ import { homePathOf } from "@/lib/start-path"
 import { shownStateOf } from "@/lib/states"
 import { supervisorLinksOf } from "@/lib/supervisor-links"
 import { isSetUp } from "@/server/accounts/is-set-up"
+import { hasPersonAccount } from "@/server/app-feedback/feedback-choices"
 import { isOrWasClient } from "@/server/clients/open-as-client"
 import { closingFeeLinkOf } from "@/server/closing-fee/read-closing-fee"
 import { linkOf } from "@/server/linked/links"
@@ -137,6 +139,7 @@ export async function readAppPages(ctx: ActionContext): Promise<KeptPage[]> {
     [role],
     isShared,
     setUp,
+    givesFeedback,
     invitations,
     reviews,
   ] = await Promise.all([
@@ -155,6 +158,7 @@ export async function readAppPages(ctx: ActionContext): Promise<KeptPage[]> {
       .limit(1),
     isOrWasClient(database, actor),
     isSetUp({ ctx }),
+    hasPersonAccount(database, actor),
     countInvitations(database, actor),
     countReviews({ ctx }),
   ])
@@ -165,6 +169,8 @@ export async function readAppPages(ctx: ActionContext): Promise<KeptPage[]> {
     workspaces,
     supervisorLinks: supervisorLinksOf({ staff, groups, waiting: 0 }),
     financeLinks: finance ? FINANCE_LINKS : [],
+    imhogenLinks: staff ? imhogenLinksOf(0) : [],
+    givesFeedback,
     isOnProject: role !== undefined,
     isShared,
     isSetUp: setUp,

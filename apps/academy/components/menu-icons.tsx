@@ -5,6 +5,8 @@ import {
   BuildingsIcon,
   CalendarBlankIcon,
   CardsThreeIcon,
+  ChatCenteredTextIcon,
+  ChatsIcon,
   ClipboardTextIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
@@ -37,6 +39,7 @@ export const workIcons = {
   standards: BooksIcon,
   teams: SquaresFourIcon,
   shared: FolderUserIcon,
+  feedback: ChatCenteredTextIcon,
   plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
@@ -66,6 +69,7 @@ const signs = new Map(
     group: BuildingsIcon,
     vouchers: TicketIcon,
     payments: MoneyIcon,
+    "received-feedback": ChatsIcon,
     workspace: UsersThreeIcon,
   }).map(([key, Sign]) => [
     key,

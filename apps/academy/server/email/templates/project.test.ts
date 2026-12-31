@@ -14,6 +14,7 @@ import { phaseSentBack } from "./phase-sent-back"
 import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
 import { projectReady } from "./project-ready"
+import { quotePublished } from "./quote-published"
 import { replacementAsked } from "./replacement-asked"
 import { replacementDeclined } from "./replacement-declined"
 import { replacementMoved } from "./replacement-moved"
@@ -108,6 +109,7 @@ describe("what people typed", () => {
         link,
       }),
       phasePutBack({ name, title: typed, reason: typed, link }),
+      quotePublished({ name, quote: typed, beside: "Student", link }),
     ]) {
       expect(html).not.toContain("<b>")
       expect(text).toContain(typed)

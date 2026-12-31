@@ -366,6 +366,35 @@ describe("the screen that is open", () => {
 })
 
 describe("the links of the menus", () => {
+  it("have Feedback for a student's or lecturer's account, and Received feedback for staff", () => {
+    const received = {
+      href: "/feedback/received",
+      label: "Received feedback",
+      count: 3,
+    }
+
+    const pagesOf = (change: Partial<Parameters<typeof appLinks>[0]>) =>
+      found(
+        "feedback",
+        undefined,
+        commandSourceOf({
+          links: appLinks({ ...nobody, ...change }),
+          projects: [],
+        })
+      ).Pages
+
+    // Being set up is not enough: staff without an account are too.
+    expect(pagesOf({ isSetUp: true })).toBeUndefined()
+    expect(pagesOf({ givesFeedback: true })).toEqual(["Feedback"])
+    expect(pagesOf({ imhogenLinks: [received] })).toEqual(["Received feedback"])
+    // Plan stays the last in Work.
+    expect(
+      appLinks({ ...nobody, givesFeedback: true, openWorkspace: "1" }).work.map(
+        ({ label }) => label
+      )
+    ).toEqual(["Your projects", "Feedback", "Plan"])
+  })
+
   it("have the full name of a group as second part, unless it is its name", () => {
     const source = commandSourceOf({
       links: appLinks({

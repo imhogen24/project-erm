@@ -13,6 +13,7 @@ import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 import { addStaff } from "@/server/staff/staff"
 
 import { withSamples } from "./all-samples"
+import { seedAppFeedback } from "./seed-app-feedback"
 import { SEED_PASSWORD } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedCapacity } from "./seed-capacity"
@@ -205,6 +206,7 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     await seedLinked(database, id)
     await seedOrigin(database, id)
     await seedCapacity(database, id)
+    await seedAppFeedback(database, id)
 
     for (const more of all.more) {
       await more(database, id)

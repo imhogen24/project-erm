@@ -1,3 +1,4 @@
+import { RECEIVED_FEEDBACK_PATH } from "@/lib/app-feedback"
 import { GROUPS_PATH, SUPERVISORS_PATH, TEAMS_PATH } from "@/lib/groups"
 import type { KeptPage } from "@/lib/kept-pages"
 import type { AppLinks, ProjectLink } from "@/lib/menu-links"
@@ -25,6 +26,8 @@ const supervisorKeys = new Map([
   [GROUPS_PATH, "groups"],
 ])
 
+const imhogenKeys = new Map([[RECEIVED_FEEDBACK_PATH, "received-feedback"]])
+
 // The pages outside a project. `openWorkspace` is the one whose pages the links have.
 export function pagesOfApp(
   links: AppLinks,
@@ -50,6 +53,11 @@ export function pagesOfApp(
     ...links.finance.map((link) =>
       page(link.href === PAYMENTS_PATH ? "payments" : "vouchers", link)
     ),
+    ...links.imhogen.flatMap((link) => {
+      const key = imhogenKeys.get(link.href)
+
+      return key ? [page(key, link)] : []
+    }),
   ]
 }
 

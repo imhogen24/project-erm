@@ -119,6 +119,7 @@ export function LivePhaseProvider({
       work: [],
       supervisors: [],
       finance: [],
+      imhogen: [],
       workspaces: [],
     },
     projects: [],

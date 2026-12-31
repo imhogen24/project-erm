@@ -76,7 +76,7 @@ test("someone in no workspace starts on /projects with no card, and makes one th
   await expect(page).toHaveURL("/projects")
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText(["Your projects"])
+  ).toHaveText(["Your projects", "Feedback"])
 
   const create = page.getByRole("button", { name: "Create workspace" })
 
@@ -135,6 +135,7 @@ test("/ opens the workspace joined first, and the sidebar switches to the other"
   ).toHaveText([
     `Free${first.name}`,
     "Your projects",
+    "Feedback",
     "Plan",
     first.name,
     second.name,
@@ -160,6 +161,7 @@ test("on a phone one menu has the same links and switches workspace", async ({
   await expect(menu(page).getByRole("link")).toHaveText([
     `Free${first.name}`,
     "Your projects",
+    "Feedback",
     "Plan",
     first.name,
     second.name,

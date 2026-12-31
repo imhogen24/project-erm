@@ -1,5 +1,5 @@
 {
-  "id": "e1098e45-5974-46e7-a273-2a8ba6895bb1",
+  "id": "04e35511-c820-445e-9a1c-469598bd66f5",
   "prevId": "8b47ff82-734f-4a4b-bdd3-707623ed0491",
   "version": "7",
   "dialect": "postgresql",
@@ -4223,6 +4223,385 @@
       },
       "isRLSEnabled": false
     },
+    "public.app_feedback": {
+      "name": "app_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "form_id": {
+          "name": "form_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "app_feedback_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "part": {
+          "name": "part",
+          "type": "app_feedback_part",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workbook": {
+          "name": "workbook",
+          "type": "workbook",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rating": {
+          "name": "rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "works_well": {
+          "name": "works_well",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_improve": {
+          "name": "to_improve",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "allows_quote": {
+          "name": "allows_quote",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quote": {
+          "name": "quote",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quote_institution": {
+          "name": "quote_institution",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_by": {
+          "name": "published_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "app_feedback_sent_at_idx": {
+          "name": "app_feedback_sent_at_idx",
+          "columns": [
+            {
+              "expression": "sent_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "app_feedback_person_id_people_id_fk": {
+          "name": "app_feedback_person_id_people_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_project_id_projects_id_fk": {
+          "name": "app_feedback_project_id_projects_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_group_id_supervisor_groups_id_fk": {
+          "name": "app_feedback_group_id_supervisor_groups_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "supervisor_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_file_id_files_id_fk": {
+          "name": "app_feedback_file_id_files_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "files",
+          "columnsFrom": [
+            "file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_reviewed_by_people_id_fk": {
+          "name": "app_feedback_reviewed_by_people_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "reviewed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_published_by_people_id_fk": {
+          "name": "app_feedback_published_by_people_id_fk",
+          "tableFrom": "app_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "published_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "app_feedback_file_id_unique": {
+          "name": "app_feedback_file_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "file_id"
+          ]
+        },
+        "app_feedback_form": {
+          "name": "app_feedback_form",
+          "nullsNotDistinct": false,
+          "columns": [
+            "person_id",
+            "form_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "app_feedback_not_system": {
+          "name": "app_feedback_not_system",
+          "value": "\"app_feedback\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
+        },
+        "app_feedback_rating": {
+          "name": "app_feedback_rating",
+          "value": "\"app_feedback\".\"rating\" BETWEEN 1 AND 5"
+        },
+        "app_feedback_texts": {
+          "name": "app_feedback_texts",
+          "value": "char_length(\"app_feedback\".\"works_well\") <= 2000 AND char_length(\"app_feedback\".\"to_improve\") <= 2000\n        AND (\"app_feedback\".\"works_well\" <> '' OR \"app_feedback\".\"to_improve\" <> '')"
+        },
+        "app_feedback_about": {
+          "name": "app_feedback_about",
+          "value": "(\"app_feedback\".\"group_id\" IS NOT NULL) = (\"app_feedback\".\"role\" IN ('department_contact', 'association_contact'))\n        AND num_nonnulls(\"app_feedback\".\"project_id\", \"app_feedback\".\"group_id\") <= 1\n        AND (\"app_feedback\".\"workbook\" IS NULL OR \"app_feedback\".\"project_id\" IS NOT NULL)"
+        },
+        "app_feedback_permission": {
+          "name": "app_feedback_permission",
+          "value": "NOT \"app_feedback\".\"allows_quote\" OR (\"app_feedback\".\"works_well\" <> '' AND num_nonnulls(\"app_feedback\".\"project_id\", \"app_feedback\".\"group_id\") = 1)"
+        },
+        "app_feedback_reviewed": {
+          "name": "app_feedback_reviewed",
+          "value": "(\"app_feedback\".\"reviewed_by\" IS NULL) = (\"app_feedback\".\"reviewed_at\" IS NULL)"
+        },
+        "app_feedback_quote": {
+          "name": "app_feedback_quote",
+          "value": "num_nonnulls(\"app_feedback\".\"quote\", \"app_feedback\".\"published_by\", \"app_feedback\".\"published_at\") IN (0, 3)\n        AND (\"app_feedback\".\"quote\" IS NULL OR (\"app_feedback\".\"allows_quote\" AND \"app_feedback\".\"reviewed_at\" IS NOT NULL AND \"app_feedback\".\"quote\" <> ''))\n        AND (\"app_feedback\".\"quote_institution\" IS NULL OR \"app_feedback\".\"quote\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.app_feedback_history": {
+      "name": "app_feedback_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "feedback_id": {
+          "name": "feedback_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "app_feedback_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quote": {
+          "name": "quote",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "app_feedback_history_feedback_id_idx": {
+          "name": "app_feedback_history_feedback_id_idx",
+          "columns": [
+            {
+              "expression": "feedback_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "app_feedback_history_feedback_id_app_feedback_id_fk": {
+          "name": "app_feedback_history_feedback_id_app_feedback_id_fk",
+          "tableFrom": "app_feedback_history",
+          "tableTo": "app_feedback",
+          "columnsFrom": [
+            "feedback_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "app_feedback_history_actor_id_people_id_fk": {
+          "name": "app_feedback_history_actor_id_people_id_fk",
+          "tableFrom": "app_feedback_history",
+          "tableTo": "people",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "app_feedback_history_quote": {
+          "name": "app_feedback_history_quote",
+          "value": "(\"app_feedback_history\".\"quote\" IS NOT NULL) = (\"app_feedback_history\".\"action\" = 'published')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_calendar_dates": {
       "name": "project_calendar_dates",
       "schema": "",
@@ -7711,168 +8090,6 @@
         "meeting_minutes_items_resolved_by": {
           "name": "meeting_minutes_items_resolved_by",
           "value": "\"meeting_minutes_items\".\"resolved_by\" IS NULL OR \"meeting_minutes_items\".\"resolved_at\" IS NOT NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.kept_pages": {
-      "name": "kept_pages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "kept_page_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "minutes_id": {
-          "name": "minutes_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "opened_at": {
-          "name": "opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "seen_at": {
-          "name": "seen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pinned_at": {
-          "name": "pinned_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "kept_pages_minutes_id_idx": {
-          "name": "kept_pages_minutes_id_idx",
-          "columns": [
-            {
-              "expression": "minutes_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "kept_pages_person_id_people_id_fk": {
-          "name": "kept_pages_person_id_people_id_fk",
-          "tableFrom": "kept_pages",
-          "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "kept_pages_project_id_projects_id_fk": {
-          "name": "kept_pages_project_id_projects_id_fk",
-          "tableFrom": "kept_pages",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "kept_pages_minutes_id_meeting_minutes_id_fk": {
-          "name": "kept_pages_minutes_id_meeting_minutes_id_fk",
-          "tableFrom": "kept_pages",
-          "tableTo": "meeting_minutes",
-          "columnsFrom": [
-            "minutes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "kept_pages_once": {
-          "name": "kept_pages_once",
-          "nullsNotDistinct": true,
-          "columns": [
-            "person_id",
-            "project_id",
-            "kind",
-            "key",
-            "minutes_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "kept_pages_not_system": {
-          "name": "kept_pages_not_system",
-          "value": "\"kept_pages\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
-        },
-        "kept_pages_which": {
-          "name": "kept_pages_which",
-          "value": "(\"kept_pages\".\"kind\" = 'minutes') = (\"kept_pages\".\"minutes_id\" IS NOT NULL)\n        AND (\"kept_pages\".\"kind\" = 'minutes') = (\"kept_pages\".\"key\" IS NULL)"
-        },
-        "kept_pages_key": {
-          "name": "kept_pages_key",
-          "value": "char_length(\"kept_pages\".\"key\") BETWEEN 1 AND 100 AND position('/' in \"kept_pages\".\"key\") = 0"
-        },
-        "kept_pages_in_project": {
-          "name": "kept_pages_in_project",
-          "value": "\"kept_pages\".\"kind\" = 'page' OR \"kept_pages\".\"project_id\" IS NOT NULL"
-        },
-        "kept_pages_open": {
-          "name": "kept_pages_open",
-          "value": "(\"kept_pages\".\"opened_at\" IS NULL) = (\"kept_pages\".\"seen_at\" IS NULL)\n        AND (\"kept_pages\".\"kind\" <> 'page' OR \"kept_pages\".\"opened_at\" IS NULL)"
-        },
-        "kept_pages_kept": {
-          "name": "kept_pages_kept",
-          "value": "\"kept_pages\".\"opened_at\" IS NOT NULL OR \"kept_pages\".\"pinned_at\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -11506,6 +11723,7 @@
         "minutes_approved",
         "minutes_corrected",
         "email_sent",
+        "quote_published",
         "commented",
         "comment_replied",
         "mentioned"
@@ -11736,6 +11954,40 @@
         "stopped",
         "used",
         "taken_back"
+      ]
+    },
+    "public.app_feedback_action": {
+      "name": "app_feedback_action",
+      "schema": "public",
+      "values": [
+        "sent",
+        "quote_allowed",
+        "quote_taken_back",
+        "reviewed",
+        "published",
+        "taken_off"
+      ]
+    },
+    "public.app_feedback_part": {
+      "name": "app_feedback_part",
+      "schema": "public",
+      "values": [
+        "getting_started",
+        "product_design",
+        "process_design",
+        "research"
+      ]
+    },
+    "public.app_feedback_role": {
+      "name": "app_feedback_role",
+      "schema": "public",
+      "values": [
+        "student",
+        "supervisor",
+        "co_supervisor",
+        "association_mentor",
+        "department_contact",
+        "association_contact"
       ]
     },
     "public.academic_level": {
@@ -11970,15 +12222,6 @@
         "draft",
         "finalized",
         "approved"
-      ]
-    },
-    "public.kept_page_kind": {
-      "name": "kept_page_kind",
-      "schema": "public",
-      "values": [
-        "screen",
-        "minutes",
-        "page"
       ]
     },
     "public.ai_purpose": {

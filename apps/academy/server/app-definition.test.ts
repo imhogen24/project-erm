@@ -125,6 +125,7 @@ describe("Academy's lists", () => {
       "minutes_approved",
       "minutes_corrected",
       "email_sent",
+      "quote_published",
       "commented",
       "comment_replied",
       "mentioned",

@@ -31,6 +31,8 @@ const kinds = {
   chapter: "A chapter",
   chapter_review: "Its review",
   feedback: "Defence feedback",
+  app_feedback: "Feedback about Academy",
+  quote: "A quote from it",
   test_plan: "A test plan",
   email: "An email",
   invitation: "An invitation",

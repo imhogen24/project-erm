@@ -16,6 +16,8 @@ export * from "./supervisors"
 
 export * from "./vouchers"
 
+export * from "./app-feedback"
+
 export * from "./projects"
 
 export * from "./project-clients"

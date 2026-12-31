@@ -228,6 +228,23 @@ describe("what somebody may not open", () => {
     expect(await rowsOf(team.esi)).toEqual([])
   })
 
+  it("is Feedback for a student's account and Received feedback for IMHOGEN's staff alone", async () => {
+    await pin(team.esi, outside("feedback"))
+    await pin(team.ama, outside("received-feedback"))
+
+    expect((await kept(team.esi)).pins).toMatchObject([
+      { key: "feedback", href: "/feedback/give", label: "Feedback" },
+    ])
+    expect((await readKept({ ctx: ctx(team.ama) })).pins).toMatchObject([
+      { href: "/feedback/received", label: "Received feedback" },
+    ])
+
+    expect(await refused(pin(team.esi, outside("received-feedback")))).toBe(
+      notThere
+    )
+    expect(await refused(pin(team.ama, outside("feedback")))).toBe(notThere)
+  })
+
   it("has no page of the menu among the open screens", async () => {
     expect(await refused(open(team.esi, page("calendar")))).toBe(notThere)
   })

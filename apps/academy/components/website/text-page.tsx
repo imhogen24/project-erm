@@ -5,6 +5,7 @@ import { LookHeading } from "@/components/look/section"
 import { WebsitePage } from "@/components/website/website-page"
 import {
   longDay,
+  numbersKept,
   type TextBlock,
   type TextPageContent,
   type TextPart,
@@ -20,10 +21,10 @@ const Said = ({ words }: { words: Words }) =>
         href={each.href}
         className="text-page-link look-focus"
       >
-        {each.text}
+        {numbersKept(each.text)}
       </LookLink>
     ) : (
-      <Fragment key={index}>{each}</Fragment>
+      <Fragment key={index}>{numbersKept(each)}</Fragment>
     )
   )
 
@@ -46,14 +47,14 @@ function Table({ label, columns, rows }: TextTable) {
         {rows.map(([name, ...cells]) => (
           <tr key={name} role="row">
             <th role="rowheader" scope="row">
-              {name}
+              {numbersKept(name)}
             </th>
             {cells.map((cell, index) => (
               <td key={cell} role="cell">
                 <span aria-hidden className="text-page-column">
                   {columns[index + 1]}
                 </span>
-                <span>{cell}</span>
+                <span>{numbersKept(cell)}</span>
               </td>
             ))}
           </tr>
@@ -80,7 +81,7 @@ function Block({ block }: { block: TextBlock }) {
     <dl className="text-page-facts">
       {block.facts.map(({ name, says }) => (
         <div key={name}>
-          <dt>{name}</dt>
+          <dt>{numbersKept(name)}</dt>
           <dd>
             <Said words={says} />
           </dd>
@@ -98,7 +99,7 @@ const Part = ({ part: { id, title, blocks } }: { part: TextPart }) => (
   <section id={id} aria-labelledby={`${id}-heading`} className="text-page-part">
     <h3 id={`${id}-heading`}>
       <LookLink href={`#${id}`} className="look-focus">
-        {title}
+        {numbersKept(title)}
       </LookLink>
     </h3>
     <Blocks blocks={blocks} />

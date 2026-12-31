@@ -31,6 +31,39 @@ for (const [path, title] of PAGES) {
   })
 }
 
+test("on a phone the number of phases stands on one line with its word", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  for (const path of ["/faq", "/about"]) {
+    await page.goto(path)
+
+    const lines = await page.locator(".text-page-facts dd").evaluateAll((all) =>
+      all.flatMap((each) => {
+        const text = document
+          .createTreeWalker(each, NodeFilter.SHOW_TEXT)
+          .nextNode()!
+
+        const count = /\d+\sphases\./.exec(text.textContent!)
+
+        if (!count) {
+          return []
+        }
+
+        const range = document.createRange()
+
+        range.setStart(text, count.index)
+        range.setEnd(text, count.index + count[0].length)
+
+        return [new Set([...range.getClientRects()].map(({ top }) => top)).size]
+      })
+    )
+
+    expect(lines, path).toEqual([1, 1, 1, 1])
+  }
+})
+
 for (const width of [375, 1440]) {
   test(`at ${width}px a link to a section stops with its heading under the bar`, async ({
     page,

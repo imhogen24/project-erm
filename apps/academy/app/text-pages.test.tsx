@@ -205,6 +205,22 @@ describe("the numbers on the pages", () => {
   })
 })
 
+it("ends no line between a number and the word it counts", async () => {
+  for (const html of [
+    about,
+    terms,
+    privacy,
+    refunds,
+    () => questionsWith(true),
+  ]) {
+    const text = (await html()).split('class="text-page-words"')[1]!
+
+    expect(text.split("<footer")[0]).not.toMatch(/>[^<]*\d [a-z]/)
+  }
+
+  expect(await faq()).toContain("7\u00a0phases.")
+})
+
 it("answers how to pay and how to split only while a team can pay in Academy", async () => {
   const PAYING = /How do we pay|team split/
 
@@ -240,6 +256,10 @@ it("speaks of the AI in the privacy policy only when requests go to Anthropic", 
   expect(shown).toMatch(/Anthropic/)
   expect(shown).toMatch(
     /text of the minutes, the transcript .* and the names and roles of the team/
+  )
+
+  expect(shown).toContain(
+    "Academy does not store the transcript, only the short quote from the minutes or the transcript that a suggestion rests on."
   )
 
   // The tests have no key.

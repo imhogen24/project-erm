@@ -86,11 +86,13 @@ for (const [width, height] of [
   })
 }
 
-for (const [width, height] of [
-  [390, 844],
-  [360, 740],
+// Under the longer form of sign-up, with what somebody agrees to, a small phone has less
+// than the 12rem a machine needs, so there is none (app/look-entrance.css).
+for (const [width, height, withMachine] of [
+  [390, 844, ["/sign-in", "/sign-up"]],
+  [360, 740, ["/sign-in"]],
 ] as const) {
-  test(`at ${width}x${height} the whole form is seen, and the machine is whole`, async ({
+  test(`at ${width}x${height} the whole form is seen, and the machine is whole or not there`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height })
@@ -103,7 +105,11 @@ for (const [width, height] of [
       expect(foot.y + foot.height).toBeLessThanOrEqual(height)
       expect(await scrolls(page)).toBe(false)
 
-      await expectWhole(page)
+      if (withMachine.some((each) => each === path)) {
+        await expectWhole(page)
+      } else {
+        await expect(page.locator(".look-entrance-panel")).toBeHidden()
+      }
     }
   })
 }

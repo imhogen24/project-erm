@@ -24,7 +24,7 @@ const ai: TextSection = {
   title: "AI helpers",
   blocks: [
     "On Studio AI, when a student asks an AI helper, the parts of the project it needs go to Anthropic, the company that runs the AI.",
-    "For suggestions from minutes, that includes the text of the minutes, the transcript of the meeting if a student adds one, and the names and roles of the team. Academy does not store the transcript.",
+    "For suggestions from minutes, that includes the text of the minutes, the transcript of the meeting if a student adds one, and the names and roles of the team. Academy does not store the transcript, only the short quote from the minutes or the transcript that a suggestion rests on.",
     "The AI only suggests. A person decides.",
   ],
 }

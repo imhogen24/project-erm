@@ -66,6 +66,10 @@ export const emailLink: TextLink = { text: contact.email, href: EMAIL_HREF }
 export const priceText = (amount: number) =>
   ghsText(amount).replace(" ", "\u00a0")
 
+// No line ends between a number and the word it counts, as in "7 phases".
+export const numbersKept = (words: string) =>
+  words.replace(/(\d) (?=[a-z])/g, "$1\u00a0")
+
 // "31 December 2026".
 export const longDay = (day: string) =>
   new Intl.DateTimeFormat("en-GB", {

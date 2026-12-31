@@ -112,7 +112,7 @@ async function addFile(
       key: `secret-storage-key-${name}`,
       name,
       contentType,
-      storage: "uploadthing",
+      storage: "r2",
       size: 2048,
       uploadedBy: team.kwaku,
       projectId,
@@ -392,7 +392,7 @@ describe("the file of a screen", () => {
       const text = (await fileOf(toolId)).content.toString("utf8")
 
       expect(text).not.toContain("secret-storage-key")
-      expect(text).not.toMatch(/https?:|uploadthing/)
+      expect(text).not.toMatch(/https?:|stored-files/)
     }
   })
 

@@ -1,7 +1,6 @@
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeProcessPhase, makeProcessProject } from "./support/process"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const SCOPE = "03A-P1.1"
 
@@ -162,20 +161,11 @@ test("a screen opens on its least number of empty rows, which count for nothing"
 test("the canvas takes a photo, is saved and opens again", async ({ page }) => {
   const { project, leader } = await makeProcessPhase()
 
-  await standInForUploadThing(page, leader.id, project.id)
   // The canvas then asks for a file with an ordinary input, which a test can answer.
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  // What the app reads back from the storage.
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
   await signIn(page, leader.email)
   await page.goto(toolOf(project, GEMBA))
   await page.getByRole("button", { name: "Open canvas" }).click()

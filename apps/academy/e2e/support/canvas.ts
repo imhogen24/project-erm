@@ -1,3 +1,6 @@
+import { z } from "zod"
+
+import { recordOf } from "./data"
 import { expect, type Locator, type Page } from "./test"
 
 export const PIXEL = Buffer.from(
@@ -5,64 +8,81 @@ export const PIXEL = Buffer.from(
   "base64"
 )
 
-declare global {
-  interface Window {
-    // Set by keepScenes, on the pages of a test.
-    keepScene: (text: string) => Promise<void>
-  }
-}
-
-const EMPTY = JSON.stringify({
-  type: "excalidraw",
-  elements: [],
-  appState: {},
-  files: {},
+const sceneSchema = z.object({
+  elements: z.array(
+    z.object({
+      type: z.string(),
+      isDeleted: z.boolean().optional(),
+      fileId: z.string().nullish(),
+    })
+  ),
+  files: z.record(z.string(), z.object({ mimeType: z.string() })).optional(),
 })
 
-// Keeps the last scene a canvas uploads and gives it back when the canvas opens again,
-// so a test sees what was really saved. Comes after standInForUploadThing.
-export async function keepScenes(page: Page) {
-  let scene = EMPTY
+export type Scene = z.output<typeof sceneSchema>
 
-  await page.exposeFunction("keepScene", (text: string) => {
-    scene = text
-  })
+// What is drawn on a canvas a screen holds, by the reference of its file, read through
+// the app as the canvas reads it when it opens again.
+export async function sceneAt(
+  page: Page,
+  projectId: string,
+  toolId: string,
+  reference: string
+): Promise<Scene> {
+  const record = await recordOf(projectId, toolId)
+
+  const answer = await page.request.get(
+    `/api/files/${record!.id}?${new URLSearchParams({ ref: reference, content: "1" })}`
+  )
+
+  expect(answer.status()).toBe(200)
+
+  return sceneSchema.parse(await answer.json())
+}
+
+const drawingSchema = z.object({ scene: z.string() })
+
+// How many things of a type, such as "image", the saved drawing of a field holds.
+export async function countIn(
+  page: Page,
+  projectId: string,
+  toolId: string,
+  key: string,
+  type: string
+): Promise<number> {
+  const record = await recordOf(projectId, toolId)
+  const drawing = drawingSchema.safeParse(record?.payload[key])
+
+  if (!drawing.success) {
+    return 0
+  }
+
+  const { elements } = await sceneAt(
+    page,
+    projectId,
+    toolId,
+    drawing.data.scene
+  )
+
+  return elements.filter((each) => each.type === type && !each.isDeleted).length
+}
+
+// Lets a test give the canvas of a field a picture, and count the pictures it was really
+// saved with.
+export async function keepScenes(
+  page: Page,
+  projectId: string,
+  toolId: string,
+  key: string
+) {
   await page.addInitScript(() => {
     // The canvas then asks for a file with an ordinary input, which a test can answer.
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
-
-    // The browser gives a test no body of an upload that holds a file.
-    const send = XMLHttpRequest.prototype.send
-
-    XMLHttpRequest.prototype.send = function (body) {
-      if (body instanceof FormData) {
-        for (const part of body.values()) {
-          if (part instanceof File && part.type.includes("json")) {
-            void part.text().then((text) => window.keepScene(text))
-          }
-        }
-      }
-
-      send.call(this, body)
-    }
   })
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({ contentType: "application/json", body: scene })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
 
   return {
-    // How many pictures the last saved scene holds.
-    pictures: () =>
-      // SAFETY: Excalidraw's own scene.
-      (
-        JSON.parse(scene) as {
-          elements: { type: string; isDeleted?: boolean }[]
-        }
-      ).elements.filter(({ type, isDeleted }) => type === "image" && !isDeleted)
-        .length,
+    pictures: () => countIn(page, projectId, toolId, key, "image"),
   }
 }
 

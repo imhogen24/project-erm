@@ -1,7 +1,11 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { createFakeTransport } from "@imhogen/engine/email"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import type { FileStorage, Storages } from "@imhogen/engine/files/storage"
+import {
+  seedFiles,
+  type FileStorage,
+  type Storages,
+} from "@imhogen/engine/files/storage"
 import { TooManyDownloadsError } from "@imhogen/engine/pdf/attached-files"
 import { readPdf } from "@imhogen/engine/testing/read-pdf"
 import { samplePdf } from "@imhogen/engine/testing/sample-files"
@@ -67,7 +71,7 @@ function makeMemoryStorage(): MemoryStore {
     files: store,
   }
 
-  const uploadthing: FileStorage = {
+  const r2: FileStorage = {
     async signedLink(key) {
       return `https://files.example/${key}`
     },
@@ -102,7 +106,7 @@ function makeMemoryStorage(): MemoryStore {
     },
   }
 
-  return Object.assign(state, { storage: { uploadthing } })
+  return Object.assign(state, { storage: { r2 } })
 }
 
 async function putRecord(
@@ -157,7 +161,7 @@ async function putFile(
   const [row] = await database
     .insert(files)
     .values({
-      storage: "uploadthing",
+      storage: "r2",
       key,
       name,
       size: bytes.length,
@@ -929,6 +933,37 @@ describe("attaching, sending, retrying, copying and reading PDFs", () => {
     ).toBe(attachmentMessages.pickGone("shaft-drawing.pdf"))
     expect((await world.rowOf(email2)).state).toBe("draft")
     expect(transport.sent).toHaveLength(0)
+  })
+
+  it("without a storage, refuses an email with a PDF and sends one without", async () => {
+    const transport = createFakeTransport()
+
+    const send = async (emailId: string) =>
+      sendProjectEmail({
+        ctx: world.as(team.kwaku, transport),
+        input: {
+          projectId: team.id,
+          emailId,
+          expectedSavedAt: (await world.rowOf(emailId)).savedAt,
+        },
+        now: NOW,
+        // What the app definition gives on a deployed app without the settings of R2.
+        storage: { seed: seedFiles },
+      })
+
+    await putRecord(team.id, MASTER_SPEC, {})
+
+    const withPdf = await world.complete(team)
+
+    await attachPicks(withPdf, [{ kind: "screen", targetId: MASTER_SPEC }])
+    expect(await refused(send(withPdf))).toBe(
+      attachmentMessages.couldNotAttach("P1.6 Master Design Spec")
+    )
+    expect((await world.rowOf(withPdf)).state).toBe("draft")
+    expect(transport.sent).toHaveLength(0)
+
+    await send(await world.complete(team))
+    expect(transport.sent).toHaveLength(1)
   })
 
   it("sends stored bytes on Try again even after Master Design Spec changes, and stays Not sent if storage fails", async () => {

@@ -29,7 +29,6 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 async function makeFullReview({ withCanvas = true } = {}) {
   const made = await makeReadyProject({ output: "research", researchFirst: "" })
@@ -267,18 +266,10 @@ test("can place a picture on the P3.3 canvas and keeps it after a reload", async
     path.join(process.cwd(), "public", "seed-files", "prisma-flow.png")
   )
 
-  await standInForUploadThing(page, leader.id, project.id)
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: picture })
-  )
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, EVIDENCE_AND_PRIOR_ART))

@@ -19,7 +19,7 @@ import {
 import { approveChapters } from "@/server/phases/testing-thesis"
 import { NOW } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
-import { uploadRefusal } from "@/server/files/upload-router"
+import { uploadRefusal } from "@/server/files/upload-refusal"
 
 import { approvedWorkForLastPhase } from "./last-phase-approved"
 import { readThesis } from "./read-thesis"

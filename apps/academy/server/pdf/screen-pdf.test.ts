@@ -337,7 +337,7 @@ describe("what a screen's PDF says", () => {
         key: "secret-storage-key",
         name: "weigh test.png",
         contentType: "image/png",
-        storage: "uploadthing",
+        storage: "r2",
         size: 2048,
         uploadedBy: team.kwaku,
         projectId: team.id,
@@ -408,7 +408,7 @@ describe("what a screen's PDF says", () => {
     const silent = vi.spyOn(console, "error").mockImplementation(() => {})
 
     const unread = await pagesOf(DESIGN_BRIEF, {
-      storage: { uploadthing: broken, seed: broken },
+      storage: { r2: broken, seed: broken },
     })
 
     silent.mockRestore()

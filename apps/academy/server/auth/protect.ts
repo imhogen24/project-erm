@@ -31,10 +31,8 @@ import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
 // open to everyone, and so is the family of parts at /design, which nothing links to; the page at / sends on whoever has a session. So is what is
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
-// Inngest calls its route with no session to list and run the scheduled jobs,
-// UploadThing calls back to its own once a file is stored, and Paystack tells its own
-// about a payment; each route
-// checks its caller's signature. Everything not named here needs a session.
+// Inngest calls its route with no session to list and run the scheduled jobs, and Paystack
+// tells its own about a payment; each route checks its caller's signature. Everything not named here needs a session.
 const open: OpenAddresses = {
   paths: [
     "/",
@@ -44,7 +42,6 @@ const open: OpenAddresses = {
     FORGOT_PASSWORD_PATH,
     RESET_PASSWORD_PATH,
     "/api/inngest",
-    "/api/uploadthing",
     PAYMENT_MESSAGES_PATH,
     "/demo",
     DESIGN_PATH,

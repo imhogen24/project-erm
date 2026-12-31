@@ -1,7 +1,7 @@
+import { countIn } from "./support/canvas"
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeSimulationPhase } from "./support/simulation"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 test.describe.configure({ timeout: 120_000 })
 
@@ -131,7 +131,9 @@ test("a case takes one material: a new one before it is saved, by its new name, 
   })
 
   await table(page, MATERIALS)
-    .locator("xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]")
+    .locator(
+      "xpath=ancestor-or-self::*[.//button[normalize-space()='Add row']][1]"
+    )
     .getByRole("button", { name: "Add row" })
     .first()
     .click()
@@ -167,7 +169,9 @@ test("a case takes one material: a new one before it is saved, by its new name, 
     .getByRole("alertdialog")
     .getByRole("button", { name: "Remove", exact: true })
     .press("Enter")
-  await expect(page.getByRole("button", { name: "Remove VVM-04" })).toBeFocused()
+  await expect(
+    page.getByRole("button", { name: "Remove VVM-04" })
+  ).toBeFocused()
 
   const gone = page.getByText("VVM-03 is not one of the options")
 
@@ -313,32 +317,12 @@ test("the canvas takes a picture and opens again, and nothing scrolls sideways a
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await standInForUploadThing(page, leader.id, project.id)
-
-  // Each scene that is sent to the storage.
-  const scenes: string[] = []
-
-  page.on("request", (request) => {
-    if (
-      request.url().startsWith("https://ingest.e2e.test/") &&
-      request.method() === "PUT"
-    ) {
-      const body = request.postDataBuffer()?.toString("utf8") ?? ""
-      const start = body.search(/\{\s*"type"\s*:\s*"excalidraw"/)
-
-      if (start >= 0) {
-        scenes.push(body.slice(start, body.lastIndexOf("}") + 1))
-      }
-    }
-  })
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, RESULTS))
 
   const drawing = async () =>
-    JSON.stringify(
-      (await recordOf(project.id, RESULTS))?.payload.contourPlots
-    )
+    JSON.stringify((await recordOf(project.id, RESULTS))?.payload.contourPlots)
 
   const before = await drawing()
 
@@ -365,27 +349,24 @@ test("the canvas takes a picture and opens again, and nothing scrolls sideways a
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect.poll(drawing, { timeout: 15_000 }).not.toBe(before)
 
-  const scene = scenes.at(-1)!
+  const pictures = () =>
+    countIn(page, project.id, RESULTS, "contourPlots", "image")
 
-  expect(scene).toMatch(/"type":\s*"image"/)
+  const drawn = await pictures()
+
+  expect(drawn).toBeGreaterThan(0)
 
   // It opens again with the picture in it.
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({ contentType: "application/json", body: scene })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
   await page.reload()
   await edit.click()
   await expect(canvas).toBeVisible({ timeout: 30_000 })
 
-  const saved = scenes.length
+  const saved = await drawing()
 
   await dialog.getByRole("button", { name: "Save and close" }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
-  await expect.poll(() => scenes.length).toBeGreaterThan(saved)
-  expect(scenes.at(-1)).toMatch(/"type":\s*"image"/)
-  await page.unroute("**/api/files/**")
+  await expect.poll(drawing, { timeout: 15_000 }).not.toBe(saved)
+  expect(await pictures()).toBe(drawn)
 
   await page.setViewportSize({ width: 375, height: 800 })
 

@@ -1,3 +1,4 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { ActionContext } from "@imhogen/engine/context"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import {
@@ -22,7 +23,6 @@ import { invalidInput } from "@/server/workspaces/workspace-errors"
 import { changeEmails, emailOf } from "./access"
 import { attachableFor, type AttachableEntry } from "./attachable"
 import { createdOtherwise, emailNotFound } from "./email-errors"
-import { emailStorage } from "./email-storage"
 import { readEmail } from "./read-emails"
 import { auditEmail } from "./write-email"
 
@@ -195,7 +195,7 @@ export async function copyEmail({
 export async function readEmailFile({
   ctx,
   input: { emailId, place },
-  storage = emailStorage(),
+  storage = getApp().storages(),
 }: {
   ctx: ActionContext
   input: { emailId: string; place: string }

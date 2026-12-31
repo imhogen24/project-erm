@@ -29,8 +29,13 @@ const schema = z.object({
   INNGEST_DEV: optional(z.string()),
   INNGEST_SIGNING_KEY: optional(z.string()),
   INNGEST_EVENT_KEY: optional(z.string()),
-  // Without it the app runs, and an upload is refused.
-  UPLOADTHING_TOKEN: optional(z.string()),
+  // Cloudflare R2, where files are kept. What works with and without them is in
+  // server/files/file-storage.ts. The endpoint is the bucket's S3 address without the
+  // bucket's name.
+  R2_ENDPOINT: optional(z.string()),
+  R2_BUCKET: optional(z.string()),
+  R2_ACCESS_KEY_ID: optional(z.string()),
+  R2_SECRET_ACCESS_KEY: optional(z.string()),
   // Paystack's secret key. What works with and without it is in
   // server/payments/payment-mode.ts. A wrong one never stops the app from starting.
   PAYSTACK_SECRET_KEY: optional(z.string()),
@@ -91,8 +96,17 @@ export const env = {
   get INNGEST_EVENT_KEY() {
     return read("INNGEST_EVENT_KEY")
   },
-  get UPLOADTHING_TOKEN() {
-    return read("UPLOADTHING_TOKEN")
+  get R2_ENDPOINT() {
+    return read("R2_ENDPOINT")
+  },
+  get R2_BUCKET() {
+    return read("R2_BUCKET")
+  },
+  get R2_ACCESS_KEY_ID() {
+    return read("R2_ACCESS_KEY_ID")
+  },
+  get R2_SECRET_ACCESS_KEY() {
+    return read("R2_SECRET_ACCESS_KEY")
   },
   get PAYSTACK_SECRET_KEY() {
     return read("PAYSTACK_SECRET_KEY")

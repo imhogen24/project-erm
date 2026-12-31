@@ -1,7 +1,6 @@
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeNewLine } from "./support/design-basis"
 import { expect, test, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const BASIS = "03C-P3.1"
 
@@ -181,19 +180,11 @@ test("the canvas takes a drawing and a picture, opens again, and counts as missi
 
   const { project, leader } = await makeNewLine()
 
-  await standInForUploadThing(page, leader.id, project.id)
   // The canvas then asks for a file with an ordinary input, which a test can answer.
   await page.addInitScript(() => {
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
   await signIn(page, leader.email)
   await page.goto(phaseOf(project))
   await expect(row(page, "Screens", "Design Basis")).toContainText("1 answer")

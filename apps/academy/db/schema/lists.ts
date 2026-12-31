@@ -164,10 +164,16 @@ export const notificationKindEnum = pgEnum(
 // Where a file's bytes are kept, one for each of `storages` in
 // server/app-definition.ts. `seed` is the sample files shipped with the app in
 // public/seed-files, so a seeded record can hold an upload without a storage
-// being reached.
-export const fileStorages = ["uploadthing", "seed"] as const
+// being reached. `r2` is Cloudflare R2, or the disk that stands in for it.
+// `uploadthing` is no longer used. It stays because old development databases may hold
+// it, and taking a value out rebuilds the type.
+export const fileStorages = ["uploadthing", "seed", "r2"] as const
 
-export type FileStorageName = (typeof fileStorages)[number]
+// Without the retired one, so no code can write it.
+export type FileStorageName = Exclude<
+  (typeof fileStorages)[number],
+  "uploadthing"
+>
 
 export const fileStorageEnum = pgEnum("file_storage", fileStorages)
 

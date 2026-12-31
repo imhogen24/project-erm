@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm"
 
 import { departments } from "@/db/person-lists"
 import {
+  appFeedback,
   meetings,
   people,
   personProjectRoles,
@@ -17,9 +18,9 @@ import { withDatabase } from "./data"
 const HOLE = /<the id of ([^>]+?)(?:, from [^>]*)?>/
 
 // A path of preview.ts with every id it names: a workspace by its name, a department by its
-// subject, a voucher by its code, a meeting by its title, an email by its subject, and a
-// project by its ID or its title. Of two projects with one title it is the one this person
-// is on.
+// subject, a voucher by its code, feedback by the email of its writer, a meeting by its
+// title, an email by its subject, and a project by its ID or its title. Of two projects with
+// one title it is the one this person is on.
 export async function addressOf(path: string, email: string): Promise<string> {
   const hole = HOLE.exec(path)
   const named = hole?.[1]
@@ -41,6 +42,17 @@ export async function addressOf(path: string, email: string): Promise<string> {
         .orderBy(asc(workspaces.createdAt))
 
       return workspace?.id
+    }
+
+    if (path.startsWith("/feedback/received/")) {
+      const [feedback] = await database
+        .select({ id: appFeedback.id })
+        .from(appFeedback)
+        .innerJoin(people, eq(people.id, appFeedback.personId))
+        .where(eq(people.email, named))
+        .orderBy(asc(appFeedback.sentAt))
+
+      return feedback?.id
     }
 
     if (path.startsWith("/groups/")) {

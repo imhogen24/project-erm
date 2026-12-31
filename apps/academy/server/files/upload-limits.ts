@@ -1,6 +1,8 @@
 import { MAX_FILES } from "@imhogen/engine/fields/file-reference"
 import { z } from "zod"
 
+import { isScreenshotType, SCREENSHOT_BYTES } from "@/lib/app-feedback"
+
 const MB = 1_048_576
 
 type Limit = {
@@ -31,15 +33,20 @@ const limits = {
     { takes: only("application/json"), size: 64 * MB, count: 1 },
     { takes: only("image/png"), size: 16 * MB, count: 1 },
   ],
+  // Academy's own, of no screen. No SVG, which can hold a script.
+  feedbackScreenshot: [
+    { takes: isScreenshotType, size: SCREENSHOT_BYTES, count: 1 },
+  ],
 } satisfies Record<string, Limit[]>
 
-export const uploadKindSchema = z.enum([
+// The kinds that belong to a screen of a project.
+export const screenKindSchema = z.enum([
   "recordFiles",
   "largeFiles",
   "drawingFiles",
 ])
 
-export type UploadKind = z.output<typeof uploadKindSchema>
+export type UploadKind = keyof typeof limits
 
 // The type of a file a browser gave none.
 const typeByEnding: ReadonlyMap<string, string> = new Map([

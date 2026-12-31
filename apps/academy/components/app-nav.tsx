@@ -3,6 +3,8 @@ import {
   BooksIcon,
   BuildingsIcon,
   CardsThreeIcon,
+  ChatCenteredTextIcon,
+  ChatsIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
   FolderUserIcon,
@@ -49,6 +51,7 @@ const workIcons = {
   standards: BooksIcon,
   teams: SquaresFourIcon,
   shared: FolderUserIcon,
+  feedback: ChatCenteredTextIcon,
   plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
@@ -60,18 +63,18 @@ const counted = {
   standards: undefined,
   teams: undefined,
   shared: undefined,
+  feedback: undefined,
   plan: undefined,
 } satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
 // workspace, its pages, the phases a supervisor reviews, the invitations that
 // wait, the supervisors a contact or IMHOGEN's staff look after, the vouchers of
-// finance staff, and the person's
-// other workspaces.
+// finance staff, what IMHOGEN's staff received, and the person's other workspaces.
 export function AppNav({
   entered,
   current,
-  links: { home, work, supervisors, finance, workspaces },
+  links: { home, work, supervisors, finance, imhogen, workspaces },
 }: {
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
@@ -154,6 +157,28 @@ export function AppNav({
                 )
               }
               active={href === current}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+      {imhogen.length > 0 && (
+        <div className={group}>
+          <p className="nav-group-title">IMHOGEN</p>
+          {imhogen.map(({ href, label, count }) => (
+            <NavLink
+              key={href}
+              href={href}
+              icon={<ChatsIcon aria-hidden className="nav-icon" />}
+              active={href === current}
+              badge={
+                <CountBadge
+                  count={count}
+                  one="new piece of feedback"
+                  many="new pieces of feedback"
+                />
+              }
             >
               {label}
             </NavLink>

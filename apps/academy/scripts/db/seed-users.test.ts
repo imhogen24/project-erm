@@ -1490,7 +1490,10 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(78)
+    // The screenshot of a sample feedback belongs to none.
+    expect(
+      await rowsOf("SELECT 1 FROM files WHERE project_id IS NOT NULL")
+    ).toHaveLength(78)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,

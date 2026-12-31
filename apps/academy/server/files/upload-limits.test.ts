@@ -25,6 +25,9 @@ describe("what may be uploaded", () => {
     ["largeFiles", "image/tiff", 128],
     ["drawingFiles", "application/json", 64],
     ["drawingFiles", "image/png", 16],
+    ["feedbackScreenshot", "image/png", 16],
+    ["feedbackScreenshot", "image/jpeg", 16],
+    ["feedbackScreenshot", "image/webp", 16],
   ] as const)("%s takes %s up to %i MB", (kind, type, most) => {
     expect(isTaken(kind, [{ type, size: most * MB }])).toBe(true)
     expect(isTaken(kind, [{ type, size: most * MB + 1 }])).toBe(false)
@@ -38,6 +41,9 @@ describe("what may be uploaded", () => {
       ["largeFiles", "video/mp4"],
       ["drawingFiles", "image/jpeg"],
       ["drawingFiles", "application/pdf"],
+      ["feedbackScreenshot", "image/svg+xml"],
+      ["feedbackScreenshot", "image/gif"],
+      ["feedbackScreenshot", "application/pdf"],
     ] as const) {
       expect(isTaken(kind, [{ type }]), `${kind} ${type}`).toBe(false)
     }

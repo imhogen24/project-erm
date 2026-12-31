@@ -104,17 +104,16 @@ async function finish(ticket: string) {
   return answerOf(await post("/api/uploads/finish", { ticket }), finishedSchema)
 }
 
-// Uploads files to a screen, straight from the browser to the storage: the app says where
-// to send each file, and keeps it once it arrived (server/files/uploads.ts).
-export const uploadFiles: UploadFiles = async (
-  kind,
-  { files, input: { projectId, toolId }, onUploadProgress }
-) => {
+// Sends files straight from the browser to the storage: the app says where to send each
+// file, and keeps it once it arrived (server/files/uploads.ts).
+async function send(
+  target: JsonObject,
+  files: readonly File[],
+  onUploadProgress: Parameters<UploadFiles>[1]["onUploadProgress"]
+) {
   const { uploads } = await answerOf(
     await post("/api/uploads", {
-      kind,
-      projectId,
-      toolId,
+      ...target,
       files: files.map(({ name, type, size }) => ({ name, type, size })),
     }),
     startedSchema
@@ -138,4 +137,24 @@ export const uploadFiles: UploadFiles = async (
       }
     })
   )
+}
+
+// Uploads files to a screen of a project.
+export const uploadFiles: UploadFiles = (
+  kind,
+  { files, input: { projectId, toolId }, onUploadProgress }
+) => send({ kind, projectId, toolId }, files, onUploadProgress)
+
+// Uploads the picture beside somebody's feedback about Academy, which is of no project.
+export async function uploadScreenshot(
+  file: File,
+  onProgress: (percent: number) => void
+): Promise<{ id: string; name: string }> {
+  const [sent] = await send(
+    { kind: "feedbackScreenshot" },
+    [file],
+    ({ progress }) => onProgress(Math.floor(progress))
+  )
+
+  return sent!.serverData
 }

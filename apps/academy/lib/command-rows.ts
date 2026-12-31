@@ -117,6 +117,7 @@ export function commandSourceOf({
         detail: title === label ? undefined : title,
       })),
       ...links.finance,
+      ...links.imhogen.map(({ href, label }) => ({ href, label })),
       ...links.workspaces.map(({ href, label }) => ({
         href,
         label,

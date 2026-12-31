@@ -147,6 +147,9 @@ export const notificationKinds = [
   "minutes_corrected",
   // An official email went out (server/project-emails/send-email.ts).
   "email_sent",
+  // Words from somebody's feedback about Academy are public now
+  // (server/app-feedback/publish-quote.ts).
+  "quote_published",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

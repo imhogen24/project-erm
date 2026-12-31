@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
 import { StandardsHere } from "@/components/standards/standards-provider"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
+import { UpgradeLink } from "@/components/plan/upgrade-link"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
@@ -19,6 +20,7 @@ import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { hasLibrary, standardsPlaceOf } from "@/lib/my-standards"
 import { listImhogenLinks, mayGiveFeedback } from "@/lib/my-app-feedback"
+import { upgradePathOf } from "@/lib/my-upgrade"
 import { listFinanceLinks } from "@/lib/my-vouchers"
 import { placeOf } from "@/lib/place"
 import { INVITATIONS_PATH, newProjectPath, toolPath } from "@/lib/project-paths"
@@ -74,6 +76,7 @@ export async function AppFrame({
     hasMeetings,
     hasEmails,
     standardsPlace,
+    upgradePath,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
@@ -93,6 +96,7 @@ export async function AppFrame({
     project && hasMeetingsLink(project),
     project && emailsLink(project),
     standardsPlaceOf(entered, project),
+    upgradePathOf(entered, project),
   ])
 
   // Read by the menus and by the command menu.
@@ -188,6 +192,10 @@ export async function AppFrame({
         <AppNav entered={entered} current={current} links={links} />
       )}
       <div className="nav-section shrink-0 pt-2 pb-0">
+        {/* Not on the page it opens, which has the buttons that buy. */}
+        {upgradePath && upgradePath !== current && (
+          <UpgradeLink href={upgradePath} />
+        )}
         {links.inbox && (
           <InboxLink count={links.inbox.count} current={current} />
         )}

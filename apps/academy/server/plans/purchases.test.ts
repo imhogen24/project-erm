@@ -159,10 +159,7 @@ describe("starting a purchase", () => {
 
     goLive()
     expect(await refused(world.start(team))).toBe(planMessages.cannotBuy)
-    expect(await world.read(team, team.abla)).toMatchObject({
-      sold: [],
-      offers: [],
-    })
+    expect(await world.read(team, team.abla)).toMatchObject({ offers: [] })
 
     plansOnSale.capstone_pro = true
     expect(await refused(world.start(team, WHOLE, { plan: "studio_ai" }))).toBe(
@@ -722,7 +719,6 @@ describe("the page Plan", () => {
       inForce: "academy_free",
       activeProjects: "0 of 1",
       closingFee: "GHS 200 for each project",
-      sold: ["capstone_pro", "studio_ai"],
       offers: [],
       payments: [],
     })

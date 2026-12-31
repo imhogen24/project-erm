@@ -32,7 +32,7 @@ import { projectsInUse } from "@/server/projects/count-projects"
 import { limitsOf } from "@/server/workspaces/check-limit"
 import { withWorkspace } from "@/server/workspaces/with-workspace"
 
-import { offerNow, planNow, soldPlans } from "./may-buy"
+import { offerNow, planNow } from "./may-buy"
 import { openPurchaseOf } from "./purchase-rows"
 import { mayStartPurchase, studentsIn } from "./workspace-people"
 
@@ -198,7 +198,6 @@ export async function readPlan({
     closingFee: limits.paysClosingFee
       ? `${ghsText(closingFees.project)} for each project`
       : "Included",
-    sold: soldPlans(),
     offers: mayStart
       ? paidPlans.flatMap((plan) => {
           const how = offerNow(workspace, plan, now)

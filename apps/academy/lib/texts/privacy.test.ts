@@ -22,3 +22,15 @@ it("speaks of quotes only while they can be published", () => {
     "take your permission back on the page Feedback at any time"
   )
 })
+
+it("speaks of quotes now, and of the counting of answers about the questions page", () => {
+  const text = JSON.stringify(privacyPage({ asksAi: false }))
+
+  expect(text).toContain("A quote on the Academy website shows your words")
+  expect(text).toContain(
+    "Academy counts the answer without knowing who gave it"
+  )
+  expect(text).toContain(
+    "a code made from your network address for about a day, never the address itself"
+  )
+})

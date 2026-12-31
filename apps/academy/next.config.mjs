@@ -14,6 +14,7 @@ const nextConfig = {
       ["/pricing", "/plans"],
       ["/academy/pricing", "/plans"],
       ["/academy/about", "/about"],
+      ["/academy/feedback", "/feedback"],
       ["/academy/delivery-and-refund-policy", "/delivery-and-refund-policy"],
     ].map(([source, destination]) => ({
       source,

@@ -18,6 +18,8 @@ export * from "./vouchers"
 
 export * from "./app-feedback"
 
+export * from "./page-ratings"
+
 export * from "./projects"
 
 export * from "./project-clients"

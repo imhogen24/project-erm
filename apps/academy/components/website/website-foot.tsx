@@ -3,7 +3,7 @@ import { useId } from "react"
 import { LookLink } from "@/components/look/look-link"
 import { RoundMark } from "@/components/look/round-mark"
 import { authPage } from "@/lib/auth-page"
-import { footLinks, type Foot, type FootLink } from "@/lib/website-foot"
+import { footLinks, quotesLink, type FootLink } from "@/lib/website-foot"
 
 function FootLinks({
   links,
@@ -48,9 +48,13 @@ function FootColumn({ title, links }: { title: string; links: FootLink[] }) {
 // The end of every public page: the round mark alone at the left, then the links in
 // columns that fill the width, and a quiet row under them.
 export function WebsiteFoot({
-  columns = footLinks.columns,
-  row = footLinks.row,
-}: Partial<Foot>) {
+  hasQuotes,
+}: {
+  // Whether a quote is published now, which the page asked.
+  hasQuotes: boolean
+}) {
+  const { columns, row } = footLinks
+
   return (
     <footer className="border-t border-(--look-line)">
       <div className="look-width">
@@ -66,9 +70,10 @@ export function WebsiteFoot({
             {columns.map((column) => (
               <FootColumn key={column.title} {...column} />
             ))}
-            {row.length > 0 && (
-              <FootLinks links={row} className="look-foot-row" />
-            )}
+            <FootLinks
+              links={hasQuotes ? [...row, quotesLink] : row}
+              className="look-foot-row"
+            />
           </nav>
         </div>
       </div>

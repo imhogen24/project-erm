@@ -9,17 +9,20 @@ import { websiteTheme } from "@/lib/website-theme"
 // is here too, for a visitor without JavaScript: only a script can put it on <html>.
 export function WebsitePage({
   current,
+  hasQuotes,
   children,
 }: {
   // The address of the page, for the link that leads to it.
   current?: string
+  // Whether the footer links to the quotes (lib/public-quotes.ts).
+  hasQuotes: boolean
   children: ReactNode
 }) {
   return (
     <div className={cn("look", websiteTheme)}>
       <WebsiteBar current={current} />
       <main>{children}</main>
-      <WebsiteFoot />
+      <WebsiteFoot hasQuotes={hasQuotes} />
     </div>
   )
 }

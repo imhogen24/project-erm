@@ -113,9 +113,14 @@ const Part = ({ part: { id, title, blocks } }: { part: TextPart }) => (
 // has an address.
 export function TextPage({
   content: { title, second, inEffectFrom, intro, isNumbered, sections },
+  hasQuotes,
+  beforeContact,
   children,
 }: {
   content: TextPageContent
+  hasQuotes: boolean
+  // Between the text and the contact details, such as the question at the end of /faq.
+  beforeContact?: ReactNode
   // After the text, such as the one button of About.
   children?: ReactNode
 }) {
@@ -129,7 +134,7 @@ export function TextPage({
   }))
 
   return (
-    <WebsitePage>
+    <WebsitePage hasQuotes={hasQuotes}>
       <div className="look-width">
         <div className="look-text text-page">
           <header>
@@ -161,13 +166,16 @@ export function TextPage({
               </div>
             )}
             {numbered.map(({ id, title: name, blocks, parts = [] }) => (
-              <section key={id} id={id} aria-labelledby={`${id}-heading`}>
-                <h2 id={`${id}-heading`}>{name}</h2>
-                <Blocks blocks={blocks} />
-                {parts.map((part) => (
-                  <Part key={part.id} part={part} />
-                ))}
-              </section>
+              <Fragment key={id}>
+                {id === "contact" && beforeContact}
+                <section id={id} aria-labelledby={`${id}-heading`}>
+                  <h2 id={`${id}-heading`}>{name}</h2>
+                  <Blocks blocks={blocks} />
+                  {parts.map((part) => (
+                    <Part key={part.id} part={part} />
+                  ))}
+                </section>
+              </Fragment>
             ))}
           </div>
         </div>

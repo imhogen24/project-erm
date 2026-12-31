@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 
 import { Website } from "@/components/website/website"
 import { authPage } from "@/lib/auth-page"
+import { hasPublicQuotes } from "@/lib/public-quotes"
 import { readSession } from "@/lib/session"
 import { siteDescription, siteTitle } from "@/lib/website"
 import { getDatabase } from "@/server/database"
@@ -35,5 +36,5 @@ export default async function Page() {
     )
   }
 
-  return <Website />
+  return <Website hasQuotes={await hasPublicQuotes()} />
 }

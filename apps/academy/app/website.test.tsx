@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import PlansRoute, { metadata as plansMetadata } from "@/app/plans/page"
 import robots from "@/app/robots"
@@ -20,17 +20,22 @@ import { themeOf, websiteTheme } from "@/lib/website-theme"
 import { withDatabase } from "@/server/database"
 
 const throwingDatabase = () => {
-  throw new Error("The database must not be read on the public website")
+  throw new Error("The database does not answer")
 }
+
+// Each page asks whether there is a quote, and is drawn without that link when it cannot know.
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined)
+})
 
 const landing = () =>
   withDatabase(throwingDatabase, async () =>
-    renderToStaticMarkup(await Website())
+    renderToStaticMarkup(await Website({ hasQuotes: false }))
   )
 
 const plansPage = () =>
   withDatabase(throwingDatabase, async () =>
-    renderToStaticMarkup(<PlansRoute />)
+    renderToStaticMarkup(await PlansRoute())
   )
 
 const pages = [
@@ -84,7 +89,7 @@ describe("the three plans", () => {
     const onSale = { capstone_pro: capstonePro, studio_ai: studioAi }
 
     return [
-      renderToStaticMarkup(<PlansPage onSale={onSale} />),
+      renderToStaticMarkup(<PlansPage hasQuotes={false} onSale={onSale} />),
       renderToStaticMarkup(<PlansSection onSale={onSale} />),
     ] as const
   }
@@ -210,8 +215,10 @@ describe("the closing fee", () => {
 })
 
 describe.each(pages)("the public page %s", (path, html) => {
-  it("draws without the database, with no form", async () => {
+  it("draws without the database and without the link to the quotes, with no form", async () => {
     expect(await html()).not.toMatch(/<(form|input|textarea|iframe)\b/)
+    expect(await html()).toContain("<footer")
+    expect(await html()).not.toContain('href="/feedback"')
   })
 
   it("has one h1, and skips no level of heading", async () => {
@@ -471,10 +478,11 @@ it("says no internal code on any page of the sample report", () => {
   }
 })
 
-it("tells search engines of the website and the demo, at the app's address", () => {
+it("tells search engines of the website and the demo, at the app's address", async () => {
   const address = (path: string) => new URL(path, env.BETTER_AUTH_URL).href
+  const listed = await withDatabase(throwingDatabase, () => sitemap())
 
-  expect(sitemap().map(({ url }) => url)).toEqual([
+  expect(listed.map(({ url }) => url)).toEqual([
     address("/"),
     address("/plans"),
     address("/about"),

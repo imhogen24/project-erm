@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import AboutRoute, { metadata as aboutMetadata } from "@/app/about/page"
 import RefundsRoute, {
@@ -32,16 +32,22 @@ import { SILENT_AFTER_WORKING_DAYS } from "@/lib/working-days"
 import { ASKED_FOR_MS } from "@/server/closing-fee/payment-rows"
 import { withDatabase } from "@/server/database"
 
-const draw = (page: () => React.ReactElement) =>
+// A page of text only asks whether there is a quote to link to, and is drawn without that
+// link when the database does not answer.
+const draw = (page: () => React.ReactElement | Promise<React.ReactElement>) =>
   withDatabase(
     () => {
-      throw new Error("The database must not be read on a page of text")
+      throw new Error("The database does not answer")
     },
-    async () => renderToStaticMarkup(page())
+    async () => renderToStaticMarkup(await page())
   )
 
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined)
+})
+
 const drawText = (content: TextPageContent) =>
-  draw(() => <TextPage content={content} />)
+  draw(() => <TextPage content={content} hasQuotes={false} />)
 
 const wordsOf = (drawn: string) =>
   drawn
@@ -50,15 +56,15 @@ const wordsOf = (drawn: string) =>
     .replaceAll("&amp;", "&")
     .replace(/\s+/g, " ")
 
-const about = () => draw(() => <AboutRoute />)
+const about = () => draw(AboutRoute)
 
-const faq = () => draw(() => <QuestionsRoute />)
+const faq = () => draw(QuestionsRoute)
 
-const terms = () => draw(() => <TermsRoute />)
+const terms = () => draw(TermsRoute)
 
-const privacy = () => draw(() => <PrivacyRoute />)
+const privacy = () => draw(PrivacyRoute)
 
-const refunds = () => draw(() => <RefundsRoute />)
+const refunds = () => draw(RefundsRoute)
 
 const pages = [
   ["/about", about, aboutMetadata],
@@ -73,8 +79,11 @@ const questionsWith = (closingPayment: boolean) =>
 
 describe.each(pages)("the page %s", (path, html) => {
   it("says no internal code, no line of a document about itself and no dollars", async () => {
-    // The company's email address and the names of standards are no codes.
-    const words = wordsOf(await html())
+    // The company's email address and the names of standards are no codes, and the question at
+    // the end of /faq has the words of the document, and a script of React's.
+    const words = wordsOf(
+      (await html()).replace(/<(form|script)\b[^]*?<\/\1>/g, "")
+    )
 
     const codes = Object.keys(roleNames).filter((role) =>
       /^[A-Z]{2,3}$/.test(role)
@@ -118,7 +127,15 @@ describe.each(pages)("the page %s", (path, html) => {
     expect(wordsOf(drawn)).toContain(
       "IMHOGEN LTD, KBI, KNUST Commercial Area, Kumasi, Ghana"
     )
-    expect(drawn).not.toMatch(/<(form|input|textarea|iframe|script)\b/)
+    expect(drawn).not.toMatch(/<(textarea|iframe)\b/)
+    // Only the questions ask something: whether the page helped.
+    expect(drawn.match(/<form\b/g)?.length ?? 0).toBe(path === "/faq" ? 1 : 0)
+
+    if (path !== "/faq") {
+      expect(drawn).not.toMatch(/<(input|script)\b/)
+    }
+
+    expect(drawn).not.toContain('href="/feedback"')
     expect(themeOf(path)).toBe(websiteTheme)
   })
 })
@@ -280,4 +297,23 @@ it("keeps the promises about refunds", async () => {
   ]) {
     expect(words).toContain(promise)
   }
+})
+
+it("asks at the end of the questions whether the page helped, before the contact details", async () => {
+  const html = await faq()
+  const asked = html.indexOf("Was this page helpful?")
+
+  expect(asked).toBeGreaterThan(html.indexOf('id="silent-supervisor"'))
+  expect(asked).toBeLessThan(html.indexOf('<section id="contact"'))
+  expect(
+    [
+      ...html.matchAll(
+        /<button[^>]*value="(\w+)"[^>]*name="answer"[^>]*>([^<]+)</g
+      ),
+    ].map(([, value, name]) => [value, name])
+  ).toEqual([
+    ["helpful", "Helpful"],
+    ["partly_helpful", "Partly helpful"],
+    ["unhelpful", "Unhelpful"],
+  ])
 })

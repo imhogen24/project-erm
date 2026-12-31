@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { sessions } from "@/db/schema"
-import { footLinks } from "@/lib/website-foot"
+import { footLinks, quotesLink } from "@/lib/website-foot"
 
 import {
   PASSWORD,
@@ -271,6 +271,7 @@ test("robots.txt and sitemap.xml open signed out", async ({ request }) => {
   expect(sitemap.status()).toBe(200)
   expect(await sitemap.text()).toMatch(/<loc>[^<]+\/demo<\/loc>/)
   expect(await sitemap.text()).toMatch(/<loc>[^<]+\/plans<\/loc>/)
+  expect(await sitemap.text()).toMatch(/<loc>[^<]+\/feedback<\/loc>/)
 })
 
 for (const path of ["/", "/plans"]) {
@@ -1233,6 +1234,8 @@ const foot = (page: Page) => page.getByRole("contentinfo")
 const footAll = [
   ...footLinks.columns.flatMap(({ links }) => links),
   ...footLinks.row,
+  // The sample data has published quotes.
+  quotesLink,
 ]
 
 const footNames = footAll.map(({ name, says }) => says ?? name)
@@ -1282,6 +1285,7 @@ const footLeads = [
     address: "/delivery-and-refund-policy",
     heading: "Delivery and refund policy.",
   },
+  { name: "Feedback", address: "/feedback", heading: "In their own words." },
 ]
 
 for (const path of ["/", "/plans"]) {

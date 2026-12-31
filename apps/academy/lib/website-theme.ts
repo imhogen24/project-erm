@@ -15,6 +15,9 @@ export const PRIVACY_PATH = "/privacy-policy"
 
 export const REFUNDS_PATH = "/delivery-and-refund-policy"
 
+// The quotes from feedback. The page is there only while one is published.
+export const QUOTES_PATH = "/feedback"
+
 // The pages of text (lib/texts/). Everybody may read them, whatever their account is like.
 export const TEXT_PATHS: readonly string[] = [
   ABOUT_PATH,
@@ -24,7 +27,12 @@ export const TEXT_PATHS: readonly string[] = [
   REFUNDS_PATH,
 ]
 
-const websitePaths: readonly string[] = ["/", PLANS_PATH, ...TEXT_PATHS]
+const websitePaths: readonly string[] = [
+  "/",
+  PLANS_PATH,
+  ...TEXT_PATHS,
+  QUOTES_PATH,
+]
 
 export const themeOf = (path: string) =>
   websitePaths.includes(path) ? websiteTheme : undefined

@@ -21,13 +21,13 @@ import {
   SHARED_PATH,
 } from "@/lib/project-paths"
 import { DESIGN_PATH } from "@/lib/design-path"
-import { PLANS_PATH, TEXT_PATHS } from "@/lib/website-theme"
+import { PLANS_PATH, QUOTES_PATH, TEXT_PATHS } from "@/lib/website-theme"
 import { isSetUp } from "@/server/accounts/is-set-up"
 import { maySkipSetUp } from "@/server/clients/may-skip-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
-// session yet, and so does whoever forgot the password and chooses a new one. The public website at /, /plans and its pages of text, and the demo at /demo and under /demo/, are
+// session yet, and so does whoever forgot the password and chooses a new one. The public website at /, /plans, its pages of text and its quotes at /feedback, and the demo at /demo and under /demo/, are
 // open to everyone, and so is the family of parts at /design, which nothing links to; the page at / sends on whoever has a session. So is what is
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
@@ -38,6 +38,7 @@ const open: OpenAddresses = {
     "/",
     PLANS_PATH,
     ...TEXT_PATHS,
+    QUOTES_PATH,
     "/sign-up",
     "/verify-email",
     FORGOT_PASSWORD_PATH,
@@ -53,7 +54,8 @@ const open: OpenAddresses = {
 // Until a person has set up their account, every page sends them to the form.
 // A confirm link and a reset link stay open to them: it may be for another account. So does a portfolio
 // page, which is for anyone who has its link, the page of the family of parts, and the
-// website's pages of text: whoever sets up an account may read the terms first.
+// website's pages of text and its quotes: whoever sets up an account may read the terms first.
+// Without a quote, /feedback itself sends them on to the form.
 export function createProxy(auth: Auth, database: Database) {
   return createSharedProxy(auth, {
     open,
@@ -66,6 +68,7 @@ export function createProxy(auth: Auth, database: Database) {
         pathname === WELCOME_PATH ||
         pathname === DESIGN_PATH ||
         TEXT_PATHS.includes(pathname) ||
+        pathname === QUOTES_PATH ||
         pathname.startsWith(PUBLIC_PORTFOLIOS) ||
         ((pathname === "/verify-email" || pathname === RESET_PASSWORD_PATH) &&
           searchParams.has("token"))

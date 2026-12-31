@@ -24,6 +24,7 @@ import { seedMinutes } from "./seed-minutes"
 import { seedOrigin } from "./seed-origin"
 import { AFTER_EVERY_SAMPLE, raiseCounter, seedProjects } from "./seed-projects"
 import { seedPrototype } from "./seed-prototype"
+import { seedQuotes } from "./seed-quotes"
 import { seedResearch } from "./seed-research"
 import { seedNextReleases } from "./seed-next-releases"
 import { seedApprovals, seedReviews } from "./seed-reviews"
@@ -209,6 +210,9 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     for (const more of all.more) {
       await more(database, id)
     }
+
+    // After the project whose team shares its portfolio page.
+    await seedQuotes(database, id)
 
     await raiseCounter(database, AFTER_EVERY_SAMPLE)
   } finally {

@@ -175,6 +175,7 @@ test("the addresses of the documents lead on for good, signed out", async ({
     ["/pricing", "/plans"],
     ["/academy/pricing", "/plans"],
     ["/academy/about", "/about"],
+    ["/academy/feedback", "/feedback"],
     ["/academy/delivery-and-refund-policy", "/delivery-and-refund-policy"],
   ] as const) {
     const response = await request.get(from, { maxRedirects: 0 })

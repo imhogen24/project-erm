@@ -1,7 +1,12 @@
 import { contact } from "@/lib/contact"
 import { roleNames, teamRoles } from "@/lib/role-names"
 import { whatWorks } from "@/lib/website"
-import { PRIVACY_PATH, REFUNDS_PATH, TERMS_PATH } from "@/lib/website-theme"
+import {
+  PRIVACY_PATH,
+  QUESTIONS_PATH,
+  REFUNDS_PATH,
+  TERMS_PATH,
+} from "@/lib/website-theme"
 
 import { REUSE } from "./facts"
 import {
@@ -81,6 +86,14 @@ export const privacyPage = ({
             {
               name: "Your sign-ins",
               says: "The internet address and the browser of each sign-in.",
+            },
+            {
+              name: "Your answer about the questions page",
+              says: [
+                "If you answer the question at the end of the page ",
+                { text: "Questions", href: QUESTIONS_PATH },
+                ", Academy counts the answer without knowing who gave it. To stop misuse it keeps a code made from your network address for about a day, never the address itself.",
+              ],
             },
           ],
         },

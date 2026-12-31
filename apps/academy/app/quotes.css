@@ -1,0 +1,307 @@
+/* The public page of quotes, /feedback (components/website/quotes-page.tsx), and the question
+   at the end of a page of text (page-rating.tsx). The colours, spaces and the small type are
+   those of look.css and look-scale.css; the sizes of the words belong to this page alone. */
+
+/* The light behind the paper is wider than the page and never makes it scroll. */
+.quotes-ground {
+  overflow-x: clip;
+}
+
+.quotes {
+  padding-block: var(--look-space-12) var(--look-section);
+}
+
+.quotes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--look-space-3) var(--look-space-6);
+  padding-bottom: var(--look-space-8);
+}
+
+.quotes-give {
+  display: inline-flex;
+  min-height: var(--look-press-normal);
+  align-items: center;
+}
+
+/* ---- The words ---- */
+
+/* The shorter a quote, the larger it is set (quoteSize in lib/public-quote.ts). A size grows
+   with the room of the box around it, from the first to the last number. */
+.quote-words {
+  --quote-near: -0.03em;
+  color: var(--foreground);
+  font-size: var(--quote-size);
+  line-height: var(--quote-line);
+  letter-spacing: var(--quote-near);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.quote-row .quote-words {
+  --quote-line: 1.2;
+
+  &[data-size="poster"] {
+    --quote-size: clamp(2rem, 5cqi, 3.5rem);
+    --quote-line: 1.08;
+  }
+
+  &[data-size="large"] {
+    --quote-size: clamp(1.625rem, 3.6cqi, 2.5rem);
+    --quote-line: 1.12;
+  }
+
+  &[data-size="medium"] {
+    --quote-size: clamp(1.375rem, 2.6cqi, 1.75rem);
+  }
+
+  &[data-size="small"] {
+    --quote-size: clamp(1.125rem, 2cqi, 1.375rem);
+    --quote-line: 1.4;
+    --quote-near: -0.015em;
+  }
+
+  &[data-size="text"] {
+    --quote-size: clamp(1rem, 1.7cqi, 1.125rem);
+    --quote-line: 1.6;
+    --quote-near: -0.01em;
+  }
+}
+
+.quote-sheet .quote-words {
+  --quote-line: 1.02;
+  --quote-near: -0.045em;
+
+  &[data-size="poster"] {
+    --quote-size: clamp(3rem, 13cqi, 9rem);
+    --quote-line: 0.98;
+    --quote-near: -0.055em;
+  }
+
+  &[data-size="large"] {
+    --quote-size: clamp(2.375rem, 7.4cqi, 6rem);
+  }
+
+  &[data-size="medium"] {
+    --quote-size: clamp(1.875rem, 4.6cqi, 3.75rem);
+    --quote-line: 1.08;
+    --quote-near: -0.04em;
+  }
+
+  &[data-size="small"] {
+    --quote-size: clamp(1.5rem, 3.3cqi, 2.625rem);
+    --quote-line: 1.16;
+    --quote-near: -0.03em;
+    max-width: 68rem;
+  }
+
+  &[data-size="text"] {
+    --quote-size: clamp(1.25rem, 2.5cqi, 2rem);
+    --quote-line: 1.28;
+    --quote-near: -0.025em;
+    max-width: 62rem;
+  }
+}
+
+/* ---- Who says it ---- */
+
+.quote-source {
+  color: var(--look-quiet);
+  font-size: var(--look-text-normal);
+  line-height: var(--look-leading-strong);
+  text-wrap: balance;
+}
+
+.quote-link {
+  display: inline-flex;
+  min-height: var(--look-press-normal);
+  align-items: center;
+  border-radius: var(--look-corner-small);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--look-quiet);
+  text-underline-offset: 0.25rem;
+}
+
+.quote-link:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* ---- The newest, on a sheet of paper ---- */
+
+/* The one bright thing of the page. The page's own orange light stands low behind its right
+   foot, and warms the paper there. */
+.quote-sheet {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+.quote-sheet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 20% -6% -14% 35%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--look-mark) 55%, transparent),
+    transparent
+  );
+  filter: blur(2.5rem);
+}
+
+/* An outline a little off the paper, as behind a window of the app. */
+.quote-sheet::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.5rem;
+  border: 1px solid var(--look-line-strong);
+  border-radius: calc(var(--look-radius) + 0.5rem);
+  mask-image: linear-gradient(135deg, black, transparent 60%);
+}
+
+.quote-sheet > .quote {
+  /* How far the light reaches into the paper from its right foot. */
+  --warm: 100%;
+  display: flex;
+  min-height: 30rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--look-space-12);
+  border-radius: var(--look-radius);
+  background:
+    radial-gradient(
+      var(--warm) 26rem at 100% 100%,
+      color-mix(in oklab, var(--sidebar-primary) 26%, white),
+      transparent
+    ),
+    var(--background);
+  padding: var(--look-pad);
+}
+
+/* The mark stands on the edge of the page's text, and the words hang from it. */
+.quote-sheet .quote-words p {
+  padding-inline-start: 0.4em;
+  text-indent: -0.4em;
+}
+
+.quote-sheet .quote-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--look-space-2) var(--look-space-6);
+}
+
+/* ---- The others ---- */
+
+.quote-row {
+  container-type: inline-size;
+  margin-inline: var(--look-inset);
+}
+
+.quote-row > .quote {
+  display: grid;
+  gap: var(--look-space-6);
+  padding-block: var(--look-space-12);
+}
+
+.quote-row + .quote-row > .quote {
+  border-top: 1px solid var(--look-line);
+}
+
+.quote-sheet + .quote-row {
+  margin-top: var(--look-heading-gap);
+}
+
+/* The mark hangs in the empty edge, so all words begin on the edge of the page's text. */
+.quote-row .quote-words p {
+  text-indent: -0.42em;
+}
+
+@media (min-width: 768px) {
+  .quotes {
+    padding-top: calc(var(--look-space-8) + var(--look-space-12));
+  }
+
+  .quotes-head {
+    padding-bottom: var(--look-space-12);
+  }
+
+  .quote-sheet > .quote {
+    --warm: 60%;
+    min-height: 34rem;
+  }
+}
+
+/* The columns of the footer: the words have three, who says it the last two. */
+@media (min-width: 1024px) {
+  .quote-row > .quote {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 7.5rem;
+    column-gap: var(--look-space-6);
+  }
+
+  .quote-row .quote-words {
+    grid-column: span 3;
+    max-width: 52rem;
+
+    &[data-size="text"] {
+      max-width: 44rem;
+    }
+  }
+
+  .quote-row .quote-source {
+    grid-column: span 2;
+  }
+}
+
+/* The light behind the paper rises once, as the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .quote-sheet::before {
+    animation: quote-light 1600ms ease-out;
+  }
+}
+
+@keyframes quote-light {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Was this page helpful? ---- */
+
+/* The last thing of the text, between two hairlines, and quieter than any answer. */
+.page-rating {
+  /* A link to it, as after an answer without JavaScript, stops with it clear of the bar. */
+  scroll-margin-top: calc(var(--look-bar) + var(--look-space-8));
+  border-block: 1px solid var(--look-line);
+  padding-block: var(--look-space-4);
+  font-size: var(--look-text-normal);
+  line-height: var(--look-line-one);
+}
+
+.page-rating-line {
+  display: flex;
+  /* As high with the thanks as with the buttons, so nothing moves. */
+  min-height: var(--look-press-normal);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--look-space-3) var(--look-space-6);
+}
+
+.page-rating p + p {
+  margin-top: 0;
+}
+
+.page-rating-thanks {
+  color: var(--foreground);
+}
+
+.page-rating-wrong {
+  padding-top: var(--look-space-3);
+  color: var(--destructive-text);
+}

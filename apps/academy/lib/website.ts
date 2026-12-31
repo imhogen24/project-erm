@@ -85,7 +85,7 @@ export const whatWorks: WhatWorks = {
   ownStandardsLibrary: true,
   teamOverview: true,
   clientPortal: true,
-  publicQuotes: false,
+  publicQuotes: true,
 }
 
 // The public website always shows all three plans.

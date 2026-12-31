@@ -7,7 +7,7 @@ export const refusals = {
   projectClosed: "This project is closed.",
   finalApproval: "This project has its final approval, so it cannot change.",
   noStorage: "Files cannot be uploaded right now.",
-  // The shared upload routes' own (packages/engine/src/files/record-routes.ts).
+  // The engine's own (packages/engine/src/files/who-uploads.ts).
   noRight: "You cannot attach files to this tool",
 } as const
 

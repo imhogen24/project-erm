@@ -4,7 +4,6 @@ import { addPicture, keepScenes } from "./support/canvas"
 import { recordOf, setAnswers, sidewaysScroll, signIn } from "./support/data"
 import { makeTestData } from "./support/test-data"
 import { expect, test, type Locator, type Page } from "./support/test"
-import { standInForUploadThing } from "./support/upload-thing"
 
 // Each project is taken through its first phases before the test starts.
 test.describe.configure({ timeout: 120_000 })
@@ -181,9 +180,8 @@ test("a photo of the rig is added, kept and opened again", async ({ page }) => {
   const { project, leader } = await makeTestData()
 
   await setAnswers(project.id, PRE_TEST, { rigPhoto: null })
-  await standInForUploadThing(page, leader.id, project.id)
 
-  const { pictures } = await keepScenes(page)
+  const { pictures } = await keepScenes(page, project.id, PRE_TEST, "rigPhoto")
 
   await signIn(page, leader.email)
   await page.goto(`${project.path}/phases/04F`)

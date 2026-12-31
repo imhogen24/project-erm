@@ -24,3 +24,9 @@
   background: var(--background);
   color: var(--text-body);
 }
+
+/* The error text under a field (FieldError) is small, so it takes the deeper red:
+   --destructive is too light for it on a light page. Only in Academy. */
+[data-slot="field-error"] {
+  color: var(--destructive-text);
+}

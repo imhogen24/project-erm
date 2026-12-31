@@ -28,7 +28,6 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
-import { standInForUploadThing } from "./support/upload-thing"
 
 const SLIDES = "02G-SLIDES"
 
@@ -314,7 +313,6 @@ test("Portfolio & Vault Lock takes the file that was downloaded", async ({
 }) => {
   const { project, leader, path } = await makeSlides()
 
-  await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
   await page.goto(path)
 

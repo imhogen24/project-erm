@@ -236,6 +236,37 @@ describe("notes on the instruments", () => {
     expect(rated("IP65, 24.5 V")).toEqual([])
     expect(rated("IP65, 40 °C")).toEqual([])
     expect(rated("IP65/54 rated")).toHaveLength(1)
+    expect(rated("IP66/69K")).toEqual([])
+    // No rating starts above 6.
+    expect(rated("IP65, 80 when open")).toEqual([])
+
+    for (const other of [
+      "10 barg",
+      "10 bara",
+      "20 mbar",
+      "50 Nm",
+      "50 N",
+      "10 l/min",
+      "20 m³/h",
+      "40 deg C",
+      "10 inch",
+      "50 ohm",
+      "50 Ω",
+      "40 K",
+      "40K",
+      "30 s",
+      "10 min",
+      "24 months",
+      "10 years",
+      "20 to 28 VDC",
+      "24-30 VDC",
+      "50/60 Hz",
+      "0.5 to 10 bar",
+    ]) {
+      expect(rated(`IP65, ${other}`), other).toEqual([])
+      expect(rated(`IP54, ${other}`), other).toHaveLength(1)
+    }
+
     expect(rated("IP65, 54 when closed")).toHaveLength(1)
   })
 

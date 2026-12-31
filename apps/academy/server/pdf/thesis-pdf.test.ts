@@ -155,7 +155,7 @@ async function addFile(name: string, key = name, size = 10) {
   const [file] = await database
     .insert(files)
     .values({
-      storage: name.endsWith(".png") ? "seed" : "uploadthing",
+      storage: name.endsWith(".png") ? "seed" : "r2",
       key:
         name.endsWith(".png") && key === name ? "system-boundary--x1.png" : key,
       name,
@@ -174,7 +174,7 @@ function storageOf(kept: Record<string, Buffer>) {
   const asks: string[] = []
   const nothing = () => Promise.reject(new Error("Only read"))
 
-  const uploadthing: FileStorage = {
+  const r2: FileStorage = {
     read: (key) => {
       asks.push(key)
 
@@ -187,7 +187,7 @@ function storageOf(kept: Record<string, Buffer>) {
     remove: nothing,
   }
 
-  return { storage: { uploadthing }, asks }
+  return { storage: { r2 }, asks }
 }
 
 // Held by the third phase's approved screen, or only by a draft.

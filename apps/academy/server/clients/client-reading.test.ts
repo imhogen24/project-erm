@@ -99,7 +99,7 @@ const fakeStorage: Storages = {
     write: async () => "seed-key",
     remove: async () => {},
   },
-  uploadthing: {
+  r2: {
     signedLink: async (key) => `https://storage.example/${key}`,
     read: async () => Buffer.from("uploaded-bytes"),
     write: async () => "uploaded-key",
@@ -417,7 +417,7 @@ describe("client reading approved phases, screens, files, PDFs and thesis", () =
     const [draftOnlyFile] = await database
       .insert(files)
       .values({
-        storage: "uploadthing",
+        storage: "r2",
         key: "draft-only-drawing.png",
         name: "draft-only-drawing.png",
         size: 123,
